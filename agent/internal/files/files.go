@@ -3,6 +3,7 @@
 package files
 
 import (
+	"archive/zip"
 	"fmt"
 	"io"
 	"os"
@@ -98,4 +99,69 @@ func Mkdir(root, rel string) error {
 		return err
 	}
 	return os.MkdirAll(path, 0o755)
+}
+
+// Unzip extracts the zip file at rel into destRel (both resolved against
+// root), preserving each entry's executable bit — game server distributions
+// (e.g. Bedrock's bedrock_server binary) rely on that bit surviving
+// extraction, and a plain 0o644 write would silently break them.
+func Unzip(root, rel, destRel string) error {
+	zipPath, err := SafeJoin(root, rel)
+	if err != nil {
+		return err
+	}
+	destRoot, err := SafeJoin(root, destRel)
+	if err != nil {
+		return err
+	}
+
+	r, err := zip.OpenReader(zipPath)
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+
+	for _, f := range r.File {
+		// Entry names inside the archive are attacker-controllable if the
+		// zip came from an untrusted source; resolve each one through the
+		// same traversal guard as everything else instead of trusting it.
+		outPath, err := SafeJoin(destRoot, f.Name)
+		if err != nil {
+			return fmt.Errorf("zip entry %q: %w", f.Name, err)
+		}
+		if f.FileInfo().IsDir() {
+			if err := os.MkdirAll(outPath, 0o755); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
+			return err
+		}
+		if err := extractZipFile(f, outPath); err != nil {
+			return fmt.Errorf("extract %q: %w", f.Name, err)
+		}
+	}
+	return nil
+}
+
+func extractZipFile(f *zip.File, outPath string) error {
+	rc, err := f.Open()
+	if err != nil {
+		return err
+	}
+	defer rc.Close()
+
+	mode := f.Mode()
+	if mode == 0 {
+		mode = 0o644
+	}
+	out, err := os.OpenFile(outPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	_, err = io.Copy(out, rc)
+	return err
 }

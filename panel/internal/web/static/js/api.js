@@ -90,6 +90,11 @@ const Files = {
   write(nodeId, id, path, content) { return API.req("PUT", `/nodes/${nodeId}/servers/${id}/files/content?path=${encodeURIComponent(path)}`, content, { raw: true }); },
   del(nodeId, id, path) { return API.req("DELETE", `/nodes/${nodeId}/servers/${id}/files?path=${encodeURIComponent(path)}`); },
   mkdir(nodeId, id, path) { return API.req("POST", `/nodes/${nodeId}/servers/${id}/files/mkdir?path=${encodeURIComponent(path)}`); },
+  upload(nodeId, id, path, arrayBuffer) { return API.req("PUT", `/nodes/${nodeId}/servers/${id}/files/content?path=${encodeURIComponent(path)}`, arrayBuffer, { raw: true }); },
+  unzip(nodeId, id, path, dest) {
+    const q = dest ? `path=${encodeURIComponent(path)}&dest=${encodeURIComponent(dest)}` : `path=${encodeURIComponent(path)}`;
+    return API.req("POST", `/nodes/${nodeId}/servers/${id}/files/unzip?${q}`);
+  },
 };
 
 const Plugins = {

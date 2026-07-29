@@ -14,7 +14,10 @@ import (
 	"github.com/0xDxTz/game-panel/panel/internal/store"
 )
 
-var agentClient = &http.Client{Timeout: 10 * time.Second}
+// 10s would be plenty for control calls (start/stop/status) but file
+// upload/extract requests proxy real file bytes to the agent and need
+// room for a slow transfer, not just a slow handshake.
+var agentClient = &http.Client{Timeout: 5 * time.Minute}
 
 type createServerRequest struct {
 	ID       string            `json:"id"`

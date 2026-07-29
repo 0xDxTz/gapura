@@ -34,6 +34,7 @@ func New(nodeToken, dataDir string, reg *registry.Registry, sup supervisor.Super
 	mux.HandleFunc("PUT /servers/{id}/files/content", writeFile(reg))
 	mux.HandleFunc("DELETE /servers/{id}/files", deleteFile(reg))
 	mux.HandleFunc("POST /servers/{id}/files/mkdir", mkdirFile(reg))
+	mux.HandleFunc("POST /servers/{id}/files/unzip", unzipFile(reg))
 
 	return authMiddleware(nodeToken, mux)
 }

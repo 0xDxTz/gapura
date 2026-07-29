@@ -434,10 +434,13 @@ async function renderFileManager(body, nodeId, serverId, canManage) {
   function renderList(entries) {
     entries.sort((a, b) => (a.is_dir === b.is_dir ? a.name.localeCompare(b.name) : a.is_dir ? -1 : 1));
 
+    const fileInput = el("input", { type: "file", style: "display:none", onchange: (e) => uploadPicked(e.target.files) });
     const toolbar = canManage
       ? el("div", { class: "btn-row", style: "margin-bottom:12px" }, [
           el("button", { class: "btn sm", text: "New folder", onclick: () => promptMkdir() }),
           el("button", { class: "btn sm", text: "New file", onclick: () => promptNewFile() }),
+          el("button", { class: "btn sm", text: "Upload", onclick: () => fileInput.click() }),
+          fileInput,
         ])
       : null;
 
@@ -452,17 +455,34 @@ async function renderFileManager(body, nodeId, serverId, canManage) {
         el("td", { class: "muted", text: e.mod_time ? e.mod_time.replace("T", " ").replace("Z", "") : "" }),
       ];
       if (canManage) {
-        cells.push(
-          el("td", {}, [
+        const rowBtns = [];
+        if (!e.is_dir && e.name.toLowerCase().endsWith(".zip")) {
+          rowBtns.push(
             el("button", {
-              class: "btn sm danger",
-              text: "Delete",
-              onclick: () => confirmModal(`Delete ${e.name}?`, async () => {
-                try { await Files.del(nodeId, serverId, full); load(); } catch (ex) { errToast(ex); }
-              }),
+              class: "btn sm",
+              text: "Extract",
+              onclick: async (ev) => {
+                ev.target.disabled = true;
+                ev.target.textContent = "Extracting…";
+                try {
+                  await Files.unzip(nodeId, serverId, full, path);
+                  toast(`Extracted ${e.name}`, "ok");
+                  load();
+                } catch (ex) { errToast(ex); ev.target.disabled = false; ev.target.textContent = "Extract"; }
+              },
+            })
+          );
+        }
+        rowBtns.push(
+          el("button", {
+            class: "btn sm danger",
+            text: "Delete",
+            onclick: () => confirmModal(`Delete ${e.name}?`, async () => {
+              try { await Files.del(nodeId, serverId, full); load(); } catch (ex) { errToast(ex); }
             }),
-          ])
+          })
         );
+        cells.push(el("td", { class: "btn-row" }, rowBtns));
       }
       return el("tr", {}, cells);
     });
@@ -505,6 +525,19 @@ async function renderFileManager(body, nodeId, serverId, canManage) {
         },
       }),
     ]);
+  }
+
+  async function uploadPicked(fileList) {
+    const file = fileList && fileList[0];
+    if (!file) return;
+    const full = (path.endsWith("/") ? path : path + "/") + file.name;
+    toast(`Uploading ${file.name}…`);
+    try {
+      const buf = await file.arrayBuffer();
+      await Files.upload(nodeId, serverId, full, buf);
+      toast(`Uploaded ${file.name}`, "ok");
+      load();
+    } catch (ex) { errToast(ex); }
   }
 
   async function openFileEditor(full) {

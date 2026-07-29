@@ -15,6 +15,10 @@ import (
 func New(s *store.Store, disp *events.Dispatcher) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName: "game-panel",
+		// fasthttp's default 4MB body limit is fine for JSON but rejects any
+		// real file upload (server zips, worlds, plugin jars run well past
+		// that) before the handler even sees the request.
+		BodyLimit: 1 << 30, // 1GB
 	})
 
 	app.Get("/health", func(c *fiber.Ctx) error {
@@ -76,6 +80,7 @@ func New(s *store.Store, disp *events.Dispatcher) *fiber.App {
 	nodes.Put("/:id/servers/:serverId/files/content", op, writeFileHandler(s))
 	nodes.Delete("/:id/servers/:serverId/files", op, deleteFileHandler(s))
 	nodes.Post("/:id/servers/:serverId/files/mkdir", op, mkdirFileHandler(s))
+	nodes.Post("/:id/servers/:serverId/files/unzip", op, unzipFileHandler(s))
 
 	// Static web UI, embedded in the binary — no separate build step or
 	// asset directory to deploy alongside the panel. Registered last so it

@@ -42,3 +42,10 @@ func mkdirFileHandler(s *store.Store) fiber.Handler {
 		return err
 	}
 }
+
+func unzipFileHandler(s *store.Store) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		_, err := proxyToAgent(s, c, http.MethodPost, "/servers/"+c.Params("serverId")+"/files/unzip", nil)
+		return err
+	}
+}
