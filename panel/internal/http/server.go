@@ -1,0 +1,30 @@
+package http
+
+import (
+	"github.com/gofiber/fiber/v2"
+
+	"github.com/0xDxTz/game-panel/panel/internal/store"
+)
+
+func New(s *store.Store) *fiber.App {
+	app := fiber.New(fiber.Config{
+		AppName: "game-panel",
+	})
+
+	app.Get("/health", func(c *fiber.Ctx) error {
+		if err := s.DB.Ping(); err != nil {
+			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+				"status": "unhealthy",
+				"error":  err.Error(),
+			})
+		}
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+
+	nodes := app.Group("/api/v1/nodes")
+	nodes.Get("/", listNodesHandler(s))
+	nodes.Post("/", registerNodeHandler(s))
+	nodes.Post("/:id/heartbeat", heartbeatNodeHandler(s))
+
+	return app
+}
