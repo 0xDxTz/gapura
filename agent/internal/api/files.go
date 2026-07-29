@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 
 	"github.com/0xDxTz/game-panel/agent/internal/files"
 	"github.com/0xDxTz/game-panel/agent/internal/registry"
@@ -99,6 +100,25 @@ func mkdirFile(reg *registry.Registry) http.HandlerFunc {
 			return
 		}
 		if err := files.Mkdir(root, r.URL.Query().Get("path")); err != nil {
+			fileErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	}
+}
+
+func unzipFile(reg *registry.Registry) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		root, ok := serverWorkdir(reg, w, r)
+		if !ok {
+			return
+		}
+		path := r.URL.Query().Get("path")
+		dest := r.URL.Query().Get("dest")
+		if dest == "" {
+			dest = filepath.Dir(path)
+		}
+		if err := files.Unzip(root, path, dest); err != nil {
 			fileErr(w, err)
 			return
 		}

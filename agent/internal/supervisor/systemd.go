@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -51,7 +52,26 @@ func (s *Systemd) Start(ctx context.Context, spec ServerSpec) error {
 		args = append(args, fmt.Sprintf("--setenv=%s=%s", k, v))
 	}
 	args = append(args, "--")
-	args = append(args, spec.Command...)
+
+	// systemd's ExecStart resolution requires an absolute path or a bare
+	// name looked up on $PATH — it does not resolve "./foo" against
+	// --working-directory the way a shell would, and it resolves any
+	// relative path against systemd-run's own invocation directory (the
+	// agent's cwd), not the unit's working directory. Most game server
+	// distributions (Bedrock's bedrock_server, many Java launchers) ship a
+	// binary meant to be run as "./binary" from their own directory, so
+	// resolve that one explicit-relative-path case to an absolute path
+	// ourselves; leave bare commands (e.g. "java", "sleep") alone for
+	// $PATH lookup.
+	command := append([]string(nil), spec.Command...)
+	if len(command) > 0 && spec.WorkDir != "" {
+		if rel := command[0]; strings.HasPrefix(rel, "./") || strings.HasPrefix(rel, "../") {
+			if absWorkDir, err := filepath.Abs(spec.WorkDir); err == nil {
+				command[0] = filepath.Join(absWorkDir, rel)
+			}
+		}
+	}
+	args = append(args, command...)
 
 	cmd := exec.CommandContext(ctx, "systemd-run", args...)
 	var stderr bytes.Buffer

@@ -1,5 +1,9 @@
 /bin/
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
+agent/agent-state.json
+agent/data/
 .env
 .DS_Store
