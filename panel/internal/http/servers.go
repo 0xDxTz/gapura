@@ -37,12 +37,19 @@ func proxyToAgent(s *store.Store, c *fiber.Ctx, method, path string, body []byte
 	}
 
 	url := fmt.Sprintf("http://%s%s", address, path)
+	if rawQuery := string(c.Context().QueryArgs().QueryString()); rawQuery != "" {
+		url += "?" + rawQuery
+	}
 	req, err := http.NewRequestWithContext(c.Context(), method, url, bytes.NewReader(body))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
 	req.Header.Set("X-Node-Token", token)
-	req.Header.Set("Content-Type", "application/json")
+	ct := c.Get("Content-Type")
+	if ct == "" {
+		ct = "application/json"
+	}
+	req.Header.Set("Content-Type", ct)
 
 	resp, err := agentClient.Do(req)
 	if err != nil {
@@ -55,7 +62,9 @@ func proxyToAgent(s *store.Store, c *fiber.Ctx, method, path string, body []byte
 		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{"error": err.Error()})
 	}
 	c.Status(resp.StatusCode)
-	c.Set("Content-Type", "application/json")
+	if respCT := resp.Header.Get("Content-Type"); respCT != "" {
+		c.Set("Content-Type", respCT)
+	}
 	return c.Send(respBody)
 }
 

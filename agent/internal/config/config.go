@@ -9,6 +9,7 @@ type Config struct {
 	HeartbeatInterval string
 	ListenAddr        string
 	StateFile         string
+	DataDir           string
 }
 
 func Load() Config {
@@ -19,6 +20,7 @@ func Load() Config {
 		HeartbeatInterval: getEnv("AGENT_HEARTBEAT_INTERVAL", "15s"),
 		ListenAddr:        getEnv("AGENT_LISTEN_ADDR", ":8081"),
 		StateFile:         getEnv("AGENT_STATE_FILE", "agent-state.json"),
+		DataDir:           getEnv("AGENT_DATA_DIR", "data"),
 	}
 }
 

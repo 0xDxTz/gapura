@@ -43,6 +43,14 @@ Working today:
   on the panel (session token via `?token=` query param, since browsers can't
   set custom headers on a WS handshake) dials the agent's console WS with the
   node token and relays messages straight through to the browser.
+- File manager: each server gets a working directory (defaults to
+  `AGENT_DATA_DIR/<server-id>` on the agent if not set explicitly). Panel
+  proxies `GET .../files?path=` (list), `GET/PUT .../files/content?path=`
+  (read/write), `DELETE .../files?path=` (delete), `POST .../files/mkdir?path=`
+  — all scoped to that server's directory via a path-traversal guard
+  (`agent/internal/files.SafeJoin`) that clamps any `../` escape attempt back
+  inside the root instead of erroring loudly, so a crafted path resolves to a
+  harmless location under the workdir rather than real system files.
 
 Verified end-to-end: admin register/login/logout with session expiry and
 route-gating (401 without/after-logout, 200 with a valid session, heartbeat
@@ -51,10 +59,13 @@ process under `systemd --user`, panel can query its live PID, stop it
 (process actually exits), and restart it (new PID); a WebSocket client
 connecting through the panel with no token gets a 401 handshake failure,
 and with a valid token receives live log lines from a running process in
-real time.
+real time; file manager mkdir/write/list/read round-tripped through the
+panel proxy, and both a `../../../../etc/passwd` read and a
+`../../../../tmp/...` write were confirmed clamped inside the server's
+workdir (verified against the real filesystem, not just the API response).
 
-Not built yet: RBAC (single admin user only, no roles), file manager, UI,
-multi-node scheduling.
+Not built yet: RBAC (single admin user only, no roles), UI, multi-node
+scheduling.
 
 ## Running locally
 
@@ -85,7 +96,6 @@ curl -s -X POST localhost:8080/api/v1/nodes/<id>/servers/srv1/stop -H "Authoriza
 ## Roadmap
 
 1. RBAC (multiple users, roles/scopes beyond the single bootstrap admin).
-2. File manager (agent-side, exposed through panel).
-3. Multi-node scheduling, then clustering/autoscale.
-4. Plugin system against a stabilized REST contract.
-5. Web UI.
+2. Multi-node scheduling, then clustering/autoscale.
+3. Plugin system against a stabilized REST contract.
+4. Web UI.
