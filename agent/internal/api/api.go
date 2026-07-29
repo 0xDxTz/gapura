@@ -3,8 +3,11 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"path/filepath"
 
 	"github.com/0xDxTz/game-panel/agent/internal/registry"
 	"github.com/0xDxTz/game-panel/agent/internal/supervisor"
@@ -15,16 +18,22 @@ type server struct {
 	supervisor.ServerStatus
 }
 
-func New(nodeToken string, reg *registry.Registry, sup supervisor.Supervisor) http.Handler {
+func New(nodeToken, dataDir string, reg *registry.Registry, sup supervisor.Supervisor) http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("POST /servers", createServer(reg, sup))
+	mux.HandleFunc("POST /servers", createServer(reg, sup, dataDir))
 	mux.HandleFunc("GET /servers", listServers(reg, sup))
 	mux.HandleFunc("GET /servers/{id}", getServer(reg, sup))
 	mux.HandleFunc("POST /servers/{id}/start", startServer(reg, sup))
 	mux.HandleFunc("POST /servers/{id}/stop", stopServer(sup))
 	mux.HandleFunc("POST /servers/{id}/restart", restartServer(reg, sup))
 	mux.HandleFunc("GET /servers/{id}/console", consoleStream(reg))
+
+	mux.HandleFunc("GET /servers/{id}/files", listFiles(reg))
+	mux.HandleFunc("GET /servers/{id}/files/content", readFile(reg))
+	mux.HandleFunc("PUT /servers/{id}/files/content", writeFile(reg))
+	mux.HandleFunc("DELETE /servers/{id}/files", deleteFile(reg))
+	mux.HandleFunc("POST /servers/{id}/files/mkdir", mkdirFile(reg))
 
 	return authMiddleware(nodeToken, mux)
 }
@@ -39,7 +48,7 @@ func authMiddleware(token string, next http.Handler) http.Handler {
 	})
 }
 
-func createServer(reg *registry.Registry, sup supervisor.Supervisor) http.HandlerFunc {
+func createServer(reg *registry.Registry, sup supervisor.Supervisor, dataDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var spec supervisor.ServerSpec
 		if err := json.NewDecoder(r.Body).Decode(&spec); err != nil {
@@ -52,6 +61,13 @@ func createServer(reg *registry.Registry, sup supervisor.Supervisor) http.Handle
 		}
 		if len(spec.Command) == 0 {
 			writeErr(w, http.StatusBadRequest, "command required")
+			return
+		}
+		if spec.WorkDir == "" {
+			spec.WorkDir = filepath.Join(dataDir, spec.ID)
+		}
+		if err := os.MkdirAll(spec.WorkDir, 0o755); err != nil {
+			writeErr(w, http.StatusInternalServerError, fmt.Sprintf("create workdir: %v", err))
 			return
 		}
 

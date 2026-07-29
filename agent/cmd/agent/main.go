@@ -30,7 +30,7 @@ func main() {
 
 	httpSrv := &http.Server{
 		Addr:    cfg.ListenAddr,
-		Handler: api.New(cfg.NodeToken, reg, sup),
+		Handler: api.New(cfg.NodeToken, cfg.DataDir, reg, sup),
 	}
 
 	go func() {

@@ -38,10 +38,22 @@ func New(s *store.Store) *fiber.App {
 
 	nodes.Post("/:id/servers", createServerHandler(s))
 	nodes.Get("/:id/servers", listServersHandler(s))
+
+	// GET routes that continue past :serverId with more path segments must be
+	// registered before the :serverId leaf route below — Fiber's router
+	// matched a shorter wildcard leaf ahead of a longer, more specific route
+	// sharing its prefix when the leaf was registered first (see the console
+	// route fix in the previous commit for the same bug).
+	nodes.Get("/:id/servers/:serverId/files", listFilesHandler(s))
+	nodes.Get("/:id/servers/:serverId/files/content", readFileHandler(s))
 	nodes.Get("/:id/servers/:serverId", getServerHandler(s))
+
 	nodes.Post("/:id/servers/:serverId/start", startServerHandler(s))
 	nodes.Post("/:id/servers/:serverId/stop", stopServerHandler(s))
 	nodes.Post("/:id/servers/:serverId/restart", restartServerHandler(s))
+	nodes.Put("/:id/servers/:serverId/files/content", writeFileHandler(s))
+	nodes.Delete("/:id/servers/:serverId/files", deleteFileHandler(s))
+	nodes.Post("/:id/servers/:serverId/files/mkdir", mkdirFileHandler(s))
 
 	return app
 }
