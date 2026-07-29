@@ -24,6 +24,7 @@ func New(nodeToken string, reg *registry.Registry, sup supervisor.Supervisor) ht
 	mux.HandleFunc("POST /servers/{id}/start", startServer(reg, sup))
 	mux.HandleFunc("POST /servers/{id}/stop", stopServer(sup))
 	mux.HandleFunc("POST /servers/{id}/restart", restartServer(reg, sup))
+	mux.HandleFunc("GET /servers/{id}/console", consoleStream(reg))
 
 	return authMiddleware(nodeToken, mux)
 }

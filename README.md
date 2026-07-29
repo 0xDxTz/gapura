@@ -36,16 +36,25 @@ Working today:
   `systemd --user` services (no root, no Docker required) — start, stop,
   restart, status, with an optional per-server memory limit
   (`MemoryMax` cgroup property). Server specs persist to a local JSON file
-  (`AGENT_STATE_FILE`) so restart survives an agent restart.
+  (`AGENT_STATE_FILE`) so restart survives an agent restart. A WebSocket
+  endpoint (`GET /servers/:id/console`) tails `journalctl --user -u gp-<id> -f`
+  for live console/log output.
+- Console streaming end-to-end: `GET /api/v1/nodes/:id/servers/:serverId/console`
+  on the panel (session token via `?token=` query param, since browsers can't
+  set custom headers on a WS handshake) dials the agent's console WS with the
+  node token and relays messages straight through to the browser.
 
 Verified end-to-end: admin register/login/logout with session expiry and
 route-gating (401 without/after-logout, 200 with a valid session, heartbeat
 unaffected); panel creates a server on a node, the agent spawns a real
 process under `systemd --user`, panel can query its live PID, stop it
-(process actually exits), and restart it (new PID) — all through the panel API.
+(process actually exits), and restart it (new PID); a WebSocket client
+connecting through the panel with no token gets a 401 handshake failure,
+and with a valid token receives live log lines from a running process in
+real time.
 
-Not built yet: RBAC (single admin user only, no roles), console/log
-streaming, file manager, UI, multi-node scheduling.
+Not built yet: RBAC (single admin user only, no roles), file manager, UI,
+multi-node scheduling.
 
 ## Running locally
 
@@ -76,8 +85,7 @@ curl -s -X POST localhost:8080/api/v1/nodes/<id>/servers/srv1/stop -H "Authoriza
 ## Roadmap
 
 1. RBAC (multiple users, roles/scopes beyond the single bootstrap admin).
-2. Console streaming + log tail over WebSocket (journald has the logs already).
-3. File manager (agent-side, exposed through panel).
-4. Multi-node scheduling, then clustering/autoscale.
-5. Plugin system against a stabilized REST contract.
-6. Web UI.
+2. File manager (agent-side, exposed through panel).
+3. Multi-node scheduling, then clustering/autoscale.
+4. Plugin system against a stabilized REST contract.
+5. Web UI.
