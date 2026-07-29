@@ -26,5 +26,12 @@ func New(s *store.Store) *fiber.App {
 	nodes.Post("/", registerNodeHandler(s))
 	nodes.Post("/:id/heartbeat", heartbeatNodeHandler(s))
 
+	nodes.Post("/:id/servers", createServerHandler(s))
+	nodes.Get("/:id/servers", listServersHandler(s))
+	nodes.Get("/:id/servers/:serverId", getServerHandler(s))
+	nodes.Post("/:id/servers/:serverId/start", startServerHandler(s))
+	nodes.Post("/:id/servers/:serverId/stop", stopServerHandler(s))
+	nodes.Post("/:id/servers/:serverId/restart", restartServerHandler(s))
+
 	return app
 }
