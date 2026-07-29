@@ -64,6 +64,17 @@ Working today:
   server already provisioned there. 503s with `no healthy node with
   available capacity` if nothing qualifies. Response carries an
   `X-Scheduled-Node-Id` header naming the chosen node.
+- Plugin system: `POST/GET /api/v1/plugins`, `DELETE /api/v1/plugins/:id`
+  (admin-only). A plugin is just an HTTP endpoint in any language — no
+  in-process code, no Go plugin ABI. On `node.registered`, `server.created`,
+  `server.started`, or `server.stopped`, the panel POSTs a JSON envelope
+  (`{event, data, timestamp}`) to every enabled plugin subscribed to that
+  event (or `"*"`), signed with `X-Signature-256: sha256=<hmac>` over the
+  raw body using a per-plugin secret (returned once, at creation time only —
+  list responses omit it). Delivery is fire-and-forget per plugin (a
+  goroutine each) so a slow or dead webhook can't block the request that
+  triggered it, and events only fire after the underlying action actually
+  succeeded (checked via the agent's real response status, not assumed).
 
 Verified end-to-end: admin register/login/logout with session expiry and
 route-gating (401 without/after-logout, 200 with a valid session, heartbeat
@@ -85,10 +96,18 @@ once the first fills up, and 503s again once both are full. Also caught and
 fixed a real bug this round: two agents heartbeating close together hit
 SQLite "database is locked" (default rollback-journal mode serializes
 writers poorly); fixed by enabling WAL + a busy_timeout + capping the pool
-to one connection in `store.Open`.
+to one connection in `store.Open`. Plugin webhooks verified with a real
+local HTTP receiver: registered a plugin, triggered `server.created` /
+`server.stopped` / `server.started` through real API calls, confirmed all
+three deliveries arrived and independently recomputed the HMAC-SHA256 over
+each raw body with the plugin's secret to confirm the signature matches
+(not just that a request arrived); confirmed operator role gets 403 on
+plugin creation (admin-only); confirmed deleting a plugin actually stops
+further deliveries (triggered another event post-delete, webhook log
+unchanged).
 
-Not built yet: UI, plugin system, real clustering/autoscale (current
-scheduling is single-shot placement, not live rebalancing).
+Not built yet: UI, real clustering/autoscale (current scheduling is
+single-shot placement, not live rebalancing).
 
 ## Running locally
 
@@ -119,10 +138,15 @@ curl -s -X POST localhost:8080/api/v1/nodes/<id>/servers/srv1/stop -H "Authoriza
 curl -s -X POST localhost:8080/api/v1/servers \
   -H "Authorization: Bearer $TOK" -H 'content-type: application/json' \
   -d '{"id":"srv2","name":"auto","command":["sleep","300"],"memory_mb":64}'
+
+# register a plugin (admin-only) — webhook_url is any HTTP endpoint you control:
+curl -s -X POST localhost:8080/api/v1/plugins \
+  -H "Authorization: Bearer $TOK" -H 'content-type: application/json' \
+  -d '{"name":"my-plugin","webhook_url":"http://127.0.0.1:9099/hook","events":["server.created","server.stopped"]}'
+# save the returned "secret" — you'll need it to verify X-Signature-256 on incoming deliveries
 ```
 
 ## Roadmap
 
 1. Real clustering/autoscale (live rebalancing, not just placement).
-2. Plugin system against a stabilized REST contract.
-3. Web UI.
+2. Web UI.

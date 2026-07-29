@@ -6,6 +6,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
+	"github.com/0xDxTz/game-panel/panel/internal/events"
 	"github.com/0xDxTz/game-panel/panel/internal/store"
 )
 
@@ -47,7 +48,7 @@ func listNodesHandler(s *store.Store) fiber.Handler {
 	}
 }
 
-func registerNodeHandler(s *store.Store) fiber.Handler {
+func registerNodeHandler(s *store.Store, disp *events.Dispatcher) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		var req registerNodeRequest
 		if err := c.BodyParser(&req); err != nil {
@@ -67,6 +68,8 @@ func registerNodeHandler(s *store.Store) fiber.Handler {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
 		}
 		id, _ := res.LastInsertId()
+
+		disp.Emit("node.registered", fiber.Map{"id": id, "name": req.Name, "address": req.Address})
 
 		return c.Status(fiber.StatusCreated).JSON(registerNodeResponse{
 			Node:  Node{ID: id, Name: req.Name, Address: req.Address, CapacityMB: req.CapacityMB},

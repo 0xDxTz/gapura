@@ -7,6 +7,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
+	"github.com/0xDxTz/game-panel/panel/internal/events"
 	"github.com/0xDxTz/game-panel/panel/internal/store"
 )
 
@@ -17,7 +18,7 @@ const nodeHeartbeatFreshnessSeconds = 60
 // scheduleServerHandler is the node-agnostic counterpart to
 // createServerHandler: instead of the caller naming a node in the path, the
 // panel picks the healthiest node with enough free capacity.
-func scheduleServerHandler(s *store.Store) fiber.Handler {
+func scheduleServerHandler(s *store.Store, disp *events.Dispatcher) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		var req createServerRequest
 		if err := c.BodyParser(&req); err != nil {
@@ -43,6 +44,10 @@ func scheduleServerHandler(s *store.Store) fiber.Handler {
 		}
 
 		c.Set("X-Scheduled-Node-Id", nodeIDStr)
-		return proxyToAgentAt(address, token, c, http.MethodPost, "/servers", body)
+		status, ferr := proxyToAgentAt(address, token, c, http.MethodPost, "/servers", body)
+		if status < 300 {
+			disp.Emit("server.created", fiber.Map{"node_id": nodeID, "server_id": req.ID, "name": req.Name, "scheduled": true})
+		}
+		return ferr
 	}
 }
