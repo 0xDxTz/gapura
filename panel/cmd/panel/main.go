@@ -4,6 +4,7 @@ import (
 	"log"
 
 	"github.com/0xDxTz/game-panel/panel/internal/config"
+	"github.com/0xDxTz/game-panel/panel/internal/events"
 	httpserver "github.com/0xDxTz/game-panel/panel/internal/http"
 	"github.com/0xDxTz/game-panel/panel/internal/store"
 )
@@ -17,7 +18,8 @@ func main() {
 	}
 	defer s.Close()
 
-	app := httpserver.New(s)
+	disp := events.NewDispatcher(s)
+	app := httpserver.New(s, disp)
 
 	log.Printf("panel listening on %s", cfg.ListenAddr)
 	if err := app.Listen(cfg.ListenAddr); err != nil {

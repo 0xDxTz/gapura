@@ -43,8 +43,11 @@ Goal: lighter footprint, richer feature set, easier ops than the incumbents.
 
 1. No mandatory container runtime — systemd+cgroup native supervision, Docker optional.
 2. Single static-binary agent — copy binary + systemd unit, no runtime install.
-3. Plugin system as a later phase, designed against a stable REST contract
-   instead of framework internals — language-agnostic extension authors.
+3. Plugin system designed against a stable REST contract instead of
+   framework internals — language-agnostic extension authors. Implemented as
+   signed webhook delivery (`panel/internal/events`): a plugin is any HTTP
+   endpoint, in any language, that can verify an HMAC-SHA256 signature —
+   not an in-process Go plugin ABI.
 
 ## Consequences
 

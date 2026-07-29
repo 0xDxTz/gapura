@@ -3,10 +3,11 @@ package http
 import (
 	"github.com/gofiber/fiber/v2"
 
+	"github.com/0xDxTz/game-panel/panel/internal/events"
 	"github.com/0xDxTz/game-panel/panel/internal/store"
 )
 
-func New(s *store.Store) *fiber.App {
+func New(s *store.Store, disp *events.Dispatcher) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName: "game-panel",
 	})
@@ -27,6 +28,11 @@ func New(s *store.Store) *fiber.App {
 	auth.Post("/logout", logoutHandler(s))
 	auth.Post("/users", requireAuth(s), requireRole(store.RoleAdmin), inviteUserHandler(s))
 
+	plugins := app.Group("/api/v1/plugins", requireAuth(s), requireRole(store.RoleAdmin))
+	plugins.Post("/", createPluginHandler(s))
+	plugins.Get("/", listPluginsHandler(s))
+	plugins.Delete("/:id", deletePluginHandler(s))
+
 	// Agents authenticate with their own node token, not a user session —
 	// keep heartbeat out of the user-auth-gated group below.
 	app.Post("/api/v1/nodes/:id/heartbeat", heartbeatNodeHandler(s))
@@ -39,13 +45,13 @@ func New(s *store.Store) *fiber.App {
 
 	// Node-agnostic create: the panel picks a healthy node with free
 	// capacity instead of the caller naming one.
-	app.Post("/api/v1/servers", requireAuth(s), op, scheduleServerHandler(s))
+	app.Post("/api/v1/servers", requireAuth(s), op, scheduleServerHandler(s, disp))
 
 	nodes := app.Group("/api/v1/nodes", requireAuth(s))
 	nodes.Get("/", listNodesHandler(s))
-	nodes.Post("/", op, registerNodeHandler(s))
+	nodes.Post("/", op, registerNodeHandler(s, disp))
 
-	nodes.Post("/:id/servers", op, createServerHandler(s))
+	nodes.Post("/:id/servers", op, createServerHandler(s, disp))
 	nodes.Get("/:id/servers", listServersHandler(s))
 
 	// GET routes that continue past :serverId with more path segments must be
@@ -57,9 +63,9 @@ func New(s *store.Store) *fiber.App {
 	nodes.Get("/:id/servers/:serverId/files/content", readFileHandler(s))
 	nodes.Get("/:id/servers/:serverId", getServerHandler(s))
 
-	nodes.Post("/:id/servers/:serverId/start", op, startServerHandler(s))
-	nodes.Post("/:id/servers/:serverId/stop", op, stopServerHandler(s))
-	nodes.Post("/:id/servers/:serverId/restart", op, restartServerHandler(s))
+	nodes.Post("/:id/servers/:serverId/start", op, startServerHandler(s, disp))
+	nodes.Post("/:id/servers/:serverId/stop", op, stopServerHandler(s, disp))
+	nodes.Post("/:id/servers/:serverId/restart", op, restartServerHandler(s, disp))
 	nodes.Put("/:id/servers/:serverId/files/content", op, writeFileHandler(s))
 	nodes.Delete("/:id/servers/:serverId/files", op, deleteFileHandler(s))
 	nodes.Post("/:id/servers/:serverId/files/mkdir", op, mkdirFileHandler(s))
