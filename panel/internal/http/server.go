@@ -37,6 +37,10 @@ func New(s *store.Store) *fiber.App {
 	// only reach the GET routes below (any authenticated user, all roles).
 	op := requireRole(store.RoleOperator)
 
+	// Node-agnostic create: the panel picks a healthy node with free
+	// capacity instead of the caller naming one.
+	app.Post("/api/v1/servers", requireAuth(s), op, scheduleServerHandler(s))
+
 	nodes := app.Group("/api/v1/nodes", requireAuth(s))
 	nodes.Get("/", listNodesHandler(s))
 	nodes.Post("/", op, registerNodeHandler(s))
