@@ -31,6 +31,11 @@ Working today:
   and a servers API (`POST/GET /api/v1/nodes/:id/servers`,
   `GET/POST .../servers/:serverId[/start|stop|restart]`) that proxies to the
   node's agent and keeps a catalog record in SQLite.
+- RBAC: three roles (`admin` > `operator` > `viewer`). The bootstrap user is
+  always `admin`. `POST /api/v1/auth/users` (admin-only) invites additional
+  users with any role. All GET routes under `/api/v1/nodes/*` work for any
+  authenticated role; every mutation (register node, create/start/stop/restart
+  server, write/delete/mkdir files) requires `operator` or higher.
 - `agent`: heartbeats to panel, and runs an HTTP API (`AGENT_LISTEN_ADDR`,
   default `:8081`) that supervises real OS processes as transient
   `systemd --user` services (no root, no Docker required) — start, stop,
@@ -62,10 +67,12 @@ and with a valid token receives live log lines from a running process in
 real time; file manager mkdir/write/list/read round-tripped through the
 panel proxy, and both a `../../../../etc/passwd` read and a
 `../../../../tmp/...` write were confirmed clamped inside the server's
-workdir (verified against the real filesystem, not just the API response).
+workdir (verified against the real filesystem, not just the API response);
+RBAC verified with a real admin/operator/viewer trio — viewer 403s on both
+mutation and invite, operator 403s on invite but succeeds on mutation, admin
+succeeds on invite.
 
-Not built yet: RBAC (single admin user only, no roles), UI, multi-node
-scheduling.
+Not built yet: UI, multi-node scheduling, plugin system.
 
 ## Running locally
 
@@ -95,7 +102,6 @@ curl -s -X POST localhost:8080/api/v1/nodes/<id>/servers/srv1/stop -H "Authoriza
 
 ## Roadmap
 
-1. RBAC (multiple users, roles/scopes beyond the single bootstrap admin).
-2. Multi-node scheduling, then clustering/autoscale.
-3. Plugin system against a stabilized REST contract.
-4. Web UI.
+1. Multi-node scheduling, then clustering/autoscale.
+2. Plugin system against a stabilized REST contract.
+3. Web UI.

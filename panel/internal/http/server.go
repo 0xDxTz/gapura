@@ -25,6 +25,7 @@ func New(s *store.Store) *fiber.App {
 	auth.Post("/register", registerHandler(s))
 	auth.Post("/login", loginHandler(s))
 	auth.Post("/logout", logoutHandler(s))
+	auth.Post("/users", requireAuth(s), requireRole(store.RoleAdmin), inviteUserHandler(s))
 
 	// Agents authenticate with their own node token, not a user session —
 	// keep heartbeat out of the user-auth-gated group below.
@@ -32,11 +33,15 @@ func New(s *store.Store) *fiber.App {
 
 	app.Get("/api/v1/nodes/:id/servers/:serverId/console", consoleAuth(s), consoleHandler(s))
 
+	// Mutation routes require operator role or higher; plain viewers can
+	// only reach the GET routes below (any authenticated user, all roles).
+	op := requireRole(store.RoleOperator)
+
 	nodes := app.Group("/api/v1/nodes", requireAuth(s))
 	nodes.Get("/", listNodesHandler(s))
-	nodes.Post("/", registerNodeHandler(s))
+	nodes.Post("/", op, registerNodeHandler(s))
 
-	nodes.Post("/:id/servers", createServerHandler(s))
+	nodes.Post("/:id/servers", op, createServerHandler(s))
 	nodes.Get("/:id/servers", listServersHandler(s))
 
 	// GET routes that continue past :serverId with more path segments must be
@@ -48,12 +53,12 @@ func New(s *store.Store) *fiber.App {
 	nodes.Get("/:id/servers/:serverId/files/content", readFileHandler(s))
 	nodes.Get("/:id/servers/:serverId", getServerHandler(s))
 
-	nodes.Post("/:id/servers/:serverId/start", startServerHandler(s))
-	nodes.Post("/:id/servers/:serverId/stop", stopServerHandler(s))
-	nodes.Post("/:id/servers/:serverId/restart", restartServerHandler(s))
-	nodes.Put("/:id/servers/:serverId/files/content", writeFileHandler(s))
-	nodes.Delete("/:id/servers/:serverId/files", deleteFileHandler(s))
-	nodes.Post("/:id/servers/:serverId/files/mkdir", mkdirFileHandler(s))
+	nodes.Post("/:id/servers/:serverId/start", op, startServerHandler(s))
+	nodes.Post("/:id/servers/:serverId/stop", op, stopServerHandler(s))
+	nodes.Post("/:id/servers/:serverId/restart", op, restartServerHandler(s))
+	nodes.Put("/:id/servers/:serverId/files/content", op, writeFileHandler(s))
+	nodes.Delete("/:id/servers/:serverId/files", op, deleteFileHandler(s))
+	nodes.Post("/:id/servers/:serverId/files/mkdir", op, mkdirFileHandler(s))
 
 	return app
 }
