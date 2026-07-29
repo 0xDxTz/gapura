@@ -11,10 +11,11 @@ import (
 )
 
 type Node struct {
-	ID         int64  `json:"id"`
-	Name       string `json:"name"`
-	Address    string `json:"address"`
-	CapacityMB int    `json:"capacity_mb,omitempty"`
+	ID              int64  `json:"id"`
+	Name            string `json:"name"`
+	Address         string `json:"address"`
+	CapacityMB      int    `json:"capacity_mb,omitempty"`
+	LastHeartbeatAt string `json:"last_heartbeat_at,omitempty"`
 }
 
 type registerNodeRequest struct {
@@ -30,7 +31,7 @@ type registerNodeResponse struct {
 
 func listNodesHandler(s *store.Store) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		rows, err := s.DB.Query(`SELECT id, name, address, capacity_mb FROM nodes ORDER BY id`)
+		rows, err := s.DB.Query(`SELECT id, name, address, capacity_mb, COALESCE(last_heartbeat_at, '') FROM nodes ORDER BY id`)
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 		}
@@ -39,7 +40,7 @@ func listNodesHandler(s *store.Store) fiber.Handler {
 		nodes := []Node{}
 		for rows.Next() {
 			var n Node
-			if err := rows.Scan(&n.ID, &n.Name, &n.Address, &n.CapacityMB); err != nil {
+			if err := rows.Scan(&n.ID, &n.Name, &n.Address, &n.CapacityMB, &n.LastHeartbeatAt); err != nil {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 			}
 			nodes = append(nodes, n)

@@ -36,8 +36,14 @@ Goal: lighter footprint, richer feature set, easier ops than the incumbents.
 - **Node execution backend**: agent controls processes via systemd unit
   (transient scopes / cgroup v2 limits) by default — Docker becomes an
   *optional* backend behind the same interface, not a hard requirement.
-- **Frontend**: deferred — panel exposes a clean REST/WS API first; UI (React
-  or Svelte, undecided) comes after the API contract is proven with the CLI/curl.
+- **Frontend**: vanilla HTML/CSS/JS, no framework, no build step. Embedded into
+  the panel binary via `go:embed` (`panel/internal/web`) and served at `/`,
+  so the panel stays a single deployable artifact — no separate frontend
+  build pipeline, no `node_modules` to ship or keep in sync with the backend.
+  Client-side hash routing avoids needing server-side path handling for deep
+  links. This was a deliberate call against React/Svelte: those need a
+  build step (npm install + bundler) that Pterodactyl's panel also carries,
+  which is exactly the operational weight this project is trying to avoid.
 
 ## Differentiators (the actual bet)
 
@@ -48,6 +54,10 @@ Goal: lighter footprint, richer feature set, easier ops than the incumbents.
    signed webhook delivery (`panel/internal/events`): a plugin is any HTTP
    endpoint, in any language, that can verify an HMAC-SHA256 signature —
    not an in-process Go plugin ABI.
+4. Single-binary web UI — no separate frontend build/deploy artifact.
+   Pterodactyl's panel is a PHP/Laravel app with its own npm build step for
+   the React frontend; game-panel's UI is embedded Go assets served by the
+   same binary that runs the API.
 
 ## Consequences
 

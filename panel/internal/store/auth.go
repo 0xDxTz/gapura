@@ -53,6 +53,31 @@ func (s *Store) CreateUser(email, passwordHash string, role Role) (User, error) 
 	return User{ID: id, Email: email, Role: role}, nil
 }
 
+type UserSummary struct {
+	ID        int64  `json:"id"`
+	Email     string `json:"email"`
+	Role      Role   `json:"role"`
+	CreatedAt string `json:"created_at"`
+}
+
+func (s *Store) ListUsers() ([]UserSummary, error) {
+	rows, err := s.DB.Query(`SELECT id, email, role, created_at FROM users ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	users := []UserSummary{}
+	for rows.Next() {
+		var u UserSummary
+		if err := rows.Scan(&u.ID, &u.Email, &u.Role, &u.CreatedAt); err != nil {
+			return nil, err
+		}
+		users = append(users, u)
+	}
+	return users, nil
+}
+
 func (s *Store) GetUserByEmail(email string) (id int64, passwordHash string, err error) {
 	row := s.DB.QueryRow(`SELECT id, password_hash FROM users WHERE email = ?`, email)
 	if err := row.Scan(&id, &passwordHash); err != nil {

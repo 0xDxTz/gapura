@@ -76,6 +76,21 @@ Working today:
   triggered it, and events only fire after the underlying action actually
   succeeded (checked via the agent's real response status, not assumed).
 
+- Web UI: served by the panel itself at `/` — embedded into the binary via
+  `go:embed` (`panel/internal/web`), so there's no separate build step, no
+  npm/node_modules, and no extra asset directory to deploy. Vanilla HTML/CSS/JS,
+  hash-based client routing (`#/dashboard`, `#/nodes`, `#/servers`,
+  `#/servers/:nodeId/:serverId[/console|files]`, `#/plugins`, `#/users`),
+  talking to the existing REST/WS API with a bearer token kept in
+  `localStorage`. Covers auth (login/logout), dashboard, node registration
+  (shows the node token once, for copy into `AGENT_NODE_TOKEN`), server
+  create/start/stop/restart, live console streaming, a file manager
+  (browse/read/write/delete/mkdir with an in-browser text editor), plugin
+  CRUD, and admin user invites — all role-aware (viewers get read-only
+  views, mutation controls hidden). Two small backend additions support it:
+  `GET /api/v1/auth/me` (who am I, for role-gated nav) and
+  `GET /api/v1/auth/users` (admin-only user list).
+
 Verified end-to-end: admin register/login/logout with session expiry and
 route-gating (401 without/after-logout, 200 with a valid session, heartbeat
 unaffected); panel creates a server on a node, the agent spawns a real
@@ -106,8 +121,8 @@ plugin creation (admin-only); confirmed deleting a plugin actually stops
 further deliveries (triggered another event post-delete, webhook log
 unchanged).
 
-Not built yet: UI, real clustering/autoscale (current scheduling is
-single-shot placement, not live rebalancing).
+Not built yet: real clustering/autoscale (current scheduling is single-shot
+placement, not live rebalancing).
 
 ## Running locally
 
@@ -146,7 +161,10 @@ curl -s -X POST localhost:8080/api/v1/plugins \
 # save the returned "secret" — you'll need it to verify X-Signature-256 on incoming deliveries
 ```
 
+Or skip the curl walkthrough and just open `http://localhost:8080` in a browser
+after `make run-panel` — the web UI covers the same flows (register, log in,
+register a node, create/start/stop a server, live console, files, plugins).
+
 ## Roadmap
 
 1. Real clustering/autoscale (live rebalancing, not just placement).
-2. Web UI.
