@@ -56,6 +56,14 @@ Working today:
   (`agent/internal/files.SafeJoin`) that clamps any `../` escape attempt back
   inside the root instead of erroring loudly, so a crafted path resolves to a
   harmless location under the workdir rather than real system files.
+- Scheduling: `POST /api/v1/servers` (operator+) creates a server without
+  naming a node — the panel picks the healthiest node with the most free
+  capacity. A node is "healthy" if it heartbeated within the last 60s;
+  "capacity" is `nodes.capacity_mb` (0 = unlimited, always outranks a
+  capacity-bounded node) minus the sum of `memory_mb` reserved by every
+  server already provisioned there. 503s with `no healthy node with
+  available capacity` if nothing qualifies. Response carries an
+  `X-Scheduled-Node-Id` header naming the chosen node.
 
 Verified end-to-end: admin register/login/logout with session expiry and
 route-gating (401 without/after-logout, 200 with a valid session, heartbeat
@@ -70,9 +78,17 @@ panel proxy, and both a `../../../../etc/passwd` read and a
 workdir (verified against the real filesystem, not just the API response);
 RBAC verified with a real admin/operator/viewer trio — viewer 403s on both
 mutation and invite, operator 403s on invite but succeeds on mutation, admin
-succeeds on invite.
+succeeds on invite; scheduling verified across two real nodes with different
+capacity — 503 with zero nodes, 503 with registered-but-not-yet-heartbeated
+nodes, picks the higher-capacity node first, falls over to the other node
+once the first fills up, and 503s again once both are full. Also caught and
+fixed a real bug this round: two agents heartbeating close together hit
+SQLite "database is locked" (default rollback-journal mode serializes
+writers poorly); fixed by enabling WAL + a busy_timeout + capping the pool
+to one connection in `store.Open`.
 
-Not built yet: UI, multi-node scheduling, plugin system.
+Not built yet: UI, plugin system, real clustering/autoscale (current
+scheduling is single-shot placement, not live rebalancing).
 
 ## Running locally
 
@@ -98,10 +114,15 @@ curl -s -X POST localhost:8080/api/v1/nodes/<id>/servers \
   -H "Authorization: Bearer $TOK" -H 'content-type: application/json' \
   -d '{"id":"srv1","name":"test","command":["sleep","300"]}'
 curl -s -X POST localhost:8080/api/v1/nodes/<id>/servers/srv1/stop -H "Authorization: Bearer $TOK"
+
+# or let the panel pick a node (needs at least one healthy, capacity-having node):
+curl -s -X POST localhost:8080/api/v1/servers \
+  -H "Authorization: Bearer $TOK" -H 'content-type: application/json' \
+  -d '{"id":"srv2","name":"auto","command":["sleep","300"],"memory_mb":64}'
 ```
 
 ## Roadmap
 
-1. Multi-node scheduling, then clustering/autoscale.
+1. Real clustering/autoscale (live rebalancing, not just placement).
 2. Plugin system against a stabilized REST contract.
 3. Web UI.

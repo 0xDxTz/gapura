@@ -10,14 +10,16 @@ import (
 )
 
 type Node struct {
-	ID      int64  `json:"id"`
-	Name    string `json:"name"`
-	Address string `json:"address"`
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	Address    string `json:"address"`
+	CapacityMB int    `json:"capacity_mb,omitempty"`
 }
 
 type registerNodeRequest struct {
-	Name    string `json:"name"`
-	Address string `json:"address"`
+	Name       string `json:"name"`
+	Address    string `json:"address"`
+	CapacityMB int    `json:"capacity_mb,omitempty"`
 }
 
 type registerNodeResponse struct {
@@ -27,7 +29,7 @@ type registerNodeResponse struct {
 
 func listNodesHandler(s *store.Store) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		rows, err := s.DB.Query(`SELECT id, name, address FROM nodes ORDER BY id`)
+		rows, err := s.DB.Query(`SELECT id, name, address, capacity_mb FROM nodes ORDER BY id`)
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 		}
@@ -36,7 +38,7 @@ func listNodesHandler(s *store.Store) fiber.Handler {
 		nodes := []Node{}
 		for rows.Next() {
 			var n Node
-			if err := rows.Scan(&n.ID, &n.Name, &n.Address); err != nil {
+			if err := rows.Scan(&n.ID, &n.Name, &n.Address, &n.CapacityMB); err != nil {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 			}
 			nodes = append(nodes, n)
@@ -60,14 +62,14 @@ func registerNodeHandler(s *store.Store) fiber.Handler {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 		}
 
-		res, err := s.DB.Exec(`INSERT INTO nodes (name, address, token) VALUES (?, ?, ?)`, req.Name, req.Address, token)
+		res, err := s.DB.Exec(`INSERT INTO nodes (name, address, token, capacity_mb) VALUES (?, ?, ?, ?)`, req.Name, req.Address, token, req.CapacityMB)
 		if err != nil {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
 		}
 		id, _ := res.LastInsertId()
 
 		return c.Status(fiber.StatusCreated).JSON(registerNodeResponse{
-			Node:  Node{ID: id, Name: req.Name, Address: req.Address},
+			Node:  Node{ID: id, Name: req.Name, Address: req.Address, CapacityMB: req.CapacityMB},
 			Token: token,
 		})
 	}

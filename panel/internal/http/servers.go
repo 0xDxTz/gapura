@@ -35,7 +35,13 @@ func proxyToAgent(s *store.Store, c *fiber.Ctx, method, path string, body []byte
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
+	return proxyToAgentAt(address, token, c, method, path, body)
+}
 
+// proxyToAgentAt is proxyToAgent for callers that already resolved the
+// target node (e.g. the scheduler, which picks a node instead of reading
+// one from the path).
+func proxyToAgentAt(address, token string, c *fiber.Ctx, method, path string, body []byte) error {
 	url := fmt.Sprintf("http://%s%s", address, path)
 	if rawQuery := string(c.Context().QueryArgs().QueryString()); rawQuery != "" {
 		url += "?" + rawQuery
