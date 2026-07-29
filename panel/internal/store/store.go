@@ -35,10 +35,44 @@ func (s *Store) migrate() error {
 			token TEXT NOT NULL,
 			last_heartbeat_at DATETIME
 		);
+
+		CREATE TABLE IF NOT EXISTS servers (
+			id TEXT NOT NULL,
+			node_id INTEGER NOT NULL REFERENCES nodes(id),
+			name TEXT NOT NULL,
+			command TEXT NOT NULL,
+			workdir TEXT,
+			memory_mb INTEGER,
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY (node_id, id)
+		);
 	`)
 	return err
 }
 
 func (s *Store) Close() error {
 	return s.DB.Close()
+}
+
+var ErrNodeNotFound = fmt.Errorf("node not found")
+
+func (s *Store) GetNodeAgent(id string) (address, token string, err error) {
+	row := s.DB.QueryRow(`SELECT address, token FROM nodes WHERE id = ?`, id)
+	if err := row.Scan(&address, &token); err != nil {
+		if err == sql.ErrNoRows {
+			return "", "", ErrNodeNotFound
+		}
+		return "", "", err
+	}
+	return address, token, nil
+}
+
+func (s *Store) SaveServerCatalog(nodeID, id, name, commandJSON, workdir string, memoryMB int) error {
+	_, err := s.DB.Exec(
+		`INSERT INTO servers (id, node_id, name, command, workdir, memory_mb)
+		 VALUES (?, ?, ?, ?, ?, ?)
+		 ON CONFLICT(node_id, id) DO UPDATE SET name=excluded.name, command=excluded.command, workdir=excluded.workdir, memory_mb=excluded.memory_mb`,
+		id, nodeID, name, commandJSON, workdir, memoryMB,
+	)
+	return err
 }

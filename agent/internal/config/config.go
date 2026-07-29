@@ -7,6 +7,8 @@ type Config struct {
 	NodeID            string
 	NodeToken         string
 	HeartbeatInterval string
+	ListenAddr        string
+	StateFile         string
 }
 
 func Load() Config {
@@ -15,6 +17,8 @@ func Load() Config {
 		NodeID:            getEnv("AGENT_NODE_ID", ""),
 		NodeToken:         getEnv("AGENT_NODE_TOKEN", ""),
 		HeartbeatInterval: getEnv("AGENT_HEARTBEAT_INTERVAL", "15s"),
+		ListenAddr:        getEnv("AGENT_LISTEN_ADDR", ":8081"),
+		StateFile:         getEnv("AGENT_STATE_FILE", "agent-state.json"),
 	}
 }
 
