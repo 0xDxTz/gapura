@@ -11,9 +11,31 @@ var (
 	ErrSessionNotFound = fmt.Errorf("session not found")
 )
 
+type Role string
+
+const (
+	RoleAdmin    Role = "admin"
+	RoleOperator Role = "operator"
+	RoleViewer   Role = "viewer"
+)
+
+// Level orders roles for "at least this role" checks: higher can do
+// everything a lower role can.
+func (r Role) Level() int {
+	switch r {
+	case RoleAdmin:
+		return 2
+	case RoleOperator:
+		return 1
+	default:
+		return 0
+	}
+}
+
 type User struct {
 	ID    int64
 	Email string
+	Role  Role
 }
 
 func (s *Store) CountUsers() (int, error) {
@@ -22,13 +44,13 @@ func (s *Store) CountUsers() (int, error) {
 	return n, err
 }
 
-func (s *Store) CreateUser(email, passwordHash string) (User, error) {
-	res, err := s.DB.Exec(`INSERT INTO users (email, password_hash) VALUES (?, ?)`, email, passwordHash)
+func (s *Store) CreateUser(email, passwordHash string, role Role) (User, error) {
+	res, err := s.DB.Exec(`INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)`, email, passwordHash, role)
 	if err != nil {
 		return User{}, err
 	}
 	id, _ := res.LastInsertId()
-	return User{ID: id, Email: email}, nil
+	return User{ID: id, Email: email, Role: role}, nil
 }
 
 func (s *Store) GetUserByEmail(email string) (id int64, passwordHash string, err error) {
@@ -49,11 +71,11 @@ func (s *Store) CreateSession(token string, userID int64) error {
 
 func (s *Store) GetSessionUser(token string) (User, error) {
 	row := s.DB.QueryRow(`
-		SELECT users.id, users.email FROM sessions
+		SELECT users.id, users.email, users.role FROM sessions
 		JOIN users ON users.id = sessions.user_id
 		WHERE sessions.token = ?`, token)
 	var u User
-	if err := row.Scan(&u.ID, &u.Email); err != nil {
+	if err := row.Scan(&u.ID, &u.Email, &u.Role); err != nil {
 		if err == sql.ErrNoRows {
 			return User{}, ErrSessionNotFound
 		}
