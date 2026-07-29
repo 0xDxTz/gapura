@@ -1,10 +1,15 @@
 package http
 
 import (
+	"io/fs"
+	"net/http"
+
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/filesystem"
 
 	"github.com/0xDxTz/game-panel/panel/internal/events"
 	"github.com/0xDxTz/game-panel/panel/internal/store"
+	"github.com/0xDxTz/game-panel/panel/internal/web"
 )
 
 func New(s *store.Store, disp *events.Dispatcher) *fiber.App {
@@ -26,6 +31,8 @@ func New(s *store.Store, disp *events.Dispatcher) *fiber.App {
 	auth.Post("/register", registerHandler(s))
 	auth.Post("/login", loginHandler(s))
 	auth.Post("/logout", logoutHandler(s))
+	auth.Get("/me", requireAuth(s), meHandler())
+	auth.Get("/users", requireAuth(s), requireRole(store.RoleAdmin), listUsersHandler(s))
 	auth.Post("/users", requireAuth(s), requireRole(store.RoleAdmin), inviteUserHandler(s))
 
 	plugins := app.Group("/api/v1/plugins", requireAuth(s), requireRole(store.RoleAdmin))
@@ -69,6 +76,19 @@ func New(s *store.Store, disp *events.Dispatcher) *fiber.App {
 	nodes.Put("/:id/servers/:serverId/files/content", op, writeFileHandler(s))
 	nodes.Delete("/:id/servers/:serverId/files", op, deleteFileHandler(s))
 	nodes.Post("/:id/servers/:serverId/files/mkdir", op, mkdirFileHandler(s))
+
+	// Static web UI, embedded in the binary — no separate build step or
+	// asset directory to deploy alongside the panel. Registered last so it
+	// only catches requests the API routes above didn't claim.
+	uiFS, err := fs.Sub(web.FS, "static")
+	if err != nil {
+		panic(err)
+	}
+	app.Use("/", filesystem.New(filesystem.Config{
+		Root:   http.FS(uiFS),
+		Index:  "index.html",
+		Browse: false,
+	}))
 
 	return app
 }

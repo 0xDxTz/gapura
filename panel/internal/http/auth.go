@@ -129,6 +129,26 @@ func logoutHandler(s *store.Store) fiber.Handler {
 	}
 }
 
+// meHandler tells the frontend who the current session belongs to, so the
+// UI can show/hide role-gated nav (e.g. Users, Plugins) without guessing
+// from a locally-cached role that could go stale after an admin change.
+func meHandler() fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		user := c.Locals("user").(store.User)
+		return c.JSON(fiber.Map{"id": user.ID, "email": user.Email, "role": user.Role})
+	}
+}
+
+func listUsersHandler(s *store.Store) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		users, err := s.ListUsers()
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+		}
+		return c.JSON(users)
+	}
+}
+
 func requireAuth(s *store.Store) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		token := bearerToken(c)
