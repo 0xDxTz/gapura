@@ -21,10 +21,18 @@ func New(s *store.Store) *fiber.App {
 		return c.JSON(fiber.Map{"status": "ok"})
 	})
 
-	nodes := app.Group("/api/v1/nodes")
+	auth := app.Group("/api/v1/auth")
+	auth.Post("/register", registerHandler(s))
+	auth.Post("/login", loginHandler(s))
+	auth.Post("/logout", logoutHandler(s))
+
+	// Agents authenticate with their own node token, not a user session —
+	// keep heartbeat out of the user-auth-gated group below.
+	app.Post("/api/v1/nodes/:id/heartbeat", heartbeatNodeHandler(s))
+
+	nodes := app.Group("/api/v1/nodes", requireAuth(s))
 	nodes.Get("/", listNodesHandler(s))
 	nodes.Post("/", registerNodeHandler(s))
-	nodes.Post("/:id/heartbeat", heartbeatNodeHandler(s))
 
 	nodes.Post("/:id/servers", createServerHandler(s))
 	nodes.Get("/:id/servers", listServersHandler(s))
