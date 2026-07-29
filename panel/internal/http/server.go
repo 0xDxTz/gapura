@@ -30,6 +30,8 @@ func New(s *store.Store) *fiber.App {
 	// keep heartbeat out of the user-auth-gated group below.
 	app.Post("/api/v1/nodes/:id/heartbeat", heartbeatNodeHandler(s))
 
+	app.Get("/api/v1/nodes/:id/servers/:serverId/console", consoleAuth(s), consoleHandler(s))
+
 	nodes := app.Group("/api/v1/nodes", requireAuth(s))
 	nodes.Get("/", listNodesHandler(s))
 	nodes.Post("/", registerNodeHandler(s))
