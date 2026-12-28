@@ -242,7 +242,8 @@ if [ "$id" = satisfactory ]; then
 	}
 	token=$(ask PasswordlessLogin '{"MinimumPrivilegeLevel": "InitialAdmin"}' | jq -r .data.authenticationToken)
 	token=$(ask ClaimServer '{"ServerName": "Gapura CI", "AdminPassword": "only-for-this-run"}' "$token" | jq -r .data.authenticationToken)
-	ask CreateNewGame '{"NewGameData": {"SessionName": "CI", "bSkipOnboarding": true}}' "$token" | tee "$out/new-game.json"
+	ask CreateNewGame '{"NewGameData": {"SessionName": "CI", "MapName": "Persistent_Level",
+		"StartingLocation": "GrassFields", "bSkipOnboarding": true, "AdvancedGameSettings": {}, "CustomOptionsOnlyForModding": {}}}' "$token" | tee "$out/new-game.json"
 	sleep 60
 	ask QueryServerState '{}' "$token" >"$out/state.json"
 	note "- claimed it and began a game: $(jq -c '.data.serverGameState | {activeSessionName, isGameRunning, playerLimit, totalGameDuration}' "$out/state.json")"

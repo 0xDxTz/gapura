@@ -92,12 +92,15 @@ start: |
   [ -z "$WEBSITE" ] || set -- "$@" +server.url "$WEBSITE"
   [ -z "$HEADER_IMAGE" ] || set -- "$@" +server.headerimage "$HEADER_IMAGE"
   [ -z "$RCON_PASSWORD" ] || set -- "$@" +rcon.web 1 +rcon.port "$PORT_RCON" +rcon.password "$RCON_PASSWORD"
-  exec ./RustDedicated -batchmode +server.identity main +server.port "$PORT" \
+  # Commands only work on a terminal, where the game redraws a status line every
+  # second. Sending its output through a pipe keeps that out of the console.
+  exec bash -c 'exec ./RustDedicated "$@" > >(cat) 2>&1' rust -batchmode +server.identity main +server.port "$PORT" \
     +server.queryport "$PORT_QUERY" +app.port "$PORT_APP" +server.hostname "$SERVER_NAME" \
     +server.maxplayers "$MAX_PLAYERS" +server.level "Procedural Map" +server.worldsize "$WORLD_SIZE" \
     +server.seed "${MAP_SEED:-$(cat random-seed.txt)}" +server.pve "$PVE" "$@"
 env:
   LD_LIBRARY_PATH: ./RustDedicated_Data/Plugins/x86_64:.
+tty: true
 stop: { command: quit, timeout_seconds: 120 }
 ready: { regex: 'Server startup complete' }
 query: { type: source, port: query }
