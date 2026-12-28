@@ -276,15 +276,47 @@ func (g game) onDisk(node string) bool {
 	return false
 }
 
-// holdCopy starts moving a big server from a to b and freezes b in the middle.
+// holdCopy starts moving a server from a to b and leaves it in the middle of
+// copying, with b frozen. b already is when the copying begins, so only what
+// fits into the buffers on the way gets across, however fast the machine is.
 func (g game) holdCopy() {
 	g.Helper()
+	copying := func() bool { t := g.get().Transfer; return t != nil && t.State == "copying" }
 	g.move("b")
-	g.eventually("copying", func() bool { t := g.get().Transfer; return t != nil && t.State == "copying" })
-	g.signal("b", syscall.SIGSTOP)
-	if d := g.get(); d.Transfer == nil || d.Transfer.State != "copying" || d.Busy != "transfer" {
-		g.Fatalf("it was too fast to be stopped: %+v", d.Transfer)
+	g.eventually("b knows about it", func() bool { return g.onDisk("b") })
+	for range 100 {
+		g.signal("b", syscall.SIGSTOP)
+		for range 20 {
+			if copying() {
+				return
+			}
+			time.Sleep(25 * time.Millisecond)
+		}
+		g.signal("b", syscall.SIGCONT) // the panel still waited for an answer of b
+		time.Sleep(10 * time.Millisecond)
 	}
+	g.Fatalf("not stopped while copying: %+v", g.get().Transfer)
+}
+
+// arrives waits for the end of a transfer that should work.
+func (g game) arrives(node string) {
+	g.Helper()
+	var last api.Transfer
+	defer func() {
+		if g.Failed() {
+			g.Logf("the transfer got to %+v", last)
+		}
+	}()
+	g.eventually("arrives on "+node, func() bool {
+		d := g.get()
+		if d.Transfer != nil {
+			if last = *d.Transfer; last.State == "failed" {
+				g.Fatal(last.Error)
+			}
+		}
+		return d.NodeID == g.nodeIDs[node]
+	})
+	g.state("offline")
 }
 
 // usable checks that the server works on node a as if nothing had happened.
@@ -300,9 +332,6 @@ func (g game) usable() {
 	}
 	g.power("start", "running")
 	g.power("stop", "offline")
-	if g.backup("node").ID == "" {
-		g.Error("no backup")
-	}
 }
 
 func TestTransferAndBackupStorage(t *testing.T) {
@@ -359,8 +388,7 @@ func TestTransferAndBackupStorage(t *testing.T) {
 
 	// ---------- a transfer that works ----------
 	small.move("b")
-	w.eventually("moved", func() bool { return small.get().NodeID == w.nodeIDs["b"] })
-	small.state("offline")
+	small.arrives("b")
 	d := small.get()
 	if d.Transfer != nil || d.Ports[0].Port < 22020 || d.Ports[0].Port > 22029 || !strings.HasSuffix(d.Address, fmt.Sprint(":", d.Ports[0].Port)) {
 		t.Errorf("%+v %+v", d.Server, d.Transfer)
@@ -388,7 +416,7 @@ func TestTransferAndBackupStorage(t *testing.T) {
 
 	// ---------- transfers that do not ----------
 	big := w.create("Big", "a")
-	noise := make([]byte, 100<<20)
+	noise := make([]byte, 24<<20) // two parts of an upload
 	rand.Read(noise)
 	big.put("noise", noise)
 	noise = nil
@@ -428,14 +456,14 @@ func TestTransferAndBackupStorage(t *testing.T) {
 		return len(list) == 1 && list[0].State == "ready"
 	})
 	key = "gapura/" + big.id + "/" + up.ID + ".tar.zst"
-	if n := len(s3.Object(key)); n < 100<<20 || s3.Uploads() != 0 {
+	if n := len(s3.Object(key)); n < 24<<20 || s3.Uploads() != 0 {
 		t.Errorf("the object has %d bytes; %d unfinished uploads", n, s3.Uploads())
 	}
 	w.eventually("the node forgets it", func() bool {
 		entries, _ := os.ReadDir(filepath.Join(w.dir, "a/node/backups", big.id))
 		return len(entries) == 0
 	})
-	s3.Object(key)[50<<20] ^= 1
+	s3.Object(key)[10<<20] ^= 1
 	big.put("only-now", []byte("x"))
 	w.must(202, "POST", big.path()+"/backups/"+up.ID+"/restore", api.RestoreBackupRequest{Wipe: true}, nil)
 	w.eventually("restore refused", func() bool {
@@ -506,24 +534,20 @@ func TestTransferAndBackupStorage(t *testing.T) {
 	}
 
 	t.Log("and it still works")
+	kept := big.backup("node") // after all that, with one that moves along twice
 	big.move("b")
-	w.eventually("moved", func() bool { return big.get().NodeID == w.nodeIDs["b"] })
-	big.state("offline")
+	big.arrives("b")
 	w.eventually("nothing left on a", func() bool { return !big.onDisk("a") })
 	w.eventually("moving back", func() bool {
 		status, _ := w.do("POST", big.path()+"/transfer", api.TransferRequest{NodeID: w.nodeIDs["a"], Ports: map[string]int{"game": 22017}})
 		return status == 202
 	})
-	w.eventually("moved back", func() bool { return big.get().NodeID == w.nodeIDs["a"] })
+	big.arrives("a")
 	big.usable()
 	if port := big.get().Ports[0].Port; port != 22017 {
 		t.Errorf("port %d instead of the one asked for", port)
 	}
-	var list []api.Backup
-	w.must(200, "GET", big.path()+"/backups", nil, &list)
-	for _, b := range list {
-		if status, _ := w.do("GET", big.path()+"/backups/"+b.ID+"/download", nil); status != 200 {
-			t.Errorf("backup %s is lost: %d", b.Name, status)
-		}
+	if got := w.must(200, "GET", big.path()+"/backups/"+kept.ID+"/download", nil, nil); int64(len(got)) != kept.SizeBytes {
+		t.Errorf("the backup has %d bytes after moving, had %d", len(got), kept.SizeBytes)
 	}
 }
