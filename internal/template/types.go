@@ -57,12 +57,12 @@ type Variable struct {
 	Default     string   `yaml:"default,omitempty" json:"default"`
 	Options     []string `yaml:"options,omitempty" json:"options,omitempty"` // for select
 	// Labels names options for people, by option value: {"1": "Small"}.
-	Labels map[string]string `yaml:"labels,omitempty" json:"labels,omitempty"`
-	Required    bool     `yaml:"required,omitempty" json:"required"`
-	Pattern     string   `yaml:"pattern,omitempty" json:"pattern,omitempty"` // RE2, whole-string match
-	Min         *int     `yaml:"min,omitempty" json:"min,omitempty"`
-	Max         *int     `yaml:"max,omitempty" json:"max,omitempty"`
-	AdminOnly   bool     `yaml:"admin_only,omitempty" json:"admin_only"`
+	Labels    map[string]string `yaml:"labels,omitempty" json:"labels,omitempty"`
+	Required  bool              `yaml:"required,omitempty" json:"required"`
+	Pattern   string            `yaml:"pattern,omitempty" json:"pattern,omitempty"` // RE2, whole-string match
+	Min       *int              `yaml:"min,omitempty" json:"min,omitempty"`
+	Max       *int              `yaml:"max,omitempty" json:"max,omitempty"`
+	AdminOnly bool              `yaml:"admin_only,omitempty" json:"admin_only"`
 	// Reinstall marks variables that only take effect on reinstall (e.g. version).
 	Reinstall bool `yaml:"reinstall,omitempty" json:"reinstall"`
 }
