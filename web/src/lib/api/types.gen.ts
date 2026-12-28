@@ -463,6 +463,7 @@ export interface ImportTemplateResult {
  * 	server ws, up:   command{command}
  * 	/api/events:     state{server_id,state} stats{server_id,stats}
  * 	                 node{node_id,online,node_stats} server_deleted{server_id} server_created{server_id}
+ * 	                 (server_created also when what the listener may do there has changed)
  */
 export interface Frame {
   type: string;

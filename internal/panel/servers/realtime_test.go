@@ -13,9 +13,9 @@ func TestSlowSubscriberIsCutOff(t *testing.T) {
 	h.init()
 	add := func(queue int, visible ...string) (*sub, context.Context) {
 		ctx, cancel := context.WithCancel(t.Context())
-		s := &sub{ch: make(chan api.Frame, queue), cancel: cancel, visible: map[string]bool{}}
+		s := &sub{ch: make(chan api.Frame, queue), cancel: cancel, visible: map[string][]string{}}
 		for _, id := range visible {
-			s.visible[id] = true
+			s.visible[id] = []string{}
 		}
 		h.add(s)
 		return s, ctx

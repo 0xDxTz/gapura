@@ -224,7 +224,7 @@ func TestSetup(t *testing.T) {
 		t.Fatalf("%d %+v", res.StatusCode, ck)
 	}
 	c.must(200, "GET", "/api/bootstrap", nil, &b)
-	if b.NeedsSetup || b.User == nil || b.User.Role != "admin" {
+	if b.NeedsSetup || b.User == nil || b.User.Role != "admin" || b.User.LastLoginAt == nil {
 		t.Fatalf("%+v", b)
 	}
 	e.client().must(409, "POST", "/api/setup", req, nil)
@@ -1071,6 +1071,9 @@ func TestEventsAreFiltered(t *testing.T) {
 	if f := until(t, ch, is("state", mine.ID), noLeak); f.State != "running" {
 		t.Errorf("%+v", f)
 	}
+	// Told again when their access changes, so that an open page can follow.
+	e.admin.must(200, "PATCH", "/api/servers/"+mine.ID+"/members/"+u.ID, api.SaveMemberRequest{Permissions: []string{api.PermPower}}, nil)
+	until(t, ch, is("server_created", mine.ID), noLeak)
 	e.admin.must(204, "DELETE", "/api/servers/"+mine.ID+"/members/"+u.ID, nil, nil)
 	until(t, ch, is("server_deleted", mine.ID), noLeak)
 	e.node.set(mine.ID, "offline")

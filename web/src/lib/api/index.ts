@@ -83,7 +83,7 @@ export const api = {
     create: (r: T.CreateServerRequest) => post<T.ServerDetail>('/api/servers', r),
     update: (id: string, r: T.UpdateServerRequest) => patch<T.ServerDetail>(at(id), r),
     /** `force` drops the record of a server whose node is away; admins only. */
-    remove: (id: string, force = false) => request<void>('DELETE', at(id), { query: { force } }),
+    remove: (id: string) => del(at(id)),
     power: (id: string, action: PowerAction) => post(`${at(id)}/power`, { action } satisfies T.PowerRequest),
     command: (id: string, command: string) => post(`${at(id)}/command`, { command } satisfies T.CommandRequest),
     reinstall: (id: string, wipe: boolean) => post(`${at(id)}/reinstall`, { wipe } satisfies T.ReinstallRequest),

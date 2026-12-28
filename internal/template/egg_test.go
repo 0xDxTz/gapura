@@ -108,7 +108,7 @@ func TestImportEggDetails(t *testing.T) {
 	check("env", tpl.Env, map[string]string{"LD_LIBRARY_PATH": "./lib", "lower": "{{LOWER}}"})
 	check("files", tpl.Files, []ConfigFile{
 		{Path: "a.yml", Format: "yaml", Set: map[string]string{"list.0.host": "0.0.0.0:{{PORT}}"}},
-		{Path: "c.ini", Format: "ini", Set: map[string]string{"a.b.c": "{{LOWER}}", "d.e": "5"}},
+		{Path: "c.ini", Format: "ini", Create: true, Set: map[string]string{"a.b.c": "{{LOWER}}", "d.e": "5"}},
 	})
 	check("numbers and booleans", []any{vars["VAC"].Options, vars["ON"].Type, *vars["LOWER"].Max, vars["LOWER"].AdminOnly, vars["RE"].Pattern},
 		[]any{[]string{"1", "0"}, "bool", 5, true, `(?i)^(a\|b|c)$`})
@@ -125,6 +125,18 @@ func TestImportEggDetails(t *testing.T) {
 		if !strings.Contains(all, want) {
 			t.Errorf("no warning mentions %s:\n%s", want, all)
 		}
+	}
+}
+
+// Pterodactyl runs start commands with bash, where [ accepts ==. In sh it is an error.
+func TestImportEggKeepsBash(t *testing.T) {
+	tpl, _, err := ImportEgg([]byte(`{"name": "x", "startup": "./srv $( [ \"$ADMIN\" == \"1\" ] || printf %s +exec )",
+		"variables": [{"name": "Admin", "env_variable": "ADMIN", "default_value": "0", "rules": "required|boolean"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `exec bash -c './srv $( [ "$ADMIN" == "1" ] || printf %s +exec )'`; tpl.Start != want {
+		t.Errorf("got  %s\nwant %s", tpl.Start, want)
 	}
 }
 

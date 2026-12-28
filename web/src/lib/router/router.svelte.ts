@@ -1,4 +1,6 @@
 import { tick, type Component } from 'svelte'
+import { t } from '$lib/i18n'
+import { toasts } from '$lib/toasts.svelte'
 import { routes, type RouteName } from '../../routes'
 import { fill, find, type Params } from './match'
 
@@ -30,6 +32,8 @@ export function href<N extends RouteName>(name: N, ...[params, query]: HrefArgs<
   const path = base + fill(routes[name].path, (params ?? {}) as Record<string, string>)
   return search.size ? `${path}?${search}` : path
 }
+
+const reachable = () => fetch(`${base}/healthz`, { cache: 'no-store' }).then((res) => res.ok, () => false)
 
 class Router {
   /** What is on screen. Changes only once the next page's code has arrived. */
@@ -140,6 +144,14 @@ class Router {
       try {
         page = (await routes[name].page()).default
       } catch (e) {
+        // Without the panel a reload would end on the browser's error page. Stay on this one.
+        if (this.started && !(await reachable())) {
+          if (turn === this.#turn) {
+            history.replaceState(history.state, '', this.#path + (this.query.size ? `?${this.query}` : ''))
+            toasts.error(t('error.network'))
+          }
+          return
+        }
         // The panel was upgraded and the old chunk is gone: a reload gets the new UI. Once.
         if (!sessionStorage.getItem('gapura.reloaded')) {
           sessionStorage.setItem('gapura.reloaded', '1')

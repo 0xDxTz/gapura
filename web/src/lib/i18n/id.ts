@@ -1163,11 +1163,10 @@ export const id: Messages = {
     'Setelah beberapa kali crash berturut-turut server dibiarkan mati, supaya Anda bisa melihat penyebabnya.',
   'settings.danger': 'Pasang ulang atau hapus',
   'settings.delete': 'Hapus server',
-  'settings.delete.away': '{node} tidak tersambung, jadi belum ada yang bisa dihapus di sana.',
   'settings.delete.body':
     'Semua berkas, cadangan, dan jadwal server ini terhapus selamanya. Unduh dulu yang ingin Anda simpan.',
-  'settings.delete.force':
-    '{node} tidak tersambung. Panel melupakan server ini, tetapi berkasnya tetap di mesin itu dan harus dihapus di sana secara manual.',
+  'settings.delete.later':
+    '{node} tidak tersambung. Server ini langsung hilang dari panel; berkas dan cadangannya di mesin itu terhapus selamanya saat tersambung lagi. Sampai saat itu permainannya mungkin masih berjalan.',
   'settings.delete.text': 'Server beserta semua berkas dan cadangannya, selamanya.',
   'settings.delete.title': 'Hapus {name}?',
   'settings.description': 'Deskripsi',

@@ -21,6 +21,17 @@ class Session {
       this.expired = true
       this.#leave()
     })
+    // Asking who we are tells a dead session, which ends it here too, from a dead connection.
+    events.whenLost = () => void this.#check()
+  }
+
+  async #check() {
+    try {
+      const user = await api.account.get()
+      if (this.user) this.user = user // perhaps with another role now
+    } catch {
+      // The connection keeps trying by itself.
+    }
   }
 
   async boot() {

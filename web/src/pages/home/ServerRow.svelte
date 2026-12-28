@@ -70,6 +70,7 @@
   }
   h3 {
     display: flex;
+    min-width: 0;
     font-size: var(--t-16);
     font-weight: 600;
     letter-spacing: -0.01em;
@@ -123,7 +124,7 @@
   }
   .stat {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 58px;
+    grid-template-columns: minmax(0, 1fr) 68px;
     align-items: center;
     gap: 12px;
     min-width: 0;
@@ -133,6 +134,7 @@
   }
   .stat b {
     font-weight: 500;
+    white-space: nowrap;
   }
 
   @media (max-width: 1099px) {

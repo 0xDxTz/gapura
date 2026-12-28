@@ -1,0 +1,77 @@
+import { beforeAll, expect, test, vi } from 'vitest'
+import type { Frame, ServerDetail } from '$lib/api'
+import { i18n } from '$lib/i18n'
+import { en } from '$lib/i18n/en'
+import { transport } from '$lib/api/transport'
+import { events } from '$lib/live/events.svelte'
+import { OpenServer } from '$lib/live/server.svelte'
+import { servers } from '$lib/live/servers.svelte'
+import { session } from '$lib/live/session.svelte'
+
+class Socket {
+  onopen = null
+  onclose: (() => void) | null = null
+  onerror: (() => void) | null = null
+  onmessage: ((e: { data: string }) => void) | null = null
+  close() {}
+  tell = (frame: Frame) => this.onmessage?.({ data: JSON.stringify(frame) })
+}
+
+beforeAll(() => {
+  i18n.messages = en
+  const target = { addEventListener() {}, removeEventListener() {}, hidden: false }
+  vi.stubGlobal('addEventListener', () => {})
+  vi.stubGlobal('removeEventListener', () => {})
+  vi.stubGlobal('document', target)
+  vi.stubGlobal('location', { protocol: 'http:', host: 'panel' })
+  vi.stubGlobal('WebSocket', Socket)
+})
+
+test('what depends on the state is read again, whichever channel tells of the change first', async () => {
+  const [all, own] = [new Socket(), new Socket()]
+  let detail = { id: 's', name: 'S', state: 'running', permissions: ['console.read'], restart_needed: true } as unknown as ServerDetail
+  transport.events = () => all as unknown as EventSource
+  transport.socket = () => own as unknown as WebSocket
+  transport.fetch = vi.fn(async () => new Response(JSON.stringify(detail)))
+
+  events.start()
+  const server = new OpenServer('s')
+  server.open()
+  await vi.waitFor(() => expect(server.detail?.restart_needed).toBe(true))
+  expect(servers.get('s')).toBe(server.live)
+
+  detail = { ...detail, state: 'starting', restart_needed: false }
+  all.tell({ type: 'state', server_id: 's', state: 'starting' })
+  own.tell({ type: 'state', state: 'starting' })
+  await vi.waitFor(() => expect(server.detail?.restart_needed).toBe(false))
+  expect(transport.fetch).toHaveBeenCalledTimes(2)
+
+  // The panel hangs up when it takes the console away; the page must not try again for ever.
+  own.onclose?.()
+  expect(server.status).toBe('lost')
+  detail = { ...detail, permissions: ['power'] }
+  all.tell({ type: 'server_created', server_id: 's' })
+  await vi.waitFor(() => expect(server.live?.can('console.read')).toBe(false))
+  expect(server.status).toBe(events.status)
+})
+
+test('a session that ended elsewhere shows the sign-in page, a dead connection does not', async () => {
+  const all = new Socket()
+  const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+  transport.events = () => all as unknown as EventSource
+  transport.fetch = vi.fn(async (url) => answer(url.includes('bootstrap') ? { name: 'Gapura', user: { id: 'u', role: 'user' } } : []))
+  events.stop()
+  await session.boot()
+  await vi.waitFor(() => expect(all.onerror).not.toBeNull())
+
+  transport.fetch = vi.fn(async () => Promise.reject(new TypeError('network')))
+  all.onerror?.()
+  await vi.waitFor(() => expect(transport.fetch).toHaveBeenCalled())
+  expect(session.user).not.toBeNull()
+
+  transport.fetch = vi.fn(async () => answer({ code: 'unauthorized', message: 'Sign in.' }, 401))
+  await vi.waitFor(() => expect(all.onerror).not.toBeNull(), 3000) // it tried again
+  all.onerror?.()
+  await vi.waitFor(() => expect(session.expired).toBe(true))
+  expect(session.user).toBeNull()
+})
