@@ -59,7 +59,7 @@ func (p *plan) choose(ctx context.Context, src source, pr project, versionID str
 		return v, nil
 	}
 	if f.Game == "" && (src.id() != "modrinth" || !f.proxy()) {
-		return version{}, unknownGame()
+		return version{}, p.t.unknownGame()
 	}
 	list, err := src.versions(ctx, f, pr.ID, true)
 	if err != nil {

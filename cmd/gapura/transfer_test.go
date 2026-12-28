@@ -446,9 +446,16 @@ func TestTransferAndBackupStorage(t *testing.T) {
 	big.move("b")
 	w.eventually("moved", func() bool { return big.get().NodeID == w.nodeIDs["b"] })
 	big.state("offline")
-	big.move("a")
+	w.eventually("nothing left on a", func() bool { return !big.onDisk("a") })
+	w.eventually("moving back", func() bool {
+		status, _ := w.do("POST", big.path()+"/transfer", api.TransferRequest{NodeID: w.nodeIDs["a"], Ports: map[string]int{"game": 22017}})
+		return status == 202
+	})
 	w.eventually("moved back", func() bool { return big.get().NodeID == w.nodeIDs["a"] })
 	big.usable()
+	if port := big.get().Ports[0].Port; port != 22017 {
+		t.Errorf("port %d instead of the one asked for", port)
+	}
 	var list []api.Backup
 	w.must(200, "GET", big.path()+"/backups", nil, &list)
 	for _, b := range list {

@@ -261,7 +261,7 @@ The rest is in the data directory:
 | Path | What | If it is lost |
 |---|---|---|
 | `panel/gapura.db` | accounts, servers, schedules, settings | everything about the panel |
-| `panel/instance.key` | unlocks two-factor and webhook secrets in the database | set both up again |
+| `panel/instance.key` | unlocks the secrets in the database: two-factor codes, webhook secrets, Telegram bot tokens, passwords of database hosts and databases, keys of the backup storage and of imports | enter all of them again |
 | `panel/ssh_host_ed25519` | identity of the SFTP server | SFTP programs warn once |
 | `node/servers`, `node/volumes` | what each server is, and its files | the games |
 | `node/backups` | the backups made in the panel | |
@@ -314,27 +314,62 @@ By hand: `systemctl --user disable --now gapura`, `systemctl --user stop gapura.
 
 ## Coming from Pterodactyl or Pelican
 
-There is no automatic migration. What you can take along:
+Gapura can bring users, servers, eggs and files over from a running panel: Pterodactyl 1.x and 2.0, and Pelican 1.0. The old panel is only read,
+with one exception: for each server a temporary archive of its files is made there, downloaded and deleted again. So you can try it with one
+server, and go on using the old panel until you are sure.
 
-- **Eggs.** Export the egg from the old panel, then *Templates → Import* here. The panel shows the result and lists what it could not convert. Many games
-  are already in the catalog; prefer those. Details: [importing eggs](templates.md#importing-pterodactyl-and-pelican-eggs).
-  About a third of the public eggs use `jq` while installing, so put it on the node first: `sudo apt install jq` or your system's equivalent.
-- **Files.** Create the server here with the same version and settings, and stop it. Stop the old one too. Then copy its files from the old node:
+> The import was built from the documentation and source code of these panels and is tested against an imitation of their API. It has not met
+> every real installation yet. Keep the old panel until each server has run here, and please report what does not work.
 
-  ```sh
-  cd /var/lib/pterodactyl/volumes/SERVER_UUID
-  sftp -P 2022 NAME.SERVER_ID@panel.example.com
-  sftp> put -r * .
-  ```
+**1. Make two keys in the old panel**, as an administrator:
 
-  The user name is under *Files*, *SFTP* of the new server. The password is that of your account, or an API key, which is the practical
-  choice with two-factor sign-in. For a large world, one archive is faster: upload it in the file manager and extract it there.
+- an *application* key, in the admin area under *Application API*, with read permission for everything;
+- a *client* key, in your own account under *API Credentials*. It is needed for the files.
 
-What does not come along: accounts and passwords, members, schedules, backups made by the old panel, databases, port assignments, themes and
-extensions, and programs that use the old API. If your server uses a MySQL database from the old panel, you need to run that database yourself.
+**2. Make a plan.** As an admin here, start an import, then enter the address of the old panel and both keys. The panel looks at everything and shows
+what it found. Nothing is changed yet, on either side. For each server it proposes a template: one from the catalog when the egg is clearly the same
+software, otherwise the server's own egg, converted. You can choose another one, and the node it goes to. Read the warnings; they name what does
+not come along.
 
-Try it with one server first, and keep the old panel until you are sure. Both can run on the same machine if their ports differ: SFTP uses 2022 in
-both, so set `GAPURA_SFTP_LISTEN` to another one.
+**3. Stop the servers you want to move**, on the old panel. A running one can be copied too, but its files may change while they are packed.
+
+**4. Run it.** Two servers are brought over at a time. One that fails does not stop the others: solve what it says and run it again. The old server needs
+free disk space for its archive, so raise its limit there if it is almost full. The keys are stored encrypted and forgotten when everything has worked,
+when you cancel, or after a week. Delete them on the old panel as well when you are done.
+
+**5. Hand it over.** New accounts have no usable password. Make a password link for each person under *Users*. Then start the servers and give your
+players the new address.
+
+What comes along: accounts (name and email address, without extra rights and without permission to create servers), server names, limits, settings, start
+commands, all files, and the original ports where they are free. Someone whose email address is already known here keeps their account. A server that was
+suspended stays suspended. An accepted Minecraft EULA only comes along when the old server shows that it was accepted; otherwise the owner
+has to accept it here.
+
+What you have to do again:
+
+| | |
+|---|---|
+| Databases | The panel can create them, but not copy what is in them. Add a MariaDB or MySQL host under the database hosts of the admin area, create a database for the server, and copy the contents by hand: `mysqldump` on the old side, `mysql` on the new one. Then put the new address, name and password into the plugin's settings. |
+| Members | Invite the people who had access to a server again, under *Members*. |
+| Schedules | Set them up again. The plan says how many each server had. |
+| Old backups | They stay on the old panel. Download those you want to keep. |
+| API keys, SSH keys, two-factor codes | Everybody sets up their own again. |
+
+**Without a client key**, or when the old panel is gone, copy the files yourself. Create the server here with the same version and settings and stop it,
+stop the old one too, and then on the old node:
+
+```sh
+cd /var/lib/pterodactyl/volumes/SERVER_UUID
+sftp -P 2022 NAME.SERVER_ID@panel.example.com
+sftp> put -r * .
+```
+
+The user name is under *Files*, *SFTP* of the new server. You can sign in with an SSH key that you added to your account, with the password of
+your account, or with an API key. With two-factor sign-in the first and the last are the practical ones. For a large world, one archive is faster: upload it in
+the file manager and extract it there. An egg alone can be imported under *Templates*: [importing eggs](templates.md#importing-pterodactyl-and-pelican-eggs).
+
+Both panels can run on the same machine if their ports differ. SFTP uses 2022 in both, so set `GAPURA_SFTP_LISTEN` to another one. A game port that the old
+server still uses cannot be used here at the same time, so stop the old server before you start the new one.
 
 ## When something is wrong
 

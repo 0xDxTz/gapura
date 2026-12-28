@@ -9,9 +9,10 @@ Go, Docker or the source code of the panel.
 3. [Install scripts](#install-scripts)
 4. [Start, stop and ready](#start-stop-and-ready)
 5. [Changing config files](#changing-config-files)
-6. [Field reference](#field-reference)
-7. [Importing Pterodactyl and Pelican eggs](#importing-pterodactyl-and-pelican-eggs)
-8. [Contributing a template](#contributing-a-template)
+6. [Plugins and mods](#plugins-and-mods)
+7. [Field reference](#field-reference)
+8. [Importing Pterodactyl and Pelican eggs](#importing-pterodactyl-and-pelican-eggs)
+9. [Contributing a template](#contributing-a-template)
 
 ## Write one in ten minutes
 
@@ -238,6 +239,24 @@ set:
   "bind =": 'bind = "{{BIND_IP}}:{{PORT}}"'
 ```
 
+## Plugins and mods
+
+With `addons`, the server gets a tab where people search [Modrinth](https://modrinth.com) and
+[Hangar](https://hangar.papermc.io) and install plugins or mods that fit, with everything those need:
+
+```yaml
+addons:
+  kind: plugin                      # or mod
+  dir: plugins                      # where the .jar files go
+  loaders: [paper, spigot, bukkit]  # as Modrinth names them, best first
+  hangar: PAPER                     # PAPER, VELOCITY or WATERFALL; leave it out for anything else
+  version_file: .game-version       # written by your install script
+```
+
+What fits depends on the exact version of the game, and the setting may say `latest`. So let the install script write the
+version it really installed into `version_file`, as the last thing it does: `echo "$v" > .game-version`. Without
+that file the panel looks at the variable `VERSION`; when that is no number either, people have to pick versions themselves.
+
 ## Field reference
 
 | Field | Meaning |
@@ -264,6 +283,7 @@ set:
 | `env` | More environment variables for the script and the game. Values may use placeholders. |
 | `files` | See [Changing config files](#changing-config-files). |
 | `query` | How to ask for the number of players. `type` is `minecraft` (Java Edition), `bedrock` or `source` (Steam games); `port` is the name of a port. |
+| `addons` | See [Plugins and mods](#plugins-and-mods). |
 | `notices` | Shown before the server is created: licences, keys people need, opening a port in a router. |
 
 Unknown fields are errors, so that a typo cannot go unnoticed.
