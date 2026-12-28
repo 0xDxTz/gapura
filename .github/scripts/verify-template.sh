@@ -135,6 +135,7 @@ until_state() {
 # ---------- the panel ----------
 
 note "## $id"
+[ "$id" != seven-days-to-die ] || note "- Epic's login answers $(curl -s -m 15 -o /dev/null -w '%{http_code}' -X POST https://api.epicgames.dev/auth/v1/accounts/deviceid) to this machine; 415 is normal, anything else means it is refused"
 "$gapura" serve --data "$work" --listen 127.0.0.1:22599 --sftp-listen '' --public-host 127.0.0.1 >"$out/panel.log" 2>&1 &
 panel=$!
 curl -fsS --retry 20 --retry-delay 1 --retry-connrefused "$url/healthz" >/dev/null
@@ -259,6 +260,9 @@ if [ "$id" = satisfactory ]; then
 	note "- new game: \`$game\` answered \`$(head -c 300 "$out/new-game.json")\`"
 	sleep 60
 	ask QueryServerState '{}' "$token" >"$out/state.json"
+	token=$(ask RunCommand '{"Command": "server.GenerateAPIToken"}' "$token" | jq -r .data.commandResult | grep -oE '[A-Za-z0-9+/=_-]{20,}\.[A-Za-z0-9+/=_.-]+' | head -n 1 || true)
+	[ -n "$token" ] || bad "the game gave no API token"
+	api PATCH "/servers/$server" "{\"variables\": {\"API_TOKEN\": \"$token\"}}" >/dev/null
 	note "- claimed it and began a game: $(jq -c '.data.serverGameState | {activeSessionName, isGameRunning, playerLimit, totalGameDuration}' "$out/state.json")"
 fi
 
@@ -294,4 +298,15 @@ fi
 power start
 took=$(until_state "$ready_wait" running) || die "second start: $took"
 pass "second start ready after $took s"
+if [ "$id" = satisfactory ]; then
+	sleep 60 # loads the world
+	touch "$out/.stop"
+	power stop
+	took=$(until_state 300 offline) || die "second stop: $took"
+	if [ "$root/.config/Epic/FactoryGame/Saved/SaveGames/server/saved_by_panel.sav" -nt "$out/.stop" ]; then
+		pass "with an API token the world is saved before the stop, which took $took s"
+	else
+		bad "the world was not saved before the stop"
+	fi
+fi
 exit "$failed"

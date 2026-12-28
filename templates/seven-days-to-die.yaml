@@ -92,6 +92,11 @@ variables:
       "5": Insane (hardest)
     default: "1"
     required: true
+  - key: EPIC
+    name: Epic Online Services
+    description: Needed for players on consoles and for Easy Anti-Cheat. If the console says NoLoginTicket, Epic refuses this machine; turn it off.
+    type: bool
+    default: "true"
   - key: EAC
     name: Easy Anti-Cheat
     description: Turn off for mods that change game code. Players must then start the game without it too.
@@ -112,6 +117,11 @@ install:
     # An update restores serverconfig.xml, so the owner's settings live in a copy.
     [ -e settings.xml ] || cp serverconfig.xml settings.xml
 start: |
+  # A login that Epic no longer accepts would keep the server from starting.
+  rm -rf .local/share/.eos_sdk
+  epic=EOS
+  [ "$EPIC" = true ] || { epic=None EAC=false; }
+  sed -i "s/^crossplatform=.*/crossplatform=$epic/" platform.cfg
   # The game ignores its input and only stops cleanly over telnet, which without
   # a password listens on this machine alone.
   exec 3<&0 # a background job would otherwise read nothing
