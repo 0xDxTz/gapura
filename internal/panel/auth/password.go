@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -36,6 +37,9 @@ func (h hashing) run(ctx context.Context, fn func()) error {
 	case h <- struct{}{}:
 		defer func() { <-h }()
 		fn()
+		// Otherwise a handful of logins keeps 60 MB of dead blocks around for
+		// minutes. Logins are rare and already slow, so nobody notices.
+		debug.FreeOSMemory()
 		return nil
 	case <-ctx.Done():
 		return httpx.RateLimited()

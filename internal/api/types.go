@@ -517,6 +517,7 @@ type ImportTemplateResult struct {
 //
 //	server ws, down: hello{server_state,stats,lines} line{lines} state{state} stats{stats}
 //	                 install{lines} backup{backup} error{message}
+//	                 restore{backup,message}: a restore ended; message says why it failed, empty = it worked
 //	server ws, up:   command{command}
 //	/api/events:     state{server_id,state} stats{server_id,stats}
 //	                 node{node_id,online,node_stats} server_deleted{server_id} server_created{server_id}

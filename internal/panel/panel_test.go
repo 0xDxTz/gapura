@@ -764,8 +764,18 @@ func TestBackupsAreSettledOnReconnect(t *testing.T) {
 		lost, err2 := e.p.st.GetBackup(t.Context(), other.ID, "lost")
 		return err1 == nil && err2 == nil && done.State == "ready" && done.SizeBytes == 3 && done.SHA256 == "abc" && lost.State == "failed" && lost.Error != ""
 	})
-	// A failed restore is news, but the backup stays good.
+	// How a restore ended is news, but the backup stays good.
+	ch, _ := e.admin.console("/api/servers/" + d.ID + "/ws")
+	restored := func(f api.Frame) bool { return f.Type == "restore" }
+	until(t, ch, func(f api.Frame) bool { return f.Type == "hello" }, nil)
+	e.node.emit(nodeapi.Event{Type: "restore", ServerID: d.ID, Backup: &nodeapi.BackupResult{BackupID: "done", OK: true}})
+	if f := until(t, ch, restored, nil); f.Message != "" || f.Backup == nil || f.Backup.Name != "done" {
+		t.Errorf("%+v", f)
+	}
 	e.node.emit(nodeapi.Event{Type: "restore", ServerID: d.ID, Backup: &nodeapi.BackupResult{BackupID: "done", Error: "disk full"}})
+	if f := until(t, ch, restored, nil); f.Message != "disk full" || f.Backup.State != "ready" {
+		t.Errorf("%+v", f)
+	}
 	e.eventually("restore failure recorded", func() bool {
 		var page api.Page[api.Activity]
 		e.admin.must(200, "GET", "/api/servers/"+d.ID+"/activity", nil, &page)
@@ -980,6 +990,23 @@ func (c *client) dial(path string) *websocket.Conn {
 	return ws
 }
 
+func (c *client) console(path string) (<-chan api.Frame, *websocket.Conn) {
+	c.e.Helper()
+	ws := c.dial(path)
+	ch := make(chan api.Frame, 1000)
+	go func() {
+		defer close(ch)
+		for {
+			var f api.Frame
+			if wsjson.Read(context.Background(), ws, &f) != nil {
+				return
+			}
+			ch <- f
+		}
+	}()
+	return ch, ws
+}
+
 func (c *client) frames(path string) <-chan api.Frame {
 	c.e.Helper()
 	res := c.send("GET", path, nil)
@@ -1098,18 +1125,7 @@ func TestConsole(t *testing.T) {
 	member, u := e.user("ayu", api.Quota{})
 	base := "/api/servers/" + d.ID
 	e.admin.must(201, "POST", base+"/members", api.SaveMemberRequest{Login: "ayu", Permissions: []string{api.PermConsoleRead}}, nil)
-	ws := member.dial(base + "/ws")
-	ch := make(chan api.Frame, 1000)
-	go func() {
-		defer close(ch)
-		for {
-			var f api.Frame
-			if wsjson.Read(context.Background(), ws, &f) != nil {
-				return
-			}
-			ch <- f
-		}
-	}()
+	ch, ws := member.console(base + "/ws")
 	typ := func(typ string) func(api.Frame) bool { return func(f api.Frame) bool { return f.Type == typ } }
 	if f := until(t, ch, typ("hello"), nil); f.State != "offline" || len(f.Lines) != 1 {
 		t.Errorf("%+v", f)
