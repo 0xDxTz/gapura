@@ -27,7 +27,7 @@
   const open = (s: ImportServer) => s.state !== 'done'
 
   let choices = $state<Record<string, Choice>>(
-    untrack(() => Object.fromEntries(job.servers.map((s) => [s.source_id, { on: open(s), template: s.template_id, node: '', files: job.can_files }]))),
+    untrack(() => Object.fromEntries(job.servers.map((s) => [s.source_id, { on: open(s) && !!s.template_id, template: s.template_id, node: '', files: job.can_files }]))),
   )
   /** People ticked by hand; owners of chosen servers come along in any case. */
   let people = $state<Record<string, boolean>>(untrack(() => Object.fromEntries(job.users.map((u) => [u.source_id, u.state === 'new']))))
@@ -57,7 +57,9 @@
 
   /** The proposal may be the old egg, converted: then it is in no list yet. */
   const optionsFor = (s: ImportServer) => [
-    ...(templates.some((x) => x.id === s.template_id)
+    // An egg that could not be converted leaves the choice to a person.
+    ...(!s.template_id ? [{ value: '', label: t('import.template.choose') }] : []),
+    ...(!s.template_id || templates.some((x) => x.id === s.template_id)
       ? []
       : [{ value: s.template_id, label: s.converted ? t('import.converted', { name: s.template_name }) : s.template_name }]),
     ...templates.map((x) => ({ value: x.id, label: x.name === x.game ? x.name : `${x.game}: ${x.name}` })).sort((a, b) => a.label.localeCompare(b.label)),
@@ -133,6 +135,7 @@
                 {#if job.can_files}<Checkbox label={t('tab.files')} bind:checked={c.files} disabled={!c.on} />{/if}
               </div>
             {/if}
+            {#if form.fields[`servers.${s.source_id}`]}<p class="error" role="alert">{form.fields[`servers.${s.source_id}`]}</p>{/if}
             {#if s.warnings.length && (c.on || !open(s))}
               <ul class="warnings">
                 {#each s.warnings as warning (warning)}<li><TriangleAlert size={14} />{i18n.server(warning)}</li>{/each}
@@ -165,7 +168,7 @@
   {/if}
 
   <footer>
-    <FormError message={form.message} />
+    <FormError message={form.message || (Object.keys(form.fields).length ? t('create.check') : '')} />
     <div>
       <p class="num">
         <b>{t('import.count', { n: chosen.length })}</b>, {t('import.people', { n: coming.length })}, {t('import.memory', { size: fmt.megabytes(memory) })}
@@ -253,6 +256,11 @@
   .set > :global(div) {
     flex: 1 1 0;
     min-width: 0;
+  }
+  .error {
+    grid-column: 2 / -1;
+    font-size: var(--t-13);
+    color: var(--bad);
   }
   .warnings {
     grid-column: 2 / -1;

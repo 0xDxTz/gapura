@@ -85,6 +85,31 @@ test('a restore and a deleted backup are known to every page of the server', asy
   expect(seen).toEqual([['new', false], ['old', true]])
 })
 
+test('a move to another node is followed to its end, and add-ons ask for a restart only while the game runs', async () => {
+  const own = new Socket()
+  const transfer = { to_node_id: 'n2', to_node_name: 'two', state: 'copying', percent: 40, started_at: '' }
+  let detail = { id: 'm', name: 'M', node_id: 'n1', state: 'offline', busy: 'transfer', transfer, permissions: ['console.read', 'power'] } as unknown as ServerDetail
+  transport.events = () => new Socket() as unknown as EventSource
+  transport.socket = () => own as unknown as WebSocket
+  transport.fetch = vi.fn(async () => new Response(JSON.stringify(detail)))
+  const server = new OpenServer('m')
+  server.open()
+  await vi.waitFor(() => expect(server.live?.phase).toBe('moving'))
+  expect(allowed(server.live!)).toEqual([])
+  own.tell({ type: 'transfer', transfer: { ...transfer, state: 'cancelled' } })
+  expect(server.detail?.transfer).toBeUndefined()
+  own.tell({ type: 'addons' })
+  expect(server.addonsPending).toBe(false)
+
+  detail = { ...detail, node_id: 'n2', state: 'running', busy: '', transfer: undefined }
+  own.tell({ type: 'transfer' })
+  await vi.waitFor(() => expect(server.detail?.node_id).toBe('n2'))
+  own.tell({ type: 'addons' })
+  expect(server.addonsPending).toBe(true)
+  own.tell({ type: 'state', state: 'starting' })
+  expect(server.addonsPending).toBe(false)
+})
+
 test('a session that ended elsewhere shows the sign-in page, a dead connection does not', async () => {
   const all = new Socket()
   const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })

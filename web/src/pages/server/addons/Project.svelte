@@ -7,6 +7,7 @@
   import Button from '$ui/Button.svelte'
   import Dialog from '$ui/Dialog.svelte'
   import ErrorState from '$ui/ErrorState.svelte'
+  import Segmented from '$ui/Segmented.svelte'
   import Skeleton from '$ui/Skeleton.svelte'
   import Time from '$ui/Time.svelte'
   import AddonIcon from './AddonIcon.svelte'
@@ -38,12 +39,24 @@
 
   const installed = $derived(shelf.list!.items.find((a) => a.source === about.source && a.project_id === about.id))
   const busy = $derived(shelf.isBusy(`${about.source}/${about.id}`) || (!!installed && shelf.isBusy(installed.id)))
-  const best = $derived(project?.versions.find((v) => v.compatible))
+  const releases = $derived(project?.versions.filter((v) => v.channel === 'release') ?? [])
+  /** What "newest" means everywhere else too: a release, and only without one something less finished. */
+  const best = $derived(releases.find((v) => v.compatible) ?? project?.versions.find((v) => v.compatible))
   const game = $derived(shelf.list!.game_version)
 
-  /** "1.21.11, 1.21.10 and 4 more" without the reader having to count. */
+  // Some projects publish a test version a day, which buries what people look for.
+  const mixed = $derived(!!project && releases.length > 0 && releases.length < project.versions.length)
+  let wanted = $state<'releases' | 'all' | null>(null)
+  const show = $derived(wanted ?? (project?.versions.some((v) => v.id === installed?.version_id && v.channel !== 'release') ? 'all' : 'releases'))
+  const versions = $derived(mixed && show === 'releases' ? releases : (project?.versions ?? []))
+
+  const order = new Intl.Collator('en', { numeric: true })
+  /** "1.21.11, 1.21.10, 1.21.9 and 4 more": the version of this server first, then the newest. */
   const games = (v: AddonVersion) => {
-    const some = v.game_versions.slice(0, 3).join(', ')
+    const some = v.game_versions
+      .toSorted((a, b) => Number(b === game) - Number(a === game) || order.compare(b, a))
+      .slice(0, 3)
+      .join(', ')
     return v.game_versions.length > 3 ? t('addons.games.more', { some, n: v.game_versions.length - 3 }) : some
   }
   const take = (version?: string) => (installed ? shelf.update(installed, version) : shelf.install(about, version))
@@ -70,9 +83,22 @@
     <Skeleton height={46} count={5} gap={6} />
   {:else}
     {#if !best && project.versions.length}<p class="none">{game ? t('addons.incompatible', { version: game }) : t('addons.unknown.short')}</p>{/if}
-    <h3>{t('addons.versions')}</h3>
+    <div class="title">
+      <h3>{t('addons.versions')}</h3>
+      {#if mixed}
+        <Segmented
+          label={t('addons.versions')}
+          value={show}
+          onchange={(v) => (wanted = v)}
+          options={[
+            { value: 'releases', label: t('addons.releases') },
+            { value: 'all', label: t('addons.betas') },
+          ]}
+        />
+      {/if}
+    </div>
     <ul>
-      {#each project.versions as version (version.id)}
+      {#each versions as version (version.id)}
         {const current = $derived(installed?.version_id === version.id)}
         <li class={{ unfit: !version.compatible }}>
           <div>
@@ -135,8 +161,14 @@
     margin-bottom: 16px;
     color: var(--warn);
   }
+  .title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+  }
   h3 {
-    padding-bottom: 6px;
     font-size: var(--t-13);
     font-weight: 600;
     color: var(--ink-3);

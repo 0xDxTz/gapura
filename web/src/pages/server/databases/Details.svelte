@@ -36,7 +36,7 @@
     </dd>
   </dl>
   <div class="lines">
-    <h4>{t('databases.lines')}</h4>
+    <h2>{t('databases.lines')}</h2>
     <Copy block value={jdbc} />
     {#if login}<Copy block value="mysql://{login}@{where}" text={shown ? `mysql://${login}@${where}` : `mysql://${database.username}:${DOTS}@${where}`} />{/if}
     <p>{t('databases.lines.text')}</p>
@@ -57,7 +57,7 @@
     gap: 9px 20px;
   }
   dt,
-  h4 {
+  h2 {
     font-size: var(--t-13);
     font-weight: 400;
     color: var(--ink-3);
@@ -73,6 +73,7 @@
     min-height: 24px;
   }
   dd :global(button) {
+    min-width: 0;
     color: var(--ink);
   }
   dd > button {

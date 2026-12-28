@@ -493,6 +493,7 @@ export const tabs = {
   'addons.away': 'They come back when the node reconnects. Nothing on the machine has changed.',
   'addons.best': 'Newest that fits',
   'addons.beta': 'Beta',
+  'addons.betas': 'With test versions',
   'addons.by': 'by {name}',
   'addons.dependency': 'Came along with another one',
   'addons.downloads': 'Downloads',
@@ -524,6 +525,7 @@ export const tabs = {
   'addons.off.action': 'Switch off',
   'addons.off.title': 'Switch off {name}?',
   'addons.page': 'Page on {source}',
+  'addons.releases': 'Releases',
   'addons.remove': 'Remove',
   'addons.remove.body':
     'Its file is deleted. What it saved in its own folder stays, so it remembers everything when you install it again.',

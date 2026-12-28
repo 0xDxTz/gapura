@@ -84,7 +84,7 @@ const made = (p: Project, version = p.versions[0]!, more: Partial<T.Addon> = {},
 export function makeAddons(d: T.ServerDetail): T.Addon[] {
   const from = (list: Project[], slug: string, version?: string, more?: Partial<T.Addon>) =>
     made(list.find((p) => p.slug === slug)!, version, { installed_at: ago(int(2000, 90_000)), ...more }, kindOf(d) === 'mod' ? 'mods' : 'plugins')
-  if (kindOf(d) === 'mod') return [from(MODS, 'fabric-api', '0.139.0', { dependency: true }), from(MODS, 'lithium'), from(MODS, 'ferrite-core')]
+  if (kindOf(d) === 'mod') return [from(MODS, 'fabric-api', '0.139.0'), from(MODS, 'lithium'), from(MODS, 'ferrite-core')]
   if (d.id !== 'survival') return []
   return [
     from(PLUGINS, 'luckperms', '5.5.17'), from(PLUGINS, 'essentialsx'), from(PLUGINS, 'worldedit', undefined, { dependency: true }),

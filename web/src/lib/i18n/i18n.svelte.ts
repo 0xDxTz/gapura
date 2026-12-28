@@ -28,14 +28,15 @@ type Args<K extends Key> = [VarsOf<English[K]>] extends [never]
 /** Keys whose text has no variables: for tables of labels. */
 export type PlainKey = { [K in Key]: [VarsOf<English[K]>] extends [never] ? K : never }[Key]
 
-type Translate = (message: string) => string
+/** Sentences of the panel, which come in English, and what they are in another language. */
+type Sentences = Record<string, string>
 
 // Both on demand, so that nobody downloads a language they do not read.
-const loaders: Record<Locale, () => Promise<[BaseMessages, Translate]>> = {
-  en: async () => [(await import('./en')).en, (message) => message],
+const loaders: Record<Locale, () => Promise<[BaseMessages, Sentences]>> = {
+  en: async () => [(await import('./en')).en, {}],
   id: async () => {
     const [{ id }, { server }] = await Promise.all([import('./id'), import('./id.server')])
-    return [id, translator(server)]
+    return [id, server]
   },
 }
 
@@ -46,12 +47,18 @@ const parts = {
   activity: { en: async () => (await import('./en.activity')).activity, id: async () => (await import('./id.activity')).activity },
 } satisfies Record<string, Record<Locale, () => Promise<Partial<Messages>>>>
 export type Part = keyof typeof parts
+/** Sentences that only come up on the pages of a part. English needs none. */
+const sentences: Partial<Record<Part, Partial<Record<Locale, () => Promise<Sentences>>>>> = {
+  admin: { id: async () => (await import('./id.server.admin')).server },
+}
 
 class I18n {
   locale = $state<Locale>('en')
   messages = $state.raw({} as Messages)
   /** For sentences written by the panel, such as ApiError messages. They come in English. */
-  server: Translate = (message) => message
+  server = (message: string) => this.#translate(message)
+  #sentences: Sentences = {}
+  #translate = translator(this.#sentences)
   #plural = new Intl.PluralRules('en')
   #parts = new Map<Part, Promise<void>>()
 
@@ -64,21 +71,31 @@ class I18n {
   async set(locale: Locale, remember = true) {
     if (!(locale in loaders)) locale = 'en'
     const wanted = [...this.#parts.keys()]
-    const [[base, server], ...more] = await Promise.all([loaders[locale](), ...wanted.map((part) => parts[part][locale]())])
+    const [[base, said], more, moreSaid] = await Promise.all([
+      loaders[locale](),
+      Promise.all(wanted.map((part) => parts[part][locale]())),
+      Promise.all(wanted.map((part) => sentences[part]?.[locale]?.())),
+    ])
     this.messages = Object.assign({}, base, ...more)
-    this.server = server
+    this.#learn(Object.assign({}, said, ...moreSaid))
     this.#plural = new Intl.PluralRules(locale)
     this.locale = locale
     document.documentElement.lang = locale
     if (remember) save('locale', locale)
   }
 
+  #learn(all: Sentences) {
+    this.#sentences = all
+    this.#translate = translator(all)
+  }
+
   /** Resolves once the texts of a part are there, now and in every language chosen later. */
   need(part: Part): Promise<void> {
     const load = async () => {
-      const more = await parts[part][this.locale]()
+      const [more, said] = await Promise.all([parts[part][this.locale](), sentences[part]?.[this.locale]?.()])
       // Read only now: another part may have arrived meanwhile.
       this.messages = { ...this.messages, ...more }
+      if (said) this.#learn({ ...this.#sentences, ...said })
     }
     if (!this.#parts.has(part)) this.#parts.set(part, load())
     return this.#parts.get(part)!
