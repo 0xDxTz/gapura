@@ -57,6 +57,11 @@ type saved struct {
 	DiskBytes    int64           `json:"disk_bytes,omitempty"`    // as last measured
 	StartSeconds int             `json:"start_seconds,omitempty"` // how long the last start took
 	Doubt        string          `json:"doubt,omitempty"`         // see sleep.Config
+	// Written holds, by file, the settings behind the keys that people also
+	// change in the game (template.ConfigFile.Keep) as of the last start. Null
+	// when it is not known: the server is older than this, or its files came
+	// from another node. Then the files are right.
+	Written map[string]map[string]string `json:"written"`
 }
 
 // operation is one run of the game or of the install script, from its

@@ -116,7 +116,8 @@ func (s *server) attend() {
 	if err := readJSON(s.file("sleep.json"), &conf.Status); err != nil && !errors.Is(err, os.ErrNotExist) {
 		s.n.log.Warn("reading how a sleeping server looks", "server", s.id, "err", err)
 	}
-	s.guests.set(volume.Volume{Dir: s.volumeDir(), Chown: s.saved.UID != 0, UID: s.saved.UID, GID: s.saved.UID}, s.forcedProperties())
+	forced, fill := s.nextProperties()
+	s.guests.set(volume.Volume{Dir: s.volumeDir(), Chown: s.saved.UID != 0, UID: s.saved.UID, GID: s.saved.UID}, forced, fill)
 	if s.sleeper != nil && s.sleeper.Config() != conf {
 		s.sleeper.Close()
 		s.sleeper = nil

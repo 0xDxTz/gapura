@@ -29,16 +29,20 @@
     if (yes) toasts.ok(t(on ? 'settings.suspended' : 'settings.unsuspended', { name }))
   }
 
-  const remove = () =>
+  async function remove() {
+    const lost = away ? t('settings.delete.later', { node: live.info.node_name }) : t('settings.delete.body')
+    // Without an answer the rest of the warning still stands.
+    const n = live.can('databases.read') ? await api.databases.list(server.id).then((l) => l.items.length, () => 0) : 0
     // The frame around this page notices that the server is gone and leaves.
-    confirm({
+    await confirm({
       title: t('settings.delete.title', { name }),
-      body: away ? t('settings.delete.later', { node: live.info.node_name }) : t('settings.delete.body'),
+      body: n ? `${lost} ${t('settings.delete.databases', { n })}` : lost,
       action: t('settings.delete'),
       danger: true,
       type: name,
       run: () => api.servers.remove(server.id),
     })
+  }
 </script>
 
 {#snippet measure(title: string, text: string, action: string, run: () => unknown, { danger = false, disabled = false } = {})}

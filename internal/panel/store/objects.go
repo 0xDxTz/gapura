@@ -30,3 +30,10 @@ func (s *Store) StoredObject(ctx context.Context) (string, error) {
 func (s *Store) CountObjects(ctx context.Context) (int, error) {
 	return one(ctx, s.R, scanInt, "SELECT count(*) FROM backups WHERE location = 's3' AND state <> 'failed'")
 }
+
+// ObjectOwners names at most limit servers with such backups, the ones with
+// the most first.
+func (s *Store) ObjectOwners(ctx context.Context, limit int) ([]string, error) {
+	return all(ctx, s.R, scanString, `SELECT s.name FROM backups b JOIN servers s ON s.id = b.server_id
+		WHERE b.location = 's3' AND b.state <> 'failed' GROUP BY s.id ORDER BY count(*) DESC, s.name LIMIT ?`, limit)
+}

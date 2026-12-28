@@ -408,6 +408,7 @@ export const tabs: TabsMessages = {
   'settings.delete': 'Hapus server',
   'settings.delete.body':
     'Semua berkas, cadangan, dan jadwal server ini terhapus selamanya. Unduh dulu yang ingin Anda simpan.',
+  'settings.delete.databases': { one: 'Basis datanya ikut terhapus.', other: '{n} basis datanya ikut terhapus.' },
   'settings.delete.later':
     '{node} tidak tersambung. Server ini langsung hilang dari panel; berkas dan cadangannya di mesin itu terhapus selamanya saat tersambung lagi. Sampai saat itu permainannya mungkin masih berjalan.',
   'settings.delete.text': 'Server beserta semua berkas dan cadangannya, selamanya.',

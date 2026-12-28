@@ -81,6 +81,9 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 				return fail(fmt.Errorf("could not delete the old files: %w", err))
 			}
 		}
+		if err := s.forgetMissing(t.Files); err != nil {
+			return fail(err)
+		}
 		if unit.MemoryMB > 0 {
 			unit.MemoryMB = max(unit.MemoryMB, installMemoryMB)
 		}
@@ -189,9 +192,17 @@ func (s *server) applyFiles(files []template.ConfigFile, vars map[string]string,
 		return err
 	}
 	defer root.Close()
+	s.mu.Lock()
+	last := s.saved.Written
+	s.mu.Unlock()
+	now := map[string]map[string]string{}
 	for _, f := range files {
-		if err := template.ApplyFile(root, f, vars); err != nil {
+		written, err := template.ApplyFile(root, f, vars, lastWritten(last, f))
+		if err != nil {
 			return err
+		}
+		if len(written) > 0 {
+			now[f.Path] = written
 		}
 		if uid == 0 {
 			continue
@@ -203,7 +214,59 @@ func (s *server) applyFiles(files []template.ConfigFile, vars map[string]string,
 			}
 		}
 	}
+	if last == nil || !maps.EqualFunc(last, now, maps.Equal) {
+		s.remember(now)
+	}
 	return nil
+}
+
+// lastWritten is what template.ApplyFile returned for this file at the last start.
+func lastWritten(all map[string]map[string]string, f template.ConfigFile) map[string]string {
+	if all == nil {
+		return nil
+	}
+	if last := all[f.Path]; last != nil {
+		return last
+	}
+	return map[string]string{}
+}
+
+// forgetMissing runs before an installation. A config file that is not there may
+// come with the game, with defaults that must not win over the settings.
+func (s *server) forgetMissing(files []template.ConfigFile) error {
+	root, err := os.OpenRoot(s.volumeDir())
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	s.mu.Lock()
+	last := s.saved.Written
+	s.mu.Unlock()
+	written := maps.Clone(last)
+	missing := false
+	for _, f := range files {
+		if _, err := root.Lstat(f.Path); errors.Is(err, fs.ErrNotExist) {
+			delete(written, f.Path)
+			missing = true
+		}
+	}
+	if !missing {
+		return nil
+	}
+	if written == nil {
+		written = map[string]map[string]string{}
+	}
+	s.remember(written)
+	return nil
+}
+
+func (s *server) remember(written map[string]map[string]string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.saved.Written = written // a new map each time: guests read the old one
+	if err := s.save(); err != nil {
+		s.n.log.Warn("the last settings of a server are not saved", "server", s.id, "err", err)
+	}
 }
 
 // emptyDir deletes everything inside dir, whatever the game did to it.

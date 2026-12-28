@@ -328,7 +328,14 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if n > 0 {
-		return httpx.Conflict("There are still backups in this storage (%d). Delete them first.", n)
+		names, err := s.st.ObjectOwners(r.Context(), 4)
+		if err != nil {
+			return err
+		}
+		if len(names) > 3 {
+			return httpx.Conflict("There are still backups in this storage (%d), of %s and other servers. Delete them first.", n, strings.Join(names[:3], ", "))
+		}
+		return httpx.Conflict("There are still backups in this storage (%d), of %s. Delete them first.", n, strings.Join(names, ", "))
 	}
 	if err := s.st.DeleteSetting(r.Context(), setting); err != nil {
 		return err

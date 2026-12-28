@@ -103,7 +103,7 @@ func TestCatalog(t *testing.T) {
 			root, _ := openRoot(t)
 			for _, f := range tpl.Files {
 				f.Create = true
-				if err := ApplyFile(root, f, vars); err != nil {
+				if _, err := ApplyFile(root, f, vars, nil); err != nil {
 					t.Error(err)
 				}
 			}

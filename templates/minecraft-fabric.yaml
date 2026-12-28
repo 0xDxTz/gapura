@@ -76,7 +76,7 @@ variables:
     required: true
   - key: WHITELIST
     name: Only invited players
-    description: Invite someone with "whitelist add NAME" in the console. Turn it on here, not with "whitelist on", which the next start undoes.
+    description: Invite someone with "whitelist add NAME" in the console. "whitelist on" and "whitelist off" work there too and stay until you change this setting.
     type: bool
     default: "false"
   - key: ONLINE_MODE
@@ -142,6 +142,7 @@ files:
   - path: server.properties
     format: properties
     create: true
+    keep: [white-list] # also changed with "whitelist on" in the game
     set:
       server-ip: "{{BIND_IP}}"
       server-port: "{{PORT}}"

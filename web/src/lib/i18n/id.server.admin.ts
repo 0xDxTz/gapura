@@ -127,8 +127,10 @@ export const server: Record<string, string> = {
     'Templatnya tidak memakai port tambahan ini: {1}. Plugin yang memerlukannya harus diatur dengan port lain.',
   'The temporary archive %s could not be deleted on the old panel. Delete it there.':
     'Arsip sementara {1} gagal dihapus di panel lama. Hapus di sana.',
-  'There are still backups in this storage (%d). Delete them first.':
-    'Masih ada cadangan di penyimpanan ini ({1}). Hapus dulu.',
+  'There are still backups in this storage (%d), of %s and other servers. Delete them first.':
+    'Masih ada cadangan di penyimpanan ini ({1}), milik {2} dan server lain. Hapus dulu.',
+  'There are still backups in this storage (%d), of %s. Delete them first.':
+    'Masih ada cadangan di penyimpanan ini ({1}), milik {2}. Hapus dulu.',
   'This bucket does not exist in the backup storage.': 'Bucket ini tidak ada di penyimpanan cadangan.',
   'This does not look like a bot token. It has the form 123456:ABC-DEF…':
     'Ini tidak seperti token bot. Bentuknya 123456:ABC-DEF…',
@@ -150,6 +152,8 @@ export const server: Record<string, string> = {
     'Berkasnya melebihi batas disk {1} MB, bahkan setelah dikemas.',
   'Its egg cannot be converted (%s). Choose a template for it.':
     'Egg-nya tidak bisa dikonversi ({1}). Pilih templat untuknya.',
+  'It kept its %s port %d, which is outside the range of the node, %d to %d. Make sure the firewall there lets it in.':
+    'Port {1} tetap {2}, di luar rentang node-nya, {3} sampai {4}. Pastikan firewall di sana mengizinkannya.',
   'Its %s port %d is taken on the new node, so it got another one.':
     'Port {1} {2} sudah dipakai di node baru, jadi server mendapat port lain.',
   'The new server was deleted meanwhile.': 'Server barunya terhapus sementara itu.',

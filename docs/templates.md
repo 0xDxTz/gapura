@@ -216,6 +216,23 @@ Entries in `files` are applied before every start. Only the keys you name are ch
 other settings stay as people left them. So name only what the panel must control (ports) and what you offer
 as a variable, because edits to those keys in the file are overwritten.
 
+Some of those settings also have a command in the game, such as `whitelist on` in Minecraft. Name their keys in
+`keep`, or the next start undoes what someone did there:
+
+```yaml
+files:
+  - path: server.properties
+    format: properties
+    keep: [white-list]
+    set:
+      white-list: "{{WHITELIST}}"
+      server-port: "{{PORT}}"
+```
+
+A kept key is written when its setting was changed in the panel since the last start, and when the file or the key
+does not exist yet. Otherwise the file is right. The last change wins, wherever it was made. The panel goes on
+showing its own setting, not what the file says.
+
 A missing file is skipped unless `create: true`. If the game writes its config on the first start, that first
 start does not know your settings. Then create the file, or let the install script copy the example that comes
 with the game.

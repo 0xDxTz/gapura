@@ -44,15 +44,12 @@ func (s *Service) Routes(r core.Router, rec core.Recorder) {
 	})
 
 	admin("POST /api/webhooks", func(w http.ResponseWriter, req *http.Request, a core.Actor) error {
-		in, err := s.decode(req)
+		in, err := s.decode(req, true)
 		if err != nil {
 			return err
 		}
 		secret, shown := newSecret(), ""
 		if in.Format == "telegram" {
-			if in.BotToken == "" {
-				return httpx.Invalid("The webhook is not valid.", map[string]string{"bot_token": "Enter the token you got from @BotFather."})
-			}
 			secret = in.BotToken
 		} else {
 			shown = secret
@@ -73,7 +70,7 @@ func (s *Service) Routes(r core.Router, rec core.Recorder) {
 	})
 
 	admin("PATCH /api/webhooks/{wid}", func(w http.ResponseWriter, req *http.Request, a core.Actor) error {
-		in, err := s.decode(req)
+		in, err := s.decode(req, false)
 		if err != nil {
 			return err
 		}
@@ -133,7 +130,9 @@ func (s *Service) Routes(r core.Router, rec core.Recorder) {
 
 var eventPattern = regexp.MustCompile(`^(\*|[a-z0-9_]+(\.[a-z0-9_]+)*(\.\*)?)$`)
 
-func (s *Service) decode(req *http.Request) (api.SaveWebhookRequest, error) {
+// decode reads and checks a request. A new webhook needs everything; for an
+// existing one no token means the saved one.
+func (s *Service) decode(req *http.Request, fresh bool) (api.SaveWebhookRequest, error) {
 	var in api.SaveWebhookRequest
 	if err := httpx.Decode(req, &in); err != nil {
 		return in, err
@@ -152,7 +151,9 @@ func (s *Service) decode(req *http.Request) (api.SaveWebhookRequest, error) {
 		}
 	case "telegram":
 		in.URL, in.BotToken, in.ChatID = "", strings.TrimSpace(in.BotToken), strings.TrimSpace(in.ChatID)
-		if in.BotToken != "" && !botTokenPattern.MatchString(in.BotToken) {
+		if in.BotToken == "" && fresh {
+			fields["bot_token"] = "Enter the token you got from @BotFather."
+		} else if in.BotToken != "" && !botTokenPattern.MatchString(in.BotToken) {
 			fields["bot_token"] = "This does not look like a bot token. It has the form 123456:ABC-DEF…"
 		}
 		if !chatIDPattern.MatchString(in.ChatID) {

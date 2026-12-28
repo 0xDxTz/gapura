@@ -290,7 +290,13 @@ func (n *Node) put(spec nodeapi.ServerSpec) (*server, error) {
 		return nil, err
 	}
 	if spec.Moving {
-		return s, s.freeze()
+		if err := s.freeze(); err != nil {
+			return s, err
+		}
+		if !was {
+			s.settle()
+		}
+		return s, nil
 	}
 	if was {
 		n.backups.EndMove(s.id)

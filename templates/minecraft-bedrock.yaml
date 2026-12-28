@@ -66,7 +66,7 @@ variables:
     default: "false"
   - key: ALLOWLIST
     name: Only invited players
-    description: Invite someone with "allowlist add NAME" in the console.
+    description: Invite someone with "allowlist add NAME" in the console. Turn it on here, because "allowlist on" only lasts until the next start.
     type: bool
     default: "false"
   - key: ONLINE_MODE
@@ -122,6 +122,7 @@ files:
   # Bedrock is not written in Java and does not know Java's escapes, hence ini.
   - path: server.properties
     format: ini
+    keep: [allow-list] # may be changed in the file
     set:
       server-name: "{{SERVER_NAME}}"
       server-port: "{{PORT}}"

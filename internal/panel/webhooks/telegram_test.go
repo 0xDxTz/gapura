@@ -133,6 +133,13 @@ func TestTelegramTestButtonAndEdits(t *testing.T) {
 	if e.Fields["bot_token"] == "" {
 		t.Fatalf("fields %v", e.Fields)
 	}
+	f.call("POST", "/api/webhooks", api.SaveWebhookRequest{Format: "telegram"}, 400, &e)
+	for _, field := range []string{"name", "bot_token", "chat_id", "events"} {
+		if e.Fields[field] == "" {
+			t.Errorf("nothing about %s: %v", field, e.Fields)
+		}
+	}
+	e = api.Error{}
 	bad := telegramHook("123456/x:sekrit")
 	bad.ChatID = "my group"
 	f.call("POST", "/api/webhooks", bad, 400, &e)

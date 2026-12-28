@@ -100,4 +100,19 @@ func TestUnreadableKeysCanBeEnteredAgain(t *testing.T) {
 	if _, err := s.Client(ctx); err != nil {
 		t.Error(err)
 	}
+
+	refused := func(want string) {
+		t.Helper()
+		if code, body := call(t, s, "DELETE", "/api/backup-storage", nil, nil); code != 409 || !strings.Contains(body, want) {
+			t.Errorf("%d %s, want %q", code, body, want)
+		}
+	}
+	refused("(1), of s. Delete them first.")
+	for _, id := range []string{"z", "y", "x"} {
+		_, err = st.CreateServer(ctx, store.Server{ID: id, Name: "server " + id, OwnerID: "u", TemplateID: "t", TemplateJSON: []byte("{}"), CreatedAt: time.Now()},
+			nil, store.Place{Admin: true, Overcommit: true, Candidates: []store.Candidate{{NodeID: "n"}}})
+		must(t, err)
+		must(t, st.CreateBackup(ctx, store.Backup{ServerID: id, ObjectKey: id, Backup: api.Backup{ID: id, Name: id, Location: "s3", CreatedAt: time.Now()}}))
+	}
+	refused("(4), of s, server x, server y and other servers. Delete them first.")
 }
