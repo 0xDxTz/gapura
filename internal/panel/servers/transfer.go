@@ -3,7 +3,6 @@ package servers
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -494,34 +493,34 @@ func (s *Service) pack(ctx context.Context, m *move, from *nodes.Client, archive
 	if err := start("POST", nodePath(m.srv.ID)+"/backups", nodeapi.BackupRequest{BackupID: nodeapi.MoveID}); err != nil {
 		return 0, "", err
 	}
-	poll := time.NewTicker(packPoll)
+	poll := time.NewTicker(packPoll) // in case the event gets lost
 	defer poll.Stop()
+	lost := false
 	for {
+		failure := ""
 		select {
 		case <-ctx.Done():
 			return 0, "", ctx.Err()
 		case <-from.Done():
 			return 0, "", from.Offline()
 		case r := <-m.packed:
-			if r.OK {
-				return r.SizeBytes, r.SHA256, nil
-			}
-			return 0, "", httpx.Conflict("Packing the server failed: %s", r.Error)
-		case <-poll.C: // in case the event got lost
-			size, sum, err := from.Stat(ctx, archive)
-			switch {
-			case err == nil:
-				return size, sum, nil
-			case isNotFound(err):
-				select { // the event with the reason may be just behind
-				case r := <-m.packed:
-					return 0, "", httpx.Conflict("Packing the server failed: %s", r.Error)
-				case <-time.After(packPoll):
-					return 0, "", fmt.Errorf("the node lost the archive: %w", httpx.Conflict("Packing the server failed. The node's log has details."))
-				}
-			case nodes.IsOffline(err):
-				return 0, "", err
-			}
+			failure = r.Error
+		case <-poll.C:
+		}
+		// An event only tells when to look: it may be late news of a transfer
+		// that was cancelled before this one.
+		size, sum, err := from.Stat(ctx, archive)
+		switch {
+		case err == nil:
+			return size, sum, nil
+		case isNotFound(err) && failure != "":
+			return 0, "", httpx.Conflict("Packing the server failed: %s", failure)
+		case isNotFound(err) && lost: // no reason came either
+			return 0, "", httpx.Conflict("Packing the server failed. The node's log has details.")
+		case isNotFound(err):
+			lost = true
+		case nodes.IsOffline(err):
+			return 0, "", err
 		}
 	}
 }
