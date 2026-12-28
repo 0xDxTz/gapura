@@ -6,6 +6,7 @@ description: Sandbox, Trouble in Terrorist Town and every other gamemode, with a
 website: https://wiki.facepunch.com/gmod/Downloading_a_Dedicated_Server
 version: 1
 color: "#1f7ae0"
+verified: true
 runtime: { steamcmd: true }
 variables:
   - key: GAMEMODE

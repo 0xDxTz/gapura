@@ -242,8 +242,16 @@ if [ "$id" = satisfactory ]; then
 	}
 	token=$(ask PasswordlessLogin '{"MinimumPrivilegeLevel": "InitialAdmin"}' | jq -r .data.authenticationToken)
 	token=$(ask ClaimServer '{"ServerName": "Gapura CI", "AdminPassword": "only-for-this-run"}' "$token" | jq -r .data.authenticationToken)
-	ask CreateNewGame '{"NewGameData": {"SessionName": "CI", "MapName": "Persistent_Level",
-		"StartingLocation": "GrassFields", "bSkipOnboarding": true, "AdvancedGameSettings": {}, "CustomOptionsOnlyForModding": {}}}' "$token" | tee "$out/new-game.json"
+	cp "$root/CommunityResources/DedicatedServerAPIDocs.md" "$out/" || true
+	game='{"SessionName": "CI", "MapName": "Persistent_Level", "StartingLocation": "GrassFields", "bSkipOnboarding": true}'
+	for _ in $(seq 8); do
+		ask CreateNewGame "{\"NewGameData\": $game}" "$token" >"$out/new-game.json"
+		# Newer versions insist on more fields; empty ones mean the defaults.
+		field=$(grep -oE 'Missing JSON value named [A-Za-z]+' "$out/new-game.json" | head -n 1 | sed 's/.* //')
+		[ -n "$field" ] || break
+		game=$(jq -c --arg f "$field" '. + {($f): {}}' <<<"$game")
+	done
+	note "- new game: \`$game\` answered \`$(head -c 300 "$out/new-game.json")\`"
 	sleep 60
 	ask QueryServerState '{}' "$token" >"$out/state.json"
 	note "- claimed it and began a game: $(jq -c '.data.serverGameState | {activeSessionName, isGameRunning, playerLimit, totalGameDuration}' "$out/state.json")"
