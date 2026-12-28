@@ -242,12 +242,22 @@ func (s *Service) restoreDone(nodeID, serverID string, r nodeapi.BackupResult) {
 	if err != nil || srv.NodeID != nodeID {
 		return
 	}
-	if r.OK {
-		s.record(s.ctx, system, "backup.restored", srv, map[string]any{"backup_id": r.BackupID})
-		return
+	failure := ""
+	if !r.OK {
+		if failure = r.Error; failure == "" {
+			failure = "The node did not say why."
+		}
 	}
-	s.hub.server(api.Frame{Type: "error", ServerID: srv.ID, Message: "The restore failed: " + r.Error})
-	s.record(s.ctx, system, "backup.restore_failed", srv, map[string]any{"backup_id": r.BackupID, "error": r.Error})
+	b, err := s.Store.GetBackup(s.ctx, srv.ID, r.BackupID)
+	if err != nil {
+		b.Backup = api.Backup{ID: r.BackupID} // deleted while it was being restored
+	}
+	s.hub.server(api.Frame{Type: "restore", ServerID: srv.ID, Backup: &b.Backup, Message: failure})
+	if failure == "" {
+		s.record(s.ctx, system, "backup.restored", srv, map[string]any{"backup_id": r.BackupID})
+	} else {
+		s.record(s.ctx, system, "backup.restore_failed", srv, map[string]any{"backup_id": r.BackupID, "error": failure})
+	}
 }
 
 // settleBackups asks a node that came back how the backups ended whose result
