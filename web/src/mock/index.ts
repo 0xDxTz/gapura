@@ -10,12 +10,14 @@
  */
 import { match } from '$lib/router/match'
 import { transport } from '$lib/api/transport'
+import { adminRoutes } from './admin'
 import { nodes } from './data'
 import { broadcast, eventWires, net, present, runners, startEngine, Wire } from './engine'
 import { nowIso } from './random'
+import { extraRoutes } from './extras'
 import { current, Problem, rights, routes, scene, type Request as MockRequest } from './routes'
 
-const table = Object.entries(routes).map(([key, handler]) => {
+const table = Object.entries({ ...routes, ...extraRoutes, ...adminRoutes }).map(([key, handler]) => {
   const [method, pattern] = key.split(' ') as [string, string]
   return { method, pattern, handler }
 })

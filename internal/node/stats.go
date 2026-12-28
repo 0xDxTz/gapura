@@ -28,13 +28,15 @@ const (
 
 // meter turns counters into rates and remembers when to look again.
 type meter struct {
-	cpu       time.Duration
-	at        time.Time
-	query     *query.Query // of this run
-	nextQuery time.Time
-	players   *api.Players
-	quiet     int // queries without an answer since the last one
-	warned    bool
+	cpu        time.Duration
+	at         time.Time
+	query      *query.Query // of this run
+	nextQuery  time.Time
+	players    *api.Players
+	quiet      int       // queries without an answer since the last one
+	emptySince time.Time // the first of the answers in a row that nobody is on
+	visited    bool      // somebody was on in this run
+	warned     bool
 }
 
 // statsLoop measures while somebody is interested, which costs a few small
@@ -63,6 +65,8 @@ func (n *Node) statsLoop() {
 						procs = readProcTable()
 					}
 					s.sample(now, up, procs)
+				} else {
+					s.watchForSleep(now, up)
 				}
 				s.refreshDisk(now)
 			}
@@ -113,22 +117,25 @@ func (s *server) sample(now time.Time, up *shim.Status, procs *procTable) {
 	s.n.events.emit(nodeapi.Event{Type: "stats", ServerID: s.id, Stats: st})
 }
 
+// watchForSleep keeps counting players while no panel is connected.
+func (s *server) watchForSleep(now time.Time, up *shim.Status) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.canSleep() && s.up != nil && s.up.Run == up.Run && s.saved.State == running {
+		s.queryPlayers(now, up.Run)
+	}
+}
+
 // queryPlayers asks the game in the background when it is time to.
 func (s *server) queryPlayers(now time.Time, run int64) {
 	q := s.spec.Template.Query
 	if q == nil || len(s.spec.Ports) == 0 || now.Before(s.meter.nextQuery) {
 		return
 	}
-	s.meter.nextQuery = now.Add(queryEvery)
+	s.meter.nextQuery = now.Add(s.n.queryEvery)
 	if s.meter.query == nil {
-		port := s.spec.Ports[0].Port
-		for _, p := range s.spec.Ports {
-			if p.Name == q.Port {
-				port = p.Port
-			}
-		}
 		var err error
-		if s.meter.query, err = query.New(q.Type, port); err != nil {
+		if s.meter.query, err = query.New(q.Type, s.queryPort()); err != nil {
 			return
 		}
 	}
@@ -142,9 +149,13 @@ func (s *server) queryPlayers(now time.Time, run int64) {
 		}
 		if err == nil {
 			s.meter.players, s.meter.quiet = players, 0
-		} else if s.meter.quiet++; s.meter.quiet >= 3 { // a lag spike is no reason to show nobody
+			s.seen(&players.Online)
+			return
+		}
+		if s.meter.quiet++; s.meter.quiet >= 3 { // a lag spike is no reason to show nobody
 			s.meter.players = nil
 		}
+		s.seen(nil)
 	})
 }
 

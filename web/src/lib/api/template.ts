@@ -15,4 +15,4 @@ export type Template = Omit<
   'variables' | 'limits' | 'files' | 'stop'
 > & { variables: Variable[]; limits: Limits; files: ConfigFile[]; stop: Stop }
 
-export type { Install, Port, Query, Ready, Runtime } from './template.gen'
+export type { Addons, Install, Port, Query, Ready, Runtime } from './template.gen'

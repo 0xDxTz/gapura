@@ -25,6 +25,8 @@
   import { scopeOf } from './webhooks/events'
   import WebhookForm from './webhooks/WebhookForm.svelte'
 
+  const FORMATS: Record<string, string> = { json: 'JSON', discord: 'Discord', telegram: 'Telegram' }
+
   let list = $state.raw<Webhook[] | null>(null)
   let error = $state('')
   let testing = $state('')
@@ -49,8 +51,8 @@
   const put = (fresh: Webhook) => (list = list?.map((w) => (w.id === fresh.id ? fresh : w)) ?? null)
   const fail = (e: unknown) => toasts.error(e instanceof ApiError ? e.message : t('error.internal'))
   const delivered = (w: Webhook) => /^2\d\d\b/.test(w.last_status ?? '')
-  /** Only the host: for Discord the rest of the address is a password. */
-  const host = (w: Webhook) => (URL.canParse(w.url) ? new URL(w.url).host : w.url)
+  /** Only the host, as for Discord the rest of the address is a password; for Telegram the chat. */
+  const host = (w: Webhook) => w.chat_id || (URL.canParse(w.url) ? new URL(w.url).host : w.url)
 
   function describe(w: Webhook): string {
     const scope = scopeOf(w.events)
@@ -76,7 +78,7 @@
   async function enable(w: Webhook, enabled: boolean) {
     put({ ...w, enabled })
     try {
-      put(await api.webhooks.update(w.id, { name: w.name, url: w.url, format: w.format, events: w.events, enabled }))
+      put(await api.webhooks.update(w.id, { name: w.name, url: w.url, chat_id: w.chat_id, format: w.format, events: w.events, enabled }))
     } catch (e) {
       put(w)
       fail(e)
@@ -117,7 +119,7 @@
       <article class={{ off: !w.enabled }}>
         <div class="name">
           <h2 class="clip">{w.name}</h2>
-          <p class="clip"><span class="mono">{host(w)}</span><span>{w.format === 'discord' ? 'Discord' : 'JSON'}</span></p>
+          <p class="clip"><span class="mono">{host(w)}</span><span>{FORMATS[w.format] ?? w.format}</span></p>
         </div>
         <p class="events" title={w.events.join(', ')}>{describe(w)}</p>
         <div class="status">

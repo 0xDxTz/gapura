@@ -9,9 +9,9 @@ import { ago, int, newId, nowIso } from './random'
 export class Problem {
   constructor(readonly status: number, readonly code: string, readonly message: string, readonly fields?: Record<string, string>) {}
 }
-const invalid = (fields: Record<string, string>) => new Problem(400, 'invalid', 'Check the highlighted fields.', fields)
-const conflict = (message: string) => new Problem(409, 'conflict', message)
-const missing = (what: string) => new Problem(404, 'not_found', `${what} not found.`)
+export const invalid = (fields: Record<string, string>) => new Problem(400, 'invalid', 'Check the highlighted fields.', fields)
+export const conflict = (message: string) => new Problem(409, 'conflict', message)
+export const missing = (what: string) => new Problem(404, 'not_found', `${what} not found.`)
 
 export interface Request {
   params: Record<string, string>
@@ -21,7 +21,7 @@ export interface Request {
   headers: Headers
 }
 /** What a handler returns is sent as JSON; `undefined` is 204. A Response goes out as it is. */
-type Handler = (r: Request) => unknown
+export type Handler = (r: Request) => unknown
 
 const query = new URLSearchParams(location.search)
 const stored = (key: string) => sessionStorage.getItem(`gapura.mock.${key}`)
@@ -43,13 +43,13 @@ function become(user: T.User | null) {
 }
 export const current = () => me
 
-const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
-const accepted = () => new Response(null, { status: 202 })
-const user = (): T.User => {
+export const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+export const accepted = () => new Response(null, { status: 202 })
+export const user = (): T.User => {
   if (!me) throw new Problem(401, 'unauthorized', 'Sign in to continue.')
   return me
 }
-const admin = (): T.User => {
+export const admin = (): T.User => {
   if (user().role !== 'admin') throw new Problem(403, 'forbidden', 'Only an admin can do this.')
   return me!
 }
@@ -60,7 +60,7 @@ export function rights(r: Runner): string[] {
   if (me.role === 'admin' || r.s.detail.owner_id === me.id) return db.PERMISSIONS
   return r.members.find((m) => m.user_id === me!.id)?.permissions ?? []
 }
-function server(r: Request, perm?: T.Perm): Runner {
+export function server(r: Request, perm?: T.Perm): Runner {
   user()
   const runner = runners.get(r.params.id!)
   const have = runner ? rights(runner) : []
@@ -73,8 +73,8 @@ const view = (r: Runner): T.Server => {
   return { ...rest, permissions: rights(r) }
 }
 const detail = (r: Runner): T.ServerDetail => ({ ...r.s.detail, permissions: rights(r) })
-const log = (event: string, data?: Record<string, unknown>, r?: Runner) => addActivity(db.record(event, user().username, 0, r?.s, data))
-const need = (value: unknown, field: string, message: string) => {
+export const log = (event: string, data?: Record<string, unknown>, r?: Runner) => addActivity(db.record(event, user().username, 0, r?.s, data))
+export const need = (value: unknown, field: string, message: string) => {
   if (typeof value !== 'string' || !value.trim()) throw invalid({ [field]: message })
 }
 
@@ -89,8 +89,8 @@ function page(list: T.Activity[], r: Request): T.Page<T.Activity> {
 }
 
 const POWER: Record<PowerAction, T.State[]> = {
-  start: ['offline', 'crashed'],
-  stop: ['running', 'starting'],
+  start: ['offline', 'crashed', 'sleeping'],
+  stop: ['running', 'starting', 'sleeping'],
   restart: ['running', 'starting'],
   kill: ['running', 'starting', 'stopping'],
 }
@@ -338,10 +338,14 @@ export const routes: Record<string, Handler> = {
     admin()
     const wrong: Record<string, string> = {}
     if (!body.name.trim()) wrong.name = 'Must have 1 to 100 characters.'
-    if (!/^https?:\/\/\S+/.test(body.url)) wrong.url = 'Must be a complete http:// or https:// address.'
+    if (body.format === 'telegram') {
+      if (!/^\d+:[\w-]{20,}$/.test(body.bot_token ?? '')) wrong.bot_token = 'This does not look like a bot token. It has the form 123456:ABC-DEF…'
+      if (!/^(-?\d+|@\w+)$/.test(body.chat_id ?? '')) wrong.chat_id = 'Must be a number, negative for groups, or the @name of a public channel.'
+    } else if (!/^https?:\/\/\S+/.test(body.url)) wrong.url = 'Must be a complete http:// or https:// address.'
     if (!body.events.length) wrong.events = 'Choose between 1 and 100 events.'
     if (Object.keys(wrong).length) throw invalid(wrong)
-    const made: T.Webhook = { ...body, id: newId(), created_at: nowIso() }
+    const { bot_token: _, ...rest } = body
+    const made: T.Webhook = { ...rest, id: newId(), created_at: nowIso() }
     db.webhooks.push(made)
     return json(201, { ...made, secret: `whsec_${newId()}${newId()}` } satisfies T.CreatedWebhook)
   },
@@ -446,6 +450,10 @@ export const routes: Record<string, Handler> = {
     }
     if (rest.limits && rest.limits.memory_mb < 64) fields['limits.memory_mb'] = 'Must be at least 64 MB.'
     if (Object.keys(fields).length) throw invalid(fields)
+    const status = rest.public_status
+    if (status?.slug && !/^[a-z0-9-]{3,40}$/.test(status.slug)) throw invalid({ 'public_status.slug': 'Use 3 to 40 lowercase letters, digits and dashes.' })
+    if (status?.slug && [...runners.values()].some((o) => o !== s && o.s.detail.public_status.slug === status.slug)) throw invalid({ 'public_status.slug': 'Already in use.' })
+    if (status) rest.public_status = { ...status, url: status.slug ? `${location.origin}/status/${status.slug}` : '' }
     const d = Object.assign(s.s.detail, rest)
     if (variables) d.variables = { ...d.variables, ...variables }
     if (start !== undefined) d.start = start
@@ -471,6 +479,7 @@ export const routes: Record<string, Handler> = {
     const action = r.body.action as PowerAction
     if (d.state === 'unknown') throw new Problem(503, 'node_offline', `Node "${d.node_name}" is not connected.`)
     if (d.suspended) throw conflict('This server is suspended.')
+    if (d.busy === 'transfer') throw conflict('The server is moving to another node. It can start when that is done.')
     if (!POWER[action]?.includes(d.state)) throw conflict(`The server is ${d.state}; it cannot ${action} now.`)
     log('server.power', { action }, s)
     setTimeout(() => s.power(action), 150)
@@ -562,7 +571,7 @@ export const routes: Record<string, Handler> = {
   'POST /api/servers/:id/backups': (r) => {
     const s = server(r, 'backups.write')
     if (s.s.detail.state === 'unknown') throw new Problem(503, 'node_offline', `Node "${s.s.detail.node_name}" is not connected.`)
-    const made = s.backup(r.body.name?.trim() || 'Backup', me!.username)
+    const made = s.backup(r.body.name?.trim() || 'Backup', me!.username, r.body.location || s.s.detail.backup_storage || 'node')
     log('backup.create', { backup_id: made.id, name: made.name }, s)
     return json(201, made)
   },
@@ -618,7 +627,7 @@ export const routes: Record<string, Handler> = {
   },
 }
 
-function find<R extends { id: string }>(list: R[], id: string, what: string): R {
+export function find<R extends { id: string }>(list: R[], id: string, what: string): R {
   const found = list.find((x) => x.id === id)
   if (!found) throw missing(what)
   return found

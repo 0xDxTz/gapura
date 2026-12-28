@@ -26,6 +26,7 @@ import (
 	"github.com/0xDxTz/game-panel/internal/panel/core"
 	"github.com/0xDxTz/game-panel/internal/panel/httpx"
 	"github.com/0xDxTz/game-panel/internal/panel/nodes"
+	"github.com/0xDxTz/game-panel/internal/panel/storage"
 	"github.com/0xDxTz/game-panel/internal/panel/store"
 	"github.com/0xDxTz/game-panel/internal/template"
 )
@@ -54,14 +55,20 @@ type Options struct {
 	Auth interface {
 		Revalidate(ctx context.Context, p auth.Principal) (core.Actor, error)
 	}
+	// Deleted is called after a server is gone, with its id.
+	Deleted   func(id string)
 	PublicURL string
 	SFTPPort  int // 0 = SFTP is off
+	Storage   *storage.Service
 }
 
 type Service struct {
 	Options
 	ctx context.Context // ends when the panel stops
 	hub hub
+
+	moves      moves
+	completing sync.Map // ids of backups whose upload is being completed
 
 	mu     sync.Mutex
 	status map[string]*status // by server id; nodes are the truth, this is the last they said
@@ -72,6 +79,7 @@ type status struct {
 	nodeapi.ServerStatus
 	installing bool // the install is on its way to the node
 	history    history
+	reports    core.Pace
 }
 
 var (
@@ -82,6 +90,8 @@ var (
 func New(ctx context.Context, o Options) *Service {
 	s := &Service{Options: o, ctx: ctx, status: map[string]*status{}}
 	s.hub.init()
+	s.moves.list = map[string]*move{}
+	s.stopTransfers()
 	o.Nodes.Attach(s)
 	return s
 }
@@ -246,7 +256,8 @@ func spec(srv store.Server) (nodeapi.ServerSpec, error) {
 		start = t.Start
 	}
 	return nodeapi.ServerSpec{ID: srv.ID, Name: srv.Name, Template: t, Start: start, Variables: srv.Variables, Ports: srv.Ports,
-		Limits: srv.Limits, AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart, Suspended: srv.Suspended, SleepMinutes: srv.SleepMinutes}, nil
+		Limits: srv.Limits, AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart, Suspended: srv.Suspended, SleepMinutes: srv.SleepMinutes,
+		Moving: srv.Moving()}, nil
 }
 
 // CleanUp implements nodes.Hooks. Only ids that this panel noted as deleted
@@ -265,7 +276,7 @@ func (s *Service) CleanUp(ctx context.Context, nodeID string, c *nodes.Client, u
 			}
 			unknown = slices.DeleteFunc(unknown, func(u string) bool { return u == id })
 		}
-		if err := s.Store.ForgetDeletion(ctx, id); err != nil {
+		if err := s.Store.ForgetDeletion(ctx, id, nodeID); err != nil {
 			slog.Error("saving a deletion failed", "server", id, "err", err)
 		}
 	}
@@ -338,6 +349,9 @@ func (s *Service) Announce(f api.Frame) { s.hub.admins(f) }
 // Event implements nodes.Hooks. A node can only speak for its own servers.
 func (s *Service) Event(nodeID string, e nodeapi.Event) {
 	switch {
+	case e.Type == "backup" && e.Backup != nil && e.Backup.BackupID == nodeapi.MoveID:
+		s.movePacked(nodeID, e.ServerID, *e.Backup)
+		return
 	case e.Type == "backup" && e.Backup != nil:
 		s.backupDone(nodeID, *e.Backup)
 		return
@@ -391,11 +405,11 @@ func (s *Service) stateChanged(id, old string, now nodeapi.ServerStatus) {
 	}
 	switch {
 	case now.State == "crashed":
-		s.record(s.ctx, system, "server.crash", srv, nil)
+		s.report("server.crash", srv, nil)
 	case now.State == "install_failed" && old == "installing":
-		s.record(s.ctx, system, "server.install_failed", srv, map[string]any{"error": now.InstallError})
+		s.report("server.install_failed", srv, map[string]any{"error": now.InstallError})
 	case old == "installing":
-		s.record(s.ctx, system, "server.install_done", srv, nil)
+		s.report("server.install_done", srv, nil)
 	}
 }
 
@@ -461,11 +475,12 @@ func (s *Service) detail(r *http.Request, a core.Actor, srv store.Server, perms 
 		d.PublicStatus.URL = httpx.BaseURL(r, s.PublicURL) + "/status/" + srv.StatusSlug
 	}
 	if srv.TransferState != "" {
-		if move, err := s.Store.GetTransfer(r.Context(), srv.ID); err == nil {
-			d.Transfer = &move
-		} else if !errors.Is(err, store.ErrNotFound) { // it just ended
+		if d.Transfer, err = s.transferOf(r.Context(), srv.ID); err != nil {
 			return d, err
 		}
+	}
+	if d.BackupStorage, err = s.Storage.Place(r.Context()); err != nil {
+		return d, err
 	}
 	write := slices.Contains(perms, api.PermSettingsWrite)
 	if write || slices.Contains(perms, api.PermSettingsRead) {

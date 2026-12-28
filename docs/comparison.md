@@ -19,9 +19,9 @@ less around it: one program, no containers, no root. If you host for paying cust
 | Network of a game | shared with the machine | container network with published ports | container network with published ports |
 | Software a game needs | from the machine; Java and SteamCMD are fetched | [any Docker image](https://docs.pterodactyl.io/v2/guides/egg-creation/egg-docker-images) | any Docker image |
 | Ready-made games | more than twenty, about half verified so far; imports eggs, with limits | [hundreds of eggs](https://eggs.pterodactyl.io/) | [hundreds of eggs](https://pelican.dev/eggs/) |
-| Databases per server | no | [yes](https://docs.pterodactyl.io/v2/guides/tutorials/mysql-setup) | [yes](https://pelican.dev/docs/guides/database-hosts) |
+| Databases per server | yes, on a MySQL or MariaDB server you provide; new | [yes](https://docs.pterodactyl.io/v2/guides/tutorials/mysql-setup) | [yes](https://pelican.dev/docs/guides/database-hosts) |
 | Backups off the node | no | [S3](https://docs.pterodactyl.io/v2/panel/additional-configuration) | [S3](https://github.com/pelican/panel/releases/tag/v1.0.0) |
-| SSH keys for SFTP | no | [yes](https://docs.pterodactyl.io/v2/panel/requirements) | [yes](https://pelican.dev/docs/wings/optional-config) |
+| SSH keys for SFTP | yes | [yes](https://docs.pterodactyl.io/v2/panel/requirements) | [yes](https://pelican.dev/docs/wings/optional-config) |
 | Moving servers between nodes | no | [yes](https://docs.pterodactyl.io/v2/wings/configuration) | [yes](https://pelican.dev/docs/wings/optional-config) |
 | Extensions | no | [versioned SDK](https://docs.pterodactyl.io/v2/extensions) | [plugins](https://pelican.dev/docs/panel/advanced/plugins) |
 | Sign-in | password, two-factor | password, two-factor | also passkeys and OAuth |
@@ -33,7 +33,7 @@ less around it: one program, no containers, no root. If you host for paying cust
 - **Isolation by containers.** A container has its own network and file system image, and Docker is widely understood. Games in
   Gapura share the network of the machine: a malicious one can reach services that listen on `127.0.0.1`.
 - **Any software.** An egg can choose an image with exactly the libraries it wants. Here the machine has to have them.
-- **Features.** Databases, remote backups, transfers, extensions, translations, billing integrations.
+- **Features.** Remote backups, transfers, extensions, translations, billing integrations.
 - **People.** If you get stuck, somebody has had your problem before.
 
 ## Where Gapura differs

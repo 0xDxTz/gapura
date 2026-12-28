@@ -4,11 +4,13 @@
   import Blocks from '@lucide/svelte/icons/blocks'
   import CalendarClock from '@lucide/svelte/icons/calendar-clock'
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
+  import Database from '@lucide/svelte/icons/database'
   import FileText from '@lucide/svelte/icons/file-text'
   import FolderSync from '@lucide/svelte/icons/folder-sync'
   import HardDrive from '@lucide/svelte/icons/hard-drive'
   import KeyRound from '@lucide/svelte/icons/key-round'
   import Power from '@lucide/svelte/icons/power'
+  import Puzzle from '@lucide/svelte/icons/puzzle'
   import ServerIcon from '@lucide/svelte/icons/server'
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
   import Terminal from '@lucide/svelte/icons/terminal'
@@ -47,7 +49,8 @@
 
   const ICONS: Record<EventGroup, Icon> = {
     server: ServerIcon, file: FileText, sftp: FolderSync, backup: Archive, schedule: CalendarClock, member: UsersRound,
-    auth: KeyRound, account: User, user: User, node: HardDrive, webhook: Webhook, template: Blocks,
+    auth: KeyRound, account: User, user: User, node: HardDrive, webhook: Webhook, template: Blocks, addon: Puzzle, database: Database,
+    database_host: Database, backup_storage: Archive,
   }
 
   /** Where the group alone says too little. */
@@ -186,7 +189,7 @@
 {/snippet}
 
 <div class="tools">
-  {#if groups.length > 6}
+  {#if groups.length > 8}
     <Select inline aria-label={t('activity.filter')} bind:value={() => shown, filter} {options} />
   {:else}
     <Segmented label={t('activity.filter')} value={shown} onchange={filter} {options} />

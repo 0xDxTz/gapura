@@ -136,10 +136,41 @@ func (t Template) Validate() error {
 			c.add("query.port", "there is no port named %q", q.Port)
 		}
 	}
+	if t.Addons != nil {
+		t.Addons.check(&c)
+	}
 	if len(c.problems) > 0 {
 		return c.problems
 	}
 	return nil
+}
+
+var loaderRe = regexp.MustCompile(`^[a-z0-9-]+$`)
+
+func (a Addons) check(c *checker) {
+	c.oneOf("addons.kind", a.Kind, "plugin", "mod")
+	if !plainPath(a.Dir) {
+		c.add("addons.dir", "must be a folder inside the server directory, like plugins")
+	}
+	if len(a.Loaders) == 0 {
+		c.add("addons.loaders", "needs at least one loader as Modrinth names them, like paper")
+	}
+	for i, l := range a.Loaders {
+		if !loaderRe.MatchString(l) {
+			c.add(fmt.Sprintf("addons.loaders[%d]", i), "must be a loader as Modrinth names them, like paper")
+		}
+	}
+	if a.Hangar != "" {
+		c.oneOf("addons.hangar", a.Hangar, "PAPER", "VELOCITY", "WATERFALL")
+	}
+	if a.VersionFile != "" && !plainPath(a.VersionFile) {
+		c.add("addons.version_file", "must be a plain path inside the server directory, like .game-version")
+	}
+}
+
+// plainPath accepts only the shortest spelling of a path below the server directory.
+func plainPath(p string) bool {
+	return p != "" && !path.IsAbs(p) && path.Clean(p) == p && p != "." && p != ".." && !strings.HasPrefix(p, "../")
 }
 
 var envRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
@@ -216,7 +247,7 @@ func (t Template) checkVariables(c *checker, known map[string]bool) {
 }
 
 func (f ConfigFile) check(c *checker, at string, refs func(path, s string)) {
-	if f.Path == "" || path.IsAbs(f.Path) || path.Clean(f.Path) != f.Path || f.Path == "." || f.Path == ".." || strings.HasPrefix(f.Path, "../") {
+	if !plainPath(f.Path) {
 		c.add(at+".path", "must be a plain path inside the server directory, like config/server.ini")
 	}
 	c.oneOf(at+".format", f.Format, "properties", "ini", "json", "yaml", "text")

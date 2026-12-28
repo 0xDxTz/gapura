@@ -7,6 +7,8 @@ import (
 	"net/netip"
 	"syscall"
 	"time"
+
+	"github.com/0xDxTz/game-panel/internal/netguard"
 )
 
 var errPrivate = errors.New("Blocked: the address is private. Start the panel with --webhook-allow-private to allow it.") //nolint:staticcheck // shown as a sentence
@@ -43,41 +45,4 @@ func newClient(allowPrivate bool) *http.Client {
 	}
 }
 
-// special lists ranges that netip does not classify but that are not the
-// public internet either (IANA special-purpose registries).
-var special = []netip.Prefix{
-	netip.MustParsePrefix("0.0.0.0/8"),
-	netip.MustParsePrefix("100.64.0.0/10"), // CGNAT, also Tailscale
-	netip.MustParsePrefix("192.0.0.0/24"),
-	netip.MustParsePrefix("192.0.2.0/24"),
-	netip.MustParsePrefix("198.18.0.0/15"),
-	netip.MustParsePrefix("198.51.100.0/24"),
-	netip.MustParsePrefix("203.0.113.0/24"),
-	netip.MustParsePrefix("240.0.0.0/4"),
-	netip.MustParsePrefix("::/96"),
-	netip.MustParsePrefix("64:ff9b:1::/48"),
-	netip.MustParsePrefix("100::/64"),
-	netip.MustParsePrefix("2001::/23"), // includes Teredo, which embeds IPv4
-	netip.MustParsePrefix("2001:db8::/32"),
-	netip.MustParsePrefix("2002::/16"), // 6to4, embeds IPv4
-	netip.MustParsePrefix("fec0::/10"),
-}
-
-var nat64 = netip.MustParsePrefix("64:ff9b::/96")
-
-func isPrivate(ip netip.Addr) bool {
-	ip = ip.Unmap().WithZone("")
-	if nat64.Contains(ip) { // a gateway would connect to the embedded address
-		b := ip.As16()
-		ip = netip.AddrFrom4([4]byte(b[12:]))
-	}
-	if !ip.IsGlobalUnicast() || ip.IsPrivate() {
-		return true
-	}
-	for _, p := range special {
-		if p.Contains(ip) {
-			return true
-		}
-	}
-	return false
-}
+func isPrivate(ip netip.Addr) bool { return netguard.IsPrivate(ip) }

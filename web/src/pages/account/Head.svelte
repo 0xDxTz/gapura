@@ -5,7 +5,7 @@
   import Tabs from '$ui/Tabs.svelte'
 
   const tabs = $derived(
-    ([['account', 'account.profile'], ['account.security', 'account.security'], ['account.keys', 'account.keys']] as const).map(([name, label]) => ({
+    ([['account', 'account.profile'], ['account.security', 'account.security'], ['account.keys', 'account.keys.tab']] as const).map(([name, label]) => ({
       href: href(name),
       label: t(label),
       current: router.is(name),

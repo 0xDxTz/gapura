@@ -65,14 +65,15 @@ to stay alive. Players connect to the games directly. More in [docs/architecture
 
 ## Status
 
-Works today: installing and running servers, live console, file manager with editor, SFTP, local backups, schedules,
-members with single permissions, quotas so users can create their own servers, two-factor sign-in, API keys, activity
-log, webhooks (also for Discord), several nodes, English and Indonesian, light and dark.
+Works today: installing and running servers, live console, file manager with editor, SFTP with password or SSH key,
+local backups, schedules, members with single permissions, quotas so users can create their own servers, databases on a
+MySQL or MariaDB server that you provide, a public status page and badge per server, one-time links to choose a password,
+two-factor sign-in, API keys, activity log, webhooks, messages to Discord and Telegram, several nodes, English and
+Indonesian, light and dark.
 
 Not there yet:
 
-- **Databases per server** (MySQL), and **backups to S3** or anywhere else but the node.
-- **SSH keys for SFTP.** It takes your password or an API key.
+- **Backups to S3** or anywhere else but the node.
 - **Moving a server** from one node to another.
 - **Windows and macOS** nodes. Linux on x86-64 or arm64 only.
 
@@ -82,6 +83,8 @@ Handle with care:
   machine so far. A CI job for it exists and waits for its first run. Everything tested so far ran as a normal user.
 - **Not every game is verified.** The catalog has more than twenty templates. The panel marks those that somebody really
   installed, started and stopped; the others follow the vendor's instructions and may need a fix.
+- **The newest parts have hardly been used.** Databases were tried with MariaDB 11.8 and MySQL 8.0; Telegram only against an imitation
+  of its interface, not the real service.
 - **Nobody has audited the code.** The [security model](docs/architecture.md#security-model) says what we aim for.
 
 If you need any of this now, [Pterodactyl](https://pterodactyl.io) and [Pelican](https://pelican.dev) are mature and

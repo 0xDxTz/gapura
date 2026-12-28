@@ -38,6 +38,7 @@ func TestListsAreNeverNull(t *testing.T) {
 		get("/api/placements", []api.Node{})
 		get("/api/activity", api.Page[api.Activity]{})
 		get("/api/webhooks", []api.Webhook{})
+		get("/api/database-hosts", []api.DatabaseHost{})
 		get("/api/templates", []api.TemplateSummary{})
 		get("/api/servers?all=1", []api.Server{})
 	}
@@ -78,6 +79,7 @@ func TestListsAreNeverNull(t *testing.T) {
 		get(path+"/members", []api.Member{})
 		get(path+"/backups", []api.Backup{})
 		get(path+"/schedules", []api.Schedule{})
+		get(path+"/databases", api.DatabaseList{})
 		get(path+"/activity", api.Page[api.Activity]{})
 		get(path+"/files?path=/", api.FileList{})
 	}

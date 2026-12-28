@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "dev:mock": "vite --mode mock",
-    "build": "vite build",
+    "build": "vite build && vite build --mode status",
     "build:demo": "vite build --mode demo",
     "preview:demo": "vite preview --mode demo",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",

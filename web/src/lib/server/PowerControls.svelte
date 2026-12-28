@@ -16,21 +16,23 @@
 
   const can = $derived(allowed(server))
   const main = $derived(can.includes('start') ? 'start' : can.includes('stop') ? 'stop' : null)
+  const asleep = $derived(server.phase === 'sleeping')
   const waiting = $derived(server.asked !== null || server.phase === 'stopping')
 </script>
 
-{#if server.phase === 'restoring' && server.can('power')}
+{#if (server.phase === 'restoring' || server.phase === 'moving') && server.can('power')}
+  {const why = $derived(t(server.phase === 'moving' ? 'power.start.moving' : 'power.start.restoring'))}
   {#if icon}
-    <IconButton icon={Start} label={t('power.start.restoring')} disabled />
+    <IconButton icon={Start} label={why} disabled />
   {:else}
-    <Button icon={Start} title={t('power.start.restoring')} disabled>{t('power.start')}</Button>
+    <Button icon={Start} title={why} disabled>{t('power.start')}</Button>
   {/if}
 {:else if icon}
   {#if main === 'start'}
     <IconButton
       icon={Start}
       tone="ok"
-      label={t('power.start.name', { name: server.info.name })}
+      label={t(asleep ? 'power.wake.name' : 'power.start.name', { name: server.info.name })}
       busy={waiting}
       onclick={() => power(server, 'start')}
     />
@@ -45,17 +47,18 @@
 {:else if can.length}
   <div>
     {#if main === 'start'}
-      <Button variant="primary" icon={Start} busy={waiting} onclick={() => power(server, 'start')}>{t('power.start')}</Button>
+      <Button variant="primary" icon={Start} busy={waiting} onclick={() => power(server, 'start')}>{t(asleep ? 'power.wake' : 'power.start')}</Button>
     {:else if main === 'stop'}
       <Button icon={Stop} busy={waiting} onclick={() => power(server, 'stop')}>{t('power.stop')}</Button>
     {:else}
       <Button busy>{t('state.stopping')}</Button>
     {/if}
-    {#if can.includes('kill')}
+    {#if can.includes('kill') || asleep}
       <Menu
         items={[
+          asleep && { label: t('power.stop'), icon: Stop, run: () => power(server, 'stop') },
           can.includes('restart') && { label: t('power.restart'), icon: RotateCw, run: () => power(server, 'restart') },
-          { label: t('power.kill'), icon: Zap, danger: true, run: () => power(server, 'kill') },
+          can.includes('kill') && { label: t('power.kill'), icon: Zap, danger: true, run: () => power(server, 'kill') },
         ]}
       >
         {#snippet trigger(props)}

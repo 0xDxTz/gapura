@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { fold, sentence } from '$lib/activity'
 import type { Activity } from '$lib/api'
@@ -5,8 +6,11 @@ import { LEVELS, levelOf, toggle } from '../src/pages/server/members/access'
 import { apply, expand, patchOf, type Fields } from '../src/pages/server/settings/changes'
 import { i18n } from '$lib/i18n'
 import { en } from '$lib/i18n/en'
+import { activity } from '$lib/i18n/en.activity'
+import { tabs } from '$lib/i18n/en.tabs'
+import type { Messages } from '$lib/i18n/i18n.svelte'
 
-i18n.messages = en // the app loads its language before anything asks for text
+i18n.messages = { ...en, ...tabs, ...activity } as Messages // the app loads its language before anything asks for text
 
 describe('activity', () => {
   const event = (event: string, data: Record<string, unknown> = {}, actor = 'raka', at = '2026-01-01T00:00:00Z'): Activity => ({
@@ -21,6 +25,14 @@ describe('activity', () => {
     expect(text(event('file.delete', { paths: ['/a', '/b'] }))).toBe('raka deleted 2 files')
     expect(text(event('backup.create', { name: 'Nightly' }, 'schedule: Night'))).toBe('Schedule Night started the backup Nightly')
     expect(text(event('something.new'))).toBe('raka: something.new')
+  })
+  test('no documented event is without a sentence', () => {
+    const docs = readFileSync(new URL('../../docs/events.md', import.meta.url), 'utf8')
+    const rows = docs.split('\n').filter((line) => /^\| `/.test(line))
+    const documented = rows.flatMap((row) => [...row.split('|')[1]!.matchAll(/`([a-z_]+\.[a-z_]+)`/g)].map((m) => m[1]!))
+    expect(documented.length).toBeGreaterThan(60)
+    const data = { action: 'start', result: 'ok', changed: [] }
+    expect(documented.filter((name) => text(event(name, data)) === `raka: ${name}`)).toEqual([])
   })
   test('text from people cannot pass for another part of the sentence', () => {
     const parts = sentence(event('server.command', { command: 'say {actor} \u0002hi' }))
@@ -48,7 +60,8 @@ describe('access', () => {
 describe('settings', () => {
   const base: Fields = {
     name: 'A', emblem: 'aaaaaaaa', description: '', limits: { memory_mb: 1024, cpu_percent: 0, disk_mb: 0 },
-    variables: { SLOTS: '20', SECRET: '' }, start: 'run {{PORT}}', ports: { game: 1, query: 2 }, auto_start: true, crash_restart: true, owner_id: 'u',
+    variables: { SLOTS: '20', SECRET: '' }, start: 'run {{PORT}}', ports: { game: 1, query: 2 }, auto_start: true, crash_restart: true, sleep_minutes: 0,
+    public_status: { slug: '', show_players: false }, owner_id: 'u',
   }
   test('only what differs is sent', () => {
     expect(patchOf(base, apply(base, { name: 'A', limits: { ...base.limits } }), base.start)).toEqual({})

@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Mod loader for large modern modpacks (Minecraft 1.20.5 and newer). Players need the same mods.
 website: https://neoforged.net
-version: 1
+version: 2
 color: "#c46a2d"
 verified: true
 runtime: { java: "{{JAVA_VERSION}}" }
@@ -119,6 +119,10 @@ install:
     # The path contains the version; the start command needs a fixed one.
     ln -sfn "libraries/net/neoforged/neoforge/$version/unix_args.txt" neoforge-args.txt
     mkdir -p mods
+    # The add-on installer needs the Minecraft version, which the number contains.
+    IFS=. read -r a b c _ <<< "$version"
+    [ "$a" -lt 26 ] && v=1.$a.$b || v=$a.$b.$c
+    echo "${v%.0}" > .game-version
 # Java needs memory besides its heap; giving it everything ends in a killed server.
 start: >-
   exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M
@@ -143,5 +147,10 @@ files:
       white-list: "{{WHITELIST}}"
       online-mode: "{{ONLINE_MODE}}"
 query: { type: minecraft, port: game }
+addons:
+  kind: mod
+  dir: mods
+  loaders: [neoforge]
+  version_file: .game-version
 notices:
   - "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"

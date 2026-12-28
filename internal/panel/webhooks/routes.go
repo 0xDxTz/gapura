@@ -48,20 +48,28 @@ func (s *Service) Routes(r core.Router, rec core.Recorder) {
 		if err != nil {
 			return err
 		}
-		secret := newSecret()
+		secret, shown := newSecret(), ""
+		if in.Format == "telegram" {
+			if in.BotToken == "" {
+				return httpx.Invalid("The webhook is not valid.", map[string]string{"bot_token": "Enter the token you got from @BotFather."})
+			}
+			secret = in.BotToken
+		} else {
+			shown = secret
+		}
 		sealed, err := s.sealer.Seal(secret)
 		if err != nil {
 			return err
 		}
 		h := store.Webhook{SealedSecret: sealed, Webhook: api.Webhook{
-			ID: store.NewID(), Name: in.Name, URL: in.URL, Format: in.Format, Events: in.Events, Enabled: in.Enabled,
+			ID: store.NewID(), Name: in.Name, URL: in.URL, Format: in.Format, ChatID: in.ChatID, Events: in.Events, Enabled: in.Enabled,
 			CreatedAt: time.Now().UTC().Truncate(time.Millisecond),
 		}}
 		if err := s.st.CreateWebhook(req.Context(), h); err != nil {
 			return err
 		}
 		record(req, a, "webhook.create", h.Webhook)
-		return httpx.JSON(w, http.StatusCreated, api.CreatedWebhook{Webhook: h.Webhook, Secret: secret})
+		return httpx.JSON(w, http.StatusCreated, api.CreatedWebhook{Webhook: h.Webhook, Secret: shown})
 	})
 
 	admin("PATCH /api/webhooks/{wid}", func(w http.ResponseWriter, req *http.Request, a core.Actor) error {
@@ -69,12 +77,24 @@ func (s *Service) Routes(r core.Router, rec core.Recorder) {
 		if err != nil {
 			return err
 		}
-		id := req.PathValue("wid")
-		if err := s.st.UpdateWebhook(req.Context(), id, in); err != nil {
+		h, err := s.st.GetWebhook(req.Context(), req.PathValue("wid"))
+		if err != nil {
 			return err
 		}
-		h, err := s.st.GetWebhook(req.Context(), id)
-		if err != nil {
+		if (h.Format == "telegram") != (in.Format == "telegram") {
+			// Its secret would have to change, and only a create can show a new one.
+			return httpx.Invalid("The webhook is not valid.", map[string]string{"format": "Create a new webhook to switch to or from Telegram."})
+		}
+		sealed := ""
+		if in.BotToken != "" {
+			if sealed, err = s.sealer.Seal(in.BotToken); err != nil {
+				return err
+			}
+		}
+		if err := s.st.UpdateWebhook(req.Context(), h.ID, in, sealed); err != nil {
+			return err
+		}
+		if h, err = s.st.GetWebhook(req.Context(), h.ID); err != nil {
 			return err
 		}
 		record(req, a, "webhook.update", h.Webhook)
@@ -124,11 +144,22 @@ func (s *Service) decode(req *http.Request) (api.SaveWebhookRequest, error) {
 	if in.Name = name; msg != "" {
 		fields["name"] = msg
 	}
-	if problem := s.urlProblem(in.URL); problem != "" {
-		fields["url"] = problem
-	}
-	if in.Format != "json" && in.Format != "discord" {
-		fields["format"] = `Must be "json" or "discord".`
+	switch in.Format {
+	case "json", "discord":
+		in.BotToken, in.ChatID = "", ""
+		if problem := s.urlProblem(in.URL); problem != "" {
+			fields["url"] = problem
+		}
+	case "telegram":
+		in.URL, in.BotToken, in.ChatID = "", strings.TrimSpace(in.BotToken), strings.TrimSpace(in.ChatID)
+		if in.BotToken != "" && !botTokenPattern.MatchString(in.BotToken) {
+			fields["bot_token"] = "This does not look like a bot token. It has the form 123456:ABC-DEF…"
+		}
+		if !chatIDPattern.MatchString(in.ChatID) {
+			fields["chat_id"] = "Must be a number, negative for groups, or the @name of a public channel."
+		}
+	default:
+		fields["format"] = `Must be "json", "discord" or "telegram".`
 	}
 	if len(in.Events) < 1 || len(in.Events) > 100 {
 		fields["events"] = "Choose between 1 and 100 events."

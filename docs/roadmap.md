@@ -11,8 +11,6 @@ does it twice.
 ## After that
 
 - **Backups away from the node**: S3 and compatible storage.
-- **Databases per server**: MySQL and MariaDB on a host you name.
-- **SSH keys for SFTP.**
 - **Moving a server** to another node, with its files and backups.
 - **More games**, and more ways to test a template automatically.
 - **More languages.** The interface is prepared for it: one file per language, checked by the compiler.

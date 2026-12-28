@@ -100,6 +100,14 @@ func (q *Query) askOne(ctx context.Context, p protocol) (*api.Players, error) {
 // ---------- Minecraft: Java Edition, status ping ----------
 
 func minecraft(c net.Conn, _ time.Time) (*api.Players, error) {
+	b, err := minecraftStatus(c)
+	if err != nil {
+		return nil, err
+	}
+	return parseMinecraft(b)
+}
+
+func minecraftStatus(c net.Conn) ([]byte, error) {
 	host, portText, _ := net.SplitHostPort(c.RemoteAddr().String())
 	port, _ := strconv.Atoi(portText)
 	var hello []byte
@@ -115,25 +123,97 @@ func minecraft(c net.Conn, _ time.Time) (*api.Players, error) {
 	}
 
 	r := bufio.NewReader(io.LimitReader(c, maxStatus+16))
-	if _, err := varint(r); err != nil { // packet length; the string has its own
+	if _, err := ReadVarint(r); err != nil { // packet length; the string has its own
 		return nil, err
 	}
-	if id, err := varint(r); err != nil || id != 0 {
+	if id, err := ReadVarint(r); err != nil || id != 0 {
 		return nil, errMalformed
 	}
-	n, err := varint(r)
+	n, err := ReadVarint(r)
 	if err != nil || n > maxStatus {
 		return nil, errMalformed
 	}
-	body, err := io.ReadAll(io.LimitReader(r, int64(n)))
-	if err != nil {
-		return nil, err
-	}
-	return parseMinecraft(body)
+	return io.ReadAll(io.LimitReader(r, int64(n)))
 }
 
-// varint reads the protocol's 32-bit LEB128 number.
-func varint(r io.ByteReader) (uint32, error) {
+// Status is the part of a server's appearance that outlives it: the listener
+// that stands in for a sleeping server shows it.
+type Status struct {
+	Version  string `json:"version"`
+	Protocol int    `json:"protocol"`
+	Max      int    `json:"max"`
+	MOTD     string `json:"motd,omitempty"` // its first line, with colour codes
+	Icon     string `json:"icon,omitempty"` // a data: URL
+}
+
+const (
+	maxIcon = 32 << 10 // 64x64 pixels are usually a tenth of that
+	maxMOTD = 100
+)
+
+// JavaStatus asks a Minecraft: Java Edition server of this machine how it
+// looks in the server list.
+func JavaStatus(ctx context.Context, port int) (Status, error) {
+	q := &Query{port: port}
+	var st Status
+	_, err := q.askOne(ctx, protocol{"tcp", func(c net.Conn, _ time.Time) (*api.Players, error) {
+		b, err := minecraftStatus(c)
+		if err == nil {
+			st, err = parseStatus(b)
+		}
+		return nil, err
+	}})
+	return st, err
+}
+
+func parseStatus(body []byte) (Status, error) {
+	var in struct {
+		Version struct {
+			Name     string `json:"name"`
+			Protocol int    `json:"protocol"`
+		} `json:"version"`
+		Players struct {
+			Max int `json:"max"`
+		} `json:"players"`
+		Description any    `json:"description"`
+		Favicon     string `json:"favicon"`
+	}
+	if json.Unmarshal(body, &in) != nil || in.Version.Protocol == 0 {
+		return Status{}, errMalformed
+	}
+	st := Status{Version: cleanName(in.Version.Name), Protocol: in.Version.Protocol, Max: min(max(in.Players.Max, 0), maxPlayers)}
+	line, _, _ := strings.Cut(strings.TrimSpace(flatten(in.Description, 0)), "\n")
+	st.MOTD = clean(line, maxMOTD)
+	if len(in.Favicon) <= maxIcon && strings.HasPrefix(in.Favicon, "data:image/png;base64,") {
+		st.Icon = in.Favicon
+	}
+	return st, nil
+}
+
+// flatten takes the text out of a chat component; colours given as fields are lost.
+func flatten(v any, depth int) string {
+	if depth > 8 {
+		return ""
+	}
+	switch v := v.(type) {
+	case string:
+		return v
+	case []any:
+		var b strings.Builder
+		for _, e := range v {
+			if b.Len() < 1024 {
+				b.WriteString(flatten(e, depth+1))
+			}
+		}
+		return b.String()
+	case map[string]any:
+		return flatten(v["text"], depth+1) + flatten(v["extra"], depth+1)
+	}
+	return ""
+}
+
+// ReadVarint reads the protocol's 32-bit LEB128 number.
+func ReadVarint(r io.ByteReader) (uint32, error) {
 	var v uint32
 	for i := range 5 {
 		b, err := r.ReadByte()
@@ -309,15 +389,17 @@ func ask(c net.Conn, msg []byte, deadline time.Time) ([]byte, error) {
 	return nil, errors.New("no answer")
 }
 
-func cleanName(s string) string {
+func cleanName(s string) string { return clean(s, maxNameLen) }
+
+func clean(s string, limit int) string {
 	s = strings.Map(func(r rune) rune {
 		if !unicode.IsPrint(r) {
 			return -1
 		}
 		return r
 	}, strings.ToValidUTF8(s, ""))
-	if r := []rune(s); len(r) > maxNameLen {
-		s = string(r[:maxNameLen])
+	if r := []rune(s); len(r) > limit {
+		s = string(r[:limit])
 	}
 	return strings.TrimSpace(s)
 }

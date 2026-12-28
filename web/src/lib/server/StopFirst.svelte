@@ -1,8 +1,8 @@
 <script lang="ts" module>
   import type { LiveServer } from '$lib/live/servers.svelte'
 
-  /** Whether nothing runs in the server, so that its files may be replaced. */
-  export const stopped = (server: LiveServer) => !server.up && server.state !== 'installing' && server.state !== 'unknown'
+  /** Whether nothing runs in the server, or would start by itself, so that its files may be replaced. */
+  export const stopped = (server: LiveServer) => !server.up && !['installing', 'sleeping', 'unknown'].includes(server.state)
 </script>
 
 <script lang="ts">
@@ -23,10 +23,10 @@
 
 {#if server.state === 'installing'}
   <p class="box">{t('stopfirst.busy')}</p>
-{:else if server.up}
+{:else if server.up || server.state === 'sleeping'}
   <div class="box">
     <div>
-      <b>{t('stopfirst.title')}</b>
+      <b>{t(server.state === 'sleeping' ? 'stopfirst.sleeping' : 'stopfirst.title')}</b>
       {#if players}<span>{t('stopfirst.players', { n: players })}</span>{/if}
       {#if !server.can('power')}<span>{t('stopfirst.denied')}</span>{/if}
     </div>

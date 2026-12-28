@@ -52,10 +52,21 @@ type sub struct {
 
 func (h *hub) init() { h.subs = map[*sub]struct{}{} }
 
-func (h *hub) add(s *sub) {
+// add fails when the user has too many connections of this kind open.
+func (h *hub) add(s *sub) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	n := 0
+	for x := range h.subs {
+		if x.who.User.ID == s.who.User.ID && (x.serverID == "") == (s.serverID == "") {
+			n++
+		}
+	}
+	if n >= maxStreams {
+		return tooManyStreams()
+	}
 	h.subs[s] = struct{}{}
+	return nil
 }
 
 func (h *hub) remove(s *sub) {
@@ -213,7 +224,9 @@ func (s *Service) events(w http.ResponseWriter, r *http.Request) error {
 	}
 	// Subscribe before reading the present state and check access once more, so
 	// that no change falls in between.
-	s.hub.add(x)
+	if err := s.hub.add(x); err != nil {
+		return err
+	}
 	defer s.hub.remove(x)
 	if err := s.recheck(x); err != nil {
 		return err
@@ -314,6 +327,13 @@ func (s *Service) console(w http.ResponseWriter, c call) error {
 	if !ok {
 		return httpx.Unauthorized()
 	}
+	ctx, cancel := context.WithCancel(s.ctx)
+	defer cancel()
+	x := &sub{who: who, serverID: c.srv.ID, ch: make(chan api.Frame, subQueue), cancel: cancel}
+	if err := s.hub.add(x); err != nil {
+		return err
+	}
+	defer s.hub.remove(x)
 	// The origin was checked together with the cookie.
 	ws, err := websocket.Accept(w, c.Request, &websocket.AcceptOptions{InsecureSkipVerify: true})
 	if err != nil {
@@ -321,11 +341,6 @@ func (s *Service) console(w http.ResponseWriter, c call) error {
 	}
 	defer ws.CloseNow() //nolint:errcheck // best effort
 	ws.SetReadLimit(maxFrameUp)
-	ctx, cancel := context.WithCancel(s.ctx)
-	defer cancel()
-	x := &sub{who: who, serverID: c.srv.ID, ch: make(chan api.Frame, subQueue), cancel: cancel}
-	s.hub.add(x)
-	defer s.hub.remove(x)
 	if err := s.recheck(x); err != nil { // access may have ended before the hub knew about us
 		return nil
 	}
@@ -404,6 +419,9 @@ func (s *Service) relay(ctx context.Context, srv store.Server, out chan<- api.Fr
 	}
 	greeted := false
 	for ctx.Err() == nil {
+		if fresh, err := s.Store.GetServer(ctx, srv.ID, ""); err == nil {
+			srv = fresh // it may have moved to another node
+		}
 		ws := s.openConsole(ctx, srv)
 		if ws == nil {
 			if !greeted && !put(s.hello(ctx, srv, nil)) {

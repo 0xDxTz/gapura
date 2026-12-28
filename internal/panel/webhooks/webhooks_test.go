@@ -323,7 +323,11 @@ func TestCRUD(t *testing.T) {
 	}
 	var e api.Error
 	f.call("POST", "/api/webhooks", api.SaveWebhookRequest{URL: "ftp://x", Format: "slack", Events: []string{"ser*"}}, 400, &e)
-	if len(e.Fields) != 4 {
+	if len(e.Fields) != 3 {
+		t.Fatalf("fields %v", e.Fields)
+	}
+	f.call("POST", "/api/webhooks", api.SaveWebhookRequest{Name: "x", URL: "ftp://x", Format: "json", Events: []string{"*"}}, 400, &e)
+	if e.Fields["url"] == "" {
 		t.Fatalf("fields %v", e.Fields)
 	}
 	f.call("PATCH", "/api/webhooks/nope", api.SaveWebhookRequest{Name: "new", URL: "https://example.com/y", Format: "json", Events: []string{"*"}}, 404, nil)

@@ -300,6 +300,19 @@ type zeros struct{}
 
 func (zeros) Read(b []byte) (int, error) { clear(b); return len(b), nil }
 
+func TestParseStatus(t *testing.T) {
+	got, err := parseStatus([]byte(`{"version":{"name":"Paper 1.21.8","protocol":772},"players":{"max":20,"online":0},
+		"description":{"text":"","extra":[{"text":"§6Our "},"world\nsecond line"]},"favicon":"data:image/png;base64,AAAA"}`))
+	want := Status{Version: "Paper 1.21.8", Protocol: 772, Max: 20, MOTD: "§6Our world", Icon: "data:image/png;base64,AAAA"}
+	if err != nil || got != want {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	got, _ = parseStatus([]byte(`{"version":{"name":"x","protocol":47},"description":"plain","favicon":"http://evil/x.png"}`))
+	if got.MOTD != "plain" || got.Icon != "" {
+		t.Errorf("got %+v", got)
+	}
+}
+
 func FuzzParsers(f *testing.F) {
 	f.Add([]byte(sourceInfo))
 	f.Add(bedrockAnswer("MCPE;a;1;1;1;2"))
@@ -311,6 +324,9 @@ func FuzzParsers(f *testing.F) {
 		if p, err := parseMinecraft(b); err == nil && len(p.Names) > maxNames {
 			t.Fatal("too many names")
 		}
-		varint(bytes.NewReader(b))
+		if st, err := parseStatus(b); err == nil && (len(st.Icon) > maxIcon || len([]rune(st.MOTD)) > maxMOTD) {
+			t.Fatal("too much")
+		}
+		ReadVarint(bytes.NewReader(b))
 	})
 }

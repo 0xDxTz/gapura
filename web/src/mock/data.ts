@@ -84,8 +84,8 @@ const steam = (port: number, extra: Variable[] = []): Partial<Template> => ({
 })
 
 export const templates: Template[] = [
-  template('minecraft-paper', 'Paper', 'Minecraft: Java Edition', 'minecraft', '#4f9d5b', 'Fast Minecraft server that runs Bukkit, Spigot and Paper plugins.', minecraft),
-  template('minecraft-fabric', 'Fabric', 'Minecraft: Java Edition', 'minecraft', '#b8935a', 'Light mod loader for Minecraft.', minecraft),
+  template('minecraft-paper', 'Paper', 'Minecraft: Java Edition', 'minecraft', '#4f9d5b', 'Fast Minecraft server that runs Bukkit, Spigot and Paper plugins.', { ...minecraft, addons: { kind: 'plugin', dir: 'plugins', loaders: ['paper', 'spigot', 'bukkit'], hangar: 'PAPER' } }),
+  template('minecraft-fabric', 'Fabric', 'Minecraft: Java Edition', 'minecraft', '#b8935a', 'Light mod loader for Minecraft.', { ...minecraft, addons: { kind: 'mod', dir: 'mods', loaders: ['fabric'] } }),
   template('minecraft-bedrock', 'Bedrock', 'Minecraft: Bedrock Edition', 'minecraft', '#5d7f99', 'For players on phones, consoles and Windows.', { ...minecraft, runtime: {}, query: { type: 'bedrock', port: 'game' } }),
   template('valheim', 'Valheim', 'Valheim', 'survival', '#4a78b8', 'Viking survival for up to ten friends.', {
     ...steam(2456, [
@@ -185,7 +185,7 @@ interface Seed {
 }
 
 const seeds: Seed[] = [
-  { id: 'survival', name: 'Survival', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25565, mem: 8192, cpuLimit: 400, disk: 40960, load: [118, 5480, 18420], online: [14, 60], upMinutes: 6180, description: 'The main world. Whitelist on.' },
+  { id: 'survival', name: 'Survival', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25565, mem: 8192, cpuLimit: 400, disk: 40960, load: [118, 5480, 18420], online: [14, 60], upMinutes: 6180, description: 'The main world. Whitelist on.', more: { sleep_minutes: 0, public_status: { slug: 'survival', show_players: true, url: `${location.origin}/status/survival` } } },
   { id: 'plots-2', name: 'Creative plots', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25570, mem: 4096, cpuLimit: 200, disk: 20480, load: [34, 2210, 6100], online: [3, 40], upMinutes: 1490 },
   { id: 'kampung', name: 'Kampung modded', template: 'minecraft-fabric', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25575, mem: 12288, cpuLimit: 400, disk: 61440, load: [186, 9870, 31200], online: [7, 20], upMinutes: 312, more: { restart_needed: true } },
   { id: 'pocket', name: 'Pocket realm', template: 'minecraft-bedrock', node: 'n-jkt', owner: 'u-raka', state: 'offline', port: 19132, mem: 2048, cpuLimit: 100, disk: 10240, load: [20, 700, 1240], online: [0, 10] },
@@ -199,7 +199,7 @@ const seeds: Seed[] = [
   { id: 'nordschleife', name: 'Nordschleife', template: 'assetto-corsa', node: 'n-sgp', owner: 'u-raka', state: 'offline', port: 9600, mem: 2048, cpuLimit: 100, disk: 10240, load: [30, 600, 5400], online: [0, 24], more: { suspended: true } },
   { id: 'voice', name: 'Community voice', template: 'mumble', node: 'n-lab', owner: 'u-raka', state: 'unknown', port: 64738, mem: 256, cpuLimit: 50, disk: 1024, load: [2, 60, 90], online: [5, 100] },
   { id: 'journey-7', name: 'Journey', template: 'terraria', node: 'n-jkt', owner: 'u-sekar', state: 'running', port: 7780, mem: 2048, cpuLimit: 100, disk: 5120, load: [18, 740, 310], online: [2, 8], upMinutes: 95 },
-  { id: 'sekar-smp', name: 'Sekar SMP', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-sekar', state: 'offline', port: 25580, mem: 6144, cpuLimit: 200, disk: 20480, load: [60, 3100, 4200], online: [0, 30] },
+  { id: 'sekar-smp', name: 'Sekar SMP', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-sekar', state: 'sleeping', port: 25580, mem: 6144, cpuLimit: 200, disk: 20480, load: [60, 3100, 4200], online: [0, 30], more: { sleep_minutes: 15 } },
 ]
 
 export function makeServer(seed: Seed): MockServer {
@@ -218,7 +218,7 @@ export function makeServer(seed: Seed): MockServer {
     detail: {
       ...server, start: '', start_default: t.start, variables: Object.fromEntries(t.variables.map((v) => [v.key, v.type === 'bool' && v.required ? 'true' : v.default])), template: t,
       auto_start: true, crash_restart: true, sftp: { enabled: true, host: 'panel.gapura.example', port: 2022, username: `raka.${seed.id}` },
-      restart_needed: false, sleep_minutes: 0, sleep_supported: t.category === 'minecraft', public_status: { slug: '', show_players: false, url: '' }, ...seed.more,
+      restart_needed: false, sleep_minutes: 0, sleep_supported: t.category === 'minecraft', public_status: { slug: '', show_players: false, url: '' }, backup_storage: 'node', ...seed.more,
     },
     players: Array.from({ length: online }, (_, i) => NAMES[i % NAMES.length]! + (i >= NAMES.length ? Math.floor(i / NAMES.length) : '')),
     max, cpu, memory, disk, since: Date.now() - (seed.upMinutes ?? 0) * 60_000,
@@ -331,6 +331,7 @@ export const makeMembers = (): Member[] => [
 
 export const webhooks: Webhook[] = [
   { id: 'w-1', name: 'Staff channel', url: 'https://discord.com/api/webhooks/118/…', format: 'discord', events: ['server.crash', 'server.install_failed', 'node.offline'], enabled: true, last_status: '204 No Content', last_sent_at: ago(23), created_at: ago(200 * 1440) },
+  { id: 'w-3', name: 'Phone', url: '', format: 'telegram', chat_id: '-1002045512873', events: ['server.crash', 'server.install_failed', 'backup.failed', 'backup.restore_failed', 'node.offline'], enabled: true, last_status: '200 OK', last_sent_at: ago(23), created_at: ago(12 * 1440) },
   { id: 'w-2', name: 'Status page', url: 'https://status.gapura.example/hook', format: 'json', events: ['server.*', 'node.offline', 'node.online'], enabled: true, last_status: 'Failed: connection refused', last_sent_at: ago(16000), created_at: ago(90 * 1440) },
 ]
 

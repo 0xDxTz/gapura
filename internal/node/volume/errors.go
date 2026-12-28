@@ -125,9 +125,9 @@ func JSON(w http.ResponseWriter, status int, v any) {
 	json.NewEncoder(w).Encode(v) //nolint:errcheck // nothing left to tell the client
 }
 
-// Decode reads a small JSON body.
+// Decode reads a JSON body. The largest one lists the 10,000 addresses of an upload.
 func Decode(w http.ResponseWriter, r *http.Request, v any) error {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(v); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<20)).Decode(v); err != nil {
 		return Invalid("The request body is not valid: %v", err)
 	}
 	return nil

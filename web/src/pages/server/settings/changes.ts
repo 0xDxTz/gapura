@@ -11,6 +11,9 @@ export interface Fields {
   ports: Record<string, number>
   auto_start: boolean
   crash_restart: boolean
+  sleep_minutes: number
+  /** Of the public page; without a slug there is none. */
+  public_status: { slug: string; show_players: boolean }
   owner_id: string
 }
 
@@ -24,6 +27,8 @@ export const fieldsOf = (d: ServerDetail): Fields => ({
   ports: Object.fromEntries(d.ports.map((p) => [p.name, p.port])),
   auto_start: d.auto_start,
   crash_restart: d.crash_restart,
+  sleep_minutes: d.sleep_minutes,
+  public_status: { slug: d.public_status.slug, show_players: d.public_status.show_players },
   owner_id: d.owner_id,
 })
 
@@ -44,7 +49,7 @@ export const apply = (base: Fields, c: Changes): Fields => ({
 /** The request that turns `base` into `now`: only what really differs. */
 export function patchOf(base: Fields, now: Fields, defaultStart: string): UpdateServerRequest {
   const patch: UpdateServerRequest = {}
-  for (const key of ['name', 'emblem', 'description', 'auto_start', 'crash_restart', 'owner_id'] as const) {
+  for (const key of ['name', 'emblem', 'description', 'auto_start', 'crash_restart', 'sleep_minutes', 'owner_id'] as const) {
     if (now[key] !== base[key]) Object.assign(patch, { [key]: now[key] })
   }
   const { memory_mb, cpu_percent, disk_mb } = now.limits
@@ -53,6 +58,8 @@ export function patchOf(base: Fields, now: Fields, defaultStart: string): Update
   if (variables) patch.variables = variables
   const ports = differing(base.ports, now.ports)
   if (ports) patch.ports = ports
+  const { slug, show_players } = now.public_status
+  if (slug !== base.public_status.slug || show_players !== base.public_status.show_players) patch.public_status = { slug, show_players, url: '' }
   // An empty command means the template's, also after the template changes.
   if (now.start.trim() !== base.start) patch.start = now.start.trim() === defaultStart ? '' : now.start.trim()
   return patch

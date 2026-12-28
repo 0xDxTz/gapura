@@ -28,6 +28,8 @@ type asset struct {
 	etag        string
 }
 
+// ui serves the build by path. Anything else is a page of the app, except
+// /status/<slug>: that is for strangers and a small build of its own.
 type ui map[string]asset
 
 // newUI loads the built UI, compressing it once. In dev mode it forwards to Vite.
@@ -98,7 +100,10 @@ func (u ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.Set("Cache-Control", "no-cache")
 	}
 	if !ok {
-		a = u["/index.html"]
+		a, ok = u["/status.html"]
+		if !ok || !strings.HasPrefix(r.URL.Path, "/status/") {
+			a = u["/index.html"]
+		}
 	}
 	h.Set("Content-Security-Policy", uiPolicy)
 	h.Set("Content-Type", a.contentType)

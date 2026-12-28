@@ -17,6 +17,7 @@ import (
 
 	"github.com/0xDxTz/game-panel/internal/api"
 	"github.com/0xDxTz/game-panel/internal/node/shim"
+	"github.com/0xDxTz/game-panel/internal/node/sleep"
 	"github.com/0xDxTz/game-panel/internal/node/volume"
 	"github.com/0xDxTz/game-panel/internal/nodeapi"
 )
@@ -53,7 +54,9 @@ type saved struct {
 	Boot         string          `json:"boot"`
 	UID          int             `json:"uid,omitempty"`
 	Op           *operation      `json:"op,omitempty"`
-	DiskBytes    int64           `json:"disk_bytes,omitempty"` // as last measured
+	DiskBytes    int64           `json:"disk_bytes,omitempty"`    // as last measured
+	StartSeconds int             `json:"start_seconds,omitempty"` // how long the last start took
+	Doubt        string          `json:"doubt,omitempty"`         // see sleep.Config
 }
 
 // operation is one run of the game or of the install script, from its
@@ -61,12 +64,14 @@ type saved struct {
 type operation struct {
 	Kind        string `json:"kind"` // shim.KindRun or shim.KindInstall
 	Run         int64  `json:"run"`
-	Launched    bool   `json:"launched"`        // a shim is, or was, responsible
-	Asked       string `json:"asked,omitempty"` // "stop" or "kill"
-	Again       bool   `json:"again,omitempty"` // start again after it stopped
-	Wipe        bool   `json:"wipe,omitempty"`  // install: delete everything first
-	Fingerprint string `json:"fingerprint"`     // of the settings it started with
-	Start       bool   `json:"start,omitempty"` // install: start afterwards
+	Launched    bool   `json:"launched"`           // a shim is, or was, responsible
+	Asked       string `json:"asked,omitempty"`    // "stop" or "kill"
+	Again       bool   `json:"again,omitempty"`    // start again after it stopped
+	Wipe        bool   `json:"wipe,omitempty"`     // install: delete everything first
+	Fingerprint string `json:"fingerprint"`        // of the settings it started with
+	Start       bool   `json:"start,omitempty"`    // install: start afterwards
+	Sleep       bool   `json:"sleep,omitempty"`    // it is stopped because nobody is on
+	WokenBy     string `json:"woken_by,omitempty"` // address of who it was started for
 }
 
 // server is one game server. All fields below mu are guarded by it. At most
@@ -84,8 +89,11 @@ type server struct {
 	retry   *time.Timer        // pending restart after a crash
 	retryAt *time.Time         // when that is
 	lock    string             // what it is busy with and may not start for, or ""
-	retired bool               // being deleted
-	changed chan struct{}      // closed at every change of state or shim, and at notes
+	files   fileUse
+	retired bool          // being deleted
+	changed chan struct{} // closed at every change of state or shim, and at notes
+
+	sleeper *sleep.Listener // holds the port while the state is sleeping
 
 	stats *api.ServerStats
 	meter meter
@@ -186,7 +194,7 @@ func (s *server) status() nodeapi.ServerStatus {
 func (s *server) statusLocked() nodeapi.ServerStatus {
 	op := s.saved.Op
 	return nodeapi.ServerStatus{
-		ID: s.id, State: s.saved.State, InstallError: s.saved.InstallError, Stats: s.stats, Busy: s.lock, RestartAt: s.retryAt,
+		ID: s.id, State: s.saved.State, InstallError: s.saved.InstallError, Stats: s.stats, Busy: s.busyWith(), RestartAt: s.retryAt,
 		RestartNeeded: op != nil && op.Kind == shim.KindRun && op.Fingerprint != s.print,
 	}
 }
@@ -207,10 +215,20 @@ func (s *server) update(spec nodeapi.ServerSpec) error {
 			s.publish()
 		}
 	}
-	if op := s.saved.Op; spec.Suspended && op != nil && op.Kind == shim.KindRun && op.Asked == "" {
+	switch op := s.saved.Op; {
+	case s.saved.State == sleeping && spec.Suspended:
+		s.rise("The server is suspended and does not wake any more.")
+	case s.saved.State == sleeping && !s.canSleep():
+		s.note("The server may not sleep any more and starts.")
+		if err := s.start(); err != nil {
+			s.rise("Not started: " + err.Error())
+		}
+	case s.saved.State == sleeping:
+		s.attend() // the port or the name may be new
+	case spec.Suspended && op != nil && op.Kind == shim.KindRun && op.Asked == "":
 		s.saved.Wanted = false
 		s.halt("stop")
-	} else if spec.Suspended {
+	case spec.Suspended:
 		s.dropRetry()
 	}
 	return nil
@@ -226,7 +244,11 @@ func (s *server) power(action string) error {
 	inInstall := op != nil && op.Kind == shim.KindInstall
 	switch action {
 	case "start":
-		s.saved.Crashes = 0 // someone looked at it
+		s.saved.Crashes = 0                                               // someone looked at it
+		if op != nil && op.Sleep && op.Asked != "" && !s.spec.Suspended { // just falling asleep
+			op.Sleep, op.Again = false, true
+			return s.save()
+		}
 		if op != nil && op.Asked != "" && !inInstall {
 			return volume.Conflict("The server is still stopping. Use restart to start it afterwards.")
 		}
@@ -240,7 +262,7 @@ func (s *server) power(action string) error {
 		case s.spec.Suspended:
 			return volume.Conflict("The server is suspended.")
 		}
-		s.saved.Wanted, op.Again = true, true
+		s.saved.Wanted, op.Again, op.Sleep = true, true, false
 		if op.Asked == "" {
 			s.halt("stop")
 		} else {
@@ -252,14 +274,17 @@ func (s *server) power(action string) error {
 		case s.saved.Retry:
 			s.dropRetry()
 			return nil
+		case s.saved.State == sleeping:
+			s.rise("Stopped. Joining does not wake the server any more.")
+			return nil
 		case op == nil:
 			return volume.Conflict("The server is not running.")
 		case inInstall:
 			return volume.Conflict("The server is being installed. Use kill to cancel the installation.")
-		case op.Asked != "" && !op.Again:
+		case op.Asked != "" && !op.Again && !op.Sleep:
 			return volume.Conflict("The server is already stopping.")
 		}
-		s.saved.Wanted, op.Again = false, false
+		s.saved.Wanted, op.Again, op.Sleep = false, false, false
 		if op.Asked == "" {
 			s.halt("stop")
 		} else {
@@ -271,10 +296,13 @@ func (s *server) power(action string) error {
 		case s.saved.Retry:
 			s.dropRetry()
 			return nil
+		case s.saved.State == sleeping:
+			s.rise("Stopped. Joining does not wake the server any more.")
+			return nil
 		case op == nil:
 			return volume.Conflict("The server is not running.")
 		}
-		s.saved.Wanted, op.Again, op.Start = false, false, false
+		s.saved.Wanted, op.Again, op.Start, op.Sleep = false, false, false, false
 		s.halt("kill")
 		return nil
 	}
@@ -289,6 +317,8 @@ func (s *server) start() error {
 		return volume.Conflict("The server is already running.")
 	case s.spec.Suspended:
 		return volume.Conflict("The server is suspended.")
+	case s.spec.Moving:
+		return errMoving
 	case s.lock != "":
 		return s.busy()
 	case !s.saved.Installed:
@@ -308,11 +338,21 @@ func (s *server) install(r nodeapi.InstallRequest) error {
 		return volume.Conflict("The server is already being installed.")
 	case s.saved.Op != nil:
 		return volume.Conflict("Stop the server before installing it again.")
+	case s.spec.Moving:
+		return errMoving
 	case s.lock != "":
 		return s.busy()
 	}
 	s.saved.Wanted, s.saved.Installed, s.saved.InstallError = false, false, ""
 	return s.begin(operation{Kind: shim.KindInstall, Wipe: r.Wipe, Start: r.StartAfter}, installing)
+}
+
+// busyWith is what a person reads as the reason why it may not start.
+func (s *server) busyWith() string {
+	if s.spec.Moving {
+		return "transfer"
+	}
+	return s.lock
 }
 
 func (s *server) busy() error {
@@ -325,6 +365,7 @@ func (s *server) busy() error {
 func (s *server) command(ctx context.Context, text string) error {
 	s.mu.Lock()
 	up := s.up
+	s.meter.emptySince = time.Time{} // somebody is working on it, if only from outside
 	s.mu.Unlock()
 	if up == nil || up.Kind != shim.KindRun {
 		return volume.Conflict("The server is not running.")
@@ -345,6 +386,7 @@ func (s *server) retire(ctx context.Context) error {
 		return s.busy()
 	}
 	s.retired = true
+	s.attend()
 	s.dropRetry()
 	if op := s.saved.Op; op != nil {
 		s.saved.Wanted, op.Again, op.Start = false, false, false
@@ -366,6 +408,7 @@ func (s *server) retire(ctx context.Context) error {
 		case <-ctx.Done():
 			s.mu.Lock()
 			s.retired = false
+			s.attend()
 			s.mu.Unlock()
 			return volume.Conflict("The server could not be stopped, so it was not deleted.")
 		}
@@ -387,7 +430,9 @@ func (s *server) begin(op operation, state api.ServerState) error {
 		return err
 	}
 	s.cancel, s.stats, s.meter = cancel, nil, meter{}
-	if !s.n.spawn(func() { defer cancel(); s.operate(ctx, op) }) {
+	s.attend() // gives the port back before anything can launch
+	begun := op // the goroutine's own; the one in saved changes under the lock
+	if !s.n.spawn(func() { defer cancel(); s.operate(ctx, begun) }) {
 		return errors.New("the node is shutting down") // state.json lets the next one do it
 	}
 	s.publish()
@@ -478,6 +523,13 @@ func (s *server) finish(exit shim.Exit) {
 				return
 			}
 			s.note("Not started again: " + err.Error())
+		} else if op.Sleep && s.fallAsleep() {
+			// it stays wanted; whoever joins wakes it
+		} else if op.Sleep && !s.spec.Suspended && !s.retired { // sleeping was turned off meanwhile
+			s.save()
+			if err := s.start(); err == nil {
+				return
+			}
 		} else if exit.Reason == shim.ByStop {
 			s.saved.Wanted = false
 		} // else the machine goes down and the server stays wanted
@@ -559,6 +611,7 @@ func (s *server) save() error {
 
 // publish tells everyone who listens about the current state.
 func (s *server) publish() {
+	s.attend()
 	s.wake()
 	if !s.retired {
 		st := s.statusLocked()
@@ -654,7 +707,7 @@ func (s *server) follow(run int64, patience time.Duration, attached func()) {
 			s.mu.Unlock()
 			return
 		}
-		sleep(s.n.ctx, 30*time.Millisecond)
+		pause(s.n.ctx, 30*time.Millisecond)
 	}
 }
 
@@ -679,6 +732,9 @@ func (s *server) onStatus(st shim.Status) {
 		state = starting
 	}
 	if state != s.saved.State {
+		if state == running {
+			s.startupTook(op)
+		}
 		s.saved.State = state
 		s.save()
 		s.publish()
@@ -699,6 +755,9 @@ func (s *server) recover() (start bool) {
 			s.saved.Crashes = 0
 		}
 		switch {
+		case s.saved.State == sleeping:
+			s.attend()
+			return false
 		case !s.saved.Wanted || s.spec.Suspended:
 			return false
 		case sameBoot && s.saved.State == crashed:

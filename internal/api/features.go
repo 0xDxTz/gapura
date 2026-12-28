@@ -85,6 +85,8 @@ type DatabaseHost struct {
 	PublicHost   string    `json:"public_host"`   // what games connect to; empty = host
 	MaxDatabases int       `json:"max_databases"` // 0 = no limit
 	Databases    int       `json:"databases"`
+	Leftover     int       `json:"leftover"`             // of deleted servers; dropped as soon as the host answers
+	LastError    string    `json:"last_error,omitempty"` // why that did not work the last time
 	CreatedAt    time.Time `json:"created_at"`
 }
 
@@ -189,8 +191,8 @@ type AddonVersion struct {
 }
 
 type AddonProjectDetail struct {
-	AddonProject
-	Versions []AddonVersion `json:"versions"` // newest first, at most 50
+	AddonProject `tstype:",extends"`
+	Versions     []AddonVersion `json:"versions"` // newest first, at most 50
 }
 
 type InstallAddonRequest struct {
@@ -242,8 +244,10 @@ type CreateImportRequest struct {
 type Import struct {
 	ID        string         `json:"id"`
 	URL       string         `json:"url"`
-	Panel     string         `json:"panel"` // pterodactyl|pelican
-	State     string         `json:"state"` // planned|running|done|failed|cancelled
+	Panel     string         `json:"panel"`         // pterodactyl|pelican
+	Version   string         `json:"panel_version"` // its main version, "1" or "2"
+	CanFiles  bool           `json:"can_files"`     // false without a client key
+	State     string         `json:"state"`         // planned|running|done|failed|cancelled
 	Error     string         `json:"error,omitempty"`
 	Users     []ImportUser   `json:"users"`
 	Servers   []ImportServer `json:"servers"`
@@ -268,7 +272,8 @@ type ImportServer struct {
 	Egg          string   `json:"egg"`
 	TemplateID   string   `json:"template_id"` // proposal: a catalog template or the converted egg
 	TemplateName string   `json:"template_name"`
-	Node         string   `json:"node"` // there
+	Converted    bool     `json:"converted"` // the proposal is the server's own egg; it appears under Templates when used
+	Node         string   `json:"node"`      // there
 	MemoryMB     int      `json:"memory_mb"`
 	DiskMB       int      `json:"disk_mb"`
 	Databases    int      `json:"databases"`

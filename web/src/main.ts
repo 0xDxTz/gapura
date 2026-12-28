@@ -7,6 +7,8 @@ import './styles/global.css'
 // would wait for the other forever.
 async function start() {
   if (__MOCK__) (await import('./mock')).install()
+  // Production serves status.html for these addresses; everywhere else this page stands in for it.
+  if (__KIT__ && /\/status\/[^/]+\/?$/.test(location.pathname)) return void (await import('./status/main'))
   await i18n.boot()
   mount(App, { target: document.getElementById('app')! })
 }

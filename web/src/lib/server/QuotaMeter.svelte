@@ -18,6 +18,8 @@
     { key: 'memory_mb', label: t('stat.memory'), max: quota.memory_mb, limited: quota.memory_mb > 0, text: fmt.megabytes },
     { key: 'cpu_percent', label: t('limits.cpu'), max: quota.cpu_percent, limited: quota.cpu_percent > 0, text: cores },
     { key: 'disk_mb', label: t('stat.disk'), max: quota.disk_mb, limited: quota.disk_mb > 0, text: fmt.megabytes },
+    // Most people have no use for databases; a row of zeros would only puzzle them.
+    ...(quota.databases || usage.databases ? [{ key: 'databases', label: t('limits.databases'), max: quota.databases, limited: true, text: fmt.count } as const] : []),
   ] as const)
   // Where nothing may be created, limits on the rest say nothing.
   const rows = $derived(free || quota.servers || usage.servers ? all : all.slice(0, 1))

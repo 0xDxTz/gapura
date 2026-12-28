@@ -45,8 +45,10 @@ type Node struct {
 	info     api.NodeInfo
 	bootID   string
 	crash    crashPolicy
-	handler  http.Handler
-	lock     *os.File
+	// Shortened by tests.
+	sleepMinute, queryEvery time.Duration
+	handler                 http.Handler
+	lock                    *os.File
 
 	// ctx ends with the node, not with any game.
 	ctx      context.Context
@@ -74,7 +76,7 @@ func New(o Options) (*Node, error) {
 		return nil, err
 	}
 	n := &Node{
-		log: o.Log, dir: filepath.Join(data, "node"), events: newEventHub(), crash: defaultCrashPolicy,
+		log: o.Log, dir: filepath.Join(data, "node"), events: newEventHub(), crash: defaultCrashPolicy, sleepMinute: time.Minute, queryEvery: queryEvery,
 		attached: make(chan struct{}), diskWalk: make(chan struct{}, 1), servers: map[string]*server{},
 	}
 	// Games of a root node run under their own uids and must be able to walk
@@ -197,7 +199,7 @@ func (n *Node) Run(ctx context.Context) error {
 
 	n.spawn(func() { // one after the other: a booting machine is busy enough
 		for i, s := range boot {
-			if i > 0 && !sleep(n.ctx, time.Second) {
+			if i > 0 && !pause(n.ctx, time.Second) {
 				return
 			}
 			if err := s.power("start"); err != nil {
@@ -226,6 +228,11 @@ func (n *Node) settle() {
 	n.spawnMu.Lock() // after this nothing new can start
 	n.spawnMu.Unlock()
 	n.wg.Wait()
+	for _, s := range n.list() { // sleeping servers stay so, but their ports are ours
+		s.mu.Lock()
+		s.attend()
+		s.mu.Unlock()
+	}
 }
 
 // Close detaches from everything and releases the data directory. Games keep
@@ -278,7 +285,17 @@ func (n *Node) put(spec nodeapi.ServerSpec) (*server, error) {
 		n.servers[spec.ID] = s
 	}
 	n.mu.Unlock()
-	return s, s.update(spec)
+	was := s.status().Busy == "transfer"
+	if err := s.update(spec); err != nil {
+		return nil, err
+	}
+	if spec.Moving {
+		return s, s.freeze()
+	}
+	if was {
+		n.backups.EndMove(s.id)
+	}
+	return s, nil
 }
 
 var (
@@ -343,7 +360,7 @@ func (n *Node) remove(ctx context.Context, id string) error {
 	return nil
 }
 
-func sleep(ctx context.Context, d time.Duration) bool {
+func pause(ctx context.Context, d time.Duration) bool {
 	t := time.NewTimer(d)
 	defer t.Stop()
 	select {

@@ -46,6 +46,7 @@ type Service struct {
 	sealer       core.Sealer
 	allowPrivate bool
 	client       *http.Client
+	telegram     string          // base URL; a fake in tests
 	backoff      []time.Duration // waits before the 2nd, 3rd, … attempt
 
 	intake chan api.Activity
@@ -62,7 +63,7 @@ type delivery struct {
 func New(st *store.Store, sealer core.Sealer, allowPrivate bool) *Service {
 	return &Service{
 		st: st, sealer: sealer, allowPrivate: allowPrivate,
-		client:  newClient(allowPrivate),
+		client: newClient(allowPrivate), telegram: telegramAPI,
 		backoff: []time.Duration{2 * time.Second, 10 * time.Second, time.Minute, 5 * time.Minute},
 		intake:  make(chan api.Activity, intakeSize),
 		queues:  map[string][]delivery{},
@@ -184,37 +185,42 @@ type result struct {
 }
 
 func (s *Service) attempt(ctx context.Context, h store.Webhook, d delivery) result {
-	var payload any = d.activity
-	if h.Format == "discord" {
+	secret, err := s.sealer.Open(h.SealedSecret)
+	if err != nil {
+		slog.Error("webhook secret cannot be opened", "webhook", h.Name, "err", err)
+		return result{status: "The saved secret cannot be read with this instance key. Create the webhook again."}
+	}
+	target, payload := h.URL, any(d.activity)
+	switch h.Format {
+	case "discord":
 		payload = discordMessage(d.activity)
+	case "telegram":
+		target, payload = s.telegram+"/bot"+secret+"/sendMessage", newTelegramMessage(h.ChatID, d.activity)
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return result{status: "The event could not be encoded: " + err.Error()}
 	}
-	secret, err := s.sealer.Open(h.SealedSecret)
-	if err != nil {
-		slog.Error("webhook secret cannot be opened", "webhook", h.Name, "err", err)
-		return result{status: "The signing secret cannot be read with this instance key. Create the webhook again."}
-	}
 	ctx, cancel := context.WithTimeout(ctx, attemptTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, h.URL, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(body))
 	if err != nil {
 		return result{status: "The URL is not valid."}
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", brand.Name+"/"+version.Version+" (+"+brand.RepoURL+")")
-	req.Header.Set(headerPrefix+"Event", d.activity.Event)
-	req.Header.Set(headerPrefix+"Delivery", d.id)
-	req.Header.Set(headerPrefix+"Signature", sign(secret, time.Now(), body))
+	if h.Format != "telegram" { // there the secret is a password for somebody else's API, not a signing key
+		req.Header.Set(headerPrefix+"Event", d.activity.Event)
+		req.Header.Set(headerPrefix+"Delivery", d.id)
+		req.Header.Set(headerPrefix+"Signature", sign(secret, time.Now(), body))
+	}
 
 	resp, err := s.client.Do(req)
 	if err != nil {
 		if errors.Is(err, errPrivate) {
 			return result{status: errPrivate.Error()}
 		}
-		// url.Error repeats the URL, which for Discord contains the token.
+		// url.Error repeats the URL, which for Discord and Telegram contains the token.
 		if ue, ok := errors.AsType[*url.Error](err); ok {
 			err = ue.Err
 		}
@@ -224,9 +230,13 @@ func (s *Service) attempt(ctx context.Context, h store.Webhook, d delivery) resu
 		return result{status: "Failed: " + err.Error(), retry: true}
 	}
 	defer resp.Body.Close()
-	io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10)) //nolint:errcheck // only drained so the connection can be reused
-
-	res := result{status: strings.TrimSpace(strconv.Itoa(resp.StatusCode) + " " + http.StatusText(resp.StatusCode))}
+	answer, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10)) // whole, so that the connection can be reused
+	if h.Format == "telegram" {
+		res := telegramResult(resp.StatusCode, resp.Header, answer)
+		res.status = strings.ReplaceAll(res.status, secret, "[token]") // should an answer ever repeat it
+		return res
+	}
+	res := result{status: statusLine(resp.StatusCode)}
 	switch {
 	case resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests:
 		res.retry, res.wait = true, retryAfter(resp.Header.Get("Retry-After"), time.Now())
@@ -234,6 +244,10 @@ func (s *Service) attempt(ctx context.Context, h store.Webhook, d delivery) resu
 		res.status += ": the URL redirects, use the final address"
 	}
 	return res
+}
+
+func statusLine(code int) string {
+	return strings.TrimSpace(strconv.Itoa(code) + " " + http.StatusText(code))
 }
 
 // sign returns "t=<unix>,v1=<hex>" where v1 is the HMAC-SHA256 of "<t>.<body>".

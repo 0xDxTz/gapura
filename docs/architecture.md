@@ -41,11 +41,15 @@ internal/panel/nodes       node registry, tunnel hub, node client, events intake
 internal/panel/servers     servers, members, files/backup proxying, realtime
 internal/panel/activity    audit log       internal/panel/webhooks   delivery
 internal/panel/schedules   cron            internal/panel/templates  template API
+internal/panel/databases   MySQL and MariaDB databases for servers
 internal/panel/sftpgw      SSH/SFTP gateway
+internal/panel/sshkeys     SSH keys of accounts, for the gateway
+internal/panel/status      public status pages and badges
 internal/panel             New(): wires all of the above into one http.Handler
 internal/node              manager, HTTP API, stats, install, query, runtimes
 internal/node/driver       systemd-system, systemd-user, process
 internal/node/shim         shim process and its client
+internal/node/sleep        answers on the port of a sleeping server
 internal/node/files        file API         internal/node/backup   backups
 internal/node/sftpd        SFTP subsystem on a byte stream
 templates/                 catalog YAML, embedded
@@ -125,7 +129,7 @@ GET    /api/servers/{id}/activity  Page[Activity]                  [activity.rea
 GET/POST /api/servers/{id}/members []Member / SaveMemberRequest    [members.manage]
 PATCH/DELETE /api/servers/{id}/members/{uid}
    (nobody can grant a permission they do not hold)
-   ServerDetail: start and variables are empty without settings.read; secret values without settings.write
+   ServerDetail: start and variables are empty without settings.read or settings.write; secret values without settings.write
 GET    /api/servers/{id}/files?path=           → FileList          [files.read]
 GET    /api/servers/{id}/files/content?path=   raw bytes; &download=1 for attachment (dir → .tar.gz) [files.read]
 PUT    /api/servers/{id}/files/content?path=   raw body, streamed, creates parents → FileEntry  [files.write]
@@ -137,7 +141,8 @@ GET    /api/servers/{id}/backups/{bid}/download  streamed .tar.zst           [ba
 POST   /api/servers/{id}/backups/{bid}/restore RestoreBackupRequest → 202, server must be offline [backups.write]
 GET/POST /api/servers/{id}/schedules []Schedule / SaveScheduleRequest → Schedule [schedules.read / write]
 PUT/DELETE /api/servers/{id}/schedules/{sid}   POST …/{sid}/run → 202
-   (a schedule step needs the permission of its action from whoever saves it)
+   (a schedule step needs the permission of its action from whoever saves it; the schedule belongs to the server and
+   keeps running after that person loses access)
 ```
 more, public
 GET    /api/public/status/{slug}              → PublicStatus; …/badge.svg is a small picture of it; cached 10 s, rate limited
@@ -152,7 +157,7 @@ POST   /api/users/{uid}/password-link         → PasswordLink (24 h, once)
 GET/PUT/DELETE /api/backup-storage            BackupStorage / SaveBackupStorageRequest → BackupStorage; DELETE refuses while backups are there
 POST   /api/backup-storage/test SaveBackupStorageRequest → 204   writes, reads and deletes a small object
 GET/POST /api/database-hosts                  []DatabaseHost / SaveDatabaseHostRequest → DatabaseHost
-PATCH/DELETE /api/database-hosts/{hid}        (PATCH takes SaveDatabaseHostRequest; both test the login; DELETE refuses while in use)
+PATCH/DELETE /api/database-hosts/{hid}        (PATCH takes SaveDatabaseHostRequest; both create and drop a test database; DELETE refuses while in use)
 POST   /api/servers/{id}/transfer TransferRequest → 202, server must be offline    DELETE cancels or dismisses a failed one
 GET/POST /api/imports                         []Import / CreateImportRequest → Import (planned; nothing is changed yet)
 GET/DELETE /api/imports/{iid}                 DELETE cancels and forgets the credentials    POST …/{iid}/run RunImportRequest → 202
@@ -206,6 +211,14 @@ How a run ends decides what follows. Stopped through the API, or by itself with 
 and it stays that way. By itself with another code or a signal, or with any code before it was ready:
 `crashed`, and restarted a few times with growing delays when `crash_restart` is set.
 
+With `sleep_minutes` set, a Minecraft: Java Edition server on which nobody was for that long is stopped and
+becomes `sleeping`. "Nobody" is only a fresh answer of zero; when the server does not tell, it stays up, and
+console commands count as activity. The node then answers server lists on the game's port, and starts the
+server when a player logs in; pings, also those of proxies, never wake it. For files and
+backups a sleeping server is a stopped one. It stays asleep over a node restart and a reboot. Stop makes it
+`offline`, turning sleep off starts it. Before a restore or a transfer it must be stopped, or a player could
+wake it halfway.
+
 ## Security model
 
 A person who can write files or install plugins on a server runs arbitrary code in it. So:
@@ -215,6 +228,7 @@ A person who can write files or install plugins on a server runs arbitrary code 
   `none`: neither is available; the node says so in `warnings`.
 - What a game sees of the host is a list of what it needs, not of what is hidden: `/usr`, name service, time zone and
   certificates from `/etc`, and `/opt` with Wine. So `/etc/gapura`, `/var`, `/srv` and sockets in `/run` do not exist for it.
+  Its `/tmp`, `/var/tmp` and `/dev/shm` are its own, live in memory and count towards its memory limit.
   Its environment holds its variables and nothing of the node's. System calls that no game needs and that work without
   privileges (kernel keyring, bpf, io_uring, user namespaces, ...) are refused.
 - Node file code always works through `os.Root`; a symlink made by a game can never lead out.
@@ -233,4 +247,7 @@ A person who can write files or install plugins on a server runs arbitrary code 
   user and group.
 - The UI runs under a CSP without inline scripts. Everything under `/api/` is sent with a `sandbox` CSP, so
   a file of a game server can never run as a page of the panel.
+- A database for a server comes with a user of its own who has every right in that database and none elsewhere.
+  The account on the host that creates them is sealed like other secrets and tested when it is saved. Databases of
+  a deleted server are dropped as soon as their host answers; the admin sees how many still wait.
 - Webhooks refuse loopback, link-local and private targets unless `--webhook-allow-private`.

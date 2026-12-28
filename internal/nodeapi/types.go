@@ -25,6 +25,9 @@ type ServerSpec struct {
 	CrashRestart bool              `json:"crash_restart"`
 	Suspended    bool              `json:"suspended"`     // refuse to start
 	SleepMinutes int               `json:"sleep_minutes"` // see api.ServerDetail
+	// Moving: the server is on its way to another node. It cannot start, and
+	// nothing but the transfer may read or change its files. Busy is "transfer".
+	Moving bool `json:"moving,omitempty"`
 }
 
 type ServerStatus struct {

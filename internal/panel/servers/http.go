@@ -38,6 +38,9 @@ func (s *Service) Routes(r core.Router) {
 	r.Handle("POST /api/servers/{id}/reinstall", s.on(api.PermSettingsWrite, s.reinstall))
 	r.Handle("GET /api/servers/{id}/ws", s.on(api.PermConsoleRead, s.console))
 
+	r.Handle("POST /api/servers/{id}/transfer", s.on("", s.startTransfer))
+	r.Handle("DELETE /api/servers/{id}/transfer", s.on("", s.stopTransfer))
+
 	r.Handle("GET /api/servers/{id}/members", s.on(api.PermMembersManage, s.members))
 	r.Handle("POST /api/servers/{id}/members", s.on(api.PermMembersManage, s.addMember))
 	r.Handle("PATCH /api/servers/{id}/members/{uid}", s.on(api.PermMembersManage, s.updateMember))
@@ -188,7 +191,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request) error {
 	}
 	id := store.NewID()
 	if req.Emblem == "" {
-		req.Emblem = id
+		req.Emblem = store.NewID() // not the id: the public status page shows it
 	}
 	s.setInstalling(id, true)
 	defer s.setInstalling(id, false)
@@ -321,6 +324,8 @@ func explain(err error, l template.Limits) error {
 	switch {
 	case errors.As(err, &p):
 		return httpx.Invalid(p.Message, map[string]string{"ports." + p.Name: p.Message})
+	case errors.Is(err, store.ErrMoving):
+		return httpx.Conflict("The server is moving to another node. Its ports can be changed when that is done.")
 	case errors.Is(err, store.ErrNoRoom):
 		return httpx.Conflict("No connected node has %d MB of memory (and the disk space) free for this. Use less, or let an admin choose the node.", l.MemoryMB)
 	case errors.Is(err, store.ErrNotFound):
@@ -618,6 +623,9 @@ func (s *Service) delete(w http.ResponseWriter, c call) error {
 	if !c.actor.Admin && c.actor.UserID != c.srv.OwnerID {
 		return httpx.Forbidden("Only the owner or an admin can delete a server.")
 	}
+	if c.srv.Moving() {
+		return httpx.Conflict("The server is moving to another node. Cancel that first.")
+	}
 	members, err := s.Store.ListMembers(c.Context(), c.srv.ID)
 	if err != nil {
 		return err
@@ -642,6 +650,9 @@ func (s *Service) delete(w http.ResponseWriter, c call) error {
 		s.Recheck(m.UserID)
 	}
 	s.record1(c, "server.delete", data)
+	if s.Deleted != nil {
+		s.Deleted(c.srv.ID)
+	}
 	return httpx.NoContent(w)
 }
 

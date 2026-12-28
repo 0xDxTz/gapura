@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Fast server with plugin support, for Java Edition players. The best choice for most Minecraft servers.
 website: https://papermc.io/software/paper
-version: 1
+version: 2
 color: "#3f8f5b"
 verified: true
 runtime: { java: "{{JAVA_VERSION}}" }
@@ -102,6 +102,8 @@ install:
     fetch -o server.jar.new "${BASH_REMATCH[3]}"
     echo "${BASH_REMATCH[2]}  server.jar.new" | sha256sum -c --quiet
     mv server.jar.new server.jar
+    # The add-on installer needs the real version when the setting says "latest".
+    echo "$v" > .game-version
 # Java needs memory besides its heap; giving it everything ends in a killed server.
 start: >-
   exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M
@@ -128,5 +130,11 @@ files:
       white-list: "{{WHITELIST}}"
       online-mode: "{{ONLINE_MODE}}"
 query: { type: minecraft, port: game }
+addons:
+  kind: plugin
+  dir: plugins
+  loaders: [paper, spigot, bukkit]
+  hangar: PAPER
+  version_file: .game-version
 notices:
   - "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"

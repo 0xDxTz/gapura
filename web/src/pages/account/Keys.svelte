@@ -22,6 +22,7 @@
   import TextInput from '$ui/TextInput.svelte'
   import Time from '$ui/Time.svelte'
   import Head from './Head.svelte'
+  import SshKeys from './SshKeys.svelte'
 
   const id = $props.id()
   let keys = $state.raw<APIKey[] | null>(null)
@@ -73,7 +74,10 @@
 <Head />
 
 <div class="intro">
-  <p>{t('account.keys.text')}</p>
+  <div>
+    <h2>{t('account.keys')}</h2>
+    <p>{t('account.keys.text')}</p>
+  </div>
   {#if keys?.length}<Button variant="primary" icon={Plus} onclick={begin}>{t('account.key.create')}</Button>{/if}
 </div>
 
@@ -108,6 +112,8 @@
     {/snippet}
   </Table>
 {/if}
+
+<div class="ssh"><SshKeys /></div>
 
 <Dialog bind:open title={made ? t('account.key.made', { name: made.name }) : t('account.key.create')} width={made ? 560 : 460} locked={form.busy}>
   {#if made}
@@ -153,17 +159,24 @@
   .intro {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: end;
     justify-content: space-between;
-    gap: 14px 32px;
-    margin-bottom: 20px;
+    gap: 12px 32px;
+    margin-bottom: 14px;
   }
   p {
     max-width: 70ch;
     color: var(--ink-2);
   }
-  .intro p {
+  .intro div {
     flex: 1 1 300px;
+  }
+  h2 {
+    font-size: var(--t-16);
+    font-weight: 650;
+  }
+  .ssh {
+    margin-top: 40px;
   }
   .expired {
     color: var(--bad);

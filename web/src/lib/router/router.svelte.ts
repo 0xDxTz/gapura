@@ -1,3 +1,4 @@
+import { i18n, type Part } from '$lib/i18n'
 import { tick, type Component } from 'svelte'
 import { t } from '$lib/i18n'
 import { toasts } from '$lib/toasts.svelte'
@@ -10,7 +11,16 @@ export interface Route {
   /** `app`: rail around the page. `server`: that, plus the server's band and tabs. `bare`: nothing. */
   frame: 'app' | 'server' | 'bare'
   admin?: true
+  /** Text it uses beyond that of its frame and of the administration. */
+  texts?: readonly Part[]
 }
+
+/** The parts of the text to load with a page. */
+const textsOf = ({ frame, admin, texts = [] }: Route): Part[] => [
+  ...(admin ? (['admin'] as const) : []),
+  ...(frame === 'server' ? (['server', 'activity'] as const) : []),
+  ...texts,
+]
 
 type ParamsOf<N extends RouteName> = Params<(typeof routes)[N]['path']>
 type Query = Record<string, string | undefined>
@@ -142,7 +152,9 @@ class Router {
     if (name) {
       this.loading = true
       try {
-        page = (await routes[name].page()).default
+        const route: Route = routes[name]
+        const [module] = await Promise.all([route.page(), ...textsOf(route).map((part) => i18n.need(part))])
+        page = module.default
       } catch (e) {
         // Without the panel a reload would end on the browser's error page. Stay on this one.
         if (this.started && !(await reachable())) {

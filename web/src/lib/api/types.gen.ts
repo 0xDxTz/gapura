@@ -77,6 +77,8 @@ export interface DatabaseHost {
   public_host: string; // what games connect to; empty = host
   max_databases: number /* int */; // 0 = no limit
   databases: number /* int */;
+  leftover: number /* int */; // of deleted servers; dropped as soon as the host answers
+  last_error?: string; // why that did not work the last time
   created_at: string;
 }
 export interface SaveDatabaseHostRequest {
@@ -173,8 +175,7 @@ export interface AddonVersion {
   size_bytes: number /* int64 */;
   published_at: string;
 }
-export interface AddonProjectDetail {
-  AddonProject: AddonProject;
+export interface AddonProjectDetail extends AddonProject {
   versions: AddonVersion[]; // newest first, at most 50
 }
 export interface InstallAddonRequest {
@@ -223,6 +224,8 @@ export interface Import {
   id: string;
   url: string;
   panel: string; // pterodactyl|pelican
+  panel_version: string; // its main version, "1" or "2"
+  can_files: boolean; // false without a client key
   state: string; // planned|running|done|failed|cancelled
   error?: string;
   users: ImportUser[];
@@ -246,6 +249,7 @@ export interface ImportServer {
   egg: string;
   template_id: string; // proposal: a catalog template or the converted egg
   template_name: string;
+  converted: boolean; // the proposal is the server's own egg; it appears under Templates when used
   node: string; // there
   memory_mb: number /* int */;
   disk_mb: number /* int */;
@@ -478,7 +482,7 @@ export interface Server {
   template_name: string;
   game: string;
   color: string;
-  emblem: string; // seed of the generated picture; the id unless someone chose another
+  emblem: string; // seed of the generated picture; random unless someone chose one
   state: State;
   busy: string; // what keeps a stopped server from starting: ""|"restore"|"transfer"
   suspended: boolean;
@@ -559,7 +563,7 @@ export interface CreateServerRequest {
   variables: { [key: string]: string};
   ports?: { [key: string]: number /* int */}; // by port name; missing = automatic
   start_after_install: boolean;
-  emblem?: string; // 8 to 16 of a-z and 0-9; empty = the server's id
+  emblem?: string; // 8 to 16 of a-z and 0-9; empty = random
 }
 export interface UpdateServerRequest {
   name?: string;

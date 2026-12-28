@@ -36,6 +36,10 @@
   const write = $derived(live.can('backups.write'))
   const away = $derived(live.state === 'unknown')
 
+  /** The default place for new backups, when there is a choice. */
+  const storage = $derived((server.detail?.backup_storage || null) as 'node' | 's3' | null)
+  const place = (backup: Backup) => (backup.location === 's3' ? t('backups.at.s3') : t('backups.at.node', { node: live.info.node_name }))
+
   let list = $state.raw<Backup[] | null>(null)
   let error = $state('')
   let dialog = $state.raw<{ kind: 'create' } | { kind: 'rename' | 'restore'; backup: Backup } | null>(null)
@@ -146,7 +150,7 @@
       {#if backup.state === 'failed'}
         <p class="bad">{t('backups.state.failed')}: {i18n.server(backup.error ?? '')}</p>
       {:else}
-        <p>{#if backup.state === 'ready' && !busy}<span class="inline num">{fmt.bytes(backup.size_bytes)}{' · '}</span>{/if}<Time at={backup.created_at} /> {by(backup)}</p>
+        <p>{#if backup.state === 'ready' && !busy}<span class="inline num">{fmt.bytes(backup.size_bytes)}{' · '}</span>{/if}<Time at={backup.created_at} /> {by(backup)}{#if storage || backup.location === 's3'}{' '}{place(backup)}{/if}</p>
       {/if}
     </div>
     <span class={['size num', { busy }]}>
@@ -162,7 +166,7 @@
         <Menu
           items={[
             backup.state === 'ready' && write && { label: t('backups.restore'), icon: ArchiveRestore, disabled: busy || away || restoring, run: () => (dialog = { kind: 'restore', backup }) },
-            backup.state === 'ready' && (away ? { label: t('backups.download'), icon: Download, disabled: true } : { label: t('backups.download'), icon: Download, href: api.backups.downloadUrl(id, backup.id) }),
+            backup.state === 'ready' && (away && backup.location !== 's3' ? { label: t('backups.download'), icon: Download, disabled: true } : { label: t('backups.download'), icon: Download, href: api.backups.downloadUrl(id, backup.id) }),
             backup.state === 'ready' && write && { label: t(backup.locked ? 'backups.unlock' : 'backups.lock'), icon: backup.locked ? LockOpen : Lock, run: () => void lock(backup) },
             write && { label: t('backups.rename'), icon: Pencil, run: () => (dialog = { kind: 'rename', backup }) },
             write && 'line',
@@ -213,7 +217,8 @@
     text={t(live.up ? 'backups.create.live' : 'backups.create.offline')}
     hint={t('backups.create.hint')}
     placeholder={suggested()}
-    save={async (name) => put(await api.backups.create(id, { name: name || suggested() }))}
+    location={storage ? { value: storage, node: live.info.node_name } : undefined}
+    save={async (name, location) => put(await api.backups.create(id, { name: name || suggested(), location }))}
     onclose={() => (dialog = null)}
   />
 {:else if dialog?.kind === 'rename'}

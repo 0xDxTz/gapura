@@ -4,6 +4,7 @@
   import { OpenServer, provideServer } from '$lib/live/server.svelte'
   import { href, router } from '$lib/router/router.svelte'
   import PowerControls from '$lib/server/PowerControls.svelte'
+  import TransferBand from '$lib/server/TransferBand.svelte'
   import { toasts } from '$lib/toasts.svelte'
   import type { Perm } from '$lib/api'
   import { workOf } from '../pages/server/files/work.svelte'
@@ -36,8 +37,10 @@
   const TABS = [
     ['server.console', 'tab.console', 'console.read'],
     ['server.files', 'tab.files', 'files.read'],
+    ['server.addons', 'tab.addons.plugin', 'files.read'],
     ['server.backups', 'tab.backups', 'backups.read'],
     ['server.schedules', 'tab.schedules', 'schedules.read'],
+    ['server.databases', 'tab.databases', 'databases.read'],
     ['server.members', 'tab.members', 'members.manage'],
     ['server.settings', 'tab.settings', 'settings.read'],
     ['server.activity', 'tab.activity', 'activity.read'],
@@ -45,11 +48,13 @@
 
   /** A tab stays lit on the pages below it, such as an open file. */
   const on = (name: string) => router.view.name === name || !!router.view.name?.startsWith(`${name}.`)
+  /** Plugins or mods, for games that have them. */
+  const addons = $derived(server.detail?.template.addons)
   const tabs = $derived(
     // Console stays even without console.read: it is also the overview.
-    TABS.filter(([name, , perm]) => name === 'server.console' || live?.can(perm)).map(([name, label]) => ({
+    TABS.filter(([name, , perm]) => name === 'server.console' || (live?.can(perm) && (name !== 'server.addons' || addons))).map(([name, label]) => ({
       href: href(name, { id }),
-      label: t(label),
+      label: t(name === 'server.addons' && addons?.kind === 'mod' ? 'tab.addons.mod' : label),
       current: on(name),
       // Uploads go on while someone looks elsewhere.
       badge: name === 'server.files' && work.uploading ? fmt.percent(Math.floor(work.share * 100)) : undefined,
@@ -92,6 +97,7 @@
         <div class="power"><PowerControls server={live} /></div>
       {/if}
     </header>
+    {#if server.detail?.transfer}<TransferBand {server} transfer={server.detail.transfer} />{/if}
     <div class="tabs"><Tabs label={t('server.tabs')} {tabs} /></div>
     <div class="page">
       {#if live && permitted}{@render children()}{:else if live}<EmptyState text={t('server.denied')} />{/if}

@@ -30,9 +30,12 @@ import (
 )
 
 const (
-	suffix  = ".tar.zst"
-	sumExt  = ".sha256"
-	partial = ".partial"
+	suffix = ".tar.zst"
+	sumExt = ".sha256"
+	// uploadedExt marks what went to the backup storage until the panel, which
+	// has to complete it there, confirms by deleting the backup here.
+	uploadedExt = ".uploaded"
+	partial     = ".partial"
 
 	// maxRunning is how many servers are backed up at the same time. A nightly
 	// schedule often starts them all at once.
@@ -74,6 +77,8 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/servers/{id}/backups/{bid}", volume.Handle(s.download))
 	mux.HandleFunc("DELETE /v1/servers/{id}/backups/{bid}", volume.Handle(s.delete))
 	mux.HandleFunc("POST /v1/servers/{id}/backups/{bid}/restore", volume.Handle(s.restore))
+	mux.HandleFunc("PUT /v1/servers/{id}/backups/{bid}", volume.Handle(s.receive))
+	mux.HandleFunc("POST /v1/servers/{id}/restore", volume.Handle(s.restoreFrom))
 }
 
 // DeleteServer stops running work for the server and removes all its backups.
@@ -81,14 +86,19 @@ func (s *Service) DeleteServer(id string) error {
 	if !validID(id) {
 		return volume.Invalid("Invalid server id.")
 	}
+	s.stop(id, "")
+	return os.RemoveAll(filepath.Join(s.dir, id))
+}
+
+// stop cancels what runs for a server, or only the given backup, and waits.
+func (s *Service) stop(id, backupID string) {
 	s.mu.Lock()
 	j := s.jobs[id]
 	s.mu.Unlock()
-	if j != nil {
+	if j != nil && (backupID == "" || j.backupID == backupID) {
 		j.cancel()
 		<-j.done
 	}
-	return os.RemoveAll(filepath.Join(s.dir, id))
 }
 
 // ids become file names, so they are checked rather than trusted.
@@ -107,22 +117,9 @@ func (s *Service) path(serverID, backupID string) (string, error) {
 // before fails, nothing is started. The result is only reported once the server
 // is free again, because the panel may react with the next request at once.
 func (s *Service) start(kind, serverID, backupID string, before func() error, work func(context.Context) (nodeapi.BackupResult, error)) error {
-	ctx, cancel := context.WithCancel(context.Background())
-	j := &job{backupID, cancel, make(chan struct{})}
-	s.mu.Lock()
-	if s.jobs[serverID] != nil {
-		s.mu.Unlock()
-		cancel()
-		return volume.Conflict("Another backup or restore of this server is still running.")
-	}
-	s.jobs[serverID] = j
-	s.mu.Unlock()
-	finish := func() {
-		cancel()
-		s.mu.Lock()
-		delete(s.jobs, serverID)
-		s.mu.Unlock()
-		close(j.done)
+	ctx, finish, err := s.begin(serverID, backupID)
+	if err != nil {
+		return err
 	}
 	if err := before(); err != nil {
 		finish()
@@ -135,6 +132,27 @@ func (s *Service) start(kind, serverID, backupID string, before func() error, wo
 		s.report(kind, serverID, res, err)
 	}()
 	return nil
+}
+
+// begin reserves the server until finish is called.
+func (s *Service) begin(serverID, backupID string) (_ context.Context, finish func(), _ error) {
+	ctx, cancel := context.WithCancel(context.Background())
+	j := &job{backupID, cancel, make(chan struct{})}
+	s.mu.Lock()
+	if s.jobs[serverID] != nil {
+		s.mu.Unlock()
+		cancel()
+		return nil, nil, volume.Conflict("Another backup or restore of this server is still running.")
+	}
+	s.jobs[serverID] = j
+	s.mu.Unlock()
+	return ctx, func() {
+		cancel()
+		s.mu.Lock()
+		delete(s.jobs, serverID)
+		s.mu.Unlock()
+		close(j.done)
+	}, nil
 }
 
 func (s *Service) busy(serverID, backupID string) bool {
@@ -154,7 +172,14 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	vol, err := s.v.Volume(id)
+	if t := req.Upload; t != nil && (len(t.URLs) == 0 || t.PartSize < 5<<20 || t.PartSize > 1<<30) {
+		return volume.Invalid("The upload has no usable parts.")
+	}
+	find := s.v.Volume
+	if req.BackupID == nodeapi.MoveID {
+		find = s.movingVolume
+	}
+	vol, err := find(id)
 	if err != nil {
 		return err
 	}
@@ -172,7 +197,14 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request) error {
 			return res, ctx.Err()
 		}
 		lowerPriority()
-		res.SizeBytes, res.SHA256, err = write(ctx, vol, dst)
+		if req.Upload == nil {
+			res.SizeBytes, res.SHA256, err = write(ctx, vol, dst)
+			return res, err
+		}
+		if res, err = upload(ctx, vol, *req.Upload); err == nil {
+			res.BackupID, res.OK = req.BackupID, true
+			err = remember(dst, res)
+		}
 		return res, err
 	})
 	if err != nil {
@@ -208,27 +240,15 @@ func lowerPriority() {
 	unix.Syscall(unix.SYS_IOPRIO_SET, ioprioWhoProcess, uintptr(unix.Gettid()), bestEffortLowest)
 }
 
-// write makes the backup file dst and returns its size and checksum.
-func write(ctx context.Context, vol volume.Volume, dst string) (size int64, sum string, err error) {
+// pack writes the archive of a volume and returns its size and checksum.
+func pack(ctx context.Context, vol volume.Volume, w io.Writer) (size int64, sum string, err error) {
 	f, err := volume.Open(vol)
 	if err != nil {
 		return 0, "", err
 	}
 	defer f.Close()
-	dir := filepath.Dir(dst)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return 0, "", err
-	}
-	tmp := dst + partial
-	file, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return 0, "", err
-	}
-	defer os.Remove(tmp) // gone after the rename
-	defer file.Close()
-
 	hash := sha256.New()
-	out := &output{ctx: ctx, w: io.MultiWriter(file, hash), disk: volume.DiskGuard{Dir: dir}}
+	out := &output{ctx: ctx, w: io.MultiWriter(w, hash)}
 	// One thread and the fastest level: worlds are mostly compressed already,
 	// and games need the processor more than the backup does.
 	zw, err := zstd.NewWriter(out, zstd.WithEncoderConcurrency(1), zstd.WithEncoderLevel(zstd.SpeedFastest))
@@ -239,33 +259,71 @@ func write(ctx context.Context, vol volume.Volume, dst string) (size int64, sum 
 	if err = errors.Join(err, zw.Close()); err != nil {
 		return 0, "", err
 	}
-	if err := file.Sync(); err != nil {
-		return 0, "", err
+	return out.n, hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+// write makes the backup file dst.
+func write(ctx context.Context, vol volume.Volume, dst string) (size int64, sum string, err error) {
+	err = create(dst, func(w io.Writer) (string, error) {
+		size, sum, err = pack(ctx, vol, w)
+		return sum, err
+	})
+	return size, sum, err
+}
+
+// create lets fill write a backup file and return its checksum. The file gets
+// its name only when both are complete.
+func create(dst string, fill func(io.Writer) (sum string, err error)) error {
+	dir := filepath.Dir(dst)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
 	}
-	sum = hex.EncodeToString(hash.Sum(nil))
+	tmp := dst + partial
+	file, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp) // gone after the rename
+	defer file.Close()
+	sum, err := fill(&guarded{w: file, disk: volume.DiskGuard{Dir: dir}})
+	if err != nil {
+		return err
+	}
+	if err := file.Sync(); err != nil {
+		return err
+	}
 	line := fmt.Sprintf("%s  %s\n", sum, filepath.Base(dst))
 	if err := os.WriteFile(dst+sumExt, []byte(line), 0o600); err != nil {
-		return 0, "", err
+		return err
 	}
 	if err := os.Rename(tmp, dst); err != nil {
 		os.Remove(dst + sumExt)
-		return 0, "", err
+		return err
 	}
-	return out.n, sum, nil
+	return nil
+}
+
+// guarded keeps the disk with the backups from filling up.
+type guarded struct {
+	w    io.Writer
+	disk volume.DiskGuard
+}
+
+func (g *guarded) Write(p []byte) (int, error) {
+	if err := g.disk.Take(int64(len(p))); err != nil {
+		return 0, err
+	}
+	return g.w.Write(p)
 }
 
 type output struct {
-	ctx  context.Context
-	w    io.Writer
-	disk volume.DiskGuard
-	n    int64
+	ctx context.Context
+	w   io.Writer
+	n   int64
 }
 
 func (o *output) Write(p []byte) (int, error) {
 	if err := o.ctx.Err(); err != nil {
-		return 0, err
-	}
-	if err := o.disk.Take(int64(len(p))); err != nil {
 		return 0, err
 	}
 	n, err := o.w.Write(p)
@@ -283,6 +341,9 @@ func (s *Service) open(serverID, backupID string) (*os.File, string, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		if s.busy(serverID, backupID) {
 			return nil, "", volume.Conflict("This backup is still being made.")
+		}
+		if s.repeat(serverID, p) {
+			return nil, "", volume.Conflict("This backup went to the backup storage.")
 		}
 		return nil, "", volume.NotFound("This backup does not exist on the node.")
 	}
@@ -322,6 +383,10 @@ func (s *Service) delete(w http.ResponseWriter, r *http.Request) error {
 	}
 	if s.busy(r.PathValue("id"), r.PathValue("bid")) {
 		return volume.Conflict("This backup is in use. Wait until it is finished.")
+	}
+	if err := os.Remove(p + uploadedExt); err == nil {
+		w.WriteHeader(http.StatusNoContent)
+		return nil
 	}
 	if err := os.Remove(p); errors.Is(err, fs.ErrNotExist) {
 		return volume.NotFound("This backup does not exist on the node.")

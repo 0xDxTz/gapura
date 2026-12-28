@@ -1,6 +1,7 @@
 <script lang="ts">
   import Ban from '@lucide/svelte/icons/ban'
   import KeyRound from '@lucide/svelte/icons/key-round'
+  import Link from '@lucide/svelte/icons/link'
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw'
   import Trash from '@lucide/svelte/icons/trash-2'
   import { api, ApiError, type Quota, type User } from '$lib/api'
@@ -26,6 +27,7 @@
   import Time from '$ui/Time.svelte'
   import ServerList from './ServerList.svelte'
   import QuotaFields from './users/QuotaFields.svelte'
+  import PasswordLink from './users/PasswordLink.svelte'
   import ResetPassword from './users/ResetPassword.svelte'
 
   let { id }: { id: string } = $props()
@@ -37,6 +39,7 @@
   let role = $state<string>('user')
   let quota = $state.raw<Quota>({ servers: 0, memory_mb: 0, cpu_percent: 0, disk_mb: 0, databases: 0 })
   let resetting = $state(false)
+  let linking = $state(false)
 
   /** Takes over what the panel says, and with it the fields. */
   function show(fresh: User) {
@@ -209,6 +212,7 @@
             <p>{t('users.self.text')}</p>
             <Button icon={KeyRound} href={href('account.security')}>{t('account.password.change')}</Button>
           {:else}
+            <Button icon={Link} onclick={() => (linking = true)}>{t('users.link')}</Button>
             <Button icon={KeyRound} onclick={() => (resetting = true)}>{t('users.reset')}</Button>
             {#if !user.suspended}<Button icon={Ban} onclick={suspend}>{t('users.suspend')}</Button>{/if}
             <Button variant="danger" icon={Trash} onclick={remove} disabled={user.usage.servers > 0}>{t('users.delete')}</Button>
@@ -221,6 +225,7 @@
     <ServerList only={(s) => s.owner_id === id} empty={t('users.no_servers', { name: user.username })} />
   </div>
 
+  {#if linking}<PasswordLink {user} onclose={() => (linking = false)} />{/if}
   {#if resetting}<ResetPassword {user} onclose={() => (resetting = false)} />{/if}
 {/if}
 

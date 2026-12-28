@@ -31,7 +31,8 @@
     if (filter === 'all') return true
     if (filter === 'attention') return ATTENTION.includes(phase)
     // Unreachable is not stopped: the games there probably go on.
-    if (filter === 'stopped') return phase === 'offline' || phase === 'restoring' || (phase !== 'unknown' && ATTENTION.includes(phase))
+    // Asleep is neither running nor a problem: it comes back by itself.
+    if (filter === 'stopped') return ['offline', 'sleeping', 'restoring', 'moving'].includes(phase) || (phase !== 'unknown' && ATTENTION.includes(phase))
     return phase === 'running' || phase === 'starting' || phase === 'stopping'
   }
 

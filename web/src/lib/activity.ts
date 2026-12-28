@@ -14,16 +14,18 @@ export interface Part {
 /** The part of an event's name before the dot, which is also what the API filters by. */
 export type EventGroup =
   | 'server' | 'file' | 'sftp' | 'backup' | 'schedule' | 'member' | 'auth' | 'account' | 'user' | 'node' | 'webhook' | 'template'
+  | 'addon' | 'database' | 'database_host' | 'backup_storage'
 
 /** What can happen on one server, in the order of its tabs. */
-export const SERVER_GROUPS: EventGroup[] = ['server', 'file', 'backup', 'schedule', 'member', 'sftp']
+export const SERVER_GROUPS: EventGroup[] = ['server', 'file', 'addon', 'backup', 'schedule', 'database', 'member', 'sftp']
 /** What can happen anywhere. */
-export const ALL_GROUPS: EventGroup[] = [...SERVER_GROUPS, 'auth', 'account', 'user', 'node', 'webhook', 'template']
+export const ALL_GROUPS: EventGroup[] = [...SERVER_GROUPS, 'auth', 'account', 'user', 'node', 'webhook', 'template', 'backup_storage', 'database_host']
 
 export const groupOf = (event: string) => event.split('.')[0] as EventGroup
 
 const BAD = new Set([
   'auth.login_failed', 'node.offline', 'server.crash', 'server.install_failed', 'backup.failed', 'backup.restore_failed',
+  'server.transfer_failed',
 ])
 /** Something went wrong that a person may want to look at. */
 export const isBad = (a: Activity) =>
@@ -62,6 +64,8 @@ function sentenceKey({ event, actor_name, data = {} }: Activity): string {
 }
 
 const CODE = new Set(['command', 'path', 'to', 'mode', 'event'])
+/** Where `to` is a version or a node and not a path. */
+const PLAIN_TO = /^(addon|server)\./
 
 export function sentence(a: Activity): Part[] {
   const data = a.data ?? {}
@@ -80,7 +84,7 @@ export function sentence(a: Activity): Part[] {
     size: typeof data.size_bytes === 'number' ? fmt.bytes(data.size_bytes) : '',
   }
   const key = `activity.${sentenceKey(a)}`
-  return compose(has(key) ? key : 'activity.other', vars)
+  return compose(has(key) ? key : 'activity.other', vars, PLAIN_TO.test(a.event))
 }
 
 /** "raka saved 24 files" for a run of entries that fold() put together. */
@@ -89,9 +93,9 @@ export function sentenceForMany(first: Activity, n: number): Part[] {
 }
 
 /** Variables travel through the translation between two marks, which then say where the text must be cut. */
-function compose(key: Key, vars: Record<string, string | number>): Part[] {
+function compose(key: Key, vars: Record<string, string | number>, plainTo = false): Part[] {
   const marked = Object.fromEntries(
-    Object.entries(vars).map(([name, v]) => [name, name === 'n' ? v : `\u0001${CODE.has(name) ? 'c' : 'n'}${v}\u0002`]),
+    Object.entries(vars).map(([name, v]) => [name, name === 'n' ? v : `\u0001${CODE.has(name) && !(plainTo && name === 'to') ? 'c' : 'n'}${v}\u0002`]),
   )
   return i18n
     .text(key, marked)
@@ -127,7 +131,7 @@ export function details(a: Activity): Detail[] {
 }
 
 /** Fields whose values are words, not something typed or copied. */
-const WORDS = new Set(['error', 'result', 'changed', 'permissions', 'method', 'action', 'size_bytes', 'wipe', 'read_only', 'locked', 'force', 'role'])
+const WORDS = new Set(['error', 'result', 'changed', 'permissions', 'method', 'action', 'size_bytes', 'wipe', 'read_only', 'locked', 'dependencies', 'from', 'source', 'version', 'dropped', 'backups', 'backups_lost', 'force', 'role'])
 
 function readable(key: string, value: unknown): string[] {
   if (typeof value === 'boolean') return [t(value ? 'activity.yes' : 'activity.no')]

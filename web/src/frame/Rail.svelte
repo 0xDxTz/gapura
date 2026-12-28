@@ -8,6 +8,8 @@
   import Server from '@lucide/svelte/icons/server'
   import User from '@lucide/svelte/icons/user-round'
   import Users from '@lucide/svelte/icons/users-round'
+  import Settings from '@lucide/svelte/icons/settings'
+  import Truck from '@lucide/svelte/icons/truck'
   import Webhook from '@lucide/svelte/icons/webhook'
   import { i18n, t, type Locale, type PlainKey } from '$lib/i18n'
   import { session } from '$lib/live/session.svelte'
@@ -35,6 +37,8 @@
     { href: href('admin.templates'), label: 'nav.templates', icon: Blocks, lit: ['admin.template'] },
     { href: href('admin.activity'), label: 'nav.activity', icon: Activity, lit: ['admin.activity'] },
     { href: href('admin.webhooks'), label: 'nav.webhooks', icon: Webhook, lit: ['admin.webhooks'] },
+    { href: href('admin.import'), label: 'nav.import', icon: Truck, lit: ['admin.import'] },
+    { href: href('admin.settings'), label: 'nav.settings', icon: Settings, lit: ['admin.settings'] },
   ]
   const lit = (entry: Entry, name: RouteName | null) => entry.lit.some((prefix) => name?.startsWith(prefix))
 
