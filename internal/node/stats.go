@@ -30,6 +30,7 @@ const (
 type meter struct {
 	cpu       time.Duration
 	at        time.Time
+	query     *query.Query // of this run
 	nextQuery time.Time
 	players   *api.Players
 	quiet     int // queries without an answer since the last one
@@ -118,14 +119,21 @@ func (s *server) queryPlayers(now time.Time, run int64) {
 		return
 	}
 	s.meter.nextQuery = now.Add(queryEvery)
-	port := s.spec.Ports[0].Port
-	for _, p := range s.spec.Ports {
-		if p.Name == q.Port {
-			port = p.Port
+	if s.meter.query == nil {
+		port := s.spec.Ports[0].Port
+		for _, p := range s.spec.Ports {
+			if p.Name == q.Port {
+				port = p.Port
+			}
+		}
+		var err error
+		if s.meter.query, err = query.New(q.Type, port); err != nil {
+			return
 		}
 	}
+	ask := s.meter.query // at most seconds long, so two never overlap
 	s.n.spawn(func() {
-		players, err := query.Players(s.n.ctx, q.Type, fmt.Sprintf("127.0.0.1:%d", port))
+		players, err := ask.Players(s.n.ctx)
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if s.up == nil || s.up.Run != run {

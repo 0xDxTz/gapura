@@ -1102,6 +1102,50 @@ func TestVolumeServices(t *testing.T) {
 	}
 }
 
+// Installs and queries the real Bedrock server, for whoever accepts its EULA.
+func TestRealBedrockPlayers(t *testing.T) {
+	if os.Getenv("GAPURA_TEST_MINECRAFT_EULA") != "true" {
+		t.Skip("set GAPURA_TEST_MINECRAFT_EULA=true to accept https://minecraft.net/eula and run a real server")
+	}
+	catalog, err := template.Catalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(catalog, func(c template.Template) bool { return c.ID == "minecraft-bedrock" })
+	if i < 0 {
+		t.Fatal("no such template")
+	}
+	h := start(t, t.TempDir(), "")
+	defer h.finish()
+	id := newID("bedrock")
+	sp := spec(id, catalog[i].Start)
+	sp.Template = catalog[i]
+	sp.Ports = []api.ServerPort{{Name: "game", Protocol: "both", Port: 21010}}
+	sp.Limits = template.Limits{MemoryMB: 1024, CPUPercent: 200}
+	sp.Variables = map[string]string{"EULA": "true", "MAX_PLAYERS": "7", "ONLINE_MODE": "false"}
+	h.must("PUT", "/v1/servers/"+id, sp)
+	events, cancel := h.n.events.subscribe()
+	defer cancel()
+	h.must("POST", "/v1/servers/"+id+"/install", nodeapi.InstallRequest{StartAfter: true})
+	for timeout := time.After(5 * time.Minute); ; {
+		select {
+		case e := <-events:
+			if e.Type == "state" && (e.Status.State == installFailed || e.Status.State == crashed) {
+				t.Fatal(strings.Join(h.log(id), "\n"))
+			}
+			if e.Type == "stats" && e.Stats.Players != nil {
+				t.Logf("players %+v, memory %d MB", *e.Stats.Players, e.Stats.MemoryMB)
+				if e.Stats.Players.Online != 0 || e.Stats.Players.Max != 7 {
+					t.Error("wrong numbers")
+				}
+				return
+			}
+		case <-timeout:
+			t.Fatal("no players reported\n" + strings.Join(h.log(id), "\n"))
+		}
+	}
+}
+
 // Downloads the real runtimes, so it only runs when asked to.
 func TestRealRuntimes(t *testing.T) {
 	if os.Getenv("GAPURA_TEST_NETWORK") == "" {
