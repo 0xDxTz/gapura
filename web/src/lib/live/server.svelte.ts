@@ -1,5 +1,5 @@
 import { getContext, setContext } from 'svelte'
-import { api, ApiError, type Backup, type Frame, type ServerDetail } from '$lib/api'
+import { api, ApiError, type Backup, type Frame, type ServerDetail, type State } from '$lib/api'
 import { transport } from '$lib/api/transport'
 import { t } from '$lib/i18n'
 import { toasts } from '$lib/toasts.svelte'
@@ -22,7 +22,9 @@ export class OpenServer {
   readonly console = new ConsoleBuffer()
   #backups = new Set<(backup: Backup) => void>()
   #connection: Connection | null = null
-  #release: (() => void) | null = null
+  #release: (() => void)[] = []
+  /** What `detail` was read for. Not live.state: /api/events may have changed that first. */
+  #state: State | null = null
 
   constructor(readonly id: string) {
     this.live = servers.get(id) ?? null
@@ -35,9 +37,14 @@ export class OpenServer {
 
   open(): () => void {
     void this.reload()
-    this.#release = events.onResync(() => void this.reload())
+    this.#release = [
+      events.onResync(() => void this.reload()),
+      events.on((frame) => {
+        if (frame.server_id === this.id && frame.state) this.#moved(frame.state)
+      }),
+    ]
     return () => {
-      this.#release?.()
+      this.#release.forEach((stop) => stop())
       this.#connection?.stop()
     }
   }
@@ -60,6 +67,7 @@ export class OpenServer {
   /** Call with the response of any request that returns ServerDetail. */
   set(detail: ServerDetail) {
     this.detail = detail
+    this.#state = detail.state
     this.live = servers.track(detail)
   }
 
@@ -75,7 +83,6 @@ export class OpenServer {
   }
 
   #receive(frame: Frame) {
-    const before = this.live?.state
     if (frame.lines) this.console.push(frame.lines)
     this.live?.apply(frame)
     if (frame.type === 'error' && frame.message) toasts.error(frame.message)
@@ -83,8 +90,14 @@ export class OpenServer {
     if (frame.type === 'restore') this.#restored(frame)
     // A new connection: the end of a restore may have been told while there was none.
     if (frame.type === 'hello') this.restoring = null
-    // Install errors and restart_needed live in the detail and change with the state.
-    if (frame.state && frame.state !== before) void this.reload()
+    if (frame.state) this.#moved(frame.state)
+  }
+
+  /** Install errors and restart_needed live in the detail and change with the state. */
+  #moved(state: State) {
+    if (state === this.#state) return
+    this.#state = state
+    void this.reload()
   }
 
   #restored({ backup, message }: Frame) {

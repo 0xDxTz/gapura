@@ -318,6 +318,7 @@ There is no automatic migration. What you can take along:
 
 - **Eggs.** Export the egg from the old panel, then *Templates → Import* here. The panel shows the result and lists what it could not convert. Many games
   are already in the catalog; prefer those. Details: [importing eggs](templates.md#importing-pterodactyl-and-pelican-eggs).
+  About a third of the public eggs use `jq` while installing, so put it on the node first: `sudo apt install jq` or your system's equivalent.
 - **Files.** Create the server here with the same version and settings, and stop it. Stop the old one too. Then copy its files from the old node:
 
   ```sh
