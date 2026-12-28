@@ -171,7 +171,7 @@ write_settings() {
 			[ -f "$env" ] || fail "--node needs --panel and --token the first time; the panel shows both when you add a node."
 			return 0
 		fi
-		[ -n "$panel" ] && [ -n "$token" ] || fail "--panel and --token belong together."
+		if [ -z "$panel" ] || [ -z "$token" ]; then fail "--panel and --token belong together."; fi
 		case $panel in http://* | https://*) ;; *) fail "--panel must look like https://panel.example.com" ;; esac
 		case $panel$token in *[!A-Za-z0-9._~:/@%=+-]*) fail "--panel or --token contains a character that does not belong there." ;; esac
 	elif [ -f "$env" ] && [ -z "$host" ]; then
