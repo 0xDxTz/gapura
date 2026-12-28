@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+# Installs, starts, uses, stops and restarts one real game server through the
+# API, the way its owner would. It needs root, a machine to throw away and up to
+# 70 GB of disk, so it runs on CI and not on a laptop.
+#
+#   sudo .github/scripts/verify-template.sh ./gapura valheim
+#
+# WORK is where the servers go, OUT where logs and result.md are left.
+set -euo pipefail
+
+gapura=$1 id=$2
+work=${WORK:-/srv/gapura-verify} out=${OUT:-$PWD/verify-$id}
+url=http://127.0.0.1:22599
+key='' panel='' server='' failed=0
+mkdir -p "$work" "$out"
+
+# ---------- what each game is tested with ----------
+
+vars='{}'            # settings that differ from the defaults
+memory=32768         # limit in MB, more than a runner has: it is measured, not enforced
+command='' answer='' # typed into the console, and what must come back
+save=''              # must exist after a stop, relative to the server directory
+install_wait=1500 ready_wait=600
+case $id in
+valheim)
+	vars='{"SERVER_PASSWORD": "only-for-this-run", "PUBLIC": "false"}'
+	save='saves/worlds_local/*.db'
+	;;
+project-zomboid)
+	vars='{"ADMIN_PASSWORD": "only-for-this-run"}'
+	memory=5120
+	command=players answer='Players connected'
+	save='Zomboid/Saves/Multiplayer/server/*'
+	;;
+palworld)
+	vars='{"ADMIN_PASSWORD": "only-for-this-run", "SERVER_PASSWORD": "a,b c"}'
+	command=players answer='"players"'
+	save='Pal/Saved/SaveGames/0/*/Level.sav'
+	;;
+garrys-mod) command=status answer='hostname' ;;
+counter-strike-2) command=status answer='hostname|Server:' install_wait=2100 ;;
+rust)
+	vars='{"WORLD_SIZE": "1000", "MAP_SEED": "1234", "RCON_PASSWORD": "only-for-this-run"}'
+	command=status answer='hostname'
+	save='server/main/*.sav'
+	ready_wait=900
+	;;
+satisfactory) save='.config/Epic/FactoryGame/Saved/SaveGames/*.sav' ;;
+seven-days-to-die)
+	vars='{"VISIBILITY": "0"}'
+	command=gettime answer='Day [0-9]+'
+	save='data/Saves/Navezgane/*/main.ttw'
+	;;
+ark-survival-evolved)
+	vars='{"ADMIN_PASSWORD": "only-for-this-run", "BATTLEYE": "false"}'
+	save='ShooterGame/Saved/SavedArks/TheIsland.ark'
+	ready_wait=900
+	;;
+esac
+
+# ---------- helpers ----------
+
+note() { printf '%s\n' "$*" | tee -a "$out/result.md"; }
+pass() { note "- ok: $*"; }
+bad() {
+	note "- **FAILED: $***"
+	failed=1
+}
+die() {
+	bad "$*"
+	exit 1
+}
+api() { # METHOD path [json]
+	curl -sS --fail-with-body --max-time 60 -X "$1" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' \
+		${3:+--data "$3"} "$url/api$2"
+}
+state() { api GET "/servers/$server" | jq -r .state; }
+power() { api POST "/servers/$server/power" "{\"action\": \"$1\"}"; }
+console() { jq -r .text "$work/node/run/$server/console.log" 2>/dev/null || true; }
+lines() { console | wc -l; }
+keep_log() { cp "$work/node/run/$server/console.log" "$out/$1.jsonl" 2>/dev/null && console >"$out/$1.log"; }
+
+# shellcheck disable=SC2329 # called by the trap
+finish() {
+	code=$?
+	[ -z "$server" ] || keep_log last || true
+	if [ "$code" != 0 ] && [ -n "$server" ]; then console | tail -n 80; fi
+	[ -z "$server" ] || api POST "/servers/$server/power" '{"action": "kill"}' >/dev/null 2>&1 || true
+	[ -z "$panel" ] || kill "$panel" 2>/dev/null || true
+	chmod -R a+rX "$out"
+}
+trap finish EXIT
+
+# until_state SECONDS WANTED: prints how long it took; stops early when it cannot come any more.
+until_state() {
+	local begin=$SECONDS now
+	while :; do
+		# Servers may not swap, but a runner has less memory than the larger games need.
+		[ "$memory" != 32768 ] || systemctl set-property --runtime "gapura-$server.service" MemorySwapMax=infinity 2>/dev/null || true
+		now=$(state || echo unreachable)
+		case $now in
+		"$2") echo $((SECONDS - begin)) && return ;;
+		crashed | install_failed) echo "$now" && return 1 ;;
+		offline) [ $((SECONDS - begin)) -lt 5 ] || { echo "$now" && return 1; } ;;
+		esac
+		[ $((SECONDS - begin)) -lt "$1" ] || { echo "still $now after $1 s" && return 1; }
+		if [ $(((SECONDS - begin) % 60)) -lt 2 ]; then
+			echo "  $now, $(df -h --output=avail "$work" | tail -n 1 | xargs) free: $(console | tail -n 1 | cut -c1-150)" >&2
+		fi
+		sleep 2
+	done
+}
+
+# ---------- the panel ----------
+
+note "## $id"
+"$gapura" serve --data "$work" --listen 127.0.0.1:22599 --sftp-listen '' --public-host 127.0.0.1 >"$out/panel.log" 2>&1 &
+panel=$!
+curl -fsS --retry 20 --retry-delay 1 --retry-connrefused "$url/healthz" >/dev/null
+code=$(sed -n 's/.*Setup code: //p' "$out/panel.log")
+jar=$(mktemp)
+curl -sS --fail-with-body -c "$jar" -H "Origin: $url" -H 'Content-Type: application/json' "$url/api/setup" \
+	--data "{\"token\": \"$code\", \"username\": \"ci\", \"email\": \"ci@example.com\", \"password\": \"only for this run\"}" | jq -c "{username, code, message}"
+key=$(curl -fsS -b "$jar" -H "Origin: $url" -H 'Content-Type: application/json' "$url/api/account/keys" --data '{"name": "ci"}' | jq -r .key)
+rm "$jar"
+until [ "$(api GET /nodes | jq '.[0].online')" = true ]; do sleep 1; done
+node=$(api GET /nodes | jq -r '.[0].id')
+
+# ---------- install ----------
+
+template=$(api GET "/templates/$id")
+# Not the default ports: a game that ignores its settings must not get away with it.
+ports=$(jq '[.ports | to_entries[] | select((.value.offset // 0) == 0) | {(.value.name): (22500 + 10 * .key)}] | add' <<<"$template")
+created=$(api POST /servers "$(jq -n --arg id "$id" --argjson vars "$vars" --argjson ports "$ports" --argjson memory "$memory" --arg node "$node" \
+	'{name: "Gapura CI", description: "", template_id: $id, node_id: $node, variables: $vars, ports: $ports, limits: {memory_mb: $memory}}')") || die "the panel refused the server: $created"
+server=$(jq -r .id <<<"$created")
+root=$work/node/volumes/$server
+took=$(until_state "$install_wait" offline) || { keep_log install; die "installation: $took"; }
+keep_log install
+if [ "$took" -lt 5 ] && [ -z "$(ls -A "$root")" ]; then die "nothing was installed"; fi
+pass "installed in $took s, $(du -sh "$root" | cut -f1)"
+
+# ---------- start ----------
+
+power start
+took=$(until_state "$ready_wait" running) || die "start: $took"
+pass "ready after $took s"
+
+listens() { # protocol port
+	ss -H -ln "--$1" | awk '{print $4}' | grep -qE ":$2\$"
+}
+sleep 5
+while read -r name protocol port; do
+	[ "$protocol" != both ] || protocol='tcp udp'
+	for p in $protocol; do
+		for _ in $(seq 15); do
+			if listens "$p" "$port"; then break; fi
+			sleep 2
+		done
+		if listens "$p" "$port"; then
+			pass "port $name listens on $port/$p"
+		elif [ "$port" = 22500 ]; then
+			bad "port $name does not listen on $port/$p"
+		else
+			note "- note: port $name does not listen on $port/$p"
+		fi
+	done
+done < <(api GET "/servers/$server" | jq -r '.ports[] | "\(.name) \(.protocol) \(.port)"')
+ss -H -lntup >"$out/sockets.txt"
+
+if jq -e .query <<<"$template" >/dev/null; then
+	for _ in $(seq 30); do
+		players=$(api GET "/servers/$server" | jq -c '.stats.players // empty')
+		[ -z "$players" ] || break
+		sleep 3
+	done
+	if [ -n "$players" ]; then pass "player query answers $players"; else bad "the player query gets no answer"; fi
+fi
+
+if [ -n "$command" ]; then
+	before=$(lines)
+	api POST "/servers/$server/command" "$(jq -n --arg c "$command" '{command: $c}')"
+	said=''
+	for _ in $(seq 15); do
+		sleep 2
+		said=$(console | tail -n +$((before + 2)) | grep -m 1 -E "$answer" || true)
+		[ -z "$said" ] || break
+	done
+	if [ -n "$said" ]; then pass "console command \`$command\` answers \`${said:0:80}\`"; else bad "no answer to the console command $command"; fi
+fi
+memory_peak=$(cat "/sys/fs/cgroup$(systemctl show "gapura-$server.service" --property=ControlGroup --value 2>/dev/null)/memory.peak" 2>/dev/null || echo 0)
+note "- peak memory with file cache $((memory_peak >> 20)) MB, uses $(api GET "/servers/$server" | jq -r '"\(.stats.memory_mb) MB, \(.stats.processes) processes"')"
+
+# ---------- stop ----------
+
+sleep 20
+keep_log run
+touch "$out/.stop"
+power stop
+took=$(until_state 300 offline) || die "stop: $took"
+keep_log stop
+if console | grep -q 'Did not stop within'; then
+	bad "it had to be killed after $took s"
+else
+	pass "stopped by itself in $took s: $(console | tail -n 1)"
+fi
+if [ -n "$save" ]; then
+	mapfile -t files < <(cd "$root" && compgen -G "$save" | head -n 3)
+	if [ "${#files[@]}" -gt 0 ]; then
+		when='not written while stopping'
+		[ -z "$(cd "$root" && find "${files[@]}" -newer "$out/.stop" -print -quit)" ] || when='written while stopping'
+		pass "saved \`${files[*]}\`, $when"
+	else
+		bad "there is no $save"
+	fi
+fi
+rm "$out/.stop"
+(cd "$root" && find . -type f -newer "$out/panel.log" -not -path './steamapps/*' -not -path './.steamcmd/*' -size -2000k | head -n 400) >"$out/files.txt"
+
+# ---------- and again ----------
+
+power start
+took=$(until_state "$ready_wait" running) || die "second start: $took"
+pass "second start ready after $took s"
+exit "$failed"
