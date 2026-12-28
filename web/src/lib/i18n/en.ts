@@ -1154,11 +1154,10 @@ export const en = {
   'settings.crash_restart.hint': 'After several crashes in a row it stays off, so that you can look at the reason.',
   'settings.danger': 'Reinstall or remove',
   'settings.delete': 'Delete server',
-  'settings.delete.away': '{node} is not connected, so nothing can be deleted there now.',
   'settings.delete.body':
     'All files, backups and schedules of this server are gone for good. Download what you want to keep first.',
-  'settings.delete.force':
-    '{node} is not connected. The panel forgets the server, but its files stay on that machine and must be removed there by hand.',
+  'settings.delete.later':
+    '{node} is not connected. The server leaves the panel now; its files and backups on that machine are deleted for good when it reconnects. Until then the game may keep running.',
   'settings.delete.text': 'The server with all its files and backups, for good.',
   'settings.delete.title': 'Delete {name}?',
   'settings.description': 'Description',

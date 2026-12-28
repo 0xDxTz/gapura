@@ -34,6 +34,8 @@ export class Connection {
       message: (data: string) => void
       /** Runs on every successful connect; `again` is true when something may have been missed. */
       open?: (again: boolean) => void
+      /** Runs whenever it breaks or cannot be made. The browser does not tell why. */
+      lost?: () => void
     },
   ) {
     this.#open = open
@@ -76,6 +78,7 @@ export class Connection {
     if (socket !== this.#socket || !this.#running) return
     this.#drop()
     this.status = 'lost'
+    this.handlers.lost?.()
     const pause = Math.min(15_000, 500 * 2 ** this.#tries++)
     this.#timer = setTimeout(() => this.#connect(), pause * (0.75 + Math.random() / 2))
   }

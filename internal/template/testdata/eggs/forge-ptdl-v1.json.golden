@@ -155,6 +155,7 @@ install:
     echo -e "Deleting installer.jar file.\n"
     rm -rf installer.jar
 start: "exec java -Xms128M -Xmx$((MEMORY_MB * 9 / 10 - 256))M -jar {{SERVER_JARFILE}}"
+tty: true
 stop:
   command: stop
   timeout_seconds: 30
@@ -163,6 +164,7 @@ ready:
 files:
   - path: server.properties
     format: properties
+    create: true
     set:
       enable-query: "true"
       query.port: "{{PORT}}"

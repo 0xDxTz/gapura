@@ -147,6 +147,9 @@ func (s *Service) setupFirst(w http.ResponseWriter, r *http.Request) error {
 	s.mu.Lock()
 	s.setup = ""
 	s.mu.Unlock()
+	if err := s.Store.TouchLogin(r.Context(), u.ID, time.Now()); err != nil {
+		return err
+	}
 	if err := s.startSession(w, r, u); err != nil {
 		return err
 	}

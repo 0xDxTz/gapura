@@ -133,6 +133,7 @@ install:
     echo "Installation completed..."
     echo "-----------------------------------------"
 start: export PATH="./jre64/bin:$PATH" ; export LD_LIBRARY_PATH="./linux64:./natives:.:./jre64/lib/amd64:${LD_LIBRARY_PATH}" ; JSIG="libjsig.so" ; LD_PRELOAD="${LD_PRELOAD}:${JSIG}" ./ProjectZomboid64  -port {{PORT}} -udpport {{PORT_STEAM}} -cachedir=$PWD/.cache -servername "{{GAME_SERVER_NAME}}" -adminusername {{ADMIN_USER}} -adminpassword "{{ADMIN_PASSWORD}}"
+tty: true
 stop:
   command: quit
   timeout_seconds: 30

@@ -27,11 +27,11 @@
     // The frame around this page notices that the server is gone and leaves.
     confirm({
       title: t('settings.delete.title', { name }),
-      body: away ? t('settings.delete.force', { node: live.info.node_name }) : t('settings.delete.body'),
+      body: away ? t('settings.delete.later', { node: live.info.node_name }) : t('settings.delete.body'),
       action: t('settings.delete'),
       danger: true,
       type: name,
-      run: () => api.servers.remove(server.id, away),
+      run: () => api.servers.remove(server.id),
     })
 </script>
 
@@ -56,13 +56,7 @@
       {/if}
     {/if}
     {#if mayDelete}
-      {@render measure(
-        t('settings.delete'),
-        away && !session.admin ? t('settings.delete.away', { node: live.info.node_name }) : t('settings.delete.text'),
-        t('settings.delete'),
-        remove,
-        { danger: true, disabled: away && !session.admin },
-      )}
+      {@render measure(t('settings.delete'), t('settings.delete.text'), t('settings.delete'), remove, { danger: true })}
     {/if}
   </ul>
 </section>

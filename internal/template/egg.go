@@ -297,6 +297,9 @@ func (im *importer) run() Template {
 		im.t.Description = "Imported from the " + name + " egg."
 	}
 	im.runtime()
+	// Pterodactyl gives every game a terminal. Without one, C programs hold their
+	// output back and never look ready; Java writes line by line anyway.
+	im.t.TTY = im.t.Runtime.Java == ""
 	// Variables come first: they decide which names the rest has to use.
 	im.variables()
 	im.start()
@@ -676,7 +679,7 @@ func (im *importer) shellNames(s string) string {
 
 var (
 	heapFlag   = regexp.MustCompile(`-Xmx(?:\{\{MEMORY_MB\}\}|\$\{?MEMORY_MB\}?)[Mm]|-XX:MaxRAMPercentage=[0-9.]+`)
-	bashOnly   = regexp.MustCompile(`\[\[|<\(|<<<|&>|\$\{[A-Za-z_]+[,^/:][^-=?+}]|\$\{!|\{[0-9]+\.\.|\bfunction\b|\bcoproc\b|\bsource\b|\$'`)
+	bashOnly   = regexp.MustCompile(`\[\[|\s==\s|<\(|<<<|&>|\$\{[A-Za-z_]+[,^/:][^-=?+}]|\$\{!|\{[0-9]+\.\.|\bfunction\b|\bcoproc\b|\bsource\b|\$'`)
 	simpleWord = regexp.MustCompile(`^[A-Za-z0-9_./-]+$`)
 )
 
@@ -882,6 +885,8 @@ func (im *importer) ready() {
 
 var listIndex = regexp.MustCompile(`\[([0-9]+)\]`)
 
+var inList = regexp.MustCompile(`(^|\.)[0-9]+(\.|$)`)
+
 func (im *importer) files() {
 	var files orderedMap
 	_ = json.Unmarshal(im.egg.Config.Files.raw, &files)
@@ -929,6 +934,11 @@ func (im *importer) files() {
 			!slices.ContainsFunc(slices.Collect(maps.Keys(cf.Set)), func(k string) bool { return strings.Contains(k, ".") }) {
 			cf.Format = "ini"
 		}
+		// As Pterodactyl does, or the first start would not know its port. Not for
+		// plain text, which has only lines to replace, nor for entries of a list that
+		// is not there yet.
+		cf.Create = cf.Format != "text" &&
+			!slices.ContainsFunc(slices.Collect(maps.Keys(cf.Set)), inList.MatchString)
 		if len(cf.Set) > 0 {
 			im.t.Files = append(im.t.Files, cf)
 		}

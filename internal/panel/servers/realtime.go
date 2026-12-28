@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -45,7 +46,7 @@ type sub struct {
 
 	// Guarded by hub.mu.
 	admin   bool
-	visible map[string]bool // events: servers this user sees; unused for admins
+	visible map[string][]string // events: servers this user sees and what they may do there; unused for admins
 }
 
 func (h *hub) init() { h.subs = map[*sub]struct{}{} }
@@ -81,7 +82,7 @@ func (h *hub) server(f api.Frame) {
 			f := f
 			f.ServerID = "" // a console knows which server it is
 			h.send(s, f)
-		} else if s.serverID == "" && (f.Type == "state" || f.Type == "stats") && (s.admin || s.visible[f.ServerID]) {
+		} else if s.serverID == "" && (f.Type == "state" || f.Type == "stats") && (s.admin || s.visible[f.ServerID] != nil) {
 			h.send(s, f)
 		}
 	}
@@ -125,7 +126,7 @@ func (h *hub) deleted(id string) {
 		case s.serverID == id:
 			delete(h.subs, s)
 			s.cancel()
-		case s.serverID == "" && (s.admin || s.visible[id]):
+		case s.serverID == "" && (s.admin || s.visible[id] != nil):
 			delete(s.visible, id)
 			h.send(s, api.Frame{Type: "server_deleted", ServerID: id})
 		}
@@ -163,9 +164,9 @@ func (s *Service) recheck(x *sub) error {
 	if err != nil {
 		return err
 	}
-	now := make(map[string]bool, len(list))
+	now := make(map[string][]string, len(list))
 	for _, srv := range list {
-		now[srv.ID] = true
+		now[srv.ID] = permissions(a, srv)
 	}
 	s.hub.mu.Lock()
 	defer s.hub.mu.Unlock()
@@ -181,13 +182,13 @@ func (s *Service) recheck(x *sub) error {
 	if a.Admin {
 		return nil
 	}
-	for id := range now {
-		if !was[id] {
+	for id, perms := range now {
+		if was[id] == nil || !slices.Equal(was[id], perms) {
 			s.hub.send(x, api.Frame{Type: "server_created", ServerID: id})
 		}
 	}
 	for id := range was {
-		if !now[id] {
+		if now[id] == nil {
 			s.hub.send(x, api.Frame{Type: "server_deleted", ServerID: id})
 		}
 	}

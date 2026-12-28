@@ -170,6 +170,7 @@ install:
     echo "Installation completed..."
     echo "-----------------------------------------"
 start: "./PalworldServerConfigParser; (while read cmd; do rcon -s -a \"localhost:$PORT_RCON\" -p \"$ADMIN_PASSWORD\" \"$cmd\";done) < /dev/stdin & $PWD/Pal/Binaries/Linux/PalServer-Linux-Shipping Pal -publiclobby -useperfthreads -NoAsyncLoadingThread -UseMultithreadForDS -port={{PORT}} -publicport={{PORT}} -servername=\"{{GAME_SERVER_NAME}}\" -players={{MAX_PLAYERS}} $(if [ -n \"$SERVER_PASSWORD\" ]; then echo \"-serverpassword=\\\"${SERVER_PASSWORD}\\\"\"; fi) -adminpassword=\"{{ADMIN_PASSWORD}}\" -rcon"
+tty: true
 stop:
   command: shutdown 15
   timeout_seconds: 30

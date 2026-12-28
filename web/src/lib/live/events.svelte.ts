@@ -16,7 +16,11 @@ class Events {
     open: (again) => {
       if (again) for (const reload of this.#resync) reload()
     },
+    lost: () => this.whenLost(),
   })
+
+  /** Set by the session: the panel also hangs up on people who may no longer listen. */
+  whenLost = () => {}
 
   get status() {
     return this.#connection.status

@@ -35,11 +35,17 @@ export class Work {
   bytes = $state(0)
   sent = $state(0)
   since = 0
-  readonly busy = $derived(this.jobs.some((j) => j.state === 'running' || j.state === 'waiting'))
-  readonly uploading = $derived(this.jobs.some((j) => j.kind === 'upload' && (j.state === 'running' || j.state === 'waiting')))
   #changed = new Set<(path: string) => void>()
 
   constructor(readonly server: string) {}
+
+  // Not $derived: those die with the page that happened to make this object.
+  get busy() {
+    return this.jobs.some((j) => j.state === 'running' || j.state === 'waiting')
+  }
+  get uploading() {
+    return this.jobs.some((j) => j.kind === 'upload' && (j.state === 'running' || j.state === 'waiting'))
+  }
 
   /** Tells which path has just been written. */
   onChange(listener: (path: string) => void): () => void {

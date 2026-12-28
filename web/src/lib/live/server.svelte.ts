@@ -21,7 +21,7 @@ export class OpenServer {
   restoring = $state<string | null>(null)
   readonly console = new ConsoleBuffer()
   #backups = new Set<(backup: Backup) => void>()
-  #connection: Connection | null = null
+  #connection = $state.raw<Connection | null>(null)
   #release: (() => void)[] = []
   /** What `detail` was read for. Not live.state: /api/events may have changed that first. */
   #state: State | null = null
@@ -40,7 +40,9 @@ export class OpenServer {
     this.#release = [
       events.onResync(() => void this.reload()),
       events.on((frame) => {
-        if (frame.server_id === this.id && frame.state) this.#moved(frame.state)
+        if (frame.server_id !== this.id) return
+        if (frame.type === 'server_created') void this.reload() // our access changed
+        else if (frame.state) this.#moved(frame.state)
       }),
     ]
     return () => {
@@ -53,7 +55,10 @@ export class OpenServer {
     try {
       this.set(await api.servers.get(this.id))
       this.error = null
-      if (!this.#connection && this.live!.can('console.read')) {
+      if (!this.live!.can('console.read')) {
+        this.#connection?.stop()
+        this.#connection = null
+      } else if (!this.#connection) {
         this.#connection = new Connection(() => transport.socket(socketUrl(`/api/servers/${this.id}/ws`)), {
           message: (data) => this.#receive(JSON.parse(data) as Frame),
         })
