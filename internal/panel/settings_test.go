@@ -84,25 +84,29 @@ func TestSleepAndWakeAreRecordedOnce(t *testing.T) {
 	for _, state := range []string{"running", "stopping", "sleeping"} {
 		e.node.set(d.ID, state)
 	}
-	e.eventually("asleep again", func() bool { return e.state(d.ID) == "sleeping" })
+	var got []string
+	recorded := func(n int) func() bool {
+		return func() bool {
+			var page api.Page[api.Activity]
+			e.admin.must(200, "GET", path+"/activity", nil, &page)
+			got = nil
+			for _, a := range slices.Backward(page.Items) {
+				switch a.Event {
+				case "server.sleep", "server.wake", "server.power":
+					got = append(got, fmt.Sprint(a.Event, " ", a.Data))
+				}
+			}
+			return len(got) >= n
+		}
+	}
+	// The state alone would not do: it was "sleeping" once before.
+	e.eventually("asleep again", recorded(3))
 	e.admin.must(202, "POST", path+"/power", api.PowerRequest{Action: "start"}, nil)
 	e.node.set(d.ID, "starting") // for a person, so it is server.power and nothing more
 	e.node.set(d.ID, "running")
 
-	var got []string
 	want := `server.sleep map[minutes:15], server.wake map[player:dxtz], server.sleep map[minutes:15], server.power map[action:start]`
-	e.eventually("the events", func() bool {
-		var page api.Page[api.Activity]
-		e.admin.must(200, "GET", path+"/activity", nil, &page)
-		got = nil
-		for _, a := range slices.Backward(page.Items) {
-			switch a.Event {
-			case "server.sleep", "server.wake", "server.power":
-				got = append(got, fmt.Sprint(a.Event, " ", a.Data))
-			}
-		}
-		return len(got) >= 4
-	})
+	e.eventually("the events", recorded(4))
 	if s := strings.Join(got, ", "); s != want {
 		t.Errorf("recorded %s", s)
 	}
