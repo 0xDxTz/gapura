@@ -3,20 +3,34 @@
 What we want to do next, in rough order and without dates. Want to take something on? Open an issue first, so that nobody
 does it twice.
 
-## Before a first release
+## First: prove what is there
 
-- Run the root driver (`systemd-system`) on real machines: the `root-node` job in CI, then a few different distributions.
-- Verify the templates that nobody has installed yet, or say in them what is known to fail.
+The last features came quickly. Before new ones, they have to survive real use. Reports about these help most:
+
+- Root mode on Debian, Fedora, Arch and others. Tested automatically so far: Ubuntu 24.04 and 26.04.
+- The import, with a Pterodactyl or Pelican installation that has been in use for a while.
+- Backups to AWS, Cloudflare R2, Backblaze and others than MinIO.
+- Moving large servers between nodes over an ordinary internet connection.
+- Sleeping Minecraft servers behind a proxy such as Velocity.
+- The templates that nobody has installed yet. Counter-Strike 2, for one, needs more disk space than our test machines have.
+- A security review by somebody who did not write the code.
 
 ## After that
 
-- **Backups away from the node**: S3 and compatible storage.
-- **Moving a server** to another node, with its files and backups.
-- **More games**, and more ways to test a template automatically.
+- **More of an import**: schedules and members, which people set up again by hand today.
+- **More games**, and sleep for others than Minecraft: Java Edition where the game allows it.
 - **More languages.** The interface is prepared for it: one file per language, checked by the compiler.
 - **Translated catalog.** Names and descriptions in templates, the warnings about a node and the rarer messages of the
   panel are still English in every language.
 - **Packages** for distributions.
+
+## Ideas
+
+We like these but have not decided. Tell us if you need one:
+
+- Sign-in with passkeys, or through another service.
+- A network of its own for each game, so that it cannot reach `127.0.0.1` of the machine.
+- Extensions. Today the [API](architecture.md) and [webhooks](events.md) are the way to build something around the panel.
 
 ## Not planned
 

@@ -28,7 +28,8 @@ those in the panel first. Everything is stored in `~/.local/share/gapura`.
 Only want to look around? `cd web && npm ci && npm run dev:mock` runs the interface against a made-up panel in your
 browser, without any server.
 
-There is no release yet. From the first one on, this is all it takes, with `sudo sh` instead of `sh` for a system service:
+Once there is a [release](https://github.com/0xDxTz/game-panel/releases), this is all it takes, with `sudo sh` instead of `sh` for
+a system service:
 
 ```sh
 curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sh
@@ -65,29 +66,38 @@ to stay alive. Players connect to the games directly. More in [docs/architecture
 
 ## Status
 
-Works today: installing and running servers, live console, file manager with editor, SFTP with password or SSH key,
-local backups, schedules, members with single permissions, quotas so users can create their own servers, databases on a
-MySQL or MariaDB server that you provide, a public status page and badge per server, one-time links to choose a password,
-two-factor sign-in, API keys, activity log, webhooks, messages to Discord and Telegram, several nodes, English and
-Indonesian, light and dark.
+What works today:
 
-Not there yet:
+- **Servers.** Install and run them, live console, file manager with editor, SFTP with password or SSH key, schedules, and moving a
+  server to another node. Minecraft: Java Edition servers can sleep while nobody plays and wake up when somebody joins.
+- **Plugins and mods** for Minecraft: find, install and update them from Modrinth and Hangar.
+- **Backups** on the node or in S3-compatible storage.
+- **Databases** for servers, on a MySQL or MariaDB server that you provide.
+- **People.** Members with single permissions, quotas so users can create their own servers, two-factor sign-in, API keys, activity log.
+- **Telling others.** A public status page and a badge per server, webhooks, messages to Discord and Telegram.
+- **Moving in.** Import users, servers and files from a running Pterodactyl or Pelican panel.
 
-- **Backups to S3** or anywhere else but the node.
-- **Moving a server** from one node to another.
-- **Windows and macOS** nodes. Linux on x86-64 or arm64 only.
+The interface comes in English and Indonesian, light and dark.
 
-Handle with care:
+Not there: extensions for the panel, sign-in with passkeys or OAuth, a network of its own for each game, and nodes on Windows or macOS.
+Nodes need Linux on x86-64 or arm64.
 
-- **Root mode is untested.** The stricter sandbox for `sudo` installs was written and reviewed, but has not run on a real
-  machine so far. A CI job for it exists and waits for its first run. Everything tested so far ran as a normal user.
-- **Not every game is verified.** The catalog has more than twenty templates. The panel marks those that somebody really
-  installed, started and stopped; the others follow the vendor's instructions and may need a fix.
-- **The newest parts have hardly been used.** Databases were tried with MariaDB 11.8 and MySQL 8.0; Telegram only against an imitation
-  of its interface, not the real service.
-- **Nobody has audited the code.** The [security model](docs/architecture.md#security-model) says what we aim for.
+All of it is new, and has been tried only this far:
 
-If you need any of this now, [Pterodactyl](https://pterodactyl.io) and [Pelican](https://pelican.dev) are mature and
+| | Tried with | Not yet |
+|---|---|---|
+| Root mode | an automatic test on Ubuntu 24.04 and 26.04: isolation, limits, upgrade while a game runs | other distributions, months of use |
+| Games | real installations; the panel marks each template that passed, by now most of them | the unmarked ones, which follow the vendor's instructions and may need a fix |
+| Backups in S3 | MinIO | AWS, Cloudflare R2, Backblaze |
+| Databases | MariaDB 10.11 and 11.8, MySQL 8.0 and 8.4 | |
+| Moving a server | two nodes on one machine, interrupted at every step | slow or unreliable lines between nodes |
+| Import | Pterodactyl 1.15.3 and 2.0.0, Pelican 1.0.1, with a stand-in for their node software | a complete installation that has been in use |
+| Sleeping servers | Minecraft: Java Edition | behind a proxy such as Velocity |
+| Telegram | an imitation of its interface | the real service |
+
+**Nobody has audited the code.** The [security model](docs/architecture.md#security-model) says what we aim for.
+
+If you need something proven, [Pterodactyl](https://pterodactyl.io) and [Pelican](https://pelican.dev) are mature and
 good. The [comparison](docs/comparison.md) says where they are ahead.
 
 ## Documentation
