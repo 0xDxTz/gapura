@@ -18,6 +18,7 @@
   import Notice from '$ui/Notice.svelte'
   import Skeleton from '$ui/Skeleton.svelte'
   import { onDestroy } from 'svelte'
+  import { MediaQuery } from 'svelte/reactivity'
   import type { Attachment } from 'svelte/attachments'
   import { Editor } from './editor'
   import Glyph from './Glyph.svelte'
@@ -34,6 +35,8 @@
   const name = base(path)
   const folder = href('server.files', { id }, { path: parent(path) === '/' ? undefined : parent(path) })
   const language = languageOf(name)?.name
+  /** Where the server's header makes room for the file, its name is the title of the page. */
+  const alone = new MediaQuery('max-width: 899px')
 
   type Content =
     | { kind: 'text'; text: string }
@@ -187,7 +190,7 @@
     <IconButton icon={ArrowLeft} href={folder} label={t('files.edit.back')} />
     <div class="title">
       <Glyph entry={{ name, type: 'file' }} />
-      <h2 class="clip" title={path}><span>{parent(path) === '/' ? '/' : `${parent(path)}/`}</span>{name}</h2>
+      <svelte:element this={alone.current ? 'h1' : 'h2'} class="clip file" title={path}><span>{parent(path) === '/' ? '/' : `${parent(path)}/`}</span>{name}</svelte:element>
       {#if dirty}<span class="unsaved"><i></i><span>{t('files.edit.unsaved')}</span></span>{/if}
       {#if content?.kind === 'text' && !write}<span class="unsaved">{t('files.edit.readonly')}</span>{/if}
     </div>
@@ -255,10 +258,10 @@
     gap: 10px;
     min-width: 0;
   }
-  h2 {
+  .file {
     font-weight: 600;
   }
-  h2 span {
+  .file span {
     font-weight: 400;
     color: var(--ink-3);
   }
@@ -345,7 +348,7 @@
     .clash {
       margin: 8px;
     }
-    h2 span,
+    .file span,
     .download,
     .unsaved span {
       display: none;

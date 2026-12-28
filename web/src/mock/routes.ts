@@ -582,6 +582,7 @@ export const routes: Record<string, Handler> = {
     log('backup.restore', { backup_id: target.id, name: target.name, wipe: r.body.wipe }, s)
     setTimeout(() => {
       s.print(`Restored backup “${target.name}”`, 'sys')
+      s.tellRestored(target)
       addActivity(db.record('backup.restored', 'system', 0, s.s, { backup_id: target.id }))
     }, 4000)
     return accepted()
