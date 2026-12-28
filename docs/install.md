@@ -359,8 +359,8 @@ Gapura can bring users, servers, eggs and files over from a running panel: Ptero
 with one exception: for each server a temporary archive of its files is made there, downloaded and deleted again. So you can try it with one
 server, and go on using the old panel until you are sure.
 
-> The import was built from the documentation and source code of these panels and is tested against an imitation of their API. It has not met
-> every real installation yet. Keep the old panel until each server has run here, and please report what does not work.
+> The import was tried against the panels themselves, Pterodactyl 1.15.3 and 2.0.0 and Pelican 1.0.1, but with a stand-in for their node, Wings, and
+> on small installations. Keep the old panel until each server has run here, and please report what does not work.
 
 **1. Make two keys in the old panel**, as an administrator:
 
