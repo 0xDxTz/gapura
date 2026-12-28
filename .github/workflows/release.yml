@@ -54,7 +54,9 @@ jobs:
         with: { name: release, path: dist }
       - run: sha256sum --check checksums.txt
         working-directory: dist
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      # GitHub offers attestations to public repositories only, on most plans.
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with: { subject-checksums: dist/checksums.txt }
       # Not marked as a pre-release, or releases/latest and the installer would
       # not find it; the version number and the notes say how mature it is.
