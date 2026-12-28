@@ -1,0 +1,83 @@
+// Package nodeapi is the private contract between panel and node. The panel is
+// always the HTTP client; requests travel over the tunnel the node opened (or
+// an in-memory pipe for the local node). See docs/architecture.md for routes.
+package nodeapi
+
+import (
+	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/game-panel/internal/template"
+)
+
+// ServerSpec is everything a node needs to run a server without the panel.
+// The node persists it, so servers keep running and restarting while the
+// panel is away.
+type ServerSpec struct {
+	ID           string            `json:"id"`
+	Name         string            `json:"name"`
+	Template     template.Template `json:"template"`
+	Start        string            `json:"start"` // not interpolated yet
+	Variables    map[string]string `json:"variables"`
+	Ports        []api.ServerPort  `json:"ports"`
+	Limits       template.Limits   `json:"limits"`
+	AutoStart    bool              `json:"auto_start"`
+	CrashRestart bool              `json:"crash_restart"`
+	Suspended    bool              `json:"suspended"` // refuse to start
+}
+
+type ServerStatus struct {
+	ID            string           `json:"id"`
+	State         api.ServerState  `json:"state"`
+	InstallError  string           `json:"install_error,omitempty"`
+	RestartNeeded bool             `json:"restart_needed"`
+	Stats         *api.ServerStats `json:"stats,omitempty"`
+}
+
+type Info struct {
+	Info  api.NodeInfo  `json:"info"`
+	Stats api.NodeStats `json:"stats"`
+}
+
+type InstallRequest struct {
+	Wipe       bool `json:"wipe"`
+	StartAfter bool `json:"start_after"`
+}
+
+// SyncRequest is the complete list of servers the panel expects on this node,
+// sent after every (re)connect. Servers missing from it are reported, never deleted.
+type SyncRequest struct {
+	Servers []ServerSpec `json:"servers"`
+}
+
+type SyncResponse struct {
+	Servers []ServerStatus `json:"servers"`
+	Unknown []string       `json:"unknown"`
+}
+
+type BackupRequest struct {
+	BackupID string `json:"backup_id"`
+}
+
+type RestoreRequest struct {
+	Wipe bool `json:"wipe"`
+}
+
+// Event is one NDJSON line on GET /v1/events. After connecting the node first
+// sends the current state of every server.
+//
+//	state{server_id,status} stats{server_id,stats} node{stats} backup{server_id,backup}
+type Event struct {
+	Type      string           `json:"type"`
+	ServerID  string           `json:"server_id,omitempty"`
+	Status    *ServerStatus    `json:"status,omitempty"`
+	Stats     *api.ServerStats `json:"stats,omitempty"`
+	NodeStats *api.NodeStats   `json:"node_stats,omitempty"`
+	Backup    *BackupResult    `json:"backup,omitempty"`
+}
+
+type BackupResult struct {
+	BackupID  string `json:"backup_id"`
+	OK        bool   `json:"ok"`
+	Error     string `json:"error,omitempty"`
+	SizeBytes int64  `json:"size_bytes"`
+	SHA256    string `json:"sha256"`
+}

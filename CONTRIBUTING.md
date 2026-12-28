@@ -1,0 +1,29 @@
+# Contributing
+
+## Get it running
+
+Go 1.26+ and Node 22+.
+
+```sh
+make dev     # panel on :8420 with a local node, UI with hot reload on :5173
+make check   # everything CI runs: gofmt, vet, tests, type check, web tests, build
+```
+Working only on Go? `go run ./cmd/gapura serve` is enough; without a built UI the panel serves a note.
+Adding a game? You only need a YAML file, see [docs/templates.md](docs/templates.md).
+
+## Where things go
+
+[docs/architecture.md](docs/architecture.md) maps the packages and lists every route.
+[docs/design.md](docs/design.md) is the visual language.
+
+## Rules of the house
+
+- Change `internal/api/types.go` first, run `make types`, then write both sides.
+- Handlers return errors (`httpx`), they do not write them. SQL lives in `internal/panel/store`.
+- Paths from users go through `os.Root`. Processes are started with argument lists; the only shell is
+  the sandboxed one that runs a template.
+- Contexts everywhere, no `init()` side effects, no global state, `log/slog` for logs.
+- Tests sit next to the code and use the real thing (temp dirs, real SQLite, real processes) over mocks.
+  A bug fix comes with a test that fails without it.
+- Comments say why, not what.
+- New dependencies need a reason in the pull request.

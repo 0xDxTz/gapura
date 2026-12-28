@@ -1,0 +1,8 @@
+// Package web embeds the built UI. web/dist only holds .gitkeep in a fresh
+// checkout; the panel then serves a short note instead (see internal/panel).
+package web
+
+import "embed"
+
+//go:embed all:dist
+var Dist embed.FS
