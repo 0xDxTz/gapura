@@ -6,6 +6,7 @@ description: Runs Paper plugins and adds hundreds of extra gameplay options, suc
 website: https://purpurmc.org
 version: 1
 color: "#8a4fbf"
+verified: true
 runtime: { java: "{{JAVA_VERSION}}" }
 variables:
   - key: EULA
