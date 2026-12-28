@@ -197,12 +197,15 @@ GET  /v1/servers/{id}/files · GET|PUT …/files/content · POST …/files/ops  
 POST /v1/servers/{id}/backups BackupRequest → 202 (result arrives as an event)
 GET|DELETE /v1/servers/{id}/backups/{bid}    POST …/{bid}/restore RestoreRequest → 202 (a "restore" event ends it)
      HEAD tells how a backup whose event was missed ended: 200 with ETag "<sha256>" and Content-Length,
-     409 while it is being made, 404 when it failed
+     409 while it is being made, 404 when it failed; one that was uploaded sends its event again and is 409 until
+     the panel confirms with DELETE
+PUT  /v1/servers/{id}/backups/{bid}?sha256=  body = a finished backup that moves along with a server → 204
 POST /v1/servers/{id}/files/fetch FetchRequest → api.FileEntry; https only, checked against its hash, never to private addresses,
      only from the file servers of Modrinth and Hangar; nothing is overwritten unless `replace` names it
 POST /v1/servers/{id}/files/hash HashRequest → HashResponse; to recognise add-ons that were uploaded by hand
 POST /v1/servers/{id}/files/unpack body tar.gz → UnpackResult; extracted as it arrives, over what is there (imports)
-POST /v1/servers/{id}/restore RestoreFromURLRequest → 202 (ends with a restore event)
+POST /v1/servers/{id}/restore RestoreFromURLRequest → 202 (ends with a restore event); with the archive of a moving
+     server as body (Content-Type application/zstd, ?sha256=) → 204 when it is unpacked and verified
 GET  /v1/servers/{id}/sftp?read_only=1  WebSocket, binary messages = SFTP byte stream
 ```
 
@@ -228,6 +231,32 @@ cause a start, but not get in, because the server itself checks them after it st
 backups a sleeping server is a stopped one. It stays asleep over a node restart and a reboot. Stop makes it
 `offline`, turning sleep off starts it. Before a restore or a transfer it must be stopped, or a player could
 wake it halfway.
+
+### Backups in object storage
+
+An admin sets up one S3-compatible bucket (`internal/panel/storage`, a small Signature V4 client). The panel starts the
+multipart upload and sends the node presigned addresses for its parts, valid for seven days. The node packs straight into
+the parts, holding two of them in memory (16 MiB each; larger only for servers of more than about 75 GB) and nothing on
+disk, and reports their ETags. The panel completes the upload. The node keeps that report until the panel confirms it, so
+a panel that restarts at the wrong moment completes the backup later. Restoring streams from a presigned address, resumes
+broken connections, and swaps files only after the checksum matched; downloads are redirected to an address that is valid
+for five minutes. Nobody but the panel ever has the keys.
+
+Whatever must leave the bucket is first written to the table `object_trash`: by a trigger when a backup's row goes, also
+together with its server, and when an upload fails. The panel works through it at once and tries again every ten minutes.
+
+### Moving a server
+
+`internal/panel/servers/transfer.go`. The server is marked as moving (`ServerSpec.moving`): on both nodes it cannot start
+and nobody else can touch its files, open SFTP sessions included. The old node packs it, the panel streams the archive and
+the backups that are on the node to the new one, which verifies every checksum, and one transaction switches node and
+ports. Then the old copy is deleted. So backups on the node move along and stay usable; those in the bucket need not move.
+A backup that was missing or damaged on the old node does not hold the server there: it is marked as failed, and the
+activity counts it as `backups_lost`. The old node needs free disk space for the archive.
+
+Any failure before the switch, a restart of the panel or a lost node included, leaves the server on its old node, ready to
+start, with the transfer `failed` and the reason. What had arrived on the other node is deleted at once or when that node
+connects. In the frame `transfer`, a cancelled transfer has the state `cancelled` once and is then gone.
 
 ## Security model
 
