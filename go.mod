@@ -1,6 +1,6 @@
 module github.com/0xDxTz/game-panel
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/coder/websocket v1.8.17 // indirect
