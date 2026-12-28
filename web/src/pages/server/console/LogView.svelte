@@ -13,13 +13,15 @@
    */
   interface Props {
     buffer: ConsoleBuffer
+    /** False while it is still unknown whether there are lines. */
+    heard: boolean
     wrap: boolean
     times: boolean
     query: string
     /** Reports the search result: which match is current, and how many there are. */
     onmatches: (current: number, total: number) => void
   }
-  let { buffer, wrap, times, query, onmatches }: Props = $props()
+  let { buffer, heard, wrap, times, query, onmatches }: Props = $props()
 
   const BLOCK = 100
   const MAX_MATCHES = 1000
@@ -243,7 +245,7 @@
   <div class="box" bind:this={box} onscroll={scrolled} tabindex="0" role="log" aria-live="off" aria-label={t('console.log')}>
     <div class={['body', { wrap, times }]} bind:this={body}></div>
   </div>
-  {#if empty}<p>{t('console.empty')}</p>{/if}
+  {#if empty}<p>{t(heard ? 'console.empty' : 'console.loading')}</p>{/if}
   {#if !stuck}
     <button type="button" onclick={latest}>
       <ArrowDown size={15} strokeWidth={2.2} />

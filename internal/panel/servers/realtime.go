@@ -281,8 +281,8 @@ func (s *Service) present(ctx context.Context, a core.Actor) ([]api.Frame, error
 	}
 	frames := []api.Frame{}
 	for _, srv := range list {
-		state, stats, _ := s.view(srv)
-		frames = append(frames, api.Frame{Type: "state", ServerID: srv.ID, State: state})
+		_, stats, _ := s.view(srv)
+		frames = append(frames, s.stateFrame(srv))
 		if stats == nil {
 			continue
 		}
@@ -462,6 +462,6 @@ func (s *Service) hello(ctx context.Context, srv store.Server, lines []api.Conso
 	if fresh, err := s.Store.GetServer(ctx, srv.ID, ""); err == nil {
 		srv = fresh
 	}
-	state, stats, _ := s.view(srv)
-	return api.Frame{Type: "hello", State: state, Stats: stats, Lines: lines}
+	state, stats, node := s.view(srv)
+	return api.Frame{Type: "hello", State: state, Busy: node.Busy, Stats: stats, Lines: lines}
 }

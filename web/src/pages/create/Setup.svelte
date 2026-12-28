@@ -6,7 +6,7 @@
   import { events } from '$lib/live/events.svelte'
   import { session } from '$lib/live/session.svelte'
   import { href, router } from '$lib/router/router.svelte'
-  import { freeDisk, freeMemory, nodeDisk, nodeMemory, quotaRoom, type Room } from '$lib/server/limits'
+  import { freeDisk, freeMemory, limitProblems, nodeDisk, nodeMemory, quotaRoom, startLimits, type Room } from '$lib/server/limits'
   import LimitsFields from '$lib/server/LimitsFields.svelte'
   import PortFields from '$lib/server/PortFields.svelte'
   import QuotaMeter from '$lib/server/QuotaMeter.svelte'
@@ -56,14 +56,7 @@
       const [got] = await Promise.all([api.templates.get(summary.id), loadNodes()])
       values = Object.fromEntries(got.variables.map((v) => [v.key, v.default ?? '']))
       ports = Object.fromEntries(got.ports.map((p) => [p.name, null]))
-      // Start from what the template recommends, or as much of it as there is.
-      const { memory, cpu, disk, diskOptional } = room
-      limits = {
-        memory_mb: Math.min(got.limits.memory_mb, memory),
-        // Without a recommendation there is no limit, unless a quota asks for one: then a modest share of it.
-        cpu_percent: Number.isFinite(cpu) ? Math.min(got.limits.cpu_percent || 200, cpu) : got.limits.cpu_percent,
-        disk_mb: diskOptional && !got.limits.disk_mb ? 0 : Math.min(got.limits.disk_mb || 10240, disk),
-      }
+      limits = startLimits(got.limits, session.user!, room)
       template = got
       error = ''
     } catch (e) {
@@ -93,6 +86,8 @@
     const free = session.admin && nodeId ? [nodeMemory(node) || Infinity, nodeDisk(node) || Infinity] : [freeMemory(node), freeDisk(node)]
     return { memory: Math.min(quota.memory, free[0]!), cpu: quota.cpu, disk: Math.min(quota.disk, free[1]!), diskOptional: quota.disk === Infinity }
   })
+  /** Asking anyway would only end in a refusal. */
+  const blocked = $derived(!!template && online.length > 0 && Object.keys(limitProblems(limits, room)).length > 0)
   const overbooked = $derived(!!node && !!nodeId && limits.memory_mb > freeMemory(node))
   const tight = $derived(!!template && limits.memory_mb > 0 && limits.memory_mb < template.limits.memory_mb)
 
@@ -197,7 +192,7 @@
 
         <section>
           <h2>{t('create.resources')}</h2>
-          <LimitsFields bind:limits {room} recommended={template.limits} errors={form.fields} {memoryHint} />
+          <LimitsFields bind:limits {room} recommended={template.limits} errors={form.fields} {memoryHint} strict={online.length > 0} />
         </section>
 
         <section>
@@ -239,8 +234,8 @@
         <Checkbox bind:checked={startAfter} label={t('create.start')} hint={t('create.start.hint')} />
         <div class="go">
           {#if !online.length}<FormError message={t(session.admin ? 'create.no_node.admin' : 'create.no_node')} />{/if}
-          <FormError message={form.message || (Object.keys(form.fields).length ? t('create.check') : '')} />
-          <Button type="submit" variant="primary" wide busy={form.busy} disabled={!online.length}>{t('home.create')}</Button>
+          <FormError message={form.message || (blocked || Object.keys(form.fields).length ? t('create.check') : '')} />
+          <Button type="submit" variant="primary" wide busy={form.busy} disabled={!online.length || blocked}>{t('home.create')}</Button>
         </div>
       </div>
     </div>

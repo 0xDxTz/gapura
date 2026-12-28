@@ -38,7 +38,7 @@
 
 <div class="split">
   <div class="main">
-    <form onsubmit={save}>
+    <form novalidate onsubmit={save}>
       <Panel title={t('account.profile')}>
         <div class="fields">
           <Field label={t('setup.username')} hint={t('account.username.hint')} error={form.fields.username}>

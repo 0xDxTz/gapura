@@ -11,6 +11,7 @@ const ALLOWED: Record<Phase, PowerAction[]> = {
   running: ['stop', 'restart', 'kill'],
   stopping: ['kill'],
   installing: [],
+  restoring: [],
   install_failed: [],
   unknown: [],
   suspended: [],

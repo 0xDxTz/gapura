@@ -572,6 +572,7 @@ export const routes: Record<string, Handler> = {
     const target = find(s.backups, r.params.bid!, 'Backup')
     if (target.locked) throw conflict('This backup is locked. Unlock it first.')
     s.backups = s.backups.filter((b) => b !== target)
+    s.tellDeleted(target)
     log('backup.delete', { backup_id: target.id, name: target.name }, s)
   },
   'GET /api/servers/:id/backups/:bid/download': (r) => (server(r, 'backups.read'), new Response('demo\n')),
@@ -580,7 +581,9 @@ export const routes: Record<string, Handler> = {
     if (!['offline', 'crashed'].includes(s.s.detail.state)) throw conflict('Stop the server before restoring a backup.')
     const target = find(s.backups, r.params.bid!, 'Backup')
     log('backup.restore', { backup_id: target.id, name: target.name, wipe: r.body.wipe }, s)
+    s.setBusy('restore')
     setTimeout(() => {
+      s.setBusy('')
       s.print(`Restored backup “${target.name}”`, 'sys')
       s.tellRestored(target)
       addActivity(db.record('backup.restored', 'system', 0, s.s, { backup_id: target.id }))

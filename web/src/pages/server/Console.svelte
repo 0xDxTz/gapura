@@ -21,6 +21,17 @@
   const live = $derived(server.live!)
   const detail = $derived(server.detail)
 
+  /** Seconds until a crashed server starts again by itself. */
+  let again = $state(0)
+  $effect(() => {
+    if (!detail?.restart_at) return
+    const at = Date.parse(detail.restart_at)
+    const tick = () => (again = Math.max(0, Math.ceil((at - Date.now()) / 1000)))
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  })
+
   // Reinstalling keeps the files, so trying again is always safe.
   const retry = new Form()
 </script>
@@ -50,7 +61,10 @@
     </Notice>
   {:else if live.phase === 'crashed'}
     <Notice icon={TriangleAlert} tone="bad" title={t('notice.crashed')}>
-      <p>{t(detail?.crash_restart ? 'notice.crashed.gave_up' : 'notice.crashed.manual')}</p>
+      <p>
+        {#if detail?.restart_at}{again > 0 ? t('notice.crashed.again', { n: again }) : t('notice.crashed.now')}
+        {:else}{t(detail?.crash_restart ? 'notice.crashed.stays' : 'notice.crashed.manual')}{/if}
+      </p>
     </Notice>
   {:else if live.phase === 'installing'}
     <Notice icon={Hammer} tone="warn" title={t('notice.installing', { name: live.info.template_name })}>

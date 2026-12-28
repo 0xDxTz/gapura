@@ -12,7 +12,7 @@
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
   import { api, ApiError, type Backup } from '$lib/api'
   import { confirm } from '$lib/confirm.svelte'
-  import { fmt, t } from '$lib/i18n'
+  import { fmt, i18n, t } from '$lib/i18n'
   import { events } from '$lib/live/events.svelte'
   import { useServer } from '$lib/live/server.svelte'
   import { href } from '$lib/router/router.svelte'
@@ -49,8 +49,12 @@
     }
   }
 
-  /** A backup as the panel tells it, on creation and when it ends. */
-  function put(backup: Backup) {
+  /** A backup as the panel tells it: on creation, when it ends, and when it is gone. */
+  function put(backup: Backup, gone = false) {
+    if (gone) {
+      list = list?.filter((b) => b.id !== backup.id) ?? null
+      return
+    }
     const old = list?.find((b) => b.id === backup.id)
     if (old?.state === 'running' && backup.state === 'ready') toasts.ok(t('backups.done', { name: backup.name }))
     list = old ? list!.map((b) => (b.id === backup.id ? backup : b)) : [backup, ...(list ?? [])]
@@ -63,6 +67,7 @@
   })
 
   const running = $derived(list?.some((b) => b.state === 'running') ?? false)
+  const restoring = $derived(live.phase === 'restoring' || !!server.restoring)
   let clock = $state(Date.now())
   $effect(() => {
     if (!running) return
@@ -139,7 +144,7 @@
         {#if backup.locked}<span class="lock" title={t('backups.locked.hint')}><Lock size={13} strokeWidth={2.2} /><span class="sr">{t('backups.locked')}</span></span>{/if}
       </h2>
       {#if backup.state === 'failed'}
-        <p class="bad">{t('backups.state.failed')}: {backup.error}</p>
+        <p class="bad">{t('backups.state.failed')}: {i18n.server(backup.error ?? '')}</p>
       {:else}
         <p>{#if backup.state === 'ready' && !busy}<span class="inline num">{fmt.bytes(backup.size_bytes)}{' · '}</span>{/if}<Time at={backup.created_at} /> {by(backup)}</p>
       {/if}
@@ -151,12 +156,12 @@
     </span>
     <div class="actions">
       {#if backup.state === 'ready' && write}
-        <span class="restore"><Button size="small" icon={ArchiveRestore} disabled={busy || away} onclick={() => (dialog = { kind: 'restore', backup })}>{t('backups.restore')}</Button></span>
+        <span class="restore"><Button size="small" icon={ArchiveRestore} disabled={busy || away || restoring} onclick={() => (dialog = { kind: 'restore', backup })}>{t('backups.restore')}</Button></span>
       {/if}
       {#if backup.state !== 'running' && (write || backup.state === 'ready')}
         <Menu
           items={[
-            backup.state === 'ready' && write && { label: t('backups.restore'), icon: ArchiveRestore, disabled: busy || away, run: () => (dialog = { kind: 'restore', backup }) },
+            backup.state === 'ready' && write && { label: t('backups.restore'), icon: ArchiveRestore, disabled: busy || away || restoring, run: () => (dialog = { kind: 'restore', backup }) },
             backup.state === 'ready' && (away ? { label: t('backups.download'), icon: Download, disabled: true } : { label: t('backups.download'), icon: Download, href: api.backups.downloadUrl(id, backup.id) }),
             backup.state === 'ready' && write && { label: t(backup.locked ? 'backups.unlock' : 'backups.lock'), icon: backup.locked ? LockOpen : Lock, run: () => void lock(backup) },
             write && { label: t('backups.rename'), icon: Pencil, run: () => (dialog = { kind: 'rename', backup }) },
@@ -195,7 +200,7 @@
   <header>
     <p class="num">{t('backups.sum', { n: ready.length, size: fmt.bytes(size) })}</p>
     {#if write}
-      <Button variant="primary" icon={Plus} disabled={away || running} onclick={() => (dialog = { kind: 'create' })}>{t('backups.create')}</Button>
+      <Button variant="primary" icon={Plus} disabled={away || running || restoring} onclick={() => (dialog = { kind: 'create' })}>{t('backups.create')}</Button>
     {/if}
   </header>
   <Rows label={t('backups.list')} rows={list} rowKey={(b) => b.id} {row} />

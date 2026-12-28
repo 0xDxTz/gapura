@@ -143,7 +143,11 @@ func (s *Service) dropBackup(ctx context.Context, srv store.Server, b store.Back
 	if err := n.Do(ctx, "DELETE", backupPath(b), nil, nil); err != nil && !isNotFound(err) {
 		return err
 	}
-	return s.Store.DeleteBackup(ctx, b.ID)
+	if err := s.Store.DeleteBackup(ctx, b.ID); err != nil {
+		return err
+	}
+	s.hub.server(api.Frame{Type: "backup_deleted", ServerID: srv.ID, Backup: &b.Backup})
+	return nil
 }
 
 func (s *Service) ready(c call) (store.Backup, error) {

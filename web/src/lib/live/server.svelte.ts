@@ -1,7 +1,7 @@
 import { getContext, setContext } from 'svelte'
 import { api, ApiError, type Backup, type Frame, type ServerDetail, type State } from '$lib/api'
 import { transport } from '$lib/api/transport'
-import { t } from '$lib/i18n'
+import { i18n, t } from '$lib/i18n'
 import { toasts } from '$lib/toasts.svelte'
 import { ConsoleBuffer } from '$lib/console/buffer'
 import { Connection } from './connection.svelte'
@@ -20,7 +20,9 @@ export class OpenServer {
   /** The backup being put back, as far as we know. Set it when asking for a restore. */
   restoring = $state<string | null>(null)
   readonly console = new ConsoleBuffer()
-  #backups = new Set<(backup: Backup) => void>()
+  /** The console has told what it had: when it is empty now, there is nothing. */
+  heard = $state(false)
+  #backups = new Set<(backup: Backup, gone: boolean) => void>()
   #connection = $state.raw<Connection | null>(null)
   #release: (() => void)[] = []
   /** What `detail` was read for. Not live.state: /api/events may have changed that first. */
@@ -76,7 +78,8 @@ export class OpenServer {
     this.live = servers.track(detail)
   }
 
-  onBackup(listener: (backup: Backup) => void): () => void {
+  /** A backup was made, changed, or is `gone`. */
+  onBackup(listener: (backup: Backup, gone: boolean) => void): () => void {
     this.#backups.add(listener)
     return () => this.#backups.delete(listener)
   }
@@ -90,24 +93,29 @@ export class OpenServer {
   #receive(frame: Frame) {
     if (frame.lines) this.console.push(frame.lines)
     this.live?.apply(frame)
-    if (frame.type === 'error' && frame.message) toasts.error(frame.message)
-    if (frame.type === 'backup' && frame.backup) for (const listener of this.#backups) listener(frame.backup)
+    if (frame.type === 'error' && frame.message) toasts.error(i18n.server(frame.message))
+    if (frame.type === 'backup' || frame.type === 'backup_deleted')
+      for (const listener of this.#backups) listener(frame.backup!, frame.type === 'backup_deleted')
     if (frame.type === 'restore') this.#restored(frame)
     // A new connection: the end of a restore may have been told while there was none.
-    if (frame.type === 'hello') this.restoring = null
+    if (frame.type === 'hello') {
+      this.heard = true
+      if (frame.busy !== 'restore') this.restoring = null
+    }
     if (frame.state) this.#moved(frame.state)
   }
 
-  /** Install errors and restart_needed live in the detail and change with the state. */
+  /** Install errors, restart_needed and restart_at live in the detail and change with the state. */
   #moved(state: State) {
-    if (state === this.#state) return
+    // A crashed server may give up without any other state in between.
+    if (state === this.#state && state !== 'crashed') return
     this.#state = state
     void this.reload()
   }
 
   #restored({ backup, message }: Frame) {
     this.restoring = null
-    if (message) toasts.error(t('backups.restore.bad', { error: message }))
+    if (message) toasts.error(t('backups.restore.bad', { error: i18n.server(message) }))
     // Without a name the backup was deleted while it was being restored.
     else toasts.ok(backup?.name ? t('backups.restore.done', { name: backup.name }) : t('activity.backup.restored'))
   }

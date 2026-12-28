@@ -158,7 +158,7 @@
 
     <div class="split">
       <div class="main">
-        <form onsubmit={saveProfile}>
+        <form novalidate onsubmit={saveProfile}>
           <Panel title={t('account.profile')}>
             <div class="fields">
               <Field label={t('setup.username')} error={profile.fields.username}>
@@ -189,7 +189,7 @@
         </form>
 
         {#if !admin}
-          <form onsubmit={saveQuota}>
+          <form novalidate onsubmit={saveQuota}>
             <Panel title={t('users.quota')} text={t('users.quota.text')}>
               <QuotaFields bind:quota error={limits.fields.quota} />
               <FormError message={limits.message} />

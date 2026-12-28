@@ -127,7 +127,7 @@
         <dd class={['last', { failed }]} title={s.last_run_at && fmt.dateTime(s.last_run_at)}>
           {#if !s.last_run_at}{t('schedules.last.never')}
           {:else}
-            {const time = $derived(fmt.relative(s.last_run_at, now.at))}
+            {const time = $derived(now.at - Date.parse(s.last_run_at) < 10_000 ? t('schedules.last.now') : fmt.relative(s.last_run_at, now.at))}
             {#if failed}<TriangleAlert size={14} />{t('schedules.last.failed', { time })}
             {:else if s.last_result === 'skipped'}<CircleSlash size={14} />{t('schedules.last.skipped', { time })}
             {:else}<CircleCheck size={14} />{t('schedules.last.ok', { time })}{/if}

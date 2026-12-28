@@ -234,12 +234,13 @@ type Server struct {
 	Color        string          `json:"color"`
 	Emblem       string          `json:"emblem"` // seed of the generated picture; the id unless someone chose another
 	State        ServerState     `json:"state" tstype:"State"`
+	Busy         string          `json:"busy"` // what keeps a stopped server from starting: ""|"restore"
 	Suspended    bool            `json:"suspended"`
 	Address      string          `json:"address"` // host:port of the primary port
 	Ports        []ServerPort    `json:"ports"`
 	Limits       template.Limits `json:"limits"`
-	Stats        *ServerStats    `json:"stats,omitempty"`
-	Permissions  []string        `json:"permissions"` // what the caller may do here
+	Stats        *ServerStats    `json:"stats,omitempty"` // of a stopped server: only what is on disk
+	Permissions  []string        `json:"permissions"`     // what the caller may do here
 	CreatedAt    time.Time       `json:"created_at"`
 }
 
@@ -256,6 +257,8 @@ type ServerDetail struct {
 	InstallError string            `json:"install_error,omitempty"`
 	// RestartNeeded is true when saved settings differ from the running process.
 	RestartNeeded bool `json:"restart_needed"`
+	// RestartAt is when a crashed server starts again by itself; missing: it does not.
+	RestartAt *time.Time `json:"restart_at,omitempty"`
 }
 
 type SFTPInfo struct {
@@ -515,11 +518,11 @@ type ImportTemplateResult struct {
 // Frame is one message on GET /api/servers/{id}/ws (both directions) and the
 // data of each SSE message on GET /api/events. Type decides which field is set.
 //
-//	server ws, down: hello{server_state,stats,lines} line{lines} state{state} stats{stats}
-//	                 install{lines} backup{backup} error{message}
+//	server ws, down: hello{state,busy,stats,lines} line{lines} state{state,busy} stats{stats}
+//	                 install{lines} backup{backup} backup_deleted{backup} error{message}
 //	                 restore{backup,message}: a restore ended; message says why it failed, empty = it worked
 //	server ws, up:   command{command}
-//	/api/events:     state{server_id,state} stats{server_id,stats}
+//	/api/events:     state{server_id,state,busy} stats{server_id,stats}
 //	                 node{node_id,online,node_stats} server_deleted{server_id} server_created{server_id}
 //	                 (server_created also when what the listener may do there has changed)
 type Frame struct {
@@ -527,6 +530,7 @@ type Frame struct {
 	ServerID  string        `json:"server_id,omitempty"`
 	NodeID    string        `json:"node_id,omitempty"`
 	State     ServerState   `json:"state,omitempty" tstype:"State"`
+	Busy      string        `json:"busy,omitempty"` // as in Server, whenever there is a state
 	Stats     *ServerStats  `json:"stats,omitempty"`
 	NodeStats *NodeStats    `json:"node_stats,omitempty"`
 	Online    *bool         `json:"online,omitempty"`

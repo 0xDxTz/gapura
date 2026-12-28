@@ -27,7 +27,7 @@
 </script>
 
 <Dialog open {title} locked={form.busy} {onclose}>
-  <form {id} onsubmit={form.submit(async () => { await save(value.trim()); onclose() })}>
+  <form novalidate {id} onsubmit={form.submit(async () => { await save(value.trim()); onclose() })}>
     {#if text}<p>{text}</p>{/if}
     <Field label={t('backups.create.name')} {hint} error={form.fields.name}>
       <TextInput bind:value {placeholder} maxlength={64} autofocus autocomplete="off" />

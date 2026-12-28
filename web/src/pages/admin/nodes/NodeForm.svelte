@@ -88,7 +88,7 @@
   {#if made}
     <Join join={made} />
   {:else}
-    <form {id} class="stack" onsubmit={save}>
+    <form novalidate {id} class="stack" onsubmit={save}>
       <Field label={t('nodes.name')} hint={node ? undefined : t('nodes.name.hint')} error={form.fields.name}>
         <TextInput bind:value={name} autofocus autocomplete="off" spellcheck={false} />
       </Field>

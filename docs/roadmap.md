@@ -16,6 +16,8 @@ does it twice.
 - **Moving a server** to another node, with its files and backups.
 - **More games**, and more ways to test a template automatically.
 - **More languages.** The interface is prepared for it: one file per language, checked by the compiler.
+- **Translated catalog.** Names and descriptions in templates, the warnings about a node and the rarer messages of the
+  panel are still English in every language.
 - **Packages** for distributions.
 
 ## Not planned

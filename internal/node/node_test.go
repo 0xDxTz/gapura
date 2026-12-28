@@ -476,9 +476,54 @@ func TestCrashRestart(t *testing.T) {
 	h.power(id, "start")
 	h.waitState(id, running)
 	h.say(id, "crash")
-	h.waitState(id, crashed)
+	if at := h.waitState(id, crashed).RestartAt; at == nil || time.Until(*at) < 50*time.Minute {
+		t.Errorf("restart at %v", at)
+	}
 	h.power(id, "stop")
-	h.waitState(id, offline)
+	if at := h.waitState(id, offline).RestartAt; at != nil {
+		t.Errorf("restart at %v", at)
+	}
+}
+
+// What a stopped server is doing and how much it holds must be known to a
+// panel that connects later.
+func TestStatusOfStoppedServer(t *testing.T) {
+	dir := t.TempDir()
+	h := start(t, dir, "")
+	id := newID("rest")
+	sp := spec(id, fakeGame)
+	sp.Template.Install.Script = "head -c 3000000 /dev/zero > world"
+	h.create(sp)
+	disk := func() int {
+		s, _ := h.n.server(id)
+		if st := s.status().Stats; st != nil && st.CPUPercent == 0 && st.Processes == 0 {
+			return st.DiskMB
+		}
+		return -1
+	}
+	eventually(t, "the disk usage", func() bool { return disk() == 2 }, func() string { return fmt.Sprint(disk()) })
+
+	release, err := h.n.Lock(id, "restore")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if busy := h.waitState(id, offline).Busy; busy != "restore" {
+		t.Errorf("busy with %q", busy)
+	}
+	if code, body := h.call("POST", "/v1/servers/"+id+"/power", api.PowerRequest{Action: "start"}); code != 409 || !strings.Contains(body, "being restored") {
+		t.Error(code, body)
+	}
+	release()
+	if busy := h.waitState(id, offline).Busy; busy != "" {
+		t.Errorf("still busy with %q", busy)
+	}
+
+	h.leave()
+	h = start(t, dir, "")
+	defer h.finish()
+	if disk() != 2 {
+		t.Errorf("after a restart of the node: %d MB", disk())
+	}
 }
 
 // Exit code 0 is a wish, unless the server never got to run.

@@ -728,12 +728,22 @@ func TestBackups(t *testing.T) {
 	e.admin.must(409, "DELETE", path+"/"+b.ID, nil, nil)
 	e.admin.must(200, "PATCH", path+"/"+b.ID, api.UpdateBackupRequest{Locked: &no}, nil)
 	e.admin.must(202, "POST", path+"/"+b.ID+"/restore", api.RestoreBackupRequest{}, nil)
+
+	page, _ := e.admin.console("/api/servers/" + d.ID + "/ws")
+	gone := func(f api.Frame) bool { return f.Type == "backup_deleted" }
 	e.admin.must(204, "DELETE", path+"/"+b.ID, nil, nil)
+	if f := until(t, page, gone, nil); f.Backup == nil || f.Backup.ID != b.ID {
+		t.Errorf("%+v", f)
+	}
 
 	// Rotation keeps the newest of its own schedule and leaves others alone.
 	manual := e.backup(d.ID, "", 0)
-	for range 4 {
+	first := e.backup(d.ID, "nightly", 2)
+	for range 3 {
 		e.backup(d.ID, "nightly", 2)
+	}
+	if f := until(t, page, gone, nil); f.Backup.ID != first {
+		t.Errorf("rotation removed %+v before %s", f.Backup, first)
 	}
 	e.eventually("rotation", func() bool {
 		var list []api.Backup
@@ -1091,6 +1101,32 @@ func TestEventsAreFiltered(t *testing.T) {
 		if f.ServerID == mine.ID {
 			t.Errorf("after losing access: %+v", f)
 		}
+	}
+}
+
+// A restore outlives the page that started it, so its state travels with the server's.
+func TestBusyServer(t *testing.T) {
+	e := start(t, true)
+	d := e.server(e.admin, "s")
+	ch := e.admin.frames("/api/events")
+	at := time.Now().UTC().Truncate(time.Second)
+	e.node.emit(nodeapi.Event{Type: "state", ServerID: d.ID, Status: &nodeapi.ServerStatus{State: "crashed", Busy: "restore", RestartAt: &at,
+		Stats: &api.ServerStats{DiskMB: 7, At: at}}})
+	state := func(f api.Frame) bool { return f.Type == "state" && f.State == "crashed" }
+	if f := until(t, ch, state, nil); f.Busy != "restore" {
+		t.Errorf("%+v", f)
+	}
+	if f := until(t, e.admin.frames("/api/events"), state, nil); f.Busy != "restore" {
+		t.Errorf("on connect: %+v", f)
+	}
+	var got api.ServerDetail
+	e.admin.must(200, "GET", "/api/servers/"+d.ID, nil, &got)
+	if got.Busy != "restore" || got.RestartAt == nil || !got.RestartAt.Equal(at) || got.Stats == nil || got.Stats.DiskMB != 7 {
+		t.Errorf("%q %v %+v", got.Busy, got.RestartAt, got.Stats)
+	}
+	e.node.set(d.ID, "offline")
+	if f := until(t, ch, func(f api.Frame) bool { return f.Type == "state" && f.State == "offline" }, nil); f.Busy != "" {
+		t.Errorf("%+v", f)
 	}
 }
 

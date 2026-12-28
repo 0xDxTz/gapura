@@ -41,7 +41,7 @@
 
 {#if step === 'password'}
   <GatePage title={t('signin.title')} text={session.expired ? t('signin.expired') : undefined}>
-    <form onsubmit={signIn}>
+    <form novalidate onsubmit={signIn}>
       <Field label={t('signin.login')} error={form.fields.login}>
         <TextInput
           bind:value={login}
@@ -62,7 +62,7 @@
   </GatePage>
 {:else}
   <GatePage title={t('signin.code.title')} text={t(recovery ? 'signin.recovery.text' : 'signin.code.text')}>
-    <form onsubmit={signIn}>
+    <form novalidate onsubmit={signIn}>
       {#key recovery}
         <Field label={t(recovery ? 'signin.recovery' : 'signin.code')} error={form.fields.totp}>
           <TextInput

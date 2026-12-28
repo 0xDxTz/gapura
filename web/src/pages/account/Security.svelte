@@ -29,7 +29,7 @@
 <Head />
 
 <div class="pair">
-  <form onsubmit={change}>
+  <form novalidate onsubmit={change}>
     <Panel title={t('setup.password')} text={t('account.password.text')}>
       <div class="fields">
         <!-- For password managers, which file a password under the name beside it. -->
