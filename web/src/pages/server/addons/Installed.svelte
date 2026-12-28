@@ -34,10 +34,32 @@
   const remove = (addon: Addon) =>
     confirm({
       title: t('addons.remove.title', { name: addon.name }),
-      body: t('addons.remove.body'),
+      body: addon.needed_by?.length ? `${t('addons.needed', { names: addon.needed_by.join(', ') })} ${t('addons.remove.body')}` : t('addons.remove.body'),
       action: t('addons.remove'),
       danger: true,
       run: () => shelf.remove(addon),
+    })
+
+  async function turn(addon: Addon, on: boolean) {
+    const names = on ? [] : (addon.needed_by ?? [])
+    const yes =
+      !names.length ||
+      (await confirm({
+        title: t('addons.off.title', { name: addon.name }),
+        body: t('addons.needed', { names: names.join(', ') }),
+        action: t('addons.off.action'),
+        danger: true,
+      }))
+    if (yes) void shelf.enable(addon, on)
+  }
+
+  const clean = () =>
+    confirm({
+      title: t('addons.unused.title', { n: shelf.unused.length }),
+      body: t('addons.unused.body', { names: shelf.unused.map((a) => a.name).join(', ') }),
+      action: t('addons.remove'),
+      danger: true,
+      run: () => shelf.removeUnused(),
     })
 </script>
 
@@ -51,7 +73,8 @@
         <span class="mono">{addon.version}</span>
         {#if addon.missing}<span class="missing"><TriangleAlert size={13} />{t('addons.missing')}</span>
         {:else if !addon.enabled}<span>{t('addons.off')}</span>
-        {:else if addon.dependency}<span class="along">{t('addons.dependency')}</span>{/if}
+        {:else if addon.needed_by?.length}<span class="along">{t('addons.needed.by', { names: addon.needed_by.join(', ') })}</span>
+        {:else if addon.dependency}<span class="along">{t(addon.needed_by ? 'addons.unused' : 'addons.dependency')}</span>{/if}
       </p>
     </div>
     <div class="actions">
@@ -63,7 +86,7 @@
         {:else}<span class="newer">{t('addons.newer', { version: addon.update.version })}</span>{/if}
       {/if}
       {#if write}
-        <Switch bare label={t('addons.enabled', { name: addon.name })} disabled={busy || addon.missing} bind:checked={() => addon.enabled, (on) => void shelf.enable(addon, on)} />
+        <Switch bare label={t('addons.enabled', { name: addon.name })} disabled={busy || addon.missing} bind:checked={() => addon.enabled, (on) => void turn(addon, on)} />
       {/if}
       <Menu
         items={[
@@ -81,6 +104,13 @@
 
 <Rows label={t('addons.installed.list')} rows={list.items} rowKey={(a) => a.id} {row} />
 
+{#if shelf.unchecked}<p class="unchecked">{t('addons.unchecked')} {shelf.unchecked}</p>{/if}
+{#if write && shelf.unused.length}
+  <div class="unused">
+    <p>{t('addons.unused.offer', { n: shelf.unused.length })}</p>
+    <Button size="small" onclick={clean}>{t('addons.unused.action')}</Button>
+  </div>
+{/if}
 {#if list.unmanaged.length}
   <div class="unmanaged">
     <Fold title={t('addons.unmanaged', { n: list.unmanaged.length })} text={t('addons.unmanaged.text')}>
@@ -159,6 +189,16 @@
   }
   .unmanaged {
     margin-top: 22px;
+  }
+  .unchecked,
+  .unused {
+    margin-top: 14px;
+  }
+  .unused {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
   }
   li {
     padding: 3px 0;

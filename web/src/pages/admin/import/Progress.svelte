@@ -44,12 +44,12 @@
   {#if servers.length}
     <section>
       <div class="total">
-        <p role="status"><b class="num">{t('import.progress', { done, n: servers.length })}</b>{#if failed.length} <span class="bad">{t('import.failed.n', { n: failed.length })}</span>{/if}</p>
+        <p role="status"><b class="num">{t('import.progress', { done, n: servers.length })}</b>{#if failed.length}<span class="bad">{t('import.failed.n', { n: failed.length })}</span>{/if}</p>
         {#if failed.length > 1 && open}
           <Button size="small" icon={RefreshCw} busy={retry.busy} onclick={again(failed)}>{t('import.retry.all')}</Button>
         {/if}
       </div>
-      <Meter label={t('import.running')} value={done + failed.length} max={servers.length} />
+      <Meter label={t('import.running')} value={done + failed.length} max={servers.length} progress />
       <FormError message={retry.message} />
       <Rows label={t('home.title')} rows={servers} rowKey={(s) => s.source_id}>
         {#snippet row(s)}
@@ -68,7 +68,7 @@
             <div class="state">
               {#if busy(s) && s.percent >= 0}
                 <span class="num">{t(`import.step.${state}`)} <b>{fmt.percent(s.percent)}</b></span>
-                <Meter label={s.name} value={s.percent} max={100} />
+                <Meter label={s.name} value={s.percent} max={100} progress />
               {:else}
                 <span class={state}>{t(`import.step.${state}`)}</span>
               {/if}
@@ -132,8 +132,8 @@
     font-size: var(--t-16);
     font-weight: 650;
   }
-  .bad,
-  .failed {
+  .bad {
+    margin-left: 12px;
     color: var(--bad);
   }
   article {

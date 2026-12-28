@@ -1,0 +1,348 @@
+[
+ {
+  "id": 1,
+  "external_id": null,
+  "uuid": "5e7f0001-0000-4000-8000-000000000001",
+  "identifier": "5e7f0001",
+  "name": "Survival",
+  "description": "Main survival world",
+  "status": null,
+  "suspended": false,
+  "limits": {
+   "memory": 2048,
+   "swap": 512,
+   "disk": 10240,
+   "io": 500,
+   "cpu": 200,
+   "threads": null,
+   "oom_disabled": true
+  },
+  "feature_limits": {
+   "databases": 5,
+   "allocations": null,
+   "backups": 0
+  },
+  "user": 2,
+  "node": 1,
+  "allocation": 1,
+  "egg": 1,
+  "container": {
+   "startup_command": "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+   "image": "ghcr.io/pterodactyl/yolks:java_21",
+   "installed": 1,
+   "environment": {
+    "MINECRAFT_VERSION": "1.21.4",
+    "SERVER_JARFILE": "server.jar",
+    "DL_PATH": null,
+    "BUILD_NUMBER": "latest",
+    "STARTUP": "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+    "P_SERVER_LOCATION": "us-east",
+    "P_SERVER_UUID": "5e7f0001-0000-4000-8000-000000000001",
+    "P_SERVER_ALLOCATION_LIMIT": null
+   },
+   "skip_scripts": false
+  },
+  "relationships": {
+   "allocations": {
+    "object": "list",
+    "data": [
+     {
+      "object": "allocation",
+      "attributes": {
+       "id": 1,
+       "ip": "192.0.2.10",
+       "alias": null,
+       "port": 25565,
+       "notes": null,
+       "assigned": true
+      }
+     },
+     {
+      "object": "allocation",
+      "attributes": {
+       "id": 2,
+       "ip": "192.0.2.10",
+       "alias": null,
+       "port": 25590,
+       "notes": null,
+       "assigned": true
+      }
+     }
+    ]
+   },
+   "subusers": {
+    "object": "list",
+    "data": [
+     {
+      "object": "subuser",
+      "attributes": {
+       "id": 1,
+       "user_id": 3,
+       "server_id": 1,
+       "permissions": [
+        "websocket.connect",
+        "control.console"
+       ],
+       "created_at": "2026-01-02T03:04:05+00:00",
+       "updated_at": "2026-02-03T04:05:06+00:00"
+      }
+     },
+     {
+      "object": "subuser",
+      "attributes": {
+       "id": 2,
+       "user_id": 3,
+       "server_id": 1,
+       "permissions": [
+        "websocket.connect",
+        "control.console"
+       ],
+       "created_at": "2026-01-02T03:04:05+00:00",
+       "updated_at": "2026-02-03T04:05:06+00:00"
+      }
+     }
+    ]
+   },
+   "databases": {
+    "object": "list",
+    "data": [
+     {
+      "object": "databases",
+      "attributes": {
+       "id": 1,
+       "server": 1,
+       "host": 1,
+       "database": "s1_main",
+       "username": "u1_x",
+       "remote": "%",
+       "max_connections": 0,
+       "created_at": "2026-01-02T03:04:05+00:00",
+       "updated_at": "2026-02-03T04:05:06+00:00"
+      }
+     }
+    ]
+   }
+  },
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ },
+ {
+  "id": 2,
+  "external_id": null,
+  "uuid": "5e7f0002-0000-4000-8000-000000000002",
+  "identifier": "5e7f0002",
+  "name": "Fork",
+  "description": "",
+  "status": "suspended",
+  "suspended": true,
+  "limits": {
+   "memory": 0,
+   "swap": 512,
+   "disk": 0,
+   "io": 500,
+   "cpu": 0,
+   "threads": null,
+   "oom_disabled": true
+  },
+  "feature_limits": {
+   "databases": 5,
+   "allocations": null,
+   "backups": 0
+  },
+  "user": 2,
+  "node": 1,
+  "allocation": 3,
+  "egg": 2,
+  "container": {
+   "startup_command": "java -Xms512M -jar {{SERVER_JARFILE}} nogui",
+   "image": "ghcr.io/pterodactyl/yolks:java_17",
+   "installed": 1,
+   "environment": {
+    "SERVER_JARFILE": "fork.jar",
+    "STARTUP": "java -Xms512M -jar {{SERVER_JARFILE}} nogui",
+    "P_SERVER_LOCATION": "us-east",
+    "P_SERVER_UUID": "5e7f0002-0000-4000-8000-000000000002",
+    "P_SERVER_ALLOCATION_LIMIT": null
+   },
+   "skip_scripts": false
+  },
+  "relationships": {
+   "allocations": {
+    "object": "list",
+    "data": [
+     {
+      "object": "allocation",
+      "attributes": {
+       "id": 3,
+       "ip": "192.0.2.10",
+       "alias": null,
+       "port": 25567,
+       "notes": null,
+       "assigned": true
+      }
+     }
+    ]
+   },
+   "subusers": {
+    "object": "list",
+    "data": []
+   },
+   "databases": {
+    "object": "list",
+    "data": []
+   }
+  },
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ },
+ {
+  "id": 3,
+  "external_id": null,
+  "uuid": "5e7f0003-0000-4000-8000-000000000003",
+  "identifier": "5e7f0003",
+  "name": "Broken",
+  "description": "",
+  "status": "install_failed",
+  "suspended": false,
+  "limits": {
+   "memory": 2048,
+   "swap": 512,
+   "disk": 10240,
+   "io": 500,
+   "cpu": 200,
+   "threads": null,
+   "oom_disabled": true
+  },
+  "feature_limits": {
+   "databases": 5,
+   "allocations": null,
+   "backups": 0
+  },
+  "user": 3,
+  "node": 1,
+  "allocation": 4,
+  "egg": 3,
+  "container": {
+   "startup_command": "",
+   "image": "ghcr.io/pterodactyl/yolks:debian",
+   "installed": 0,
+   "environment": {
+    "STARTUP": "",
+    "P_SERVER_LOCATION": "us-east",
+    "P_SERVER_UUID": "5e7f0003-0000-4000-8000-000000000003",
+    "P_SERVER_ALLOCATION_LIMIT": null
+   },
+   "skip_scripts": false
+  },
+  "relationships": {
+   "allocations": {
+    "object": "list",
+    "data": [
+     {
+      "object": "allocation",
+      "attributes": {
+       "id": 4,
+       "ip": "192.0.2.10",
+       "alias": null,
+       "port": 25568,
+       "notes": null,
+       "assigned": true
+      }
+     }
+    ]
+   },
+   "subusers": {
+    "object": "list",
+    "data": []
+   },
+   "databases": {
+    "object": "list",
+    "data": []
+   }
+  },
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ },
+ {
+  "id": 4,
+  "external_id": null,
+  "uuid": "5e7f0004-0000-4000-8000-000000000004",
+  "identifier": "5e7f0004",
+  "name": "Echo",
+  "description": "",
+  "status": null,
+  "suspended": false,
+  "limits": {
+   "memory": 512,
+   "swap": 512,
+   "disk": 100,
+   "io": 500,
+   "cpu": 3,
+   "threads": null,
+   "oom_disabled": true
+  },
+  "feature_limits": {
+   "databases": 5,
+   "allocations": null,
+   "backups": 0
+  },
+  "user": 2,
+  "node": 1,
+  "allocation": 5,
+  "egg": 4,
+  "container": {
+   "startup_command": "bash ./bot.sh \"{{BOT_NAME}}\" {{QUERY_PORT}}",
+   "image": "ghcr.io/pterodactyl/yolks:debian",
+   "installed": 1,
+   "environment": {
+    "BOT_NAME": "it's Echo",
+    "QUERY_PORT": 22691,
+    "API_TOKEN": "tok-very-secret",
+    "STARTUP": "bash ./bot.sh \"{{BOT_NAME}}\" {{QUERY_PORT}}",
+    "P_SERVER_LOCATION": "us-east",
+    "P_SERVER_UUID": "5e7f0004-0000-4000-8000-000000000004",
+    "P_SERVER_ALLOCATION_LIMIT": null
+   },
+   "skip_scripts": false
+  },
+  "relationships": {
+   "allocations": {
+    "object": "list",
+    "data": [
+     {
+      "object": "allocation",
+      "attributes": {
+       "id": 5,
+       "ip": "192.0.2.10",
+       "alias": null,
+       "port": 22690,
+       "notes": null,
+       "assigned": true
+      }
+     },
+     {
+      "object": "allocation",
+      "attributes": {
+       "id": 6,
+       "ip": "192.0.2.10",
+       "alias": null,
+       "port": 22691,
+       "notes": null,
+       "assigned": true
+      }
+     }
+    ]
+   },
+   "subusers": {
+    "object": "list",
+    "data": []
+   },
+   "databases": {
+    "object": "list",
+    "data": []
+   }
+  },
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ }
+]

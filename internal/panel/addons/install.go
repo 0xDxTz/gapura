@@ -36,6 +36,7 @@ type step struct {
 	project    project
 	version    version
 	dependency bool
+	needs      []string // keys of store.Addon
 }
 
 func (p *plan) warn(format string, a ...any) {
@@ -96,29 +97,38 @@ func (p *plan) add(ctx context.Context, src source, pr project, v version, depen
 			p.warn("%s says that it does not work together with %s.", pr.Name, a.Name)
 		}
 	}
+	var needs []string
 	for _, n := range v.Needs {
-		if err := p.need(ctx, src, pr, n, depth); err != nil {
+		key, err := p.need(ctx, src, pr, n, depth)
+		if err != nil {
 			return err
 		}
+		if key != "" {
+			needs = append(needs, key)
+		}
 	}
-	p.steps = append(p.steps, step{src, pr, v, dependency})
+	p.steps = append(p.steps, step{src, pr, v, dependency, needs})
 	return nil
 }
 
-func (p *plan) need(ctx context.Context, src source, by project, n need, depth int) error {
+// need plans one dependency unless it is there already, and returns the key of
+// what fulfils it: possibly the same add-on from another source.
+func (p *plan) need(ctx context.Context, src source, by project, n need, depth int) (key string, err error) {
 	name := cmp(tidy(n.Name, 100), "another add-on")
 	if !idRe.MatchString(n.ProjectID) {
-		if _, ok := p.t.twin("", n.Name); !ok {
-			where := ""
-			if strings.HasPrefix(n.URL, "https://") {
-				where = " You find it at " + tidy(n.URL, 300) + "."
-			}
-			p.warn("%s also needs %s, which the panel cannot install.%s", by.Name, name, where)
+		if a, ok := p.t.twin("", n.Name); ok {
+			return a.Key(), nil
 		}
-		return nil
+		where := ""
+		if strings.HasPrefix(n.URL, "https://") {
+			where = " You find it at " + tidy(n.URL, 300) + "."
+		}
+		p.warn("%s also needs %s, which the panel cannot install.%s", by.Name, name, where)
+		return "", nil
 	}
-	if p.seen[src.id()+":"+n.ProjectID] {
-		return nil // on its way, or part of a circle
+	key = src.id() + ":" + n.ProjectID
+	if p.seen[key] {
+		return key, nil // on its way, or part of a circle
 	}
 	if a, ok := p.t.installed(src.id(), n.ProjectID); ok {
 		file, enabled, _ := p.t.find(a)
@@ -126,25 +136,25 @@ func (p *plan) need(ctx context.Context, src source, by project, n need, depth i
 			if !enabled {
 				p.warn("%s needs %s, which is turned off.", by.Name, a.Name)
 			}
-			return nil
+			return key, nil
 		}
 	}
 	pr, err := src.project(ctx, n.ProjectID)
 	if err != nil {
-		return p.s.explain(err, src, name)
+		return "", p.s.explain(err, src, name)
 	}
-	if _, ok := p.t.twin(src.id(), pr.Name, pr.Slug); ok {
-		return nil
+	if a, ok := p.t.twin(src.id(), pr.Name, pr.Slug); ok {
+		return a.Key(), nil
 	}
 	v, err := p.choose(ctx, src, pr, "", channels("release"))
 	var e *httpx.Error
 	if errors.As(err, &e) && e.Status == 409 {
-		return httpx.Conflict("%s needs %s. %s", by.Name, pr.Name, e.Body.Message)
+		return "", httpx.Conflict("%s needs %s. %s", by.Name, pr.Name, e.Body.Message)
 	}
 	if err != nil {
-		return err
+		return "", err
 	}
-	return p.add(ctx, src, pr, v, true, depth+1)
+	return key, p.add(ctx, src, pr, v, true, depth+1)
 }
 
 // run downloads the files, dependencies first, and enters each one in the
@@ -160,7 +170,7 @@ func (p *plan) run(ctx context.Context) ([]api.Addon, error) {
 	taken := map[string]string{}
 	for _, st := range p.steps {
 		row := row(t, st.src, st.project, st.version)
-		row.Dependency = st.dependency
+		row.Dependency, row.Needs = st.dependency, st.needs
 		name, old, on := st.version.File, "", true
 		if had, ok := t.installed(st.src.id(), st.project.ID); ok {
 			row.Dependency = had.Dependency && st.dependency // once chosen by a person, always so

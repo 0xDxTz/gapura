@@ -1,0 +1,62 @@
+[
+ {
+  "id": 1,
+  "external_id": null,
+  "uuid": "00000000-0000-4000-8000-000000000001",
+  "username": "admin",
+  "email": "admin@example.test",
+  "first_name": "First",
+  "last_name": "Last",
+  "language": "en",
+  "root_admin": true,
+  "2fa": true,
+  "avatar": null,
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ },
+ {
+  "id": 2,
+  "external_id": null,
+  "uuid": "00000000-0000-4000-8000-000000000002",
+  "username": "owner",
+  "email": "owner@example.test",
+  "first_name": "First",
+  "last_name": "Last",
+  "language": "en",
+  "root_admin": false,
+  "2fa": false,
+  "avatar": null,
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ },
+ {
+  "id": 3,
+  "external_id": null,
+  "uuid": "00000000-0000-4000-8000-000000000003",
+  "username": ".friend with spaces and a very long name.",
+  "email": "friend@example.test",
+  "first_name": "First",
+  "last_name": "Last",
+  "language": "en",
+  "root_admin": false,
+  "2fa": false,
+  "avatar": null,
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ },
+ {
+  "id": 4,
+  "external_id": null,
+  "uuid": "00000000-0000-4000-8000-000000000004",
+  "username": "root",
+  "email": "other-root@example.test",
+  "first_name": "First",
+  "last_name": "Last",
+  "language": "en",
+  "root_admin": false,
+  "2fa": false,
+  "avatar": null,
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ }
+]

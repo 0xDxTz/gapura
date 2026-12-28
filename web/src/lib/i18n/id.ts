@@ -128,6 +128,7 @@ export const id: BaseMessages = {
   'home.group.game': 'Per gim',
   'home.group.node': 'Per node',
   'home.group.none': 'Tanpa kelompok',
+  'home.import': 'Pindah dari Pterodactyl',
   'home.mine': 'Server saya',
   'home.nothing': 'Tidak ada server yang cocok dengan saringan ini.',
   'home.options': 'Opsi daftar',

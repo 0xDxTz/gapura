@@ -15,6 +15,7 @@
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
   import Terminal from '@lucide/svelte/icons/terminal'
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
+  import Truck from '@lucide/svelte/icons/truck'
   import User from '@lucide/svelte/icons/user'
   import UsersRound from '@lucide/svelte/icons/users-round'
   import Webhook from '@lucide/svelte/icons/webhook'
@@ -50,7 +51,7 @@
   const ICONS: Record<EventGroup, Icon> = {
     server: ServerIcon, file: FileText, sftp: FolderSync, backup: Archive, schedule: CalendarClock, member: UsersRound,
     auth: KeyRound, account: User, user: User, node: HardDrive, webhook: Webhook, template: Blocks, addon: Puzzle, database: Database,
-    database_host: Database, backup_storage: Archive,
+    database_host: Database, backup_storage: Archive, import: Truck,
   }
 
   /** Where the group alone says too little. */

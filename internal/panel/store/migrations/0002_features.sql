@@ -97,6 +97,7 @@ CREATE TABLE addons (
   size_bytes INTEGER NOT NULL,              -- another size means it was replaced by hand
   sha512 TEXT NOT NULL DEFAULT '',          -- modrinth only
   dependency INTEGER NOT NULL DEFAULT 0,    -- came along with another one
+  needs TEXT NOT NULL DEFAULT '[]',         -- JSON list of "source:project_id" of add-ons it requires
   installed_at INTEGER NOT NULL,
   UNIQUE (server_id, source, project_id)
 );

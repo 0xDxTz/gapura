@@ -148,6 +148,7 @@ type Addon struct {
 	Missing     bool         `json:"missing"`    // its file is gone or was replaced by hand
 	Update      *AddonUpdate `json:"update,omitempty"`
 	InstalledAt time.Time    `json:"installed_at"`
+	NeededBy    []string     `json:"needed_by"` // names of installed add-ons that require this one
 }
 
 type AddonUpdate struct {

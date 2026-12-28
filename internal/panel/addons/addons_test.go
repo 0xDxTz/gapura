@@ -378,6 +378,16 @@ func TestInstallBringsDependencies(t *testing.T) {
 	if _, msg := f.install("Shop", 409); !strings.Contains(msg, "already installed") {
 		t.Error(msg)
 	}
+	have := f.list("")
+	for name, want := range map[string][]string{"Vault": {"Econ", "Shop"}, "Shop": {"Econ"}, "Econ": {"Shop"}} {
+		if !slices.Equal(have[name].NeededBy, want) {
+			t.Errorf("%s is needed by %v, want %v", name, have[name].NeededBy, want)
+		}
+	}
+	f.call("DELETE", "/"+have["Econ"].ID, nil, 204, nil)
+	if have = f.list(""); !slices.Equal(have["Vault"].NeededBy, []string{"Shop"}) || have["Shop"].NeededBy == nil || len(have["Shop"].NeededBy) != 0 {
+		t.Errorf("after removing Econ: %+v", have)
+	}
 	// Once somebody chooses a dependency it is no longer just one.
 	if v := f.list("")["Vault"]; !v.Dependency || !v.Enabled || v.Missing || !strings.HasPrefix(v.Icon, "/api/addon-icons/") {
 		t.Errorf("%+v", v)
@@ -512,6 +522,9 @@ func TestFilesChangedByHand(t *testing.T) {
 	if c, _ := f.install("B", 200); len(c.Items) != 1 {
 		t.Errorf("installed A twice: %+v", c)
 	}
+	if a := f.list("")["A"]; !slices.Equal(a.NeededBy, []string{"B"}) {
+		t.Errorf("a recognised file is needed by %v", a.NeededBy)
+	}
 	if a := f.list("?updates=1")["A"]; a.File != "plugins/renamed.jar" || a.Version != "a1" || a.Update == nil || a.Missing {
 		t.Errorf("%+v", a)
 	}
@@ -622,6 +635,9 @@ func TestHangar(t *testing.T) {
 	c, _ := install(200)
 	if len(c.Items) != 1 || c.Items[0].Version != "v2" || c.Items[0].URL != "https://hangar.papermc.io/Via/ViaBackwards" || !strings.Contains(strings.Join(c.Warnings, " "), "also needs Paid") {
 		t.Errorf("%+v", c)
+	}
+	if a := f.list("")["ViaVersion"]; a.Source != "modrinth" || !slices.Equal(a.NeededBy, []string{"ViaBackwards"}) {
+		t.Errorf("across sources: %+v", a)
 	}
 	if plan.url != "https://hangarcdn.papermc.io/2" || len(plan.sum) != 64 {
 		t.Errorf("%+v", plan)

@@ -86,7 +86,10 @@
 {:else if !list.length}
   <EmptyState icon={ServerIcon} text={t(session.canCreate ? 'home.empty.create' : 'home.empty')}>
     {#if session.canCreate}
-      <Button variant="primary" icon={Plus} href={href('server.create')}>{t('home.create')}</Button>
+      <div class="ways">
+        <Button variant="primary" icon={Plus} href={href('server.create')}>{t('home.create')}</Button>
+        {#if session.admin}<Button href={href('admin.import')}>{t('home.import')}</Button>{/if}
+      </div>
     {/if}
   </EmptyState>
 {:else}
@@ -170,6 +173,12 @@
 {/if}
 
 <style>
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
   .tools {
     display: flex;
     flex-wrap: wrap;

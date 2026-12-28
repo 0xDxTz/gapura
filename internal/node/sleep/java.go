@@ -62,7 +62,7 @@ func (l *Listener) serve(c net.Conn, addr netip.Addr) *Visitor {
 	if err != nil {
 		return nil
 	}
-	text, wake := l.reply(addr)
+	text, wake := l.reply(name, addr)
 	reason, _ := json.Marshal(map[string]string{"text": text}) // a login is refused in JSON in every version
 	if _, err := c.Write(build(0, appendString(nil, reason))); err != nil {
 		return nil
@@ -77,7 +77,11 @@ func (l *Listener) serve(c net.Conn, addr netip.Addr) *Visitor {
 	return &Visitor{Name: name, Addr: addr}
 }
 
-func (l *Listener) reply(addr netip.Addr) (text string, wake bool) {
+func (l *Listener) reply(name string, addr netip.Addr) (text string, wake bool) {
+	if !l.mayWake(name) {
+		l.refused(addr)
+		return "You are not white-listed on this server!", false // what the server itself says
+	}
 	switch {
 	case l.busy.Load():
 		return l.conf.Name + " cannot start right now. Please try again later.", false

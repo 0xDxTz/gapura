@@ -1,0 +1,257 @@
+[
+ {
+  "id": 1,
+  "uuid": "e9900001-0000-4000-8000-000000000001",
+  "name": "Paper",
+  "author": "support@example.test",
+  "description": "High performance Minecraft server.",
+  "docker_image": "ghcr.io/pterodactyl/yolks:java_21",
+  "docker_images": {
+   "Java 21": "ghcr.io/pterodactyl/yolks:java_21",
+   "Java 17": "ghcr.io/pterodactyl/yolks:java_17"
+  },
+  "config": {
+   "files": {
+    "server.properties": {
+     "parser": "properties",
+     "find": {
+      "server-ip": "0.0.0.0",
+      "server-port": "{{server.build.default.port}}",
+      "query.port": "{{server.build.default.port}}"
+     }
+    }
+   },
+   "startup": {
+    "done": ")! For help, type "
+   },
+   "stop": "stop",
+   "logs": [],
+   "file_denylist": [],
+   "extends": null
+  },
+  "startup": "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}",
+  "script": {
+   "privileged": true,
+   "install": "#!/bin/ash\napk add --no-cache curl jq\ncd /mnt/server\ncurl -o ${SERVER_JARFILE} https://example.test/paper.jar\n",
+   "entry": "ash",
+   "container": "ghcr.io/pterodactyl/installers:alpine",
+   "extends": null
+  },
+  "variables": [
+   {
+    "id": 1,
+    "egg_id": 1,
+    "name": "Minecraft Version",
+    "description": "Minecraft Version.",
+    "env_variable": "MINECRAFT_VERSION",
+    "default_value": "latest",
+    "user_viewable": true,
+    "user_editable": true,
+    "rules": "nullable|string|max:20",
+    "sort_order": 1,
+    "created_at": "2026-01-02T03:04:05.000000Z",
+    "updated_at": "2026-02-03T04:05:06.000000Z"
+   },
+   {
+    "id": 2,
+    "egg_id": 1,
+    "name": "Server Jar File",
+    "description": "Server Jar File.",
+    "env_variable": "SERVER_JARFILE",
+    "default_value": "server.jar",
+    "user_viewable": true,
+    "user_editable": true,
+    "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+    "sort_order": 2,
+    "created_at": "2026-01-02T03:04:05.000000Z",
+    "updated_at": "2026-02-03T04:05:06.000000Z"
+   },
+   {
+    "id": 3,
+    "egg_id": 1,
+    "name": "Download Path",
+    "description": "Download Path.",
+    "env_variable": "DL_PATH",
+    "default_value": "",
+    "user_viewable": true,
+    "user_editable": false,
+    "rules": "nullable|string",
+    "sort_order": 3,
+    "created_at": "2026-01-02T03:04:05.000000Z",
+    "updated_at": "2026-02-03T04:05:06.000000Z"
+   },
+   {
+    "id": 4,
+    "egg_id": 1,
+    "name": "Build Number",
+    "description": "Build Number.",
+    "env_variable": "BUILD_NUMBER",
+    "default_value": "latest",
+    "user_viewable": true,
+    "user_editable": true,
+    "rules": "required|string|max:20",
+    "sort_order": 4,
+    "created_at": "2026-01-02T03:04:05.000000Z",
+    "updated_at": "2026-02-03T04:05:06.000000Z"
+   }
+  ],
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ },
+ {
+  "id": 2,
+  "uuid": "e9900002-0000-4000-8000-000000000002",
+  "name": "Paper Fork",
+  "author": "support@example.test",
+  "description": null,
+  "docker_image": "ghcr.io/pterodactyl/yolks:java_21",
+  "docker_images": {
+   "Java 21": "ghcr.io/pterodactyl/yolks:java_21",
+   "Java 17": "ghcr.io/pterodactyl/yolks:java_17"
+  },
+  "config": {
+   "files": {},
+   "startup": null,
+   "stop": null,
+   "logs": null,
+   "file_denylist": [],
+   "extends": 1
+  },
+  "startup": "java -jar {{SERVER_JARFILE}}",
+  "script": {
+   "privileged": true,
+   "install": null,
+   "entry": "ash",
+   "container": "ghcr.io/pterodactyl/installers:alpine",
+   "extends": 1
+  },
+  "variables": [
+   {
+    "id": 5,
+    "egg_id": 2,
+    "name": "Server Jar File",
+    "description": "Server Jar File.",
+    "env_variable": "SERVER_JARFILE",
+    "default_value": "server.jar",
+    "user_viewable": true,
+    "user_editable": true,
+    "rules": "required|regex:/^([\\w\\d._-]+)(\\.jar)$/",
+    "sort_order": 5,
+    "created_at": "2026-01-02T03:04:05.000000Z",
+    "updated_at": "2026-02-03T04:05:06.000000Z"
+   }
+  ],
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ },
+ {
+  "id": 3,
+  "uuid": "e9900003-0000-4000-8000-000000000003",
+  "name": "Unfinished",
+  "author": "support@example.test",
+  "description": null,
+  "docker_image": "",
+  "docker_images": {},
+  "config": {
+   "files": {},
+   "startup": null,
+   "stop": null,
+   "logs": [],
+   "file_denylist": [],
+   "extends": null
+  },
+  "startup": "",
+  "script": {
+   "privileged": true,
+   "install": null,
+   "entry": "ash",
+   "container": "ghcr.io/pterodactyl/installers:alpine",
+   "extends": null
+  },
+  "variables": [],
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ },
+ {
+  "id": 4,
+  "uuid": "e9900004-0000-4000-8000-000000000004",
+  "name": "Echo Bot",
+  "author": "support@example.test",
+  "description": "Says everything twice.",
+  "docker_image": "ghcr.io/pterodactyl/yolks:debian",
+  "docker_images": {
+   "Debian": "ghcr.io/pterodactyl/yolks:debian"
+  },
+  "config": {
+   "files": {
+    "bot.json": {
+     "parser": "json",
+     "find": {
+      "listen.port": "{{server.build.default.port}}"
+     }
+    }
+   },
+   "startup": {
+    "done": "Listening on"
+   },
+   "stop": "stop",
+   "logs": [],
+   "file_denylist": [],
+   "extends": null
+  },
+  "startup": "bash ./bot.sh \"{{BOT_NAME}}\" {{QUERY_PORT}}",
+  "script": {
+   "privileged": true,
+   "install": "#!/bin/bash\n# Would fail outside of Docker, to prove that it is not needed.\napt install -y jq\ncd /mnt/server\njq . bot.json\nexit 1\n",
+   "entry": "ash",
+   "container": "ghcr.io/pterodactyl/installers:alpine",
+   "extends": null
+  },
+  "variables": [
+   {
+    "id": 6,
+    "egg_id": 4,
+    "name": "Bot name",
+    "description": "Bot name.",
+    "env_variable": "BOT_NAME",
+    "default_value": "Bot",
+    "user_viewable": true,
+    "user_editable": true,
+    "rules": "required|string|max:40",
+    "sort_order": 6,
+    "created_at": "2026-01-02T03:04:05.000000Z",
+    "updated_at": "2026-02-03T04:05:06.000000Z"
+   },
+   {
+    "id": 7,
+    "egg_id": 4,
+    "name": "Query port",
+    "description": "Query port.",
+    "env_variable": "QUERY_PORT",
+    "default_value": "27015",
+    "user_viewable": true,
+    "user_editable": true,
+    "rules": "required|integer|between:1024,65535",
+    "sort_order": 7,
+    "created_at": "2026-01-02T03:04:05.000000Z",
+    "updated_at": "2026-02-03T04:05:06.000000Z"
+   },
+   {
+    "id": 8,
+    "egg_id": 4,
+    "name": "Token",
+    "description": "Token.",
+    "env_variable": "API_TOKEN",
+    "default_value": "",
+    "user_viewable": true,
+    "user_editable": true,
+    "rules": "nullable|string|max:64",
+    "sort_order": 8,
+    "created_at": "2026-01-02T03:04:05.000000Z",
+    "updated_at": "2026-02-03T04:05:06.000000Z"
+   }
+  ],
+  "created_at": "2026-01-02T03:04:05+00:00",
+  "updated_at": "2026-02-03T04:05:06+00:00"
+ }
+]

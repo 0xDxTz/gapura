@@ -9,6 +9,7 @@ import (
 	"github.com/0xDxTz/game-panel/internal/node/query"
 	"github.com/0xDxTz/game-panel/internal/node/shim"
 	"github.com/0xDxTz/game-panel/internal/node/sleep"
+	"github.com/0xDxTz/game-panel/internal/node/volume"
 )
 
 // A sleeping server is a stopped one whose port is held by a sleep.Listener.
@@ -115,6 +116,7 @@ func (s *server) attend() {
 	if err := readJSON(s.file("sleep.json"), &conf.Status); err != nil && !errors.Is(err, os.ErrNotExist) {
 		s.n.log.Warn("reading how a sleeping server looks", "server", s.id, "err", err)
 	}
+	s.guests.set(volume.Volume{Dir: s.volumeDir(), Chown: s.saved.UID != 0, UID: s.saved.UID, GID: s.saved.UID}, s.forcedProperties())
 	if s.sleeper != nil && s.sleeper.Config() != conf {
 		s.sleeper.Close()
 		s.sleeper = nil
@@ -132,7 +134,7 @@ func (s *server) attend() {
 				}
 			})
 		}
-		l = sleep.Listen(s.n.ctx, conf,
+		l = sleep.Listen(s.n.ctx, conf, s.guests.mayWake,
 			func(v sleep.Visitor) { ours(func() { s.wakeFor(v) }) },
 			func(err error) {
 				ours(func() {

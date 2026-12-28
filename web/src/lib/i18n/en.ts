@@ -130,6 +130,7 @@ export const en = {
   'home.group.game': 'By game',
   'home.group.node': 'By node',
   'home.group.none': 'No groups',
+  'home.import': 'Move from Pterodactyl',
   'home.mine': 'My servers',
   'home.nothing': 'No server matches these filters.',
   'home.options': 'List options',

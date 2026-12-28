@@ -1,6 +1,5 @@
 <script lang="ts">
   import ArrowUp from '@lucide/svelte/icons/arrow-up'
-  import CircleQuestionMark from '@lucide/svelte/icons/circle-question-mark'
   import CloudOff from '@lucide/svelte/icons/cloud-off'
   import Puzzle from '@lucide/svelte/icons/puzzle'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
@@ -86,11 +85,6 @@
   </div>
 
   {#if view === 'browse'}
-    {#if !list.game_version}
-      <div class="notice">
-        <Notice icon={CircleQuestionMark} title={t('addons.unknown')}><p>{t('addons.unknown.text')}</p></Notice>
-      </div>
-    {/if}
     <Browse {shelf} server={id} {write} onopen={(p) => (about = p)} />
   {:else if list.items.length || list.unmanaged.length}
     <Installed

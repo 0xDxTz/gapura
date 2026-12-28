@@ -45,6 +45,7 @@ type Visitor struct {
 
 type Listener struct {
 	conf    Config
+	mayWake func(name string) bool
 	onJoin  func(Visitor)
 	answer  []byte // the status packet, built once
 	busy    atomic.Bool
@@ -54,15 +55,18 @@ type Listener struct {
 
 	mu       sync.Mutex
 	conns    map[net.Conn]netip.Prefix
+	doubt    string    // Config.Doubt, or who was turned away since
 	askedOne time.Time // when the doubted address last tried
 }
 
 // Listen takes the port. When something else still has it, it keeps trying and
-// calls onTrouble once. onJoin is called at most once, in a goroutine that
+// calls onTrouble once. mayWake is asked about every player, by goroutines that
+// Close waits for, so it must be quick; those it refuses wake nothing. onJoin is called at most once, in a goroutine that
 // Close does not wait for, after the player got an answer.
-func Listen(ctx context.Context, conf Config, onJoin func(Visitor), onTrouble func(error)) *Listener {
+func Listen(ctx context.Context, conf Config, mayWake func(name string) bool, onJoin func(Visitor), onTrouble func(error)) *Listener {
 	ctx, cancel := context.WithCancel(ctx)
-	l := &Listener{conf: conf, onJoin: onJoin, answer: statusPacket(conf), cancel: cancel, conns: map[net.Conn]netip.Prefix{}}
+	l := &Listener{conf: conf, mayWake: mayWake, onJoin: onJoin, answer: statusPacket(conf), doubt: conf.Doubt,
+		cancel: cancel, conns: map[net.Conn]netip.Prefix{}}
 	ln, err := bind(ctx, conf.Port) // now, so that there is no gap when all is well
 	l.running.Go(func() {
 		for wait := time.Second; err != nil; wait = min(2*wait, 30*time.Second) {
@@ -169,13 +173,21 @@ func (l *Listener) admit(ctx context.Context, c net.Conn, addr netip.Addr) bool 
 	return true
 }
 
-// doubted reports whether this visitor has to ask once more.
-func (l *Listener) doubted(addr netip.Addr) bool {
-	if l.conf.Doubt == "" || l.conf.Doubt != addr.String() {
-		return false
-	}
+// refused remembers who tried a name that is not welcome. An address that
+// goes through names until one fits then still has to ask twice with it.
+func (l *Listener) refused(addr netip.Addr) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.doubt, l.askedOne = addr.String(), time.Time{}
+}
+
+// doubted reports whether this visitor has to ask once more.
+func (l *Listener) doubted(addr netip.Addr) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.doubt == "" || l.doubt != addr.String() {
+		return false
+	}
 	last := l.askedOne
 	l.askedOne = time.Now()
 	return time.Since(last) > doubtWindow
