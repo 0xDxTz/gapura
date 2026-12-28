@@ -8,18 +8,26 @@ type UploadTarget struct {
 	URLs     []string `json:"urls"` // presigned; running out of them fails the backup
 }
 
+// MoveID is the backup that carries a server to another node. The node deletes
+// it as soon as the server is no longer moving.
+const MoveID = "move"
+
 type UploadedPart struct {
 	Number int    `json:"number"` // from 1
 	ETag   string `json:"etag"`
 }
 
 // RestoreFromURLRequest restores an archive that is not on this node: from
-// object storage, or (URL empty) from the request body with the other fields
-// as query parameters, which is how a server moves in from another node.
+// object storage. The restore event names BackupID.
+//
+// A server moves in from another node on the same route: the archive is the
+// body (Content-Type application/zstd) and ?sha256= its checksum. The answer
+// comes when everything is unpacked and verified: 204, no event.
 type RestoreFromURLRequest struct {
-	URL    string `json:"url,omitempty"`
-	SHA256 string `json:"sha256"`
-	Wipe   bool   `json:"wipe"`
+	BackupID string `json:"backup_id"`
+	URL      string `json:"url"`
+	SHA256   string `json:"sha256"`
+	Wipe     bool   `json:"wipe"`
 }
 
 // FetchRequest downloads one file into the server directory.

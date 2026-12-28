@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Lightweight mod loader for Java Edition. Put mods into the mods folder; players need most of them too.
 website: https://fabricmc.net
-version: 1
+version: 2
 color: "#a8916a"
 verified: true
 runtime: { java: "{{JAVA_VERSION}}" }
@@ -104,7 +104,10 @@ install:
     mv server.jar.new fabric-server.jar
 
     mkdir -p mods
-    if [ "$FABRIC_API" = true ]; then
+    before=$(cat .game-version 2>/dev/null) || true
+    if [ "$FABRIC_API" = true ] && [ "$before" = "$v" ] && compgen -G 'mods/fabric-api-*.jar*' > /dev/null; then
+      echo "Keeping the installed Fabric API; the Add-ons tab updates it."
+    elif [ "$FABRIC_API" = true ]; then
       # Nearly every mod needs Fabric API. The first match is the newest file.
       files=$(fetch -G https://api.modrinth.com/v2/project/fabric-api/version \
         --data-urlencode 'loaders=["fabric"]' --data-urlencode "game_versions=[\"$v\"]")
@@ -117,11 +120,14 @@ install:
         fetch -o fabric-api.jar.new "$link"
         echo "${BASH_REMATCH[1]}  fabric-api.jar.new" | sha512sum -c --quiet
         rm -f mods/fabric-api-*.jar
-        mv fabric-api.jar.new mods/fabric-api-latest.jar
+        file=${link##*/}
+        mv fabric-api.jar.new "mods/${file//%2B/+}"
       else
         echo "There is no Fabric API for Minecraft $v yet; continuing without it."
       fi
     fi
+    # The add-on installer needs the real version when the setting says "latest".
+    echo "$v" > .game-version
 # Java needs memory besides its heap; giving it everything ends in a killed server.
 start: >-
   exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M
@@ -146,5 +152,10 @@ files:
       white-list: "{{WHITELIST}}"
       online-mode: "{{ONLINE_MODE}}"
 query: { type: minecraft, port: game }
+addons:
+  kind: mod
+  dir: mods
+  loaders: [fabric]
+  version_file: .game-version
 notices:
   - "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"

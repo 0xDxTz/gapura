@@ -234,7 +234,7 @@ type Server struct {
 	TemplateName string          `json:"template_name"`
 	Game         string          `json:"game"`
 	Color        string          `json:"color"`
-	Emblem       string          `json:"emblem"` // seed of the generated picture; the id unless someone chose another
+	Emblem       string          `json:"emblem"` // seed of the generated picture; random unless someone chose one
 	State        ServerState     `json:"state" tstype:"State"`
 	Busy         string          `json:"busy"` // what keeps a stopped server from starting: ""|"restore"|"transfer"
 	Suspended    bool            `json:"suspended"`
@@ -312,7 +312,7 @@ type CreateServerRequest struct {
 	Variables         map[string]string `json:"variables"`
 	Ports             map[string]int    `json:"ports,omitempty"` // by port name; missing = automatic
 	StartAfterInstall bool              `json:"start_after_install"`
-	Emblem            string            `json:"emblem,omitempty"` // 8 to 16 of a-z and 0-9; empty = the server's id
+	Emblem            string            `json:"emblem,omitempty"` // 8 to 16 of a-z and 0-9; empty = random
 }
 
 type UpdateServerRequest struct {

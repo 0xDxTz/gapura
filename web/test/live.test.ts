@@ -2,6 +2,9 @@ import { beforeAll, expect, test, vi } from 'vitest'
 import type { Backup, Frame, ServerDetail } from '$lib/api'
 import { i18n } from '$lib/i18n'
 import { en } from '$lib/i18n/en'
+import { activity } from '$lib/i18n/en.activity'
+import { tabs } from '$lib/i18n/en.tabs'
+import type { Messages } from '$lib/i18n/i18n.svelte'
 import { transport } from '$lib/api/transport'
 import { events } from '$lib/live/events.svelte'
 import { OpenServer } from '$lib/live/server.svelte'
@@ -19,7 +22,7 @@ class Socket {
 }
 
 beforeAll(() => {
-  i18n.messages = en
+  i18n.messages = { ...en, ...tabs, ...activity } as Messages
   const target = { addEventListener() {}, removeEventListener() {}, hidden: false }
   vi.stubGlobal('addEventListener', () => {})
   vi.stubGlobal('removeEventListener', () => {})

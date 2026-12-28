@@ -8,12 +8,18 @@
   import Button from '$ui/Button.svelte'
 
   /** What cannot be undone, or stops everyone. Each acts at once, apart from the form above. */
-  let { server, onreinstall }: { server: OpenServer; onreinstall: () => void } = $props()
+  let { server, onreinstall, onmove }: { server: OpenServer; onreinstall: () => void; onmove: () => void } = $props()
 
   const live = $derived(server.live!)
   const name = $derived(live.info.name)
   const away = $derived(live.state === 'unknown')
   const mayDelete = $derived(session.admin || live.info.owner_id === session.user?.id)
+
+  /** With one node there is nowhere to move to. */
+  let elsewhere = $state(false)
+  $effect(() => {
+    if (session.admin) void api.nodes.list().then((nodes) => (elsewhere = nodes.length > 1), () => {})
+  })
 
   async function suspend(on: boolean) {
     const run = async () => server.set(await api.servers.update(server.id, { suspended: on }))
@@ -47,6 +53,9 @@
   <ul>
     {#if live.can('settings.write')}
       {@render measure(t('settings.reinstall'), t('settings.reinstall.text'), t('settings.reinstall'), onreinstall, { disabled: away || !!live.busy || live.state === 'installing' || live.info.suspended })}
+    {/if}
+    {#if session.admin && elsewhere}
+      {@render measure(t('settings.move'), t('settings.move.text'), t('settings.move.action'), onmove, { disabled: away || !!live.busy || live.state === 'installing' || live.state === 'install_failed' })}
     {/if}
     {#if session.admin}
       {#if live.info.suspended}

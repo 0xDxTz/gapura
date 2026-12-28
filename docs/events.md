@@ -56,6 +56,39 @@ with the fields below. Passwords, tokens, secret variables and file contents nev
 | `backup.restored` | a restore finished; actor is `system` | `backup_id` |
 | `backup.restore_failed` | actor is `system` | `backup_id`, `error` |
 
+## Databases
+
+| Event | When | `data` |
+|---|---|---|
+| `database.create` | | `database_id`, `name` |
+| `database.password` | a new password was made | `database_id`, `name` |
+| `database.delete` | by a person; those of a deleted server go without an event | `database_id`, `name`, `dropped` when the host did not answer and it goes later |
+| `database_host.create`, `database_host.update` | | `host_id`, `name` |
+| `database_host.delete` | | `host_id`, `name`, `left_behind`: databases of deleted servers that could not be dropped |
+
+## Password links
+
+| Event | When | `data` |
+|---|---|---|
+| `user.password_link` | an admin made a link to choose a password | `user_id`, `username` |
+| `account.password_link` | it was used; the actor is its user | |
+
+### Add-ons
+
+| Event | When | `data` |
+|---|---|---|
+| `addon.install` | a plugin or mod was installed | `name`, `version`, `source`: `modrinth` or `hangar`, `dependencies`: what came along |
+| `addon.update` | another version was installed | `name`, `from`, `to`, `dependencies` |
+| `addon.enable`, `addon.disable` | | `name` |
+| `addon.remove` | | `name`, `version` |
+
+## Telegram
+
+The `telegram` format sends a short message through your own bot. Create one with
+[@BotFather](https://t.me/BotFather) and give the panel its token and a chat id: your own number
+(press Start in the bot first), the negative number of a group the bot is in, or the `@name` of a public
+channel where it may post. The token is stored encrypted and never shown again.
+
 ## Verifying webhooks
 
 Every delivery in the `json` format carries

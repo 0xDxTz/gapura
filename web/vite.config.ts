@@ -13,6 +13,8 @@ const spaFallback: Plugin = {
 
 export default defineConfig(({ mode, command }) => {
   const demo = mode === 'demo'
+  // The public page of a server is built apart, into the same directory: `vite build --mode status`.
+  const status = mode === 'status'
   return {
     // The demo lives in a sub-directory of the project page.
     base: demo && command === 'build' ? (process.env.DEMO_BASE ?? '/game-panel/demo/') : '/',
@@ -21,7 +23,7 @@ export default defineConfig(({ mode, command }) => {
     define: {
       // Compile-time constants, so the mock and the kit page cannot reach a production bundle.
       __MOCK__: JSON.stringify(demo || mode === 'mock'),
-      __KIT__: JSON.stringify(mode !== 'production'),
+      __KIT__: JSON.stringify(mode !== 'production' && !status),
     },
     server: {
       port: 5173,
@@ -32,10 +34,12 @@ export default defineConfig(({ mode, command }) => {
       target: ['chrome125', 'firefox128', 'safari18'],
       // Everything is served from the binary next door; inlining only bloats the entry.
       assetsInlineLimit: 0,
+      ...(status && { emptyOutDir: false, copyPublicDir: false }),
       rolldownOptions: {
+        ...(status && { input: at('status.html') }),
         output: {
           // One file for what every visit needs, instead of a dozen small shared ones.
-          codeSplitting: { groups: [{ name: 'app', tags: ['$initial'], includeDependenciesRecursively: false }] },
+          codeSplitting: { groups: [{ name: status ? 'status' : 'app', tags: ['$initial'], includeDependenciesRecursively: false }] },
         },
       },
     },

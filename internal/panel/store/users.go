@@ -108,8 +108,15 @@ func (s *Store) UpdateUser(ctx context.Context, id string, change func(*User) er
 		if u, err = one(ctx, tx, scanUser, "SELECT "+userColumns+" FROM users u WHERE id = ?", id); err != nil {
 			return err
 		}
+		old := u
 		if err := change(&u); err != nil {
 			return err
+		}
+		if u.PasswordHash != old.PasswordHash || u.Role != old.Role {
+			// A link that was made for the account as it was opens it no more.
+			if _, err := tx.ExecContext(ctx, "DELETE FROM password_links WHERE user_id = ?", id); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE users SET username=?, email=?, password_hash=?, role=?, suspended=?,
 			totp_secret=?, totp_enabled=?, quota_servers=?, quota_memory_mb=?, quota_cpu_percent=?, quota_disk_mb=?, quota_databases=? WHERE id=?`,

@@ -1,0 +1,182 @@
+// Package sleep holds the place of a Minecraft: Java Edition server that was
+// stopped because nobody was on. A small listener on the game's own port shows
+// up in the server list, and reports when a player tries to join.
+//
+// It faces the open internet for as long as the server sleeps, so everything a
+// visitor can make it do is bounded, and nothing but a well-formed login
+// counts as somebody joining: server lists, proxies and port scanners ping all
+// day long.
+package sleep
+
+import (
+	"context"
+	"net"
+	"net/netip"
+	"strconv"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+const (
+	maxVisitors = 64 // at a time, from everywhere
+	maxPerHost  = 8  // at a time, from one address; a proxy brings many players
+	patience    = 5 * time.Second
+	// A server that was woken for nobody wants to be asked twice, this close
+	// together. People try again when told to, scanners move on.
+	doubtWindow = 90 * time.Second
+)
+
+// Config is everything a listener needs to know. It is comparable, so that the
+// owner can tell whether an update matters.
+type Config struct {
+	Port   int
+	Name   string        // of the server, in messages to players
+	Status Status        // from when it last ran
+	Takes  time.Duration // how long it took to start, 0 = unknown
+	Doubt  string        // the address that last woke it although nobody came
+}
+
+// Visitor is the player who wants to join.
+type Visitor struct {
+	Name string
+	Addr netip.Addr // of the proxy, when there is one
+}
+
+type Listener struct {
+	conf    Config
+	onJoin  func(Visitor)
+	answer  []byte // the status packet, built once
+	busy    atomic.Bool
+	joined  atomic.Bool
+	cancel  context.CancelFunc
+	running sync.WaitGroup
+
+	mu       sync.Mutex
+	conns    map[net.Conn]netip.Prefix
+	askedOne time.Time // when the doubted address last tried
+}
+
+// Listen takes the port. When something else still has it, it keeps trying and
+// calls onTrouble once. onJoin is called at most once, in a goroutine that
+// Close does not wait for, after the player got an answer.
+func Listen(ctx context.Context, conf Config, onJoin func(Visitor), onTrouble func(error)) *Listener {
+	ctx, cancel := context.WithCancel(ctx)
+	l := &Listener{conf: conf, onJoin: onJoin, answer: statusPacket(conf), cancel: cancel, conns: map[net.Conn]netip.Prefix{}}
+	ln, err := bind(ctx, conf.Port) // now, so that there is no gap when all is well
+	l.running.Go(func() {
+		for wait := time.Second; err != nil; wait = min(2*wait, 30*time.Second) {
+			if wait == 8*time.Second {
+				go onTrouble(err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(wait):
+			}
+			ln, err = bind(ctx, conf.Port)
+		}
+		defer context.AfterFunc(ctx, func() { ln.Close() })()
+		l.accept(ctx, ln)
+	})
+	return l
+}
+
+func bind(ctx context.Context, port int) (net.Listener, error) {
+	var lc net.ListenConfig
+	lc.SetMultipathTCP(false) // the game does not use it either, and this is smaller
+	return lc.Listen(ctx, "tcp", ":"+strconv.Itoa(port))
+}
+
+func (l *Listener) Config() Config { return l.conf }
+
+// SetBusy makes the listener turn players away without waking anything.
+func (l *Listener) SetBusy(busy bool) { l.busy.Store(busy) }
+
+// Close gives the port back. When it returns, every socket is gone, including
+// what the kernel would otherwise keep in TIME_WAIT, so the game can bind.
+func (l *Listener) Close() {
+	l.cancel()
+	l.mu.Lock()
+	for c := range l.conns {
+		hangUp(c)
+	}
+	l.mu.Unlock()
+	l.running.Wait()
+}
+
+func hangUp(c net.Conn) {
+	if t, ok := c.(*net.TCPConn); ok {
+		t.SetLinger(0)
+	}
+	c.Close()
+}
+
+func (l *Listener) accept(ctx context.Context, ln net.Listener) {
+	defer ln.Close()
+	for {
+		c, err := ln.Accept()
+		if ctx.Err() != nil {
+			if err == nil {
+				hangUp(c)
+			}
+			return
+		}
+		if err != nil { // too many open files, or a connection that died in the queue
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+		addr := c.RemoteAddr().(*net.TCPAddr).AddrPort().Addr().Unmap()
+		if !l.admit(ctx, c, addr) {
+			hangUp(c)
+			continue
+		}
+		l.running.Go(func() {
+			c.SetDeadline(time.Now().Add(patience))
+			visitor := l.serve(c, addr)
+			l.mu.Lock()
+			delete(l.conns, c)
+			l.mu.Unlock()
+			hangUp(c)
+			if visitor != nil && l.joined.CompareAndSwap(false, true) {
+				go l.onJoin(*visitor)
+			}
+		})
+	}
+}
+
+func (l *Listener) admit(ctx context.Context, c net.Conn, addr netip.Addr) bool {
+	bits := 32
+	if addr.Is6() {
+		bits = 64 // what one customer has
+	}
+	host, err := addr.WithZone("").Prefix(bits)
+	if err != nil {
+		return false
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	same := 0
+	for _, h := range l.conns {
+		if h == host {
+			same++
+		}
+	}
+	if ctx.Err() != nil || len(l.conns) >= maxVisitors || same >= maxPerHost {
+		return false
+	}
+	l.conns[c] = host
+	return true
+}
+
+// doubted reports whether this visitor has to ask once more.
+func (l *Listener) doubted(addr netip.Addr) bool {
+	if l.conf.Doubt == "" || l.conf.Doubt != addr.String() {
+		return false
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	last := l.askedOne
+	l.askedOne = time.Now()
+	return time.Since(last) > doubtWindow
+}

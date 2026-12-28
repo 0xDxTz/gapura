@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Proxy that joins several Minecraft servers into one network with a single address.
 website: https://papermc.io/software/velocity
-version: 1
+version: 2
 color: "#2f9fb5"
 verified: true
 runtime: { java: "25" }
@@ -75,6 +75,8 @@ install:
     fetch -o velocity.jar.new "${BASH_REMATCH[3]}"
     echo "${BASH_REMATCH[2]}  velocity.jar.new" | sha256sum -c --quiet
     mv velocity.jar.new velocity.jar
+    # The add-on installer needs the real version when the setting says "latest".
+    echo "$v" > .game-version
 
     # Velocity would write these itself, but only after its first start, which
     # would then not know the settings of this panel.
@@ -99,5 +101,11 @@ files:
       "online-mode =": "online-mode = {{ONLINE_MODE}}"
       "player-info-forwarding-mode =": 'player-info-forwarding-mode = "{{FORWARDING}}"'
 query: { type: minecraft, port: game }
+addons:
+  kind: plugin
+  dir: plugins
+  loaders: [velocity]
+  hangar: VELOCITY
+  version_file: .game-version
 notices:
   - After installing, list your servers under [servers] in velocity.toml.

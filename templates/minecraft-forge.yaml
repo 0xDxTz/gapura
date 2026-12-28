@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: The classic mod loader, for older modpacks (Minecraft 1.12.2 and newer). Players need the same mods.
 website: https://files.minecraftforge.net
-version: 1
+version: 2
 color: "#4a5f86"
 runtime: { java: "{{JAVA_VERSION}}" }
 variables:
@@ -114,6 +114,8 @@ install:
       ln -s forge-"$version"*.jar forge.jar
     fi
     mkdir -p mods
+    # The add-on installer needs the Minecraft version, which comes first.
+    echo "${version%%-*}" > .game-version
 # Java needs memory besides its heap; giving it everything ends in a killed server.
 start: |
   if [ -e forge.jar ]; then set -- -jar forge.jar; else set -- @user_jvm_args.txt @forge-args.txt; fi
@@ -138,5 +140,10 @@ files:
       white-list: "{{WHITELIST}}"
       online-mode: "{{ONLINE_MODE}}"
 query: { type: minecraft, port: game }
+addons:
+  kind: mod
+  dir: mods
+  loaders: [forge]
+  version_file: .game-version
 notices:
   - "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"

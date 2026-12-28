@@ -18,6 +18,7 @@
   import EmblemPicker from '$ui/EmblemPicker.svelte'
   import Field from '$ui/Field.svelte'
   import Notice from '$ui/Notice.svelte'
+  import NumberInput from '$ui/NumberInput.svelte'
   import SaveBar from '$ui/SaveBar.svelte'
   import Select from '$ui/Select.svelte'
   import Skeleton from '$ui/Skeleton.svelte'
@@ -25,9 +26,11 @@
   import TextInput from '$ui/TextInput.svelte'
   import { apply, fieldsOf, patchOf, type Changes } from './settings/changes'
   import Danger from './settings/Danger.svelte'
+  import PublicPage from './settings/PublicPage.svelte'
   import ReinstallDialog from './settings/ReinstallDialog.svelte'
   import Section from './settings/Section.svelte'
   import StartCommand from './settings/StartCommand.svelte'
+  import TransferDialog from './settings/TransferDialog.svelte'
 
   const server = useServer()
   const live = $derived(server.live!)
@@ -61,6 +64,7 @@
   /** Saved, but without effect until the game is installed again. */
   let pending = $state.raw<string[]>([])
   let reinstalling = $state(false)
+  let moving = $state(false)
   $effect(() => {
     if (live.state === 'installing') pending = []
   })
@@ -203,12 +207,34 @@
       <Section title={t('settings.behaviour')} text={t('settings.behaviour.text')}>
         <div class="checks">
           <Checkbox label={t('settings.auto_start')} hint={t('settings.auto_start.hint')} bind:checked={() => now.auto_start, (auto_start) => set({ auto_start })} />
+          {#if detail.sleep_supported}
+            <div class="sleep">
+              <Checkbox label={t('settings.sleep')} hint={t('settings.sleep.hint')} bind:checked={() => now.sleep_minutes > 0, (on) => set({ sleep_minutes: on ? base?.sleep_minutes || 15 : 0 })} />
+              {#if now.sleep_minutes > 0}
+                <div class="after">
+                  <Field label={t('settings.sleep.after')} error={form.fields.sleep_minutes}>
+                    <NumberInput min={5} max={1440} step={5} unit={t('settings.sleep.minutes')} bind:value={() => now.sleep_minutes, (v) => set({ sleep_minutes: Math.max(1, v ?? 1) })} />
+                  </Field>
+                </div>
+              {/if}
+            </div>
+          {/if}
           <Checkbox label={t('settings.crash_restart')} hint={t('settings.crash_restart.hint')} bind:checked={() => now.crash_restart, (crash_restart) => set({ crash_restart })} />
         </div>
       </Section>
 
       <Section title={t('settings.start')} text={t('settings.start.text')}>
         <StartCommand bind:value={() => now.start, (start) => set({ start })} fallback={detail.start_default} {values} error={form.fields.start} disabled={!write} />
+      </Section>
+
+      <Section title={t('settings.public')} text={t('settings.public.text')}>
+        <PublicPage
+          name={now.name}
+          bind:value={() => now.public_status, (public_status) => set({ public_status })}
+          saved={detail.public_status}
+          error={form.fields['public_status.slug'] ?? form.fields.public_status}
+          disabled={!write}
+        />
       </Section>
 
       {#if session.admin && users.length}
@@ -224,9 +250,10 @@
     <SaveBar {form} {dirty} disabled={!!patch.limits && Object.keys(limitProblems(patch.limits, room)).length > 0} text={summary} ondiscard={() => ((changes = {}), form.reset())} />
   </form>
 
-  <Danger {server} onreinstall={() => (reinstalling = true)} />
+  <Danger {server} onreinstall={() => (reinstalling = true)} onmove={() => (moving = true)} />
 {/if}
 
+{#if moving && detail}<TransferDialog {server} {detail} onclose={() => (moving = false)} />{/if}
 {#if reinstalling}<ReinstallDialog server={live} onclose={() => (reinstalling = false)} />{/if}
 
 <style>
@@ -264,6 +291,10 @@
   }
   .owner {
     max-width: 360px;
+  }
+  .after {
+    max-width: 200px;
+    margin: 8px 0 6px 28px;
   }
   @media (max-width: 599px) {
     .identity {

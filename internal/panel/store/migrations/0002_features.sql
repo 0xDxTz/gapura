@@ -10,6 +10,16 @@ CREATE TABLE settings (                     -- instance-wide, one JSON value per
 
 ALTER TABLE backups ADD COLUMN location TEXT NOT NULL DEFAULT 'node'; -- node|s3
 ALTER TABLE backups ADD COLUMN object_key TEXT NOT NULL DEFAULT '';   -- in the bucket
+ALTER TABLE backups ADD COLUMN upload_id TEXT NOT NULL DEFAULT '';    -- of the multipart upload, while it runs
+
+CREATE TABLE object_trash (                 -- objects and unfinished uploads to remove from the bucket
+  object_key TEXT PRIMARY KEY,
+  upload_id TEXT NOT NULL DEFAULT ''
+);
+-- However a backup goes, also together with its server, its object must follow.
+CREATE TRIGGER backups_object_trash AFTER DELETE ON backups WHEN old.object_key <> '' BEGIN
+  INSERT OR REPLACE INTO object_trash (object_key, upload_id) VALUES (old.object_key, old.upload_id);
+END;
 
 ALTER TABLE servers ADD COLUMN status_slug TEXT;                      -- NULL = no public page
 ALTER TABLE servers ADD COLUMN status_players INTEGER NOT NULL DEFAULT 0; -- show names
@@ -18,12 +28,24 @@ CREATE UNIQUE INDEX servers_status_slug ON servers(status_slug) WHERE status_slu
 
 CREATE TABLE transfers (                    -- a server on its way to another node; the row goes when it ends well
   server_id TEXT PRIMARY KEY REFERENCES servers(id) ON DELETE CASCADE,
-  to_node_id TEXT NOT NULL REFERENCES nodes(id),
+  to_node_id TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
   state TEXT NOT NULL,                      -- packing|copying|unpacking|failed
   error TEXT NOT NULL DEFAULT '',
   ports TEXT NOT NULL DEFAULT '{}',         -- reserved on the target, JSON name -> port
   started_at INTEGER NOT NULL
 );
+
+-- A server that moves twice can have files left on more than one node.
+CREATE TABLE deletions_new (
+  server_id TEXT NOT NULL,
+  node_id TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (server_id, node_id)
+);
+INSERT INTO deletions_new SELECT server_id, node_id, created_at FROM deletions;
+DROP TABLE deletions;
+ALTER TABLE deletions_new RENAME TO deletions;
+CREATE INDEX deletions_node ON deletions(node_id);
 
 CREATE TABLE ssh_keys (
   id TEXT PRIMARY KEY,
@@ -53,7 +75,7 @@ CREATE TABLE database_hosts (
 );
 CREATE TABLE databases (
   id TEXT PRIMARY KEY,
-  server_id TEXT NOT NULL REFERENCES servers(id),
+  server_id TEXT REFERENCES servers(id) ON DELETE SET NULL, -- NULL = to be dropped as soon as the host answers
   host_id TEXT NOT NULL REFERENCES database_hosts(id),
   name TEXT NOT NULL,                       -- on the host
   username TEXT NOT NULL, password TEXT NOT NULL, -- sealed
@@ -67,11 +89,13 @@ CREATE TABLE addons (
   server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
   source TEXT NOT NULL,                     -- modrinth|hangar
   project_id TEXT NOT NULL, slug TEXT NOT NULL,
-  name TEXT NOT NULL, icon_url TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL, icon_url TEXT NOT NULL, url TEXT NOT NULL, -- at the source
   version_id TEXT NOT NULL, version TEXT NOT NULL,
+  channel TEXT NOT NULL,                    -- release|beta|alpha
+  published_at INTEGER NOT NULL,            -- of the version, to know what is newer
   file TEXT NOT NULL,                       -- path from the server root while enabled
-  sha512 TEXT NOT NULL DEFAULT '',
-  enabled INTEGER NOT NULL DEFAULT 1,
+  size_bytes INTEGER NOT NULL,              -- another size means it was replaced by hand
+  sha512 TEXT NOT NULL DEFAULT '',          -- modrinth only
   dependency INTEGER NOT NULL DEFAULT 0,    -- came along with another one
   installed_at INTEGER NOT NULL,
   UNIQUE (server_id, source, project_id)

@@ -15,14 +15,19 @@ import (
 
 	"github.com/0xDxTz/game-panel/internal/api"
 	"github.com/0xDxTz/game-panel/internal/panel/activity"
+	"github.com/0xDxTz/game-panel/internal/panel/addons"
 	"github.com/0xDxTz/game-panel/internal/panel/auth"
 	"github.com/0xDxTz/game-panel/internal/panel/core"
+	"github.com/0xDxTz/game-panel/internal/panel/databases"
 	"github.com/0xDxTz/game-panel/internal/panel/httpx"
+	"github.com/0xDxTz/game-panel/internal/panel/imports"
 	"github.com/0xDxTz/game-panel/internal/panel/nodes"
 	"github.com/0xDxTz/game-panel/internal/panel/schedules"
 	"github.com/0xDxTz/game-panel/internal/panel/servers"
 	"github.com/0xDxTz/game-panel/internal/panel/sftpgw"
 	"github.com/0xDxTz/game-panel/internal/panel/sshkeys"
+	"github.com/0xDxTz/game-panel/internal/panel/status"
+	"github.com/0xDxTz/game-panel/internal/panel/storage"
 	"github.com/0xDxTz/game-panel/internal/panel/store"
 	"github.com/0xDxTz/game-panel/internal/panel/templates"
 	"github.com/0xDxTz/game-panel/internal/panel/webhooks"
@@ -57,7 +62,10 @@ type Panel struct {
 	activity  *activity.Log
 	webhooks  *webhooks.Service
 	schedules *schedules.Service
+	databases *databases.Service
+	imports   *imports.Service
 	sftp      *sftpgw.Server
+	storage   *storage.Service
 	localID   string
 }
 
@@ -114,9 +122,13 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 			return nil, err
 		}
 	}
+	p.storage = storage.New(p.st, sealer, p.activity)
 	p.servers = servers.New(p.ctx, servers.Options{Store: p.st, Nodes: p.nodes, Recorder: p.activity, Templates: tmpl,
-		Auth: p.auth, PublicURL: o.PublicURL, SFTPPort: sftpPort})
+		Auth: p.auth, PublicURL: o.PublicURL, SFTPPort: sftpPort, Storage: p.storage,
+		Deleted: func(string) { p.databases.Wake() }})
 	p.schedules = schedules.New(p.st, p.servers, p.activity)
+	p.databases = databases.New(p.st, sealer, p.servers, p.activity)
+	p.imports = imports.New(p.ctx, imports.Options{Store: p.st, Sealer: sealer, Recorder: p.activity, Templates: tmpl, Servers: p.servers})
 	sshKeys := sshkeys.New(p.st, p.activity)
 	if o.SFTPListen != "" {
 		if p.sftp, err = sftpgw.New(p.auth, sshKeys, p.servers, p.activity, filepath.Join(Dir(o.DataDir), "ssh_host_ed25519")); err != nil {
@@ -134,6 +146,7 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	mux := http.NewServeMux()
 	public := router(func(pattern string, h http.Handler) { mux.Handle(pattern, p.auth.Authenticate(h)) })
 	private := router(func(pattern string, h http.Handler) { mux.Handle(pattern, p.auth.Authenticate(auth.Require(h))) })
+	status.New(p.st, p.servers).PublicRoutes(mux) // for other sites too, so it never looks at cookies
 	p.auth.PublicRoutes(public)
 	p.nodes.PublicRoutes(public)
 	p.auth.Routes(private)
@@ -141,9 +154,14 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	p.servers.Routes(private)
 	p.activity.Routes(private, p.servers)
 	p.webhooks.Routes(private, p.activity)
+	p.storage.Routes(private)
 	sshKeys.Routes(private)
 	p.schedules.Routes(private)
+	p.databases.Routes(private)
+	p.imports.Routes(private)
 	tmpl.Routes(private)
+	addons.New(addons.Options{Store: p.st, Servers: p.servers, Recorder: p.activity, Templates: tmpl, Publish: p.servers.Publish,
+		Node: func(id, name string) (addons.Node, error) { return p.nodes.Client(id, name) }}).Routes(private)
 	private.Handle("GET /api/overview", httpx.Handle(p.overview))
 	mux.Handle("/api/", httpx.Handle(func(http.ResponseWriter, *http.Request) error { return httpx.NotFound("This address") }))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) }) //nolint:errcheck
@@ -174,6 +192,9 @@ func (p *Panel) Run(ctx context.Context) error {
 		func(ctx context.Context) error { p.auth.Run(ctx); return nil },
 		p.webhooks.Run,
 		p.schedules.Run,
+		p.databases.Run,
+		p.imports.Run,
+		func(ctx context.Context) error { p.storage.Run(ctx); return nil },
 	}
 	if p.sftp != nil {
 		jobs = append(jobs, func(ctx context.Context) error { return p.sftp.Serve(ctx, p.opts.SFTPListen) })

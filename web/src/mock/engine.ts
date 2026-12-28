@@ -5,6 +5,7 @@
 import type { Activity, Addon, Backup, ConsoleLine, Database, Frame, Member, Node, PowerAction, Schedule, ServerStats, State } from '$lib/api'
 import { activity, addCrowd, makeBackups, makeFiles, makeMembers, makeSchedules, NAMES, nodes, record, servers, users, type MockFile, type MockServer } from './data'
 import { makeAddons, makeDatabases } from './extras'
+import { rights } from './routes'
 import { failedInstall, installLog, voiceOf } from './games'
 import { ago, between, int, newId, nowIso, pick, random } from './random'
 
@@ -149,6 +150,19 @@ export class Runner {
     this.#tellState()
   }
 
+  tellTransfer() {
+    this.#tell({ type: 'transfer', transfer: this.s.detail.transfer && { ...this.s.detail.transfer } })
+  }
+
+  tellAddons() {
+    this.#tell({ type: 'addons' })
+  }
+
+  /** Whether the person looking at the demo may do this here. */
+  canWrite(perm: string): boolean {
+    return rights(this).includes(perm)
+  }
+
   setBusy(busy: string) {
     this.s.detail.busy = busy
     this.#tellState()
@@ -217,6 +231,7 @@ export class Runner {
 
   power(action: PowerAction) {
     if (action === 'start') this.start()
+    else if (this.s.detail.state === 'sleeping') this.setState('offline')
     else if (action === 'kill') this.#end('Server killed')
     else this.#stop(action === 'restart')
   }

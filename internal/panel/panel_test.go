@@ -432,7 +432,7 @@ func TestServerLifecycle(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 	d := e.server(user, "Survival")
-	if d.Emblem != d.ID {
+	if len(d.Emblem) < 8 || d.Emblem == d.ID { // strangers see it
 		t.Errorf("emblem %q of %q", d.Emblem, d.ID)
 	}
 	if d.Address != "192.0.2.1:27015" || len(d.Permissions) != len(servers.Everything) || d.OwnerName != "ayu" {
@@ -578,6 +578,10 @@ func TestPermissionMatrix(t *testing.T) {
 		{"PUT", "/schedules/x", api.PermSchedulesWrite, step},
 		{"DELETE", "/schedules/x", api.PermSchedulesWrite, nil},
 		{"POST", "/schedules/x/run", api.PermSchedulesWrite, nil},
+		{"GET", "/databases", api.PermDatabasesRead, nil},
+		{"POST", "/databases", api.PermDatabasesWrite, api.CreateDatabaseRequest{Name: "x"}},
+		{"DELETE", "/databases/x", api.PermDatabasesWrite, nil},
+		{"POST", "/databases/x/password", api.PermDatabasesWrite, nil},
 		{"DELETE", "", nobody, nil}, // last: the admin's turn really deletes it
 	}
 	check := func(c *client, who string, want func(perm string) int) {

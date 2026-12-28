@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, type Quota, type User } from '$lib/api'
+  import { api, type PasswordLink, type Quota, type User } from '$lib/api'
   import { Form } from '$lib/form.svelte'
   import { t } from '$lib/i18n'
   import Button from '$ui/Button.svelte'
@@ -9,7 +9,9 @@
   import Segmented from '$ui/Segmented.svelte'
   import TextInput from '$ui/TextInput.svelte'
   import { href, router } from '$lib/router/router.svelte'
+  import Choices from '$ui/Choices.svelte'
   import Handover from './Handover.svelte'
+  import LinkHandover from './LinkHandover.svelte'
   import PasswordField from './PasswordField.svelte'
   import { newPassword } from './password'
   import QuotaFields from './QuotaFields.svelte'
@@ -20,22 +22,41 @@
 
   let username = $state('')
   let email = $state('')
+  /** With a link the person chooses the password, and nobody else ever knows it. */
+  let way = $state<'link' | 'password'>('link')
   let password = $state(newPassword())
   let role = $state<'user' | 'admin'>('user')
   let quota = $state.raw<Quota>({ servers: 1, memory_mb: 4096, cpu_percent: 200, disk_mb: 20480, databases: 0 })
   let made = $state.raw<User | null>(null)
+  let link = $state.raw<PasswordLink | null>(null)
 
   const form = new Form()
   const create = form.submit(async () => {
     const none = { servers: 0, memory_mb: 0, cpu_percent: 0, disk_mb: 0, databases: 0 }
-    made = await api.users.create({ username, email, password, role, quota: role === 'admin' ? none : quota })
+    // Even with a link the account starts with a password, one that is shown to nobody.
+    const first = way === 'link' ? newPassword() + newPassword() : password
+    made = await api.users.create({ username, email, password: first, role, quota: role === 'admin' ? none : quota })
     onmade(made)
+    if (way === 'link') await makeLink()
   })
+  async function makeLink() {
+    link = await api.users.passwordLink(made!.id)
+  }
 </script>
 
-<Dialog open title={made ? t('users.made', { name: made.username }) : t('users.create')} width={520} locked={form.busy} {onclose}>
+<Dialog open title={made ? t(way === 'link' ? 'users.made.link' : 'users.made', { name: made.username }) : t('users.create')} width={520} locked={form.busy} {onclose}>
   {#if made}
-    <Handover username={made.username} {password} />
+    {#if way === 'password'}
+      <Handover username={made.username} {password} />
+    {:else if link}
+      <LinkHandover username={made.username} {link} />
+    {:else}
+      <!-- The account exists, only its link does not. -->
+      <div class="stack">
+        <FormError message={form.message || t('users.link.failed')} />
+        <div><Button busy={form.busy} onclick={form.submit(makeLink)}>{t('users.link.again')}</Button></div>
+      </div>
+    {/if}
   {:else}
     <form novalidate {id} class="stack" onsubmit={create}>
       <Field label={t('setup.username')} error={form.fields.username}>
@@ -44,7 +65,15 @@
       <Field label={t('setup.email')} error={form.fields.email}>
         <TextInput bind:value={email} type="email" autocomplete="off" />
       </Field>
-      <PasswordField bind:value={password} error={form.fields.password} />
+      <Choices
+        label={t('users.password.first')}
+        bind:value={way}
+        options={[
+          { value: 'link', label: t('users.way.link'), hint: t('users.way.link.text') },
+          { value: 'password', label: t('users.way.password'), hint: t('users.way.password.text') },
+        ]}
+      />
+      {#if way === 'password'}<PasswordField bind:value={password} error={form.fields.password} />{/if}
       <div class="role">
         <b>{t('users.role')}</b>
         <Segmented

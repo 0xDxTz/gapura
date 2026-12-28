@@ -2,18 +2,22 @@ import type { EventGroup } from '$lib/activity'
 
 /** Everything of docs/events.md, by group. */
 export const EVENTS = {
-  server: ['create', 'settings', 'power', 'command', 'crash', 'install_done', 'install_failed', 'reinstall', 'suspend', 'unsuspend', 'delete'],
+  server: ['create', 'settings', 'power', 'command', 'crash', 'install_done', 'install_failed', 'reinstall', 'suspend', 'unsuspend', 'transfer', 'transfer_done', 'transfer_failed', 'transfer_cancel', 'delete'],
+  addon: ['install', 'update', 'enable', 'disable', 'remove'],
   backup: ['create', 'done', 'failed', 'update', 'download', 'restore', 'restored', 'restore_failed', 'delete'],
   schedule: ['create', 'update', 'delete', 'run'],
   file: ['write', 'mkdir', 'rename', 'copy', 'delete', 'compress', 'extract', 'chmod', 'download'],
   sftp: ['login'],
+  database: ['create', 'password', 'delete'],
   member: ['add', 'update', 'remove'],
   node: ['online', 'offline', 'create', 'update', 'token', 'delete'],
   auth: ['login', 'login_failed', 'logout', 'setup'],
-  account: ['update', 'password', 'totp_enable', 'totp_disable', 'session_revoke', 'key_create', 'key_delete'],
-  user: ['create', 'update', 'delete'],
+  account: ['update', 'password', 'totp_enable', 'totp_disable', 'session_revoke', 'key_create', 'key_delete', 'ssh_key_create', 'ssh_key_delete', 'password_link'],
+  user: ['create', 'update', 'password_link', 'delete'],
   webhook: ['create', 'update', 'delete'],
   template: ['import', 'delete'],
+  backup_storage: ['save', 'delete'],
+  database_host: ['create', 'update', 'delete'],
 } as const satisfies Record<EventGroup, readonly string[]>
 
 export const GROUPS = Object.keys(EVENTS) as EventGroup[]

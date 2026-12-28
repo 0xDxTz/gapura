@@ -110,6 +110,7 @@ func start(t *testing.T, dir, force string) *harness {
 		t.Fatal(err)
 	}
 	n.crash = crashPolicy{delays: []time.Duration{50 * time.Millisecond, 50 * time.Millisecond}, stable: time.Hour}
+	n.sleepMinute, n.queryEvery = time.Second, 100*time.Millisecond
 	ctx, cancel := context.WithCancel(context.Background())
 	h := &harness{t: t, n: n, srv: httptest.NewServer(n.Handler()), stop: cancel, done: make(chan struct{})}
 	go func() { defer close(h.done); n.Run(ctx) }()

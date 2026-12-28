@@ -244,7 +244,7 @@ func setPorts(ctx context.Context, tx *sql.Tx, serverID string, node Node, wishe
 	if err != nil {
 		return err
 	}
-	list, err := all(ctx, tx, scanInt, "SELECT port FROM server_ports WHERE node_id = ?", node.ID)
+	list, err := all(ctx, tx, scanInt, reservedPorts, node.ID)
 	if err != nil {
 		return err
 	}
@@ -390,6 +390,9 @@ func (s *Store) UpdateServer(ctx context.Context, id string, ports map[string]in
 			}
 		}
 		if len(ports) > 0 {
+			if srv.Moving() { // the new ones are reserved already
+				return ErrMoving
+			}
 			t, err := srv.Template()
 			if err != nil {
 				return err
@@ -444,7 +447,7 @@ func (s *Store) SetInstallError(ctx context.Context, id, message string) error {
 func (s *Store) DeleteServer(ctx context.Context, id string, pending bool) error {
 	return s.Tx(ctx, func(tx *sql.Tx) error {
 		if pending {
-			if _, err := tx.ExecContext(ctx, "INSERT INTO deletions (server_id, node_id, created_at) SELECT id, node_id, ? FROM servers WHERE id = ?",
+			if _, err := tx.ExecContext(ctx, "INSERT OR REPLACE INTO deletions (server_id, node_id, created_at) SELECT id, node_id, ? FROM servers WHERE id = ?",
 				Millis(time.Now()), id); err != nil {
 				return err
 			}
@@ -460,8 +463,8 @@ func (s *Store) PendingDeletions(ctx context.Context, nodeID string) ([]string, 
 		"SELECT server_id FROM deletions WHERE node_id = ? ORDER BY created_at", nodeID)
 }
 
-func (s *Store) ForgetDeletion(ctx context.Context, serverID string) error {
-	_, err := s.W.ExecContext(ctx, "DELETE FROM deletions WHERE server_id = ?", serverID)
+func (s *Store) ForgetDeletion(ctx context.Context, serverID, nodeID string) error {
+	_, err := s.W.ExecContext(ctx, "DELETE FROM deletions WHERE server_id = ? AND node_id = ?", serverID, nodeID)
 	return err
 }
 

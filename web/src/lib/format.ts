@@ -29,6 +29,10 @@ export function percent(locale: string, value: number): string {
 
 export const count = (locale: string, value: number) => number(locale, value)
 
+/** 9410000 -> "9.4M", for numbers whose size matters more than their digits. */
+export const compact = (locale: string, value: number) =>
+  new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+
 /** 1.5 -> "1.5" or "1,5". */
 export const decimal = (locale: string, value: number) => number(locale, value, 2)
 

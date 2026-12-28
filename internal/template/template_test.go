@@ -200,6 +200,21 @@ func TestValidateLabels(t *testing.T) {
 	}
 }
 
+func TestValidateAddons(t *testing.T) {
+	const good = "addons: { kind: plugin, dir: plugins, loaders: [paper, spigot], hangar: PAPER, version_file: .game-version }\n"
+	if _, err := Parse([]byte(sample + good)); err != nil {
+		t.Error(err)
+	}
+	for old, bad := range map[string]string{
+		"kind: plugin": "kind: shader", "dir: plugins": "dir: ../plugins", "[paper, spigot]": "[]",
+		"spigot": "Spigot!", "hangar: PAPER": "hangar: paper", ".game-version": "/etc/passwd",
+	} {
+		if _, err := Parse([]byte(sample + strings.Replace(good, old, bad, 1))); err == nil || !strings.Contains(err.Error(), "line 23: addons.") {
+			t.Errorf("%s: %v", bad, err)
+		}
+	}
+}
+
 func TestValidateFiles(t *testing.T) {
 	tpl, err := Parse([]byte(sample))
 	if err != nil {

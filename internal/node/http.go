@@ -10,7 +10,6 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/node/files"
 	"github.com/0xDxTz/game-panel/internal/node/sftpd"
 	"github.com/0xDxTz/game-panel/internal/node/volume"
 	"github.com/0xDxTz/game-panel/internal/nodeapi"
@@ -41,7 +40,7 @@ func (n *Node) routes() http.Handler {
 	handle("GET /v1/info", func(w http.ResponseWriter, r *http.Request) error {
 		var m hostMeter
 		m.sample(n.dir) // CPU usage is the difference of two readings
-		sleep(r.Context(), 100*time.Millisecond)
+		pause(r.Context(), 100*time.Millisecond)
 		volume.JSON(w, http.StatusOK, nodeapi.Info{Info: n.info, Stats: m.sample(n.dir)})
 		return nil
 	})
@@ -103,7 +102,8 @@ func (n *Node) routes() http.Handler {
 	}))
 	handle("GET /v1/servers/{id}/console", one(n.streamConsole))
 	handle("GET /v1/servers/{id}/sftp", n.serveSFTP)
-	files.Register(mux, n)
+	mux.Handle("/v1/servers/{id}/files", n.fileRoutes())
+	mux.Handle("/v1/servers/{id}/files/", n.fileRoutes())
 	n.backups.Register(mux)
 	handle("/", func(http.ResponseWriter, *http.Request) error {
 		return volume.NotFound("This node has no such address; it may be older than the panel.")
@@ -222,7 +222,16 @@ func (n *Node) streamConsole(s *server, w http.ResponseWriter, r *http.Request) 
 }
 
 func (n *Node) serveSFTP(w http.ResponseWriter, r *http.Request) error {
-	vol, err := n.Volume(r.PathValue("id"))
+	s, err := n.server(r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	ctx, done, err := s.useFiles(context.WithoutCancel(r.Context()))
+	if err != nil {
+		return err
+	}
+	defer done()
+	vol, err := n.Volume(s.id)
 	if err != nil {
 		return err
 	}
@@ -232,7 +241,7 @@ func (n *Node) serveSFTP(w http.ResponseWriter, r *http.Request) error {
 	}
 	defer c.CloseNow()
 	c.SetReadLimit(-1) // a byte stream; sftpd limits its own packets
-	ctx, cancel := context.WithCancel(context.WithoutCancel(r.Context()))
+	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer context.AfterFunc(n.ctx, cancel)()
 	readOnly := r.FormValue("read_only") == "1"

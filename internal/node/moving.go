@@ -1,0 +1,133 @@
+package node
+
+import (
+	"context"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/0xDxTz/game-panel/internal/node/backup"
+	"github.com/0xDxTz/game-panel/internal/node/files"
+	"github.com/0xDxTz/game-panel/internal/node/volume"
+)
+
+// A server that moves to another node (spec.Moving) stands still on both: it
+// cannot start, and its files only change through the transfer. The panel
+// sets the flag before it packs and clears it when it is done or gave up.
+// Being part of the saved spec, it survives a restart of the node.
+
+var _ backup.Mover = (*Node)(nil)
+
+var errMoving = volume.Conflict("The server is on its way to another node. Wait until that is done.")
+
+// fileUse counts who works with the files of a server, to end that when it
+// starts to move: a change after packing would be lost.
+type fileUse struct {
+	users sync.WaitGroup
+	stop  chan struct{} // closed to ask the present users to leave; nil without any
+}
+
+// useFiles registers a user of the files; ctx ends when they have to leave.
+func (s *server) useFiles(parent context.Context) (ctx context.Context, done func(), err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case s.retired:
+		return nil, nil, volume.ErrNotFound
+	case s.spec.Moving:
+		return nil, nil, errMoving
+	}
+	if s.files.stop == nil {
+		s.files.stop = make(chan struct{})
+	}
+	s.files.users.Add(1)
+	stop := s.files.stop
+	ctx, cancel := context.WithCancel(parent)
+	go func() {
+		select {
+		case <-stop:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+	return ctx, func() { cancel(); s.files.users.Done() }, nil
+}
+
+// freeze waits until nobody uses the files any more. New users are refused
+// since the spec says that the server is moving.
+func (s *server) freeze() error {
+	s.mu.Lock()
+	s.dropRetry()
+	if s.files.stop != nil {
+		close(s.files.stop)
+		s.files.stop = nil
+	}
+	s.mu.Unlock()
+	idle := make(chan struct{})
+	go func() { s.files.users.Wait(); close(idle) }()
+	select {
+	case <-idle:
+		return nil
+	case <-time.After(20 * time.Second):
+		return volume.Conflict("The files of this server are still in use. Try again in a moment.")
+	}
+}
+
+// fileRoutes is the file API behind useFiles.
+func (n *Node) fileRoutes() http.Handler {
+	mux := http.NewServeMux()
+	files.Register(mux, n)
+	return volume.Handle(func(w http.ResponseWriter, r *http.Request) error {
+		s, err := n.server(r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		ctx, done, err := s.useFiles(r.Context())
+		if err != nil {
+			return err
+		}
+		defer done()
+		// A slow upload waits in Read, where only a deadline reaches it.
+		defer context.AfterFunc(ctx, func() {
+			if r.Context().Err() == nil {
+				http.NewResponseController(w).SetReadDeadline(time.Now()) //nolint:errcheck // not every transport can
+			}
+		})()
+		mux.ServeHTTP(w, r.WithContext(ctx))
+		return nil
+	})
+}
+
+// MovingVolume implements backup.Mover.
+func (n *Node) MovingVolume(id string) (volume.Volume, error) {
+	s, err := n.server(id)
+	if err != nil {
+		return volume.Volume{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.retired {
+		return volume.Volume{}, volume.ErrNotFound
+	}
+	if !s.spec.Moving {
+		return volume.Volume{}, volume.Conflict("The server is not on its way to another node.")
+	}
+	return s.volume(), nil
+}
+
+// MovedIn implements backup.Mover: what arrived was installed elsewhere.
+func (n *Node) MovedIn(id string) error {
+	s, err := n.server(id)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.saved.Installed, s.saved.InstallError, s.saved.State = true, "", offline
+	s.disk.expire()
+	if err := s.save(); err != nil {
+		return err
+	}
+	s.publish()
+	return nil
+}

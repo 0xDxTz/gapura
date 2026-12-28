@@ -60,6 +60,7 @@ type Service struct {
 
 	mu    sync.Mutex
 	live  map[string]*live
+	paces map[string]*core.Pace  // per node: how often it may come and go in the activity log
 	locks map[string]*sync.Mutex // per node: orders pushes of settings against a full sync
 }
 
@@ -76,7 +77,7 @@ type live struct {
 // called before the first node connects.
 func New(ctx context.Context, st *store.Store, rec core.Recorder, publicURL string) *Service {
 	return &Service{ctx: ctx, st: st, rec: rec, publicURL: strings.TrimRight(publicURL, "/"),
-		live: map[string]*live{}, locks: map[string]*sync.Mutex{}}
+		live: map[string]*live{}, locks: map[string]*sync.Mutex{}, paces: map[string]*core.Pace{}}
 }
 
 func (s *Service) Attach(h Hooks) { s.hooks = h }
@@ -291,7 +292,16 @@ func (s *Service) announce(nodeID string, online bool, stats *api.NodeStats) {
 
 // record skips the local node: it comes and goes with the panel itself.
 func (s *Service) record(n store.Node, event string) {
-	if !n.Local {
+	if n.Local {
+		return
+	}
+	s.mu.Lock()
+	if s.paces[n.ID] == nil {
+		s.paces[n.ID] = &core.Pace{}
+	}
+	ok := s.paces[n.ID].Allow(20, time.Minute)
+	s.mu.Unlock()
+	if ok {
 		s.rec.Record(s.ctx, core.Actor{Name: "system"}, event, nil, map[string]any{"node_id": n.ID, "name": n.Name})
 	}
 }

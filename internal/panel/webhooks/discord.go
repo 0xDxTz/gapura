@@ -47,18 +47,22 @@ const (
 	colorBad     = 0xee7566
 )
 
-// discordMessage renders an entry as one embed. Ids and the person's address
-// are left out: they are noise in a chat, and the chat may have many readers.
-func discordMessage(a api.Activity) discordPayload {
-	e := discordEmbed{
-		Title: sentence(a.Event), Color: eventColor(a.Event),
-		Footer: discordFooter{brand.Name}, Timestamp: a.At,
-	}
-	if a.ServerName != "" {
-		e.Description = "**" + escape(a.ServerName, 200) + "**"
-	}
-	if a.ActorName != "" && a.ActorName != "system" {
-		e.Description = strings.TrimSpace(e.Description + " by " + escape(a.ActorName, 200))
+// summary is what a chat message says about an entry, in plain text. Ids and
+// the person's address are left out: they are noise in a chat, and the chat may
+// have many readers.
+type summary struct {
+	title  string
+	server string
+	actor  string // "" = the system
+	fields []field
+}
+
+type field struct{ name, value string }
+
+func summarize(a api.Activity) summary {
+	s := summary{title: sentence(a.Event), server: a.ServerName}
+	if a.ActorName != "system" {
+		s.actor = a.ActorName
 	}
 	for _, k := range slices.Sorted(maps.Keys(a.Data)) {
 		if strings.HasSuffix(k, "_id") {
@@ -71,10 +75,25 @@ func discordMessage(a api.Activity) discordPayload {
 		if v == "" {
 			continue // Discord refuses empty values
 		}
-		if len(e.Fields) == 8 {
+		if len(s.fields) == 8 {
 			break
 		}
-		e.Fields = append(e.Fields, discordField{sentence(name), escape(v, 400), len(v) <= 40})
+		s.fields = append(s.fields, field{sentence(name), v})
+	}
+	return s
+}
+
+func discordMessage(a api.Activity) discordPayload {
+	s := summarize(a)
+	e := discordEmbed{Title: s.title, Color: eventColor(a.Event), Footer: discordFooter{brand.Name}, Timestamp: a.At}
+	if s.server != "" {
+		e.Description = "**" + escape(s.server, 200) + "**"
+	}
+	if s.actor != "" {
+		e.Description = strings.TrimSpace(e.Description + " by " + escape(s.actor, 200))
+	}
+	for _, f := range s.fields {
+		e.Fields = append(e.Fields, discordField{f.name, escape(f.value, 400), len(f.value) <= 40})
 	}
 	p := discordPayload{Embeds: []discordEmbed{e}}
 	p.AllowedMentions.Parse = []string{} // names cannot ping anyone
@@ -125,9 +144,11 @@ func fieldText(v any) string {
 var markdown = strings.NewReplacer(`\`, `\\`, "*", `\*`, "_", `\_`, "~", `\~`, "`", "\\`", "|", `\|`, "<", `\<`, ">", `\>`, "[", `\[`, "]", `\]`, "#", `\#`)
 
 // escape shortens s to max characters and makes its Markdown harmless.
-func escape(s string, max int) string {
+func escape(s string, max int) string { return markdown.Replace(shorten(s, max)) }
+
+func shorten(s string, max int) string {
 	if r := []rune(s); len(r) > max {
-		s = string(r[:max]) + "…"
+		return string(r[:max]) + "…"
 	}
-	return markdown.Replace(s)
+	return s
 }

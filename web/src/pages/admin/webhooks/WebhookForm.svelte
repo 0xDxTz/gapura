@@ -12,6 +12,7 @@
   import { untrack } from 'svelte'
   import EventPicker from './EventPicker.svelte'
   import { PROBLEMS, scopeOf, type Scope } from './events'
+  import TelegramFields from './TelegramFields.svelte'
   import Verify from './Verify.svelte'
 
   /** Adds or changes a webhook. Mounted while it is open. */
@@ -27,6 +28,8 @@
   let name = $state(start?.name ?? '')
   let url = $state(start?.url ?? '')
   let format = $state<string>(start?.format ?? 'json')
+  let botToken = $state('')
+  let chatId = $state(start?.chat_id ?? '')
   let events = $state.raw<string[]>(start?.events ?? PROBLEMS)
   let scope = $state<Scope>(scopeOf(start?.events ?? PROBLEMS))
   let made = $state.raw<CreatedWebhook | null>(null)
@@ -42,11 +45,12 @@
 
   const form = new Form()
   const save = form.submit(async () => {
-    const values = { name, url, format, events, enabled: webhook?.enabled ?? true }
+    const common = { name, format, events, enabled: webhook?.enabled ?? true }
+    const values = format === 'telegram' ? { ...common, url: '', bot_token: botToken.trim() || undefined, chat_id: chatId.trim() } : { ...common, url }
     const created = webhook ? null : await api.webhooks.create(values)
     if (webhook) await api.webhooks.update(webhook.id, values)
     onsaved()
-    // Discord checks no signature, so its secret would only be a riddle.
+    // Discord and Telegram check no signature, so a secret would only be a riddle.
     if (created && format === 'json') made = created
     else {
       toasts.ok(t('webhooks.saved'))
@@ -69,9 +73,6 @@
       <Field label={t('nodes.name')} error={form.fields.name}>
         <TextInput bind:value={name} autofocus={!webhook} autocomplete="off" placeholder={t('webhooks.name.hint')} />
       </Field>
-      <Field label={t('webhooks.url')} error={form.fields.url}>
-        <TextInput bind:value={url} oninput={typed} mono type="url" autocomplete="off" spellcheck={false} placeholder="https://" />
-      </Field>
       <div class="group">
         <b>{t('webhooks.format')}</b>
         <Segmented
@@ -80,10 +81,19 @@
           options={[
             { value: 'json', label: 'JSON' },
             { value: 'discord', label: 'Discord' },
-          ]}
+            { value: 'telegram', label: 'Telegram' },
+          ].filter((o) => !start || (o.value === 'telegram') === (start.format === 'telegram'))}
         />
-        <p>{t(format === 'discord' ? 'webhooks.format.discord' : 'webhooks.format.json')}</p>
+        <p>{t(`webhooks.format.${format as 'json' | 'discord' | 'telegram'}`)}</p>
+        {#if form.fields.format}<p class="error" role="alert">{form.fields.format}</p>{/if}
       </div>
+      {#if format === 'telegram'}
+        <TelegramFields bind:token={botToken} bind:chat={chatId} fields={form.fields} kept={!!start} />
+      {:else}
+        <Field label={t('webhooks.url')} error={form.fields.url}>
+          <TextInput bind:value={url} oninput={typed} mono type="url" autocomplete="off" spellcheck={false} placeholder="https://" />
+        </Field>
+      {/if}
       <div class="group">
         <b>{t('webhooks.events')}</b>
         <Segmented

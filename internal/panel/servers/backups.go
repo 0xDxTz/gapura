@@ -14,6 +14,8 @@ import (
 	"github.com/0xDxTz/game-panel/internal/nodeapi"
 	"github.com/0xDxTz/game-panel/internal/panel/core"
 	"github.com/0xDxTz/game-panel/internal/panel/httpx"
+	"github.com/0xDxTz/game-panel/internal/panel/nodes"
+	"github.com/0xDxTz/game-panel/internal/panel/storage"
 	"github.com/0xDxTz/game-panel/internal/panel/store"
 )
 
@@ -40,10 +42,10 @@ func (s *Service) createBackup(w http.ResponseWriter, c call) error {
 	if err := httpx.Decode(c.Request, &req); err != nil {
 		return err
 	}
-	if req.Location != "" && req.Location != "node" {
-		return httpx.Invalid("Backups can only stay on the node here.", map[string]string{"location": "Must be node."})
+	if req.Location != "" && req.Location != "node" && req.Location != "s3" {
+		return httpx.Invalid("Backups go to the node or to the backup storage.", map[string]string{"location": "Must be node or s3."})
 	}
-	b, err := s.CreateBackup(c.Context(), c.actor, c.srv.ID, req.Name, "", 0)
+	b, err := s.startBackup(c.Context(), c.actor, c.srv.ID, req.Name, req.Location, "", 0)
 	if err != nil {
 		return err
 	}
@@ -52,6 +54,11 @@ func (s *Service) createBackup(w http.ResponseWriter, c call) error {
 
 // CreateBackup implements core.Servers.
 func (s *Service) CreateBackup(ctx context.Context, a core.Actor, serverID, name, scheduleID string, keep int) (api.Backup, error) {
+	return s.startBackup(ctx, a, serverID, name, "", scheduleID, keep)
+}
+
+// startBackup makes a backup in a place: node, s3, or "" for the default.
+func (s *Service) startBackup(ctx context.Context, a core.Actor, serverID, name, place, scheduleID string, keep int) (api.Backup, error) {
 	srv, _, err := s.access(ctx, a, serverID, api.PermBackupsWrite)
 	if err != nil {
 		return api.Backup{}, err
@@ -64,26 +71,73 @@ func (s *Service) CreateBackup(ctx context.Context, a core.Actor, serverID, name
 	if msg != "" {
 		return api.Backup{}, httpx.Invalid(msg, map[string]string{"name": msg})
 	}
+	if err := s.roomForBackup(ctx, srv.ID, keep); err != nil {
+		return api.Backup{}, err
+	}
 	if _, err := s.Nodes.Client(srv.NodeID, srv.NodeName); err != nil {
 		return api.Backup{}, err
 	}
+	if place == "" {
+		if place, err = s.Storage.Place(ctx); err != nil {
+			return api.Backup{}, err
+		}
+	}
 	b := store.Backup{ServerID: srv.ID, ScheduleID: scheduleID, Keep: keep,
 		Backup: api.Backup{ID: store.NewID(), Name: name, State: "running", Location: "node", CreatedBy: a.Name, CreatedAt: now}}
+	var bucket *storage.Client
+	if place == "s3" {
+		if bucket, err = s.Storage.Client(ctx); err != nil {
+			return api.Backup{}, err
+		}
+		b.Location, b.ObjectKey = place, bucket.Key(srv.ID, b.ID)
+	}
 	if err := s.Store.CreateBackup(ctx, b); errors.Is(err, store.ErrLimit) {
+		if srv.Moving() {
+			return api.Backup{}, httpx.Conflict("The server is moving to another node. Back it up when that is done.")
+		}
 		return api.Backup{}, httpx.Conflict("A backup of this server is already running.")
 	} else if err != nil {
 		return api.Backup{}, err
 	}
-	if err := s.post(ctx, srv, "/backups", nodeapi.BackupRequest{BackupID: b.ID}); err != nil {
-		// Nothing was started, so nothing should stay in the list.
-		if e := s.Store.DeleteBackup(context.WithoutCancel(ctx), b.ID); e != nil {
+	req := nodeapi.BackupRequest{BackupID: b.ID}
+	if bucket != nil {
+		req.Upload, err = s.startUpload(ctx, bucket, srv, b)
+	}
+	if err == nil {
+		err = s.post(ctx, srv, "/backups", req)
+	}
+	if err != nil {
+		// Nothing was started, so nothing should stay in the list. With the row
+		// the upload goes on the list of what to remove from the bucket.
+		if e := s.Store.DeleteBackup(context.WithoutCancel(ctx), b.ID, true); e != nil {
 			slog.Error("removing a failed backup failed", "err", e)
 		}
+		s.Storage.Sweep()
 		return api.Backup{}, err
 	}
 	s.hub.server(api.Frame{Type: "backup", ServerID: srv.ID, Backup: &b.Backup})
-	s.record(ctx, a, "backup.create", srv, map[string]any{"backup_id": b.ID, "name": b.Name})
+	s.record(ctx, a, "backup.create", srv, map[string]any{"backup_id": b.ID, "name": b.Name, "location": b.Location})
 	return b.Backup, nil
+}
+
+// startUpload prepares the bucket for a backup of a server.
+func (s *Service) startUpload(ctx context.Context, bucket *storage.Client, srv store.Server, b store.Backup) (*nodeapi.UploadTarget, error) {
+	callCtx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
+	id, err := bucket.StartUpload(callCtx, b.ObjectKey)
+	if err != nil {
+		return nil, storage.Explain(err)
+	}
+	if err := s.Store.SetUpload(ctx, b.ID, id); err != nil {
+		return nil, err
+	}
+	size := int64(64 << 10) // MB, when nobody measured it yet and there is no limit
+	if _, stats, _ := s.view(srv); stats != nil {
+		size = int64(stats.DiskMB)
+	} else if srv.Limits.DiskMB > 0 {
+		size = int64(srv.Limits.DiskMB)
+	}
+	return bucket.Target(b.ObjectKey, id, size<<20), nil
 }
 
 func (s *Service) backup(c call) (store.Backup, error) {
@@ -136,18 +190,31 @@ func (s *Service) deleteBackup(w http.ResponseWriter, c call) error {
 	return httpx.NoContent(w)
 }
 
+var errLocked = httpx.Conflict("This backup was locked or deleted in the meantime.")
+
+// dropBackup deletes a backup unless somebody locked it a moment ago. The row
+// goes first, since only the database can decide that.
 func (s *Service) dropBackup(ctx context.Context, srv store.Server, b store.Backup) error {
-	n, err := s.Nodes.Client(srv.NodeID, srv.NodeName)
-	if err != nil {
+	var n *nodes.Client
+	if b.Location != "s3" {
+		var err error
+		if n, err = s.Nodes.Client(srv.NodeID, srv.NodeName); err != nil {
+			return err
+		}
+	}
+	if err := s.Store.DeleteBackup(ctx, b.ID, false); errors.Is(err, store.ErrNotFound) {
+		return errLocked
+	} else if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(ctx, callTimeout)
-	defer cancel()
-	if err := n.Do(ctx, "DELETE", backupPath(b), nil, nil); err != nil && !isNotFound(err) {
-		return err
-	}
-	if err := s.Store.DeleteBackup(ctx, b.ID); err != nil {
-		return err
+	if n == nil {
+		s.Storage.Sweep() // the object went on the list of what to remove together with the row
+	} else {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), callTimeout)
+		defer cancel()
+		if err := n.Do(ctx, "DELETE", backupPath(b), nil, nil); err != nil && !isNotFound(err) {
+			return errors.Join(err, s.Store.PutBack(context.WithoutCancel(ctx), b))
+		}
 	}
 	s.hub.server(api.Frame{Type: "backup_deleted", ServerID: srv.ID, Backup: &b.Backup})
 	return nil
@@ -171,6 +238,17 @@ func (s *Service) downloadBackup(w http.ResponseWriter, c call) error {
 		"Content-Type":        {"application/zstd"},
 		"Content-Disposition": {mime.FormatMediaType("attachment", map[string]string{"filename": file})},
 	}
+	if b.Location == "s3" {
+		bucket, err := s.Storage.Client(c.Context())
+		if err != nil {
+			return err
+		}
+		s.record1(c, "backup.download", map[string]any{"backup_id": b.ID, "name": b.Name})
+		// The browser gets it straight from the bucket. The address only has to
+		// be valid when the download begins.
+		http.Redirect(w, c.Request, bucket.GetURL(b.ObjectKey, 5*time.Minute, header.Get("Content-Disposition")), http.StatusFound)
+		return nil
+	}
 	return s.proxy(w, c, backupPath(b), header, func() {
 		if c.Header.Get("Range") == "" {
 			s.record1(c, "backup.download", map[string]any{"backup_id": b.ID, "name": b.Name})
@@ -190,7 +268,16 @@ func (s *Service) restoreBackup(w http.ResponseWriter, c call) error {
 	if state := s.state(c.srv); active(state) || state == "sleeping" || state == "installing" {
 		return httpx.Conflict("Stop the server before restoring a backup.")
 	}
-	if err := s.post(c.Context(), c.srv, "/backups/"+url.PathEscape(b.ID)+"/restore", nodeapi.RestoreRequest{Wipe: req.Wipe}); err != nil {
+	path, body := "/backups/"+url.PathEscape(b.ID)+"/restore", any(nodeapi.RestoreRequest{Wipe: req.Wipe})
+	if b.Location == "s3" {
+		bucket, err := s.Storage.Client(c.Context())
+		if err != nil {
+			return err
+		}
+		// Valid for long, so that a big archive on a slow line can be resumed.
+		path, body = "/restore", nodeapi.RestoreFromURLRequest{BackupID: b.ID, URL: bucket.GetURL(b.ObjectKey, 48*time.Hour, ""), SHA256: b.SHA256, Wipe: req.Wipe}
+	}
+	if err := s.post(c.Context(), c.srv, path, body); err != nil {
 		return err
 	}
 	s.record1(c, "backup.restore", map[string]any{"backup_id": b.ID, "name": b.Name, "wipe": req.Wipe})
@@ -200,6 +287,83 @@ func (s *Service) restoreBackup(w http.ResponseWriter, c call) error {
 // ---------- results from the node ----------
 
 func (s *Service) backupDone(nodeID string, r nodeapi.BackupResult) {
+	if len(r.Parts) > 0 && r.OK {
+		// The parts are in the bucket; joining them takes a moment, during which
+		// the node's other events must go on.
+		if _, busy := s.completing.LoadOrStore(r.BackupID, true); !busy {
+			go func() {
+				defer s.completing.Delete(r.BackupID)
+				s.completeUpload(nodeID, r)
+			}()
+		}
+		return
+	}
+	s.saveResult(nodeID, r)
+}
+
+var completeDelays = []time.Duration{0, 2 * time.Second, 10 * time.Second, 30 * time.Second, time.Minute, 5 * time.Minute, 15 * time.Minute}
+
+// completeUpload joins the parts of an uploaded backup. If the panel stops
+// meanwhile, the node still knows the result and reports it again.
+func (s *Service) completeUpload(nodeID string, r nodeapi.BackupResult) {
+	b, err := s.Store.RunningBackup(s.ctx, nodeID, r.BackupID)
+	if err != nil {
+		if s.ctx.Err() == nil && !errors.Is(err, store.ErrNotFound) { // not found: reported twice, or the server is gone
+			slog.Error("reading a backup failed", "backup", r.BackupID, "err", err)
+		}
+		return
+	}
+	err = s.joinParts(b, r)
+	if s.ctx.Err() != nil {
+		return
+	}
+	if err != nil {
+		slog.Warn("completing a backup in the backup storage failed", "backup", b.ID, "err", err)
+		r.OK, r.Error = false, reason(err)
+	}
+	s.saveResult(nodeID, r)
+	if _, gone := s.Store.GetBackup(s.ctx, b.ServerID, b.ID); errors.Is(gone, store.ErrNotFound) { // deleted with its server meanwhile
+		if err := s.Store.AddTrash(s.ctx, store.Trash{Key: b.ObjectKey, UploadID: b.UploadID}); err != nil {
+			slog.Error("saving that an object is not needed failed", "key", b.ObjectKey, "err", err)
+		}
+		s.Storage.Sweep()
+		return
+	}
+	// The node may forget the result now.
+	if n, err := s.Nodes.Client(nodeID, ""); err == nil {
+		ctx, cancel := context.WithTimeout(s.ctx, callTimeout)
+		defer cancel()
+		if err := n.Do(ctx, "DELETE", backupPath(b), nil, nil); err != nil && !isNotFound(err) {
+			slog.Debug("confirming a backup failed", "backup", b.ID, "err", err)
+		}
+	}
+}
+
+func (s *Service) joinParts(b store.Backup, r nodeapi.BackupResult) error {
+	bucket, err := s.Storage.Client(s.ctx)
+	if err != nil {
+		return err
+	}
+	for _, wait := range completeDelays {
+		select {
+		case <-s.ctx.Done():
+			return s.ctx.Err()
+		case <-time.After(wait):
+		}
+		ctx, cancel := context.WithTimeout(s.ctx, 10*time.Minute)
+		err = bucket.FinishUpload(ctx, b.ObjectKey, b.UploadID, r.Parts, r.SizeBytes)
+		cancel()
+		if err == nil {
+			return nil
+		}
+		if !storage.Temporary(err) {
+			break
+		}
+	}
+	return storage.Explain(err)
+}
+
+func (s *Service) saveResult(nodeID string, r nodeapi.BackupResult) {
 	failure := ""
 	if !r.OK {
 		if failure = r.Error; failure == "" {
@@ -213,6 +377,9 @@ func (s *Service) backupDone(nodeID string, r nodeapi.BackupResult) {
 	if err != nil {
 		slog.Error("saving a backup result failed", "backup", r.BackupID, "err", err)
 		return
+	}
+	if b.Location == "s3" && failure != "" {
+		s.Storage.Sweep()
 	}
 	s.hub.server(api.Frame{Type: "backup", ServerID: b.ServerID, Backup: &b.Backup})
 	srv, err := s.Store.GetServer(s.ctx, b.ServerID, "")
@@ -236,7 +403,9 @@ func (s *Service) rotate(srv store.Server, b store.Backup) {
 		return
 	}
 	for _, old := range list {
-		if err := s.dropBackup(s.ctx, srv, old); err != nil {
+		if err := s.dropBackup(s.ctx, srv, old); errors.Is(err, errLocked) {
+			continue
+		} else if err != nil {
 			slog.Warn("deleting an old backup failed; the next one tries again", "server", srv.ID, "backup", old.ID, "err", err)
 			return
 		}
@@ -261,9 +430,9 @@ func (s *Service) restoreDone(nodeID, serverID string, r nodeapi.BackupResult) {
 	}
 	s.hub.server(api.Frame{Type: "restore", ServerID: srv.ID, Backup: &b.Backup, Message: failure})
 	if failure == "" {
-		s.record(s.ctx, system, "backup.restored", srv, map[string]any{"backup_id": r.BackupID})
+		s.report("backup.restored", srv, map[string]any{"backup_id": r.BackupID})
 	} else {
-		s.record(s.ctx, system, "backup.restore_failed", srv, map[string]any{"backup_id": r.BackupID, "error": failure})
+		s.report("backup.restore_failed", srv, map[string]any{"backup_id": r.BackupID, "error": failure})
 	}
 }
 

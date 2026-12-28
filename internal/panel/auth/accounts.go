@@ -29,6 +29,8 @@ func (s *Service) PublicRoutes(r core.Router) {
 	r.Handle("GET /api/bootstrap", httpx.Handle(s.bootstrap))
 	r.Handle("POST /api/setup", httpx.Handle(s.setupFirst))
 	r.Handle("POST /api/auth/login", httpx.Handle(s.login))
+	r.Handle("GET /api/auth/password-link", httpx.Handle(s.linkInfo))
+	r.Handle("POST /api/auth/password-link", httpx.Handle(s.useLink))
 }
 
 // Routes need a signed-in caller.
@@ -51,6 +53,7 @@ func (s *Service) Routes(r core.Router) {
 	r.Handle("GET /api/users/{uid}", admin(s.getUser))
 	r.Handle("PATCH /api/users/{uid}", admin(s.updateUser))
 	r.Handle("DELETE /api/users/{uid}", admin(s.deleteUser))
+	r.Handle("POST /api/users/{uid}/password-link", admin(s.createLink))
 }
 
 type handler func(w http.ResponseWriter, r *http.Request, p Principal) error

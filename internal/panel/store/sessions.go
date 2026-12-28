@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"time"
 )
 
@@ -26,11 +27,21 @@ func (r *sessionRow) session() Session {
 	return r.Session
 }
 
+const maxSessions = 50
+
+// CreateSession stores a session; beyond maxSessions the user's longest unused
+// one ends.
 func (s *Store) CreateSession(ctx context.Context, c Session) error {
-	_, err := s.W.ExecContext(ctx, `INSERT INTO sessions (id, token_hash, user_id, ip, user_agent, created_at, last_seen_at, expires_at)
-		VALUES (?,?,?,?,?,?,?,?)`, c.ID, c.TokenHash, c.UserID, c.IP, c.UserAgent,
-		Millis(c.CreatedAt), Millis(c.LastSeenAt), Millis(c.ExpiresAt))
-	return err
+	return s.Tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO sessions (id, token_hash, user_id, ip, user_agent, created_at, last_seen_at, expires_at)
+			VALUES (?,?,?,?,?,?,?,?)`, c.ID, c.TokenHash, c.UserID, c.IP, c.UserAgent,
+			Millis(c.CreatedAt), Millis(c.LastSeenAt), Millis(c.ExpiresAt)); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = ?1 AND id <> ?2 AND id NOT IN
+			(SELECT id FROM sessions WHERE user_id = ?1 ORDER BY last_seen_at DESC LIMIT ?3)`, c.UserID, c.ID, maxSessions)
+		return err
+	})
 }
 
 // SessionUser returns the unexpired session with this token hash and its user.
@@ -78,7 +89,8 @@ func (s *Store) DeleteSessions(ctx context.Context, userID, except string) error
 	return err
 }
 
+// DeleteExpired removes sessions and password links that have ended.
 func (s *Store) DeleteExpired(ctx context.Context, now time.Time) error {
-	_, err := s.W.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at <= ?", Millis(now))
+	_, err := s.W.ExecContext(ctx, "DELETE FROM sessions WHERE expires_at <= ?1; DELETE FROM password_links WHERE expires_at <= ?1", Millis(now))
 	return err
 }

@@ -70,14 +70,15 @@ game ikut mati. Pemain tersambung langsung ke game. Selengkapnya di [docs/archit
 
 ## Status
 
-Yang sudah jalan: memasang dan menjalankan server, konsol langsung, pengelola berkas dengan editor, SFTP, cadangan lokal,
-jadwal, anggota dengan izin satuan, kuota agar pengguna bisa membuat server sendiri, login dua langkah, kunci API, catatan
-aktivitas, webhook (termasuk Discord), banyak node, bahasa Inggris dan Indonesia, tema terang dan gelap.
+Yang sudah jalan: memasang dan menjalankan server, konsol langsung, pengelola berkas dengan editor, SFTP dengan kata sandi atau
+kunci SSH, cadangan lokal, jadwal, anggota dengan izin satuan, kuota agar pengguna bisa membuat server sendiri, database di
+server MySQL atau MariaDB yang kamu sediakan, halaman status publik dan lencana untuk tiap server, tautan sekali pakai untuk
+memilih kata sandi, login dua langkah, kunci API, catatan aktivitas, webhook, pesan ke Discord dan Telegram, banyak node,
+bahasa Inggris dan Indonesia, tema terang dan gelap.
 
 Yang belum ada:
 
-- **Database per server** (MySQL) dan **cadangan ke S3** atau ke tempat lain selain node itu sendiri.
-- **Kunci SSH untuk SFTP.** Untuk sekarang pakai kata sandi atau kunci API.
+- **Cadangan ke S3** atau ke tempat lain selain node itu sendiri.
 - **Memindahkan server** dari satu node ke node lain.
 - **Node Windows dan macOS.** Baru Linux, x86-64 atau arm64.
 
@@ -88,6 +89,8 @@ Yang perlu hati-hati:
   pengujian sejauh ini memakai mode pengguna biasa.
 - **Belum semua game terverifikasi.** Ada lebih dari dua puluh templat. Panel menandai mana yang benar-benar sudah dipasang,
   dijalankan, dan dihentikan orang; sisanya mengikuti petunjuk pembuat game dan mungkin perlu perbaikan.
+- **Bagian terbarunya hampir belum pernah dipakai.** Database sudah dicoba dengan MariaDB 11.8 dan MySQL 8.0; Telegram baru diuji
+  dengan tiruan antarmukanya, belum dengan layanan aslinya.
 - **Kodenya belum pernah diaudit.** Target kami tertulis di [model keamanan](docs/architecture.md#security-model).
 
 Kalau kamu butuh salah satunya sekarang juga, [Pterodactyl](https://pterodactyl.io) dan [Pelican](https://pelican.dev) sudah

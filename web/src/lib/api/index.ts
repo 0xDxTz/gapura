@@ -30,6 +30,9 @@ export const api = {
   overview: () => get<T.Overview>('/api/overview'),
   activity: (p?: ActivityQuery) => get<T.Page<T.Activity>>('/api/activity', p),
   placements: () => get<T.Node[]>('/api/placements'),
+  /** The one-time link by which a person chooses a password, before signing in. */
+  passwordLink: (token: string) => get<T.PasswordLinkInfo>('/api/auth/password-link', { token }),
+  usePasswordLink: (r: T.UsePasswordLinkRequest) => post('/api/auth/password-link', r),
 
   account: {
     get: () => get<T.User>('/api/account'),
@@ -43,6 +46,9 @@ export const api = {
     keys: () => get<T.APIKey[]>('/api/account/keys'),
     createKey: (r: T.CreateAPIKeyRequest) => post<T.CreatedAPIKey>('/api/account/keys', r),
     deleteKey: (id: string) => del(`/api/account/keys/${id}`),
+    sshKeys: () => get<T.SSHKey[]>('/api/account/ssh-keys'),
+    addSshKey: (r: T.CreateSSHKeyRequest) => post<T.SSHKey>('/api/account/ssh-keys', r),
+    removeSshKey: (id: string) => del(`/api/account/ssh-keys/${id}`),
   },
 
   users: {
@@ -51,6 +57,7 @@ export const api = {
     create: (r: T.CreateUserRequest) => post<T.User>('/api/users', r),
     update: (id: string, r: T.UpdateUserRequest) => patch<T.User>(`/api/users/${id}`, r),
     remove: (id: string) => del(`/api/users/${id}`),
+    passwordLink: (id: string) => post<T.PasswordLink>(`/api/users/${id}/password-link`),
   },
 
   nodes: {
@@ -70,6 +77,31 @@ export const api = {
     test: (id: string) => post<T.Webhook>(`/api/webhooks/${id}/test`),
   },
 
+  storage: {
+    get: () => get<T.BackupStorage>('/api/backup-storage'),
+    save: (r: T.SaveBackupStorageRequest) => put<T.BackupStorage>('/api/backup-storage', r),
+    remove: () => del('/api/backup-storage'),
+    /** Writes, reads and deletes a small object. */
+    test: (r: T.SaveBackupStorageRequest) => post('/api/backup-storage/test', r),
+  },
+
+  databaseHosts: {
+    list: () => get<T.DatabaseHost[]>('/api/database-hosts'),
+    create: (r: T.SaveDatabaseHostRequest) => post<T.DatabaseHost>('/api/database-hosts', r),
+    update: (id: string, r: T.SaveDatabaseHostRequest) => patch<T.DatabaseHost>(`/api/database-hosts/${id}`, r),
+    remove: (id: string) => del(`/api/database-hosts/${id}`),
+  },
+
+  /** From Pterodactyl or Pelican. */
+  imports: {
+    list: () => get<T.Import[]>('/api/imports'),
+    /** Reads the other panel and plans; nothing is changed yet. */
+    create: (r: T.CreateImportRequest) => post<T.Import>('/api/imports', r),
+    get: (id: string) => get<T.Import>(`/api/imports/${id}`),
+    run: (id: string, r: T.RunImportRequest) => post(`/api/imports/${id}/run`, r),
+    remove: (id: string) => del(`/api/imports/${id}`),
+  },
+
   templates: {
     list: () => get<T.TemplateSummary[]>('/api/templates'),
     get: (id: string) => get<Template>(`/api/templates/${id}`),
@@ -86,8 +118,30 @@ export const api = {
     remove: (id: string) => del(at(id)),
     power: (id: string, action: PowerAction) => post(`${at(id)}/power`, { action } satisfies T.PowerRequest),
     command: (id: string, command: string) => post(`${at(id)}/command`, { command } satisfies T.CommandRequest),
+    transfer: (id: string, r: T.TransferRequest) => post(`${at(id)}/transfer`, r),
+    /** Stops a move, or forgets one that failed. */
+    cancelTransfer: (id: string) => del(`${at(id)}/transfer`),
     reinstall: (id: string, wipe: boolean) => post(`${at(id)}/reinstall`, { wipe } satisfies T.ReinstallRequest),
     activity: (id: string, p?: ActivityQuery) => get<T.Page<T.Activity>>(`${at(id)}/activity`, p),
+  },
+
+  addons: {
+    /** `updates` also asks the sources for newer versions, which takes a moment. */
+    list: (id: string, updates = false) => get<T.AddonList>(`${at(id)}/addons`, { updates }),
+    search: (id: string, q: { q?: string; source?: string; sort?: string; cursor?: string }) =>
+      get<T.Page<T.AddonProject>>(`${at(id)}/addons/search`, q),
+    project: (id: string, source: string, project: string) =>
+      get<T.AddonProjectDetail>(`${at(id)}/addons/projects/${source}/${encodeURIComponent(project)}`),
+    install: (id: string, r: T.InstallAddonRequest) => post<T.AddonChange>(`${at(id)}/addons`, r),
+    update: (id: string, addon: string, r: T.UpdateAddonRequest) => patch<T.AddonChange>(`${at(id)}/addons/${addon}`, r),
+    remove: (id: string, addon: string) => del(`${at(id)}/addons/${addon}`),
+  },
+
+  databases: {
+    list: (id: string) => get<T.DatabaseList>(`${at(id)}/databases`),
+    create: (id: string, r: T.CreateDatabaseRequest) => post<T.Database>(`${at(id)}/databases`, r),
+    remove: (id: string, database: string) => del(`${at(id)}/databases/${database}`),
+    renewPassword: (id: string, database: string) => post<T.Database>(`${at(id)}/databases/${database}/password`),
   },
 
   members: {

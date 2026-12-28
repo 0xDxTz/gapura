@@ -188,41 +188,64 @@ func (e *embedded) UnmarshalJSON(b []byte) error {
 // written for a root shell in a Docker container, so the result is a starting
 // point: warnings say, in plain words, what a person should check.
 func ImportEgg(b []byte) (Template, []string, error) {
+	t, _, warnings, err := ImportServerEgg(b)
+	return t, warnings, err
+}
+
+// ImportServerEgg is ImportEgg for moving a server: names also tells where each
+// setting of the egg went, by its old name. That is a variable of the template,
+// or PORT or PORT_<NAME>. Settings without an equivalent are missing.
+func ImportServerEgg(b []byte) (t Template, names map[string]string, warnings []string, err error) {
 	if len(b) > maxEggBytes {
-		return Template{}, nil, errors.New("this egg is too large")
+		return Template{}, nil, nil, errors.New("this egg is too large")
 	}
 	b = bytes.TrimSpace(bytes.TrimPrefix(b, utf8BOM))
 	if len(b) == 0 || b[0] != '{' {
 		if _, err := parseYAML(b); err != nil {
-			return Template{}, nil, fmt.Errorf("this is neither JSON nor YAML: %w", yamlProblem(err))
+			return Template{}, nil, nil, fmt.Errorf("this is neither JSON nor YAML: %w", yamlProblem(err))
 		}
 		var doc yaml.MapSlice
 		if err := yaml.Unmarshal(b, &doc); err != nil {
-			return Template{}, nil, fmt.Errorf("this is not an egg: %w", yamlProblem(err))
+			return Template{}, nil, nil, fmt.Errorf("this is not an egg: %w", yamlProblem(err))
 		}
-		var err error
 		if b, err = json.Marshal(jsonTree(doc)); err != nil {
-			return Template{}, nil, fmt.Errorf("this is not an egg: %w", err)
+			return Template{}, nil, nil, fmt.Errorf("this is not an egg: %w", err)
 		}
 	}
 	var e egg
 	if err := json.Unmarshal(b, &e); err != nil {
-		return Template{}, nil, fmt.Errorf("this is not a valid egg: %w", err)
+		return Template{}, nil, nil, fmt.Errorf("this is not a valid egg: %w", err)
 	}
 	if e.Startup == "" && len(e.StartupCommands) > 0 {
 		e.Startup = looseString(e.StartupCommands[0].value)
 	}
 	if e.Name.clean() == "" || e.Startup.clean() == "" {
-		return Template{}, nil, errors.New("this is not an egg: it has no name or no startup command")
+		return Template{}, nil, nil, errors.New("this is not an egg: it has no name or no startup command")
 	}
 	im := importer{egg: e, warnings: []string{}, rename: map[string]string{
 		"SERVER_PORT": "PORT", "SERVER_IP": "BIND_IP", "SERVER_MEMORY": "MEMORY_MB", "P_SERVER_UUID": "SERVER_ID",
 	}}
-	t := im.run()
+	t = im.run()
 	if err := t.Validate(); err != nil {
-		return Template{}, nil, fmt.Errorf("this egg could not be converted: %w", err)
+		return Template{}, nil, nil, fmt.Errorf("this egg could not be converted: %w", err)
 	}
-	return t.withLists(), im.warnings, nil
+	return t.withLists(), im.names(), im.warnings, nil
+}
+
+func (im *importer) names() map[string]string {
+	names := map[string]string{}
+	for _, ev := range im.egg.Variables {
+		old := strings.TrimSpace(string(ev.Env))
+		to := im.rename[old]
+		if to == "" {
+			to = old
+		}
+		if to == "PORT" || strings.HasPrefix(to, "PORT_") ||
+			slices.ContainsFunc(im.t.Variables, func(v Variable) bool { return v.Key == to }) {
+			names[old] = to
+		}
+	}
+	return names
 }
 
 // orderedObject marshals a YAML mapping as JSON in its original order.

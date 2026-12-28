@@ -2,6 +2,7 @@
   import Ban from '@lucide/svelte/icons/ban'
   import CloudOff from '@lucide/svelte/icons/cloud-off'
   import Hammer from '@lucide/svelte/icons/hammer'
+  import Moon from '@lucide/svelte/icons/moon'
   import RefreshCw from '@lucide/svelte/icons/refresh-cw'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
@@ -58,6 +59,10 @@
           >
         {/if}
       {/snippet}
+    </Notice>
+  {:else if live.phase === 'sleeping'}
+    <Notice icon={Moon} title={t('notice.sleeping')}>
+      <p>{t('notice.sleeping.body')}</p>
     </Notice>
   {:else if live.phase === 'crashed'}
     <Notice icon={TriangleAlert} tone="bad" title={t('notice.crashed')}>

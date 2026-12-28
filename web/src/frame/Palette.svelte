@@ -47,10 +47,10 @@
     // The open server first: its actions are the ones wanted most.
     const ordered = [...list].sort((a, b) => Number(b.id === here) - Number(a.id === here))
     const actions = ordered.flatMap((server): Item[] =>
-      server.phase === 'restoring' && server.can('power')
-        ? [{ label: t('power.start.name', { name: server.info.name }), note: t('power.start.restoring'), icon: Start, disabled: true, run: () => {} }]
+      (server.phase === 'restoring' || server.phase === 'moving') && server.can('power')
+        ? [{ label: t('power.start.name', { name: server.info.name }), note: t(server.phase === 'moving' ? 'power.start.moving' : 'power.start.restoring'), icon: Start, disabled: true, run: () => {} }]
         : allowed(server).map((action) => ({
-            label: t(`power.${action}.name`, { name: server.info.name }),
+            label: t(action === 'start' && server.phase === 'sleeping' ? 'power.wake.name' : `power.${action}.name`, { name: server.info.name }),
             icon: ICONS[action],
             run: () => void power(server, action),
           })),
@@ -71,6 +71,8 @@
       [t('nav.templates'), href('admin.templates'), session.admin],
       [t('nav.activity'), href('admin.activity'), session.admin],
       [t('nav.webhooks'), href('admin.webhooks'), session.admin],
+      [t('nav.import'), href('admin.import'), session.admin],
+      [t('nav.settings'), href('admin.settings'), session.admin],
     ]
     return [
       ...tabs,

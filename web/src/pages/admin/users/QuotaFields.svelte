@@ -4,7 +4,7 @@
   import Field from '$ui/Field.svelte'
   import NumberInput from '$ui/NumberInput.svelte'
 
-  /** How much a person may create. Empty means unlimited, except for the number of servers. */
+  /** How much a person may create. Empty means unlimited, except where a number is counted: servers and databases. */
   let { quota = $bindable(), error }: { quota: Quota; error?: string } = $props()
 
   const set = (change: Partial<Quota>) => (quota = { ...quota, ...change })
@@ -31,6 +31,9 @@
   </Field>
   <Field label={t('stat.disk')}>
     <NumberInput unit="GB" min={0} step="any" placeholder={none} disabled={off} bind:value={disk.get, disk.set} />
+  </Field>
+  <Field label={t('users.quota.databases')} hint={t('users.quota.databases.hint')}>
+    <NumberInput min={0} step={1} bind:value={() => quota.databases, (v) => set({ databases: v ?? 0 })} />
   </Field>
 </div>
 
