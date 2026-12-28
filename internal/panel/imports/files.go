@@ -23,10 +23,11 @@ import (
 const (
 	packTime   = 16 * time.Minute // the panels themselves wait 15 for their node
 	packWait   = 2 * time.Hour    // for an archive whose request a proxy has given up
-	stallTime  = 2 * time.Minute  // without a single byte
 	copyTries  = 3
 	deleteTime = time.Minute
 )
+
+var stallTime = 2 * time.Minute // without a single byte; shorter in tests
 
 // Archives of Wings are called archive-2026-12-29T041143+0100.tar.gz.
 var wingsArchive = regexp.MustCompile(`^archive-[0-9T:+Z.-]+\.tar\.gz$`)
@@ -273,7 +274,14 @@ func (x *run) copyOnce(sourceID, id string, src source, archive string) (again b
 	}
 	ctx, cancel := context.WithCancel(x.ctx)
 	defer cancel()
+	late := time.AfterFunc(stallTime, cancel) // a node that takes the request and then says nothing
 	res, err := x.remote.download(ctx, link.Attributes.URL)
+	if !late.Stop() && x.ctx.Err() == nil {
+		if err == nil {
+			res.Body.Close()
+		}
+		return true, unreachable("The old node", context.DeadlineExceeded)
+	}
 	if err != nil {
 		return true, err
 	}
