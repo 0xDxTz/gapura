@@ -1,0 +1,361 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/game-panel/internal/template"
+)
+
+// ErrNoRoom means no candidate node has enough memory or disk left.
+var ErrNoRoom = errors.New("no node has enough room")
+
+// QuotaError tells which part of the owner's quota would be exceeded.
+type QuotaError struct {
+	Resource string // servers|memory_mb|cpu_percent|disk_mb
+	Limit    int
+	Need     int // total after the change; 0 = "unlimited" was asked for
+}
+
+func (e *QuotaError) Error() string {
+	return fmt.Sprintf("quota exceeded: %s limit %d, needs %d", e.Resource, e.Limit, e.Need)
+}
+
+// PortError is a problem with one requested port.
+type PortError struct{ Name, Message string }
+
+func (e *PortError) Error() string { return "port " + e.Name + ": " + e.Message }
+
+type Server struct {
+	ID, Name, Description string
+	OwnerID, OwnerName    string
+	NodeID, NodeName      string
+	PublicHost            string
+	TemplateID            string
+	TemplateJSON          []byte // snapshot, decoded on demand
+	Start                 string // "" = the template's
+	Variables             map[string]string
+	Ports                 []api.ServerPort // first is primary
+	Limits                template.Limits
+	AutoStart             bool
+	CrashRestart          bool
+	Suspended             bool
+	InstallError          string
+	CreatedAt             time.Time
+
+	// What the user given to the query holds as a member; nil = not a member.
+	MemberPermissions []string
+}
+
+func (s Server) Template() (t template.Template, err error) {
+	return t, json.Unmarshal(s.TemplateJSON, &t)
+}
+
+const selectServer = `SELECT s.id, s.name, s.description, s.owner_id, u.username, s.node_id, n.name, n.public_host,
+	s.template_id, s.template, s.start, s.variables, s.memory_mb, s.cpu_percent, s.disk_mb,
+	s.auto_start, s.crash_restart, s.suspended, s.install_error, s.created_at,
+	(SELECT json_group_array(json_object('name', name, 'protocol', protocol, 'port', port) ORDER BY position)
+	 FROM server_ports WHERE server_id = s.id),
+	m.permissions
+	FROM servers s JOIN users u ON u.id = s.owner_id JOIN nodes n ON n.id = s.node_id
+	LEFT JOIN members m ON m.server_id = s.id AND m.user_id = ? `
+
+func scanServer(sc scanner) (Server, error) {
+	var s Server
+	var vars, ports string
+	var perms sql.NullString
+	var created int64
+	if err := sc.Scan(&s.ID, &s.Name, &s.Description, &s.OwnerID, &s.OwnerName, &s.NodeID, &s.NodeName, &s.PublicHost,
+		&s.TemplateID, &s.TemplateJSON, &s.Start, &vars, &s.Limits.MemoryMB, &s.Limits.CPUPercent, &s.Limits.DiskMB,
+		&s.AutoStart, &s.CrashRestart, &s.Suspended, &s.InstallError, &created, &ports, &perms); err != nil {
+		return s, err
+	}
+	s.CreatedAt = FromMillis(created)
+	err := errors.Join(json.Unmarshal([]byte(vars), &s.Variables), json.Unmarshal([]byte(ports), &s.Ports))
+	if perms.Valid {
+		s.MemberPermissions = []string{}
+		err = errors.Join(err, json.Unmarshal([]byte(perms.String), &s.MemberPermissions))
+	}
+	return s, err
+}
+
+func getServer(ctx context.Context, q querier, id, userID string) (Server, error) {
+	return one(ctx, q, scanServer, selectServer+"WHERE s.id = ?", userID, id)
+}
+
+// GetServer returns a server together with what userID may do on it as a member.
+func (s *Store) GetServer(ctx context.Context, id, userID string) (Server, error) {
+	return getServer(ctx, s.R, id, userID)
+}
+
+// ListServers returns the servers a user owns or is a member of, or all.
+func (s *Store) ListServers(ctx context.Context, userID string, everyone bool) ([]Server, error) {
+	return all(ctx, s.R, scanServer, selectServer+
+		"WHERE ? OR s.owner_id = ? OR m.user_id IS NOT NULL ORDER BY s.name COLLATE NOCASE, s.id", userID, everyone, userID)
+}
+
+func (s *Store) ServersOnNode(ctx context.Context, nodeID string) ([]Server, error) {
+	return all(ctx, s.R, scanServer, selectServer+"WHERE s.node_id = ? ORDER BY s.id", "", nodeID)
+}
+
+// Candidate is a node that may receive a server; 0 means no known capacity.
+type Candidate struct {
+	NodeID           string
+	MemoryMB, DiskMB int
+}
+
+// PortWish asks for one port: Want when set, else Default if it is free, else
+// the first free one of the node's range.
+type PortWish struct {
+	Name, Protocol string
+	Default, Want  int
+}
+
+// Place says how freely the caller may place a server.
+type Place struct {
+	Admin      bool // any port; exempt from the "servers = 0" rule
+	Overcommit bool // ignore the node's capacity
+	Candidates []Candidate
+}
+
+// CreateServer picks the node and ports, checks the owner's quota and inserts
+// the server, all in one transaction so that parallel requests cannot pass the
+// same check twice.
+func (s *Store) CreateServer(ctx context.Context, srv Server, wishes []PortWish, p Place) (Server, error) {
+	vars, err := json.Marshal(srv.Variables)
+	if err != nil {
+		return srv, err
+	}
+	err = s.Tx(ctx, func(tx *sql.Tx) error {
+		if err := checkQuota(ctx, tx, srv, template.Limits{}, true, p.Admin); err != nil {
+			return err
+		}
+		node, err := pickNode(ctx, tx, srv.Limits, p)
+		if err != nil {
+			return err
+		}
+		srv.NodeID = node.ID
+		if _, err := tx.ExecContext(ctx, `INSERT INTO servers (id, name, description, owner_id, node_id, template_id, template,
+			variables, memory_mb, cpu_percent, disk_mb, install_error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			srv.ID, srv.Name, srv.Description, srv.OwnerID, srv.NodeID, srv.TemplateID, string(srv.TemplateJSON),
+			string(vars), srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.InstallError, Millis(srv.CreatedAt)); err != nil {
+			return err
+		}
+		return setPorts(ctx, tx, srv.ID, node, wishes, p.Admin)
+	})
+	if err != nil {
+		return srv, err
+	}
+	return s.GetServer(ctx, srv.ID, "")
+}
+
+func pickNode(ctx context.Context, tx *sql.Tx, need template.Limits, p Place) (Node, error) {
+	var best Node
+	bestFree := 0
+	for _, c := range p.Candidates {
+		n, err := getNode(ctx, tx, c.NodeID)
+		if errors.Is(err, ErrNotFound) {
+			continue // deleted meanwhile
+		}
+		if err != nil {
+			return best, err
+		}
+		if !p.Overcommit && !fits(c, n, need) {
+			continue
+		}
+		if free := c.MemoryMB - n.Reserved.MemoryMB; best.ID == "" || free > bestFree {
+			best, bestFree = n, free
+		}
+	}
+	if best.ID == "" {
+		return best, ErrNoRoom
+	}
+	return best, nil
+}
+
+func fits(c Candidate, n Node, extra template.Limits) bool {
+	return (c.MemoryMB == 0 || n.Reserved.MemoryMB+extra.MemoryMB <= c.MemoryMB) &&
+		(c.DiskMB == 0 || n.Reserved.DiskMB+extra.DiskMB <= c.DiskMB)
+}
+
+// checkQuota is called before the change is written: usage still contains the
+// server with its old limits (or not at all when it is new to this owner).
+func checkQuota(ctx context.Context, tx *sql.Tx, srv Server, old template.Limits, isNew, byAdmin bool) error {
+	owner, err := one(ctx, tx, scanUser, "SELECT "+userColumns+" FROM users u WHERE id = ?", srv.OwnerID)
+	if err != nil {
+		return err
+	}
+	if owner.Admin() {
+		return nil
+	}
+	use, err := usageOf(ctx, tx, owner.ID)
+	if err != nil {
+		return err
+	}
+	q := owner.Quota
+	// "0 servers" stops people from creating their own, not an admin from giving them one.
+	if isNew && use.Servers+1 > q.Servers && (q.Servers > 0 || !byAdmin) {
+		return &QuotaError{"servers", q.Servers, use.Servers + 1}
+	}
+	for _, c := range []struct {
+		name                 string
+		limit, used, was, is int
+	}{
+		{"memory_mb", q.MemoryMB, use.MemoryMB, old.MemoryMB, srv.Limits.MemoryMB},
+		{"cpu_percent", q.CPUPercent, use.CPUPercent, old.CPUPercent, srv.Limits.CPUPercent},
+		{"disk_mb", q.DiskMB, use.DiskMB, old.DiskMB, srv.Limits.DiskMB},
+	} {
+		if c.limit == 0 || (!isNew && c.is == c.was) {
+			continue
+		}
+		if c.is == 0 {
+			return &QuotaError{Resource: c.name, Limit: c.limit}
+		}
+		// Lowering a limit is always allowed, even while still over the quota.
+		if total := c.used - c.was + c.is; total > c.limit && (isNew || c.was == 0 || c.is > c.was) {
+			return &QuotaError{c.name, c.limit, total}
+		}
+	}
+	return nil
+}
+
+// setPorts replaces all ports of a server.
+func setPorts(ctx context.Context, tx *sql.Tx, serverID string, node Node, wishes []PortWish, admin bool) error {
+	had, err := all(ctx, tx, scanInt, "DELETE FROM server_ports WHERE server_id = ? RETURNING port", serverID)
+	if err != nil {
+		return err
+	}
+	list, err := all(ctx, tx, scanInt, "SELECT port FROM server_ports WHERE node_id = ?", node.ID)
+	if err != nil {
+		return err
+	}
+	taken := make(map[int]bool, len(list))
+	for _, p := range list {
+		taken[p] = true
+	}
+	inRange := func(p int) bool { return p >= node.PortStart && p <= node.PortEnd }
+
+	// Explicit wishes first, so that an automatic port never takes one of them.
+	for _, w := range wishes {
+		switch {
+		case w.Want == 0:
+			continue
+		case w.Want < 1 || w.Want > 65535:
+			return &PortError{w.Name, "A port is a number from 1 to 65535."}
+		case !admin && !inRange(w.Want) && !slices.Contains(had, w.Want):
+			return &PortError{w.Name, fmt.Sprintf("Choose a port from %d to %d.", node.PortStart, node.PortEnd)}
+		case taken[w.Want]:
+			return &PortError{w.Name, fmt.Sprintf("Port %d is already in use on this node.", w.Want)}
+		}
+		taken[w.Want] = true
+	}
+	next := node.PortStart
+	for i, w := range wishes {
+		port := w.Want
+		if port == 0 && inRange(w.Default) && !taken[w.Default] {
+			port = w.Default
+		}
+		if port == 0 {
+			for next <= node.PortEnd && taken[next] {
+				next++
+			}
+			if next > node.PortEnd {
+				return &PortError{w.Name, fmt.Sprintf("The node has no free port left between %d and %d.", node.PortStart, node.PortEnd)}
+			}
+			port = next
+		}
+		taken[port] = true
+		if _, err := tx.ExecContext(ctx, "INSERT INTO server_ports (server_id, node_id, name, protocol, port, position) VALUES (?,?,?,?,?,?)",
+			serverID, node.ID, w.Name, w.Protocol, port, i); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func scanInt(sc scanner) (n int, err error) { return n, sc.Scan(&n) }
+
+// UpdateServer applies change in one transaction. Ports that change are listed
+// by name. Growing beyond the owner's quota or (unless p.Overcommit) the
+// node's capacity fails; p.Candidates holds the server's own node, if known.
+func (s *Store) UpdateServer(ctx context.Context, id string, ports map[string]int, p Place, change func(*Server) error) (Server, error) {
+	err := s.Tx(ctx, func(tx *sql.Tx) error {
+		srv, err := getServer(ctx, tx, id, "")
+		if err != nil {
+			return err
+		}
+		old := srv
+		if err := change(&srv); err != nil {
+			return err
+		}
+		if srv.OwnerID != old.OwnerID || srv.Limits != old.Limits {
+			moved := srv.OwnerID != old.OwnerID
+			was := old.Limits
+			if moved {
+				was = template.Limits{}
+			}
+			if err := checkQuota(ctx, tx, srv, was, moved, p.Admin); err != nil {
+				return err
+			}
+		}
+		node, err := getNode(ctx, tx, srv.NodeID)
+		if err != nil {
+			return err
+		}
+		grow := template.Limits{MemoryMB: srv.Limits.MemoryMB - old.Limits.MemoryMB, DiskMB: srv.Limits.DiskMB - old.Limits.DiskMB}
+		if !p.Overcommit && (grow.MemoryMB > 0 || grow.DiskMB > 0) {
+			for _, c := range p.Candidates {
+				if !fits(c, node, grow) {
+					return ErrNoRoom
+				}
+			}
+		}
+		if len(ports) > 0 {
+			var wishes []PortWish
+			for _, have := range srv.Ports {
+				w := PortWish{Name: have.Name, Protocol: have.Protocol, Want: have.Port}
+				if want, ok := ports[have.Name]; ok {
+					w.Want = want
+				}
+				wishes = append(wishes, w)
+			}
+			if err := setPorts(ctx, tx, id, node, wishes, p.Admin); err != nil {
+				return err
+			}
+		}
+		vars, err := json.Marshal(srv.Variables)
+		if err != nil {
+			return err
+		}
+		if srv.OwnerID != old.OwnerID { // the owner has every permission already
+			if _, err := tx.ExecContext(ctx, "DELETE FROM members WHERE server_id = ? AND user_id = ?", id, srv.OwnerID); err != nil {
+				return err
+			}
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE servers SET name=?, description=?, owner_id=?, start=?, variables=?,
+			memory_mb=?, cpu_percent=?, disk_mb=?, auto_start=?, crash_restart=?, suspended=? WHERE id=?`,
+			srv.Name, srv.Description, srv.OwnerID, srv.Start, string(vars),
+			srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.AutoStart, srv.CrashRestart, srv.Suspended, id)
+		return err
+	})
+	if err != nil {
+		return Server{}, err
+	}
+	return s.GetServer(ctx, id, "")
+}
+
+func (s *Store) SetInstallError(ctx context.Context, id, message string) error {
+	_, err := s.W.ExecContext(ctx, "UPDATE servers SET install_error = ? WHERE id = ?", message, id)
+	return err
+}
+
+func (s *Store) DeleteServer(ctx context.Context, id string) error {
+	res, err := s.W.ExecContext(ctx, "DELETE FROM servers WHERE id = ?", id)
+	return affected(res, err)
+}

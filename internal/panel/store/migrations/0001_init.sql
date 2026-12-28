@@ -64,6 +64,7 @@ CREATE TABLE servers (
   memory_mb INTEGER NOT NULL, cpu_percent INTEGER NOT NULL, disk_mb INTEGER NOT NULL,
   auto_start INTEGER NOT NULL DEFAULT 1, crash_restart INTEGER NOT NULL DEFAULT 1,
   suspended INTEGER NOT NULL DEFAULT 0,
+  install_error TEXT NOT NULL DEFAULT '',   -- why the node never received the install; '' = it did
   created_at INTEGER NOT NULL
 );
 CREATE INDEX servers_owner ON servers(owner_id);
@@ -93,6 +94,7 @@ CREATE TABLE backups (
   locked INTEGER NOT NULL DEFAULT 0,
   created_by TEXT NOT NULL,
   schedule_id TEXT,                         -- set when rotation may delete it
+  keep INTEGER NOT NULL DEFAULT 0,          -- how many of this schedule to keep, 0 = all
   created_at INTEGER NOT NULL, completed_at INTEGER
 );
 CREATE INDEX backups_server ON backups(server_id, created_at);
