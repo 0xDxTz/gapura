@@ -53,6 +53,7 @@ type Service struct {
 }
 
 type job struct {
+	kind     string // backup|restore|move
 	backupID string
 	cancel   context.CancelFunc
 	done     chan struct{}
@@ -117,7 +118,7 @@ func (s *Service) path(serverID, backupID string) (string, error) {
 // before fails, nothing is started. The result is only reported once the server
 // is free again, because the panel may react with the next request at once.
 func (s *Service) start(kind, serverID, backupID string, before func() error, work func(context.Context) (nodeapi.BackupResult, error)) error {
-	ctx, finish, err := s.begin(serverID, backupID)
+	ctx, finish, err := s.begin(kind, serverID, backupID)
 	if err != nil {
 		return err
 	}
@@ -135,9 +136,9 @@ func (s *Service) start(kind, serverID, backupID string, before func() error, wo
 }
 
 // begin reserves the server until finish is called.
-func (s *Service) begin(serverID, backupID string) (_ context.Context, finish func(), _ error) {
+func (s *Service) begin(kind, serverID, backupID string) (_ context.Context, finish func(), _ error) {
 	ctx, cancel := context.WithCancel(context.Background())
-	j := &job{backupID, cancel, make(chan struct{})}
+	j := &job{kind, backupID, cancel, make(chan struct{})}
 	s.mu.Lock()
 	if s.jobs[serverID] != nil {
 		s.mu.Unlock()
@@ -160,6 +161,14 @@ func (s *Service) busy(serverID, backupID string) bool {
 	defer s.mu.Unlock()
 	j := s.jobs[serverID]
 	return j != nil && j.backupID == backupID
+}
+
+// making tells whether this backup is being written right now.
+func (s *Service) making(serverID, backupID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	j := s.jobs[serverID]
+	return j != nil && j.backupID == backupID && j.kind == "backup"
 }
 
 func (s *Service) create(w http.ResponseWriter, r *http.Request) error {
@@ -381,14 +390,20 @@ func (s *Service) delete(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if s.busy(r.PathValue("id"), r.PathValue("bid")) {
+	making := s.making(r.PathValue("id"), r.PathValue("bid"))
+	if making {
+		s.stop(r.PathValue("id"), r.PathValue("bid"))
+	} else if s.busy(r.PathValue("id"), r.PathValue("bid")) {
 		return volume.Conflict("This backup is in use. Wait until it is finished.")
 	}
 	if err := os.Remove(p + uploadedExt); err == nil {
 		w.WriteHeader(http.StatusNoContent)
 		return nil
 	}
-	if err := os.Remove(p); errors.Is(err, fs.ErrNotExist) {
+	if err := os.Remove(p); errors.Is(err, fs.ErrNotExist) && making {
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	} else if errors.Is(err, fs.ErrNotExist) {
 		return volume.NotFound("This backup does not exist on the node.")
 	} else if err != nil {
 		return err

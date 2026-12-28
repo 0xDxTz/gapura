@@ -42,6 +42,16 @@
   const view = $derived(router.query.get('view') === 'browse' ? 'browse' : 'installed')
   const show = (v: 'installed' | 'browse') => router.setQuery({ view: v === 'browse' ? v : undefined, q: undefined, source: undefined, sort: undefined })
 
+  /** Changed while this page was open, or newer than the running game when it was not. */
+  const pending = $derived.by(() => {
+    if (!live.up) return false
+    if (server.addonsPending) return true
+    const { stats } = live
+    if (live.state !== 'running' || !stats?.uptime_seconds) return false
+    const started = Date.parse(stats.at) - stats.uptime_seconds * 1000
+    return !!list?.items.some((a) => a.enabled && Date.parse(a.installed_at) > started)
+  })
+
   let about = $state.raw<ComponentProps<typeof Project>['about'] | null>(null)
 </script>
 
@@ -54,7 +64,7 @@
 {:else if !list.supported}
   <EmptyState icon={Puzzle} text={t('addons.unsupported')} />
 {:else}
-  {#if live.up && server.addonsPending}
+  {#if pending}
     <div class="notice">
       <Notice icon={RotateCw} tone="warn" title={t('addons.restart')}>
         <p>{t(mods ? 'addons.restart.mods' : 'addons.restart.plugins')}</p>

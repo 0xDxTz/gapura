@@ -63,8 +63,8 @@ func (s *Store) CreateBackup(ctx context.Context, b Backup) error {
 }
 
 func (s *Store) SetUpload(ctx context.Context, id, uploadID string) error {
-	_, err := s.W.ExecContext(ctx, "UPDATE backups SET upload_id = ? WHERE id = ?", uploadID, id)
-	return err
+	res, err := s.W.ExecContext(ctx, "UPDATE backups SET upload_id = ? WHERE id = ?", uploadID, id)
+	return affected(res, err)
 }
 
 // FinishBackup records a result once; ErrNotFound means there was no such
@@ -128,6 +128,13 @@ func (s *Store) Rotated(ctx context.Context, serverID, scheduleID string, keep i
 func (s *Store) RunningBackup(ctx context.Context, nodeID, id string) (Backup, error) {
 	return one(ctx, s.R, scanBackup, "SELECT "+backupColumns+` FROM backups WHERE id = ? AND state = 'running'
 		AND server_id IN (SELECT id FROM servers WHERE node_id = ?)`, id, nodeID)
+}
+
+// HasBackup tells whether a backup is still listed, in whatever state.
+func (s *Store) HasBackup(ctx context.Context, id string) (bool, error) {
+	var yes bool
+	err := s.R.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM backups WHERE id = ?)", id).Scan(&yes)
+	return yes, err
 }
 
 // LoseBackup marks a finished backup as unusable.

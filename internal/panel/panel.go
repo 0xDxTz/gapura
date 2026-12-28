@@ -194,6 +194,7 @@ func (p *Panel) Run(ctx context.Context) error {
 		p.webhooks.Run,
 		p.schedules.Run,
 		p.databases.Run,
+		p.servers.Run,
 		p.imports.Run,
 		func(ctx context.Context) error { p.storage.Run(ctx); return nil },
 	}

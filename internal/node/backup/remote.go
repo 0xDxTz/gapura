@@ -420,7 +420,7 @@ func (s *Service) moveIn(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	ctx, finish, err := s.begin(id, nodeapi.MoveID)
+	ctx, finish, err := s.begin("move", id, nodeapi.MoveID)
 	if err != nil {
 		return err
 	}
