@@ -42,7 +42,7 @@ func TestSystemArgs(t *testing.T) {
 	for name, want := range map[string]string{
 		"MemoryMax": "1100M", "MemorySwapMax": "0", "CPUQuota": "150%", "TasksMax": "2048",
 		"KillMode": "mixed", "OOMScoreAdjust": "-900", "TimeoutStopSec": "45", "OOMPolicy": "continue",
-		"NoNewPrivileges": "yes", "ProtectSystem": "strict", "ProtectHome": "tmpfs", "PrivateTmp": "yes",
+		"NoNewPrivileges": "yes", "ProtectSystem": "strict", "PrivateIPC": "yes",
 		"PrivateDevices": "yes", "ProtectProc": "invisible", "ProtectKernelTunables": "yes", "ProtectKernelModules": "yes",
 		"ProtectKernelLogs": "yes", "ProtectControlGroups": "yes", "RestrictSUIDSGID": "yes", "RestrictNamespaces": "yes",
 		"LockPersonality": "yes", "SystemCallErrorNumber": "EPERM",
@@ -67,7 +67,16 @@ func TestSystemArgs(t *testing.T) {
 func TestSystemShowsOnlyWhatIsListed(t *testing.T) {
 	args := systemDriver.systemArgs(unit)
 	hide := strings.Fields(property(args, "TemporaryFileSystem"))
-	for _, dir := range []string{"/etc", "/var", "/run", "/mnt", "/srv", "/opt", "/boot"} {
+	// ProtectHome=tmpfs is writable until systemd 256 and PrivateTmp= is on the host's disk.
+	if property(args, "ProtectHome") != "" || property(args, "PrivateTmp") != "" {
+		t.Error("two settings for one directory")
+	}
+	for _, dir := range []string{"/tmp", "/var/tmp", "/dev/shm"} {
+		if !slices.ContainsFunc(hide, func(s string) bool { return strings.HasPrefix(s, dir+":mode=1777,") }) {
+			t.Errorf("%s is not private: %q", dir, hide)
+		}
+	}
+	for _, dir := range []string{"/home", "/root", "/etc", "/var", "/run", "/mnt", "/srv", "/opt", "/boot"} {
 		if exists(dir) && !slices.Contains(hide, dir+":ro") {
 			t.Errorf("%s is visible: %q", dir, hide)
 		}
@@ -100,7 +109,7 @@ func TestSystemShowsOnlyWhatIsListed(t *testing.T) {
 
 	odd := *systemDriver
 	odd.dataDir = "/usr/local/gapura" // in a directory that stays visible
-	if got := property(odd.systemArgs(unit), "TemporaryFileSystem"); !strings.HasSuffix(got, " /usr/local/gapura:ro") {
+	if got := property(odd.systemArgs(unit), "TemporaryFileSystem"); !strings.Contains(got, " /usr/local/gapura:ro ") {
 		t.Errorf("the data directory is visible: %s", got)
 	}
 }
@@ -155,7 +164,7 @@ func TestUnlimitedServersGetNoLimits(t *testing.T) {
 // systemd rejects unknown properties and bad values before it starts anything,
 // so even a unit that a user may not start checks the spelling.
 func TestSystemdAcceptsTheProperties(t *testing.T) {
-	if !userManagerWorks(t.Context()) {
+	if _, err := managerVersion(t.Context(), true); err != nil {
 		t.Skip("no systemd user manager")
 	}
 	d := &Driver{Name: System, exe: "/bin/true", dataDir: t.TempDir(), runtimes: "/tmp"}
@@ -170,6 +179,36 @@ func TestSystemdAcceptsTheProperties(t *testing.T) {
 		}
 	}
 	t.Logf("systemd-run says: %s", out)
+}
+
+// systemd-run refuses a unit with a property that its systemd does not know,
+// so a server would not start at all.
+func TestOldSystemd(t *testing.T) {
+	for version, missing := range map[int][]string{
+		0: nil, 260: nil, 255: nil, 252: nil, // Debian 12
+		247: {"PrivateIPC"}, // Debian 11
+		245: {"PrivateIPC", "ProtectProc"},
+		240: {"PrivateIPC", "ProtectProc", "ProtectClock", "ProtectKernelLogs", "ProtectHostname", "RestrictSUIDSGID", "OOMPolicy"},
+	} {
+		d := *systemDriver
+		d.systemd = version
+		args := d.systemArgs(unit)
+		for name := range newProperties {
+			if got := property(args, name) == ""; got != slices.Contains(missing, name) {
+				t.Errorf("systemd %d: %s left out: %v", version, name, got)
+			}
+		}
+		if warned := len(d.weaker()) > 0; warned != (missing != nil) {
+			t.Errorf("systemd %d: warnings %q", version, d.weaker())
+		}
+	}
+	for s, want := range map[string]int{
+		"Version=255.4-1ubuntu8.19\n": 255, "Version=252.39-1~deb12u1\n": 252, "Version=v256-rc1\n": 256, "Version=260\n": 260, "": 0,
+	} {
+		if got := parseVersion(s); got != want {
+			t.Errorf("%q is %d, want %d", s, got, want)
+		}
+	}
 }
 
 func TestCheckID(t *testing.T) {
