@@ -135,10 +135,12 @@ export class OpenServer {
   /** Progress of a move to another node. Without `transfer` it is over, and the server has a new address. */
   #moving({ transfer }: Frame) {
     const before = this.detail?.transfer
-    if (this.detail) this.detail = { ...this.detail, transfer }
-    if (transfer) return
+    const cancelled = transfer?.state === 'cancelled'
+    if (this.detail) this.detail = { ...this.detail, transfer: cancelled ? undefined : transfer }
+    if (cancelled) toasts.ok(t('transfer.cancelled', { node: transfer.to_node_name }))
+    if (transfer && !cancelled) return
     void this.reload().then(() => {
-      if (before && before.state !== 'failed' && this.detail?.node_id === before.to_node_id) {
+      if (before && !cancelled && before.state !== 'failed' && this.detail?.node_id === before.to_node_id) {
         toasts.ok(t('transfer.done', { name: this.detail.name, node: before.to_node_name }))
       }
     })

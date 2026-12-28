@@ -573,6 +573,7 @@ export const tabs = {
   'transfer.cancel': 'Cancel the move',
   'transfer.cancel.body': 'The server stays on {node}, exactly as it is. What was copied so far is thrown away.',
   'transfer.cancel.title': 'Cancel the move?',
+  'transfer.cancelled': 'The move to {node} was cancelled',
   'transfer.done': '{name} now runs on {node}',
   'transfer.failed': 'The move to {node} did not work',
   'transfer.failed.text': 'The server is still on {node} and can be started.',

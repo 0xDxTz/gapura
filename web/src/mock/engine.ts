@@ -150,8 +150,8 @@ export class Runner {
     this.#tellState()
   }
 
-  tellTransfer() {
-    this.#tell({ type: 'transfer', transfer: this.s.detail.transfer && { ...this.s.detail.transfer } })
+  tellTransfer(transfer = this.s.detail.transfer) {
+    this.#tell({ type: 'transfer', transfer: transfer && { ...transfer } })
   }
 
   tellAddons() {

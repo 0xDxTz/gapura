@@ -11,14 +11,17 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
+	"github.com/0xDxTz/game-panel/internal/netguard"
 	"github.com/0xDxTz/game-panel/internal/node/volume"
 	"github.com/0xDxTz/game-panel/internal/nodeapi"
 )
@@ -56,12 +59,30 @@ func (s *Service) EndMove(id string) {
 // ---------- object storage ----------
 
 var (
-	// Addresses are made by the panel for a bucket that an admin chose, so
-	// private networks are fine. A redirect would not carry the signature.
-	remote = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	public  = newRemote(netguard.Control)
+	private = newRemote(nil)
 
 	retryDelays = []time.Duration{time.Second, 2 * time.Second, 5 * time.Second, 15 * time.Second, 30 * time.Second, time.Minute}
 )
+
+// newRemote returns a client for presigned addresses. A redirect would not
+// carry the signature, so none is followed.
+func newRemote(control func(network, address string, c syscall.RawConn) error) *http.Client {
+	d := net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second, Control: control}
+	return &http.Client{
+		Transport:     &http.Transport{DialContext: d.DialContext, TLSHandshakeTimeout: 15 * time.Second, ForceAttemptHTTP2: true, IdleConnTimeout: time.Minute},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+}
+
+// remote returns the client for a bucket, which only the panel knows to be on
+// a private network on purpose.
+func remote(isPrivate bool) *http.Client {
+	if isPrivate {
+		return private
+	}
+	return public
+}
 
 const slowest = 32 << 10 // bytes per second; a part that takes longer is sent again
 
@@ -149,7 +170,7 @@ func (u *uploader) send(part []byte) error {
 		return volume.Invalid("The server grew too much during the backup. Start it again.")
 	}
 	for try := 0; ; try++ {
-		tag, again, err := put(u.ctx, u.target.URLs[number-1], part)
+		tag, again, err := put(u.ctx, remote(u.target.Private), u.target.URLs[number-1], part)
 		if err == nil {
 			u.parts = append(u.parts, nodeapi.UploadedPart{Number: number, ETag: tag})
 			return nil
@@ -167,16 +188,16 @@ func (u *uploader) send(part []byte) error {
 	}
 }
 
-func put(ctx context.Context, address string, part []byte) (tag string, again bool, err error) {
+func put(ctx context.Context, client *http.Client, address string, part []byte) (tag string, again bool, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute+time.Duration(len(part)/slowest)*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, address, bytes.NewReader(part))
 	if err != nil {
 		return "", false, errors.New("the address of the backup storage is not valid")
 	}
-	res, err := remote.Do(req)
+	res, err := client.Do(req)
 	if err != nil {
-		return "", true, unreachable(err)
+		return "", !errors.Is(err, netguard.ErrPrivate), unreachable(err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
@@ -197,6 +218,9 @@ func unreachable(err error) error {
 	var u *url.Error
 	if errors.As(err, &u) {
 		err = u.Err
+	}
+	if errors.Is(err, netguard.ErrPrivate) {
+		return volume.Invalid("The backup storage has a private address on this node's network, but not for the panel. Use an address that is the same for both.")
 	}
 	return volume.Invalid("The backup storage could not be reached: %v.", err)
 }
@@ -243,6 +267,7 @@ func (s *Service) repeat(serverID, p string) bool {
 // source reads an object and takes up where it was when the connection breaks.
 type source struct {
 	ctx     context.Context
+	client  *http.Client
 	address string
 	body    io.ReadCloser
 	off     int64
@@ -277,9 +302,9 @@ func (r *source) request() (again bool, err error) {
 		req.Header.Set("Range", "bytes="+strconv.FormatInt(r.off, 10)+"-")
 		want = http.StatusPartialContent
 	}
-	res, err := remote.Do(req)
+	res, err := r.client.Do(req)
 	if err != nil {
-		return true, unreachable(err)
+		return !errors.Is(err, netguard.ErrPrivate), unreachable(err)
 	}
 	if res.StatusCode != want {
 		defer res.Body.Close()
@@ -353,7 +378,7 @@ func (s *Service) restoreFrom(w http.ResponseWriter, r *http.Request) error {
 	}
 	err = s.start("restore", id, req.BackupID, lock, func(ctx context.Context) (nodeapi.BackupResult, error) {
 		defer release()
-		src := &source{ctx: ctx, address: req.URL}
+		src := &source{ctx: ctx, client: remote(req.Private), address: req.URL}
 		defer src.Close()
 		if err := src.open(); err != nil { // before anything is prepared
 			return nodeapi.BackupResult{}, err

@@ -137,7 +137,9 @@ func (s *Service) startUpload(ctx context.Context, bucket *storage.Client, srv s
 	} else if srv.Limits.DiskMB > 0 {
 		size = int64(srv.Limits.DiskMB)
 	}
-	return bucket.Target(b.ObjectKey, id, size<<20), nil
+	target := bucket.Target(b.ObjectKey, id, size<<20)
+	target.Private = bucket.Private(ctx)
+	return target, nil
 }
 
 func (s *Service) backup(c call) (store.Backup, error) {
@@ -275,7 +277,8 @@ func (s *Service) restoreBackup(w http.ResponseWriter, c call) error {
 			return err
 		}
 		// Valid for long, so that a big archive on a slow line can be resumed.
-		path, body = "/restore", nodeapi.RestoreFromURLRequest{BackupID: b.ID, URL: bucket.GetURL(b.ObjectKey, 48*time.Hour, ""), SHA256: b.SHA256, Wipe: req.Wipe}
+		path, body = "/restore", nodeapi.RestoreFromURLRequest{BackupID: b.ID, URL: bucket.GetURL(b.ObjectKey, 48*time.Hour, ""), SHA256: b.SHA256, Wipe: req.Wipe,
+			Private: bucket.Private(c.Context())}
 	}
 	if err := s.post(c.Context(), c.srv, path, body); err != nil {
 		return err

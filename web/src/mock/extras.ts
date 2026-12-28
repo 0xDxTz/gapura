@@ -142,6 +142,7 @@ const moving = new Map<string, ReturnType<typeof setInterval>>()
 function move(s: Runner, to: T.Node, ports: Record<string, number>) {
   const { detail } = s.s
   const steps = (['packing', 'copying', 'unpacking'] as const).flatMap((state) => [0, 20, 45, 70, 95].map((percent) => ({ state, percent })))
+  const from = { name: detail.node_name }
   const base = { to_node_id: to.id, to_node_name: to.name, started_at: nowIso() }
   let at = 0
   const tick = () => {
@@ -154,12 +155,12 @@ function move(s: Runner, to: T.Node, ports: Record<string, number>) {
     moving.delete(s.id)
     if (step) {
       detail.transfer = { ...base, state: 'failed', percent: -1, error: `Node "${to.name}" is not connected.` }
-      addActivity(db.record('server.transfer_failed', 'system', 0, s.s, { node_id: to.id, name: to.name, error: detail.transfer.error }))
+      addActivity(db.record('server.transfer_failed', 'system', 0, s.s, { to_node_id: to.id, to: to.name, error: detail.transfer.error }))
     } else {
       detail.transfer = undefined
       Object.assign(detail, { node_id: to.id, node_name: to.name, ports: detail.ports.map((p) => ({ ...p, port: ports[p.name] ?? p.port })) })
       detail.address = `${to.public_host}:${detail.ports[0]!.port}`
-      addActivity(db.record('server.transfer_done', 'system', 0, s.s, { node_id: to.id, name: to.name }))
+      addActivity(db.record('server.transfer_done', 'system', 0, s.s, { from: from.name, to: to.name, backups: s.backups.length }))
     }
     s.setBusy('')
     s.tellTransfer()
@@ -289,7 +290,7 @@ export const extraRoutes: Record<string, Handler> = {
     need(node_id, 'node_id', 'Choose a node.')
     if (s.s.detail.state !== 'offline' && s.s.detail.state !== 'crashed') throw conflict('Stop the server first.')
     const to = find(db.nodes, node_id, 'Node')
-    log('server.transfer', { node_id: to.id, name: to.name }, s)
+    log('server.transfer', { from: s.s.detail.node_name, to: to.name }, s)
     move(s, to, ports)
     return accepted()
   },
@@ -298,9 +299,12 @@ export const extraRoutes: Record<string, Handler> = {
     const s = server(r)
     clearInterval(moving.get(s.id))
     moving.delete(s.id)
-    if (s.s.detail.transfer?.state !== 'failed') log('server.transfer_cancel', {}, s)
+    const { transfer } = s.s.detail
     s.s.detail.transfer = undefined
     s.setBusy('')
-    s.tellTransfer()
+    if (!transfer) return
+    if (transfer.state === 'failed') return s.tellTransfer()
+    log('server.transfer_cancel', { to_node_id: transfer.to_node_id, to: transfer.to_node_name }, s)
+    s.tellTransfer({ ...transfer, state: 'cancelled' })
   },
 }

@@ -6,6 +6,9 @@ package nodeapi
 type UploadTarget struct {
 	PartSize int64    `json:"part_size"`
 	URLs     []string `json:"urls"` // presigned; running out of them fails the backup
+	// Private: the admin's bucket is on a private network. Without it the node
+	// refuses to connect to one.
+	Private bool `json:"private,omitempty"`
 }
 
 // MoveID is the backup that carries a server to another node. The node deletes
@@ -28,6 +31,7 @@ type RestoreFromURLRequest struct {
 	URL      string `json:"url"`
 	SHA256   string `json:"sha256"`
 	Wipe     bool   `json:"wipe"`
+	Private  bool   `json:"private,omitempty"` // as in UploadTarget
 }
 
 // FetchRequest downloads one file into the server directory.

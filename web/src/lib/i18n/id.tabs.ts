@@ -578,6 +578,7 @@ export const tabs: TabsMessages = {
   'transfer.cancel': 'Batalkan pemindahan',
   'transfer.cancel.body': 'Server tetap di {node}, persis seperti sekarang. Yang sudah tersalin dibuang.',
   'transfer.cancel.title': 'Batalkan pemindahan?',
+  'transfer.cancelled': 'Pemindahan ke {node} dibatalkan',
   'transfer.done': '{name} sekarang berada di {node}',
   'transfer.failed': 'Pemindahan ke {node} gagal',
   'transfer.failed.text': 'Server masih di {node} dan bisa dimulai.',
