@@ -6,7 +6,7 @@
   import Trash from '@lucide/svelte/icons/trash-2'
   import { api, ApiError, type DatabaseHost } from '$lib/api'
   import { confirm } from '$lib/confirm.svelte'
-  import { fmt, t } from '$lib/i18n'
+  import { fmt, i18n, t } from '$lib/i18n'
   import { toasts } from '$lib/toasts.svelte'
   import Button from '$ui/Button.svelte'
   import EmptyState from '$ui/EmptyState.svelte'
@@ -74,7 +74,7 @@
           {#if host.max_databases}<small>{t('stat.of', { max: fmt.count(host.max_databases) })}</small>{/if}
         </p>
         <div class="note">
-          {#if host.leftover}<p class="warn">{[t('dbhosts.leftover', { n: host.leftover }), host.last_error].filter(Boolean).join(' ')}</p>
+          {#if host.leftover}<p class="warn">{[t('dbhosts.leftover', { n: host.leftover }), i18n.server(host.last_error ?? '')].filter(Boolean).join(' ')}</p>
           {:else if host.public_host && host.public_host !== host.host}<p>{t('dbhosts.reached', { host: host.public_host })}</p>{/if}
         </div>
         <Menu

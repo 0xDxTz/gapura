@@ -153,4 +153,37 @@ export const server: Record<string, string> = {
     'Anda sudah punya {1} kunci SSH. Hapus yang tidak lagi dipakai.',
   'This link was already used or has expired. Ask an admin for a new one.':
     'Tautan ini sudah dipakai atau kedaluwarsa. Mintalah yang baru ke admin.',
+  'The owner of this server may not have databases. Ask an admin.':
+    'Pemilik server ini tidak mendapat jatah basis data. Hubungi admin.',
+  'The owner of this server may have %d databases in total, and has them already.':
+    'Pemilik server ini boleh punya {1} basis data, dan semuanya sudah terpakai.',
+  'Use 1 to 16 lower-case letters, digits and underscores.': 'Pakai 1 sampai 16 huruf kecil, angka, dan garis bawah.',
+  'Another server already uses this public address.': 'Alamat publik ini sudah dipakai server lain.',
+  'This server has %d backups already. Delete some first.':
+    'Server ini sudah punya {1} cadangan. Hapus beberapa dulu.',
+  'The server is moving to another node. Back it up when that is done.':
+    'Server sedang pindah ke node lain. Buat cadangan setelah selesai.',
+  'This server is moving to another node. Wait until it has arrived.':
+    'Server ini sedang pindah ke node lain. Tunggu sampai tiba.',
+  'This node is too old for the backup storage. Update it first.':
+    'Versi node ini terlalu lama untuk penyimpanan cadangan. Perbarui dulu.',
+  'No backup storage is set up. An admin can add one under Settings.':
+    'Penyimpanan cadangan belum disiapkan. Admin bisa menambahkannya di Pengaturan.',
+  'The panel was restarted during the transfer. The server stayed where it was.':
+    'Panel dimulai ulang saat server dipindahkan. Server tetap di tempatnya.',
+  'The server is on this node already.': 'Server sudah berada di node ini.',
+  'The server is not installed, so there is nothing to move. Delete it and create it on the other node.':
+    'Server belum terpasang, jadi tidak ada yang dipindahkan. Hapus dan buat lagi di node lain.',
+  'Packing the server failed. The node\'s log has details.':
+    'Berkas server gagal dikemas. Rinciannya ada di log node.',
+  'This node runs version %s and the panel %s. Update the older one.':
+    'Node ini memakai versi {1} dan panel {2}. Perbarui yang lebih lama.',
+  'The saved keys of the backup storage cannot be read on this panel. An admin has to enter them again.':
+    'Kunci penyimpanan cadangan tidak bisa dibaca di panel ini. Admin harus memasukkannya lagi.',
+  'Enter the code from your authenticator app.': 'Masukkan kode dari aplikasi autentikator Anda.',
+  'Options in front of the key are not supported. Start with the type, such as ssh-ed25519.':
+    'Opsi di depan kunci tidak didukung. Mulailah dengan jenisnya, misalnya ssh-ed25519.',
+  'You cannot give the %q permission because you do not have it yourself.':
+    'Anda tidak bisa memberi izin {1} karena Anda sendiri tidak memilikinya.',
+  'Choose between 1 and 100 events.': 'Pilih 1 sampai 100 peristiwa.',
 }

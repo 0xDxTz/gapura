@@ -144,4 +144,32 @@ export const server: Record<string, string> = {
   'Use letters, digits, spaces and . _ - / only.': 'Pakai huruf, angka, spasi, dan . _ - / saja.',
   'Without a client key no files can be brought over, and it is not known which servers are running.':
     'Tanpa kunci klien, berkas tidak bisa dipindahkan, dan tidak diketahui server mana yang sedang berjalan.',
+  'The old panel hands out no files of a suspended server. Lift the suspension there and run it again; it will still be suspended here.':
+    'Panel lama tidak memberikan berkas server yang ditangguhkan. Lepas penangguhannya di sana lalu coba lagi; di sini server tetap ditangguhkan.',
+  'Its files are larger than its disk limit of %d MB, even packed.':
+    'Berkasnya melebihi batas disk {1} MB, bahkan setelah dikemas.',
+  'Its egg cannot be converted (%s). Choose a template for it.':
+    'Egg-nya tidak bisa dikonversi ({1}). Pilih templat untuknya.',
+  'Its %s port %d is taken on the new node, so it got another one.':
+    'Port {1} {2} sudah dipakai di node baru, jadi server mendapat port lain.',
+  'The new server was deleted meanwhile.': 'Server barunya terhapus sementara itu.',
+  'The node of the new server is not connected.': 'Node server barunya tidak tersambung.',
+  'The chosen template does not exist any more.': 'Templat yang dipilih sudah tidak ada.',
+  'An earlier try made this server here with another template. Delete it first.':
+    'Percobaan sebelumnya sudah membuat server ini dengan templat lain. Hapus dulu yang itu.',
+  'This import was changed meanwhile. Look at it again.': 'Impor ini berubah sementara itu. Periksa lagi.',
+  'The old panel needed more than two hours to pack the files.':
+    'Panel lama butuh lebih dari dua jam untuk mengemas berkasnya.',
+  'The old panel gave an answer that this version cannot read.':
+    'Panel lama memberi jawaban yang tidak bisa dibaca versi ini.',
+  'The host refused to %s (error %d).': 'Server basis data menolak: {1} (galat {2}).',
+  'This account may not %s. Give it all privileges on *.* with the grant option.':
+    'Akun ini tidak boleh: {1}. Beri semua hak atas *.* beserta opsi grant.',
+  'This Telegram account no longer exists.': 'Akun Telegram ini sudah tidak ada.',
+  'This group no longer exists.': 'Grup ini sudah tidak ada.',
+  'The local node is part of the panel. Start the panel with --no-local-node to do without it.':
+    'Node lokal bagian dari panel. Jalankan panel dengan --no-local-node bila tidak membutuhkannya.',
+  '%s could not be brought over. The others are fine. The reasons are below; run those again when they are solved.':
+    'Ada yang belum berhasil dipindahkan. Sisanya aman. Alasannya ada di bawah; ulangi setelah diatasi.',
+  '%s did not hand out the archive (%s).': 'Node lama tidak memberikan arsipnya ({2}).',
 }

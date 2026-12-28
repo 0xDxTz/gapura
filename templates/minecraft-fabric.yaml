@@ -76,7 +76,7 @@ variables:
     required: true
   - key: WHITELIST
     name: Only invited players
-    description: Invite someone with "whitelist add NAME" in the console.
+    description: Invite someone with "whitelist add NAME" in the console. Turn it on here, not with "whitelist on", which the next start undoes.
     type: bool
     default: "false"
   - key: ONLINE_MODE

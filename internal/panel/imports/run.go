@@ -254,13 +254,10 @@ func (x *run) work() {
 		if o.State == "waiting" && cancelled {
 			o.State, o.Percent = "skipped", -1
 		}
-		if !slices.ContainsFunc(x.choices, func(c api.ImportServerChoice) bool { return c.SourceID == o.SourceID }) {
-			continue
-		}
-		switch o.State {
-		case "failed":
+		switch {
+		case o.State == "failed": // also in an earlier run: as long as one is left, the keys are needed for another try
 			failed++
-		case "done":
+		case o.State == "done" && slices.ContainsFunc(x.choices, func(c api.ImportServerChoice) bool { return c.SourceID == o.SourceID }):
 			done++
 		}
 	}
@@ -283,7 +280,7 @@ func (x *run) work() {
 		if users > 0 {
 			parts = append(parts, count(users, "user", "users"))
 		}
-		x.imp.Error = strings.Join(parts, " and ") + " could not be brought over. The others are fine. The reasons are below; run those again when they are solved."
+		x.imp.Error = fmt.Sprintf("%s could not be brought over. The others are fine. The reasons are below; run those again when they are solved.", strings.Join(parts, " and "))
 	default:
 		x.imp.State, x.imp.Error, event = "done", "", "import.done"
 	}
