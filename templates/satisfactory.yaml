@@ -6,6 +6,7 @@ description: The official server. Add it in the game's Server Manager right afte
 website: https://www.satisfactorygame.com
 version: 1
 color: "#e8923a"
+verified: true
 runtime: { steamcmd: true }
 notices:
   - Until you claim a new server in the game, whoever connects first becomes its admin.

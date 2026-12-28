@@ -131,6 +131,7 @@ start: |
         sleep 0.5
         printf "%s\r\n" "$line" >&4
         timeout 2 cat <&4 | tr -d "\r\0" | grep -vE "^(\*\*\*|Server |Game |World: |Difficulty: |Press |[0-9]{4}-[0-9]{2}-[0-9]{2}T)|^$"
+        printf "exit\r\n" >&4
         exec 4>&-
       elif [ "$line" = shutdown ]; then
         kill -INT "$1"

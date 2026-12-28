@@ -2,7 +2,7 @@ id: ark-survival-evolved
 name: "ARK: Survival Evolved"
 game: "ARK: Survival Evolved"
 category: survival
-description: The native Linux server of the original ARK. Survival Ascended has no server for Linux.
+description: The native Linux server of the original ARK. Survival Ascended has none. With an admin password the console takes admin commands.
 website: https://ark.wiki.gg/wiki/Dedicated_server_setup
 version: 1
 color: "#3e8e7e"
@@ -76,9 +76,13 @@ install:
     ln -s "$HOME/.steamcmd" Engine/Binaries/ThirdParty/SteamCMD/Linux
 start: |
   ulimit -n "$(ulimit -Hn)" # it opens tens of thousands of files
-  options="?listen?Port=$PORT?QueryPort=$PORT_QUERY?RCONPort=$PORT_RCON"
+  options="?listen?Port=$PORT?QueryPort=$PORT_QUERY?SessionName=$(printf '%s' "$SERVER_NAME" | tr -d '?"')"
+  options="$options?MaxPlayers=$MAX_PLAYERS?ServerPVE=$PVE?OverrideOfficialDifficulty=$DIFFICULTY.0"
+  [ -z "$SERVER_PASSWORD" ] || options="$options?ServerPassword=$SERVER_PASSWORD"
+  [ -z "$ADMIN_PASSWORD" ] || options="$options?ServerAdminPassword=$ADMIN_PASSWORD?RCONEnabled=True?RCONPort=$PORT_RCON"
   [ -z "$MODS" ] || { options="$options?GameModIds=$MODS"; set -- -automanagedmods; }
   [ "$BATTLEYE" = true ] || set -- "$@" -NoBattlEye
+
   # The game prints next to nothing: show its log file, and ask it the way
   # Steam does until it answers.
   log=ShooterGame/Saved/Logs/ShooterGame.log
@@ -90,22 +94,40 @@ start: |
       [ "$(timeout 3 head -c 5 <&3 | wc -c)" = 5 ]; do sleep 2; done 2> /dev/null
     echo "The server answers players."
   ' &
+
+  # It does not read commands either, so they go over RCON, which needs the admin password.
+  exec 3<&0 # a background job would otherwise read nothing
+  bash -c '
+    packet() { # id type text
+      printf "\x$(printf %02x $((${#3} + 10 & 255)))\x$(printf %02x $((${#3} + 10 >> 8)))\0\0"
+      printf "\x0$1\0\0\0\x0$2\0\0\0%s\0\0" "$3"
+    }
+    rcon() {
+      [ -n "$ADMIN_PASSWORD" ] || { echo "Set an admin password to use commands."; return 1; }
+      { exec 4<> "/dev/tcp/127.0.0.1/$PORT_RCON"; } 2> /dev/null || { echo "The game does not take commands yet."; return 1; }
+      packet 1 3 "$ADMIN_PASSWORD" >&4
+      timeout 1 cat <&4 > /dev/null
+      packet 2 2 "$1" >&4
+      timeout "${2:-3}" cat <&4 | tail -c +13 | tr -d "\0"
+      exec 4>&-
+    }
+    saved() { find ShooterGame/Saved/SavedArks -name "*.ark" -newer .stopping 2> /dev/null | grep -q .; }
+    export LC_ALL=C
+    while read -r line; do
+      [ "$line" = stop ] || { rcon "$line"; continue; }
+      touch .stopping
+      sleep 1
+      rcon saveworld 15 || kill -INT "$1"
+      for _ in $(seq 45); do saved && break; sleep 1; done
+      # Asked to exit, the game often hangs after its last save.
+      rcon doexit
+      sleep 10
+      kill -KILL "$1"
+    done
+  ' console $$ <&3 &
+
   cd ShooterGame/Binaries/Linux
-  exec ./ShooterGameServer "$MAP$options" -server -log "$@"
-stop: { signal: SIGINT, timeout_seconds: 120 }
+  exec ./ShooterGameServer "$MAP$options" -server -log "$@" < /dev/null 3<&-
+stop: { command: stop, timeout_seconds: 120 }
 ready: { regex: 'The server answers players\.' }
-files:
-  - path: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini
-    format: ini
-    create: true
-    set:
-      SessionSettings.SessionName: "{{SERVER_NAME}}"
-      /Script/Engine.GameSession.MaxPlayers: "{{MAX_PLAYERS}}"
-      ServerSettings.ServerPassword: "{{SERVER_PASSWORD}}"
-      ServerSettings.ServerAdminPassword: "{{ADMIN_PASSWORD}}"
-      ServerSettings.RCONEnabled: "True"
-      ServerSettings.RCONPort: "{{PORT_RCON}}"
-      ServerSettings.ServerPVE: "{{PVE}}"
-      ServerSettings.OverrideOfficialDifficulty: "{{DIFFICULTY}}.0"
-      ServerSettings.DifficultyOffset: "1.0"
 query: { type: source, port: query }
