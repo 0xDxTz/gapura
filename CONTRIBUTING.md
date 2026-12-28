@@ -2,7 +2,7 @@
 
 ## Get it running
 
-Go 1.26+ and Node 22+.
+Go 1.26.12+ (older 1.26 releases have an `os.Root` symlink escape) and Node 22+.
 
 ```sh
 make dev     # panel on :8420 with a local node, UI with hot reload on :5173
