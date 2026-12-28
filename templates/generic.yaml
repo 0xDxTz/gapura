@@ -4,6 +4,7 @@ game: Anything
 category: generic
 description: Runs any program you upload. Start here when there is no template for your game.
 version: 1
+verified: true
 color: "#8a9a90"
 ports:
   - { name: game, protocol: both, default: 27015 }
