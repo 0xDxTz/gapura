@@ -128,6 +128,41 @@ func TestSourceWithChallenge(t *testing.T) {
 	check(t, "source", addr, &api.Players{Online: 3, Max: 16})
 }
 
+// Garry's Mod: silent on loopback, answers on the machine's own address.
+func TestSourceSilentOnLoopback(t *testing.T) {
+	own, err := ownAddress()
+	if err != nil {
+		t.Skip(err)
+	}
+	pc, err := net.ListenPacket("udp4", net.JoinHostPort(own, "0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pc.Close()
+	go func() {
+		buf := make([]byte, 1500)
+		for {
+			_, from, err := pc.ReadFrom(buf)
+			if err != nil {
+				return
+			}
+			pc.WriteTo([]byte(sourceInfo), from)
+		}
+	}()
+	q, err := New("source", portOf(t, pc.LocalAddr()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if got, err := q.Players(t.Context()); err != nil || got.Online != 3 {
+			t.Fatalf("got %+v, %v", got, err)
+		}
+		if q.worked == nil || q.worked.host == nil {
+			t.Fatal("does not remember which address answered")
+		}
+	}
+}
+
 // bedrockServer listens on one port with both protocols, like the real server, and
 // counts what it is asked.
 type bedrockServer struct {
