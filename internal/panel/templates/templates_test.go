@@ -114,7 +114,7 @@ func TestImportListDelete(t *testing.T) {
 	for _, q := range []string{
 		"INSERT INTO users (id, username, email, password_hash, role, created_at) VALUES ('u','u','u','','user',0)",
 		"INSERT INTO nodes (id, name, token_hash, public_host, port_start, port_end, created_at) VALUES ('n','n','','',1,2,0)",
-		"INSERT INTO servers (id, name, owner_id, node_id, template_id, template, memory_mb, cpu_percent, disk_mb, created_at) VALUES ('s1','S','u','n','my-game','{}',1,1,1,0)",
+		"INSERT INTO servers (id, emblem, name, owner_id, node_id, template_id, template, memory_mb, cpu_percent, disk_mb, created_at) VALUES ('s1','emblem01','S','u','n','my-game','{}',1,1,1,0)",
 	} {
 		if _, err := f.st.W.Exec(q); err != nil {
 			t.Fatal(err)

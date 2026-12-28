@@ -34,6 +34,7 @@ func (e *PortError) Error() string { return "port " + e.Name + ": " + e.Message 
 
 type Server struct {
 	ID, Name, Description string
+	Emblem                string
 	OwnerID, OwnerName    string
 	NodeID, NodeName      string
 	PublicHost            string
@@ -57,7 +58,7 @@ func (s Server) Template() (t template.Template, err error) {
 	return t, json.Unmarshal(s.TemplateJSON, &t)
 }
 
-const selectServer = `SELECT s.id, s.name, s.description, s.owner_id, u.username, s.node_id, n.name, n.public_host,
+const selectServer = `SELECT s.id, s.name, s.description, s.emblem, s.owner_id, u.username, s.node_id, n.name, n.public_host,
 	s.template_id, s.template, s.start, s.variables, s.memory_mb, s.cpu_percent, s.disk_mb,
 	s.auto_start, s.crash_restart, s.suspended, s.install_error, s.created_at,
 	(SELECT json_group_array(json_object('name', name, 'protocol', protocol, 'port', port) ORDER BY position)
@@ -71,7 +72,7 @@ func scanServer(sc scanner) (Server, error) {
 	var vars, ports string
 	var perms sql.NullString
 	var created int64
-	if err := sc.Scan(&s.ID, &s.Name, &s.Description, &s.OwnerID, &s.OwnerName, &s.NodeID, &s.NodeName, &s.PublicHost,
+	if err := sc.Scan(&s.ID, &s.Name, &s.Description, &s.Emblem, &s.OwnerID, &s.OwnerName, &s.NodeID, &s.NodeName, &s.PublicHost,
 		&s.TemplateID, &s.TemplateJSON, &s.Start, &vars, &s.Limits.MemoryMB, &s.Limits.CPUPercent, &s.Limits.DiskMB,
 		&s.AutoStart, &s.CrashRestart, &s.Suspended, &s.InstallError, &created, &ports, &perms); err != nil {
 		return s, err
@@ -111,10 +112,12 @@ type Candidate struct {
 }
 
 // PortWish asks for one port: Want when set, else Default if it is free, else
-// the first free one of the node's range.
+// the first free one of the node's range. The first wish is the primary port;
+// one with an Offset always gets primary + Offset.
 type PortWish struct {
 	Name, Protocol string
 	Default, Want  int
+	Offset         int
 }
 
 // Place says how freely the caller may place a server.
@@ -141,9 +144,9 @@ func (s *Store) CreateServer(ctx context.Context, srv Server, wishes []PortWish,
 			return err
 		}
 		srv.NodeID = node.ID
-		if _, err := tx.ExecContext(ctx, `INSERT INTO servers (id, name, description, owner_id, node_id, template_id, template,
-			variables, memory_mb, cpu_percent, disk_mb, install_error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-			srv.ID, srv.Name, srv.Description, srv.OwnerID, srv.NodeID, srv.TemplateID, string(srv.TemplateJSON),
+		if _, err := tx.ExecContext(ctx, `INSERT INTO servers (id, name, description, emblem, owner_id, node_id, template_id, template,
+			variables, memory_mb, cpu_percent, disk_mb, install_error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			srv.ID, srv.Name, srv.Description, srv.Emblem, srv.OwnerID, srv.NodeID, srv.TemplateID, string(srv.TemplateJSON),
 			string(vars), srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.InstallError, Millis(srv.CreatedAt)); err != nil {
 			return err
 		}
@@ -239,44 +242,104 @@ func setPorts(ctx context.Context, tx *sql.Tx, serverID string, node Node, wishe
 	for _, p := range list {
 		taken[p] = true
 	}
-	inRange := func(p int) bool { return p >= node.PortStart && p <= node.PortEnd }
-
-	// Explicit wishes first, so that an automatic port never takes one of them.
-	for _, w := range wishes {
-		switch {
-		case w.Want == 0:
-			continue
-		case w.Want < 1 || w.Want > 65535:
-			return &PortError{w.Name, "A port is a number from 1 to 65535."}
-		case !admin && !inRange(w.Want) && !slices.Contains(had, w.Want):
-			return &PortError{w.Name, fmt.Sprintf("Choose a port from %d to %d.", node.PortStart, node.PortEnd)}
-		case taken[w.Want]:
-			return &PortError{w.Name, fmt.Sprintf("Port %d is already in use on this node.", w.Want)}
-		}
-		taken[w.Want] = true
+	ports, err := choosePorts(node, wishes, taken, had, admin)
+	if err != nil {
+		return err
 	}
-	next := node.PortStart
 	for i, w := range wishes {
-		port := w.Want
-		if port == 0 && inRange(w.Default) && !taken[w.Default] {
-			port = w.Default
-		}
-		if port == 0 {
-			for next <= node.PortEnd && taken[next] {
-				next++
-			}
-			if next > node.PortEnd {
-				return &PortError{w.Name, fmt.Sprintf("The node has no free port left between %d and %d.", node.PortStart, node.PortEnd)}
-			}
-			port = next
-		}
-		taken[port] = true
 		if _, err := tx.ExecContext(ctx, "INSERT INTO server_ports (server_id, node_id, name, protocol, port, position) VALUES (?,?,?,?,?,?)",
-			serverID, node.ID, w.Name, w.Protocol, port, i); err != nil {
+			serverID, node.ID, w.Name, w.Protocol, ports[i], i); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// choosePorts returns one port per wish. had are the server's ports until now:
+// a user may keep one that an admin chose outside the node's range.
+func choosePorts(node Node, wishes []PortWish, taken map[int]bool, had []int, admin bool) ([]int, error) {
+	ports := make([]int, len(wishes))
+	if len(wishes) == 0 {
+		return ports, nil
+	}
+	primary := wishes[0]
+	inRange := func(p int) bool { return p >= node.PortStart && p <= node.PortEnd }
+	claim := func(i, port int) error {
+		w, which := wishes[i], fmt.Sprintf("Port %d", port)
+		if w.Offset != 0 {
+			which = fmt.Sprintf("Port %d, which this game always uses next to %d,", port, port-w.Offset)
+		}
+		switch {
+		case port < 1 || port > 65535:
+			return &PortError{w.Name, fmt.Sprintf("%s does not exist; ports go from 1 to 65535.", which)}
+		case !admin && !inRange(port) && !slices.Contains(had, port):
+			return &PortError{w.Name, fmt.Sprintf("%s is outside this node's range, %d to %d.", which, node.PortStart, node.PortEnd)}
+		case taken[port]:
+			return &PortError{w.Name, fmt.Sprintf("%s is already in use on this node.", which)}
+		}
+		taken[port], ports[i] = true, port
+		return nil
+	}
+
+	// Explicit wishes first, so that an automatic port never takes one of them.
+	for i, w := range wishes {
+		if w.Want != 0 && w.Offset == 0 {
+			if err := claim(i, w.Want); err != nil {
+				return nil, err
+			}
+		}
+	}
+	// The primary port brings its followers along, so all of them must fit.
+	fits := func(p int) bool {
+		for i, w := range wishes {
+			if (i == 0 || w.Offset != 0) && (!inRange(p+w.Offset) || taken[p+w.Offset]) {
+				return false
+			}
+		}
+		return true
+	}
+	if ports[0] == 0 {
+		port := primary.Default
+		if !fits(port) {
+			for port = node.PortStart; port <= node.PortEnd && !fits(port); port++ {
+			}
+		}
+		if port > node.PortEnd {
+			return nil, &PortError{primary.Name, fmt.Sprintf("The node has no free port left that suits this game between %d and %d.", node.PortStart, node.PortEnd)}
+		}
+		if err := claim(0, port); err != nil {
+			return nil, err
+		}
+	}
+	for i, w := range wishes {
+		if w.Offset == 0 {
+			continue
+		}
+		if port := ports[0] + w.Offset; w.Want != 0 && w.Want != port {
+			return nil, &PortError{w.Name, fmt.Sprintf("This game always uses the %s port %+d here, which is %d. Change the %s port instead.", primary.Name, w.Offset, port, primary.Name)}
+		} else if err := claim(i, port); err != nil {
+			return nil, err
+		}
+	}
+	next := node.PortStart
+	for i, w := range wishes {
+		if ports[i] != 0 {
+			continue
+		}
+		port := w.Default
+		if !inRange(port) || taken[port] {
+			for next <= node.PortEnd && taken[next] {
+				next++
+			}
+			if port = next; port > node.PortEnd {
+				return nil, &PortError{w.Name, fmt.Sprintf("The node has no free port left between %d and %d.", node.PortStart, node.PortEnd)}
+			}
+		}
+		if err := claim(i, port); err != nil {
+			return nil, err
+		}
+	}
+	return ports, nil
 }
 
 func scanInt(sc scanner) (n int, err error) { return n, sc.Scan(&n) }
@@ -317,9 +380,18 @@ func (s *Store) UpdateServer(ctx context.Context, id string, ports map[string]in
 			}
 		}
 		if len(ports) > 0 {
+			t, err := srv.Template()
+			if err != nil {
+				return err
+			}
 			var wishes []PortWish
 			for _, have := range srv.Ports {
 				w := PortWish{Name: have.Name, Protocol: have.Protocol, Want: have.Port}
+				for _, p := range t.Ports {
+					if p.Name == have.Name && p.Offset != 0 {
+						w.Offset, w.Want = p.Offset, 0 // moves with the primary
+					}
+				}
 				if want, ok := ports[have.Name]; ok {
 					w.Want = want
 				}
@@ -338,9 +410,9 @@ func (s *Store) UpdateServer(ctx context.Context, id string, ports map[string]in
 				return err
 			}
 		}
-		_, err = tx.ExecContext(ctx, `UPDATE servers SET name=?, description=?, owner_id=?, start=?, variables=?,
+		_, err = tx.ExecContext(ctx, `UPDATE servers SET name=?, description=?, emblem=?, owner_id=?, start=?, variables=?,
 			memory_mb=?, cpu_percent=?, disk_mb=?, auto_start=?, crash_restart=?, suspended=? WHERE id=?`,
-			srv.Name, srv.Description, srv.OwnerID, srv.Start, string(vars),
+			srv.Name, srv.Description, srv.Emblem, srv.OwnerID, srv.Start, string(vars),
 			srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.AutoStart, srv.CrashRestart, srv.Suspended, id)
 		return err
 	})
@@ -355,7 +427,28 @@ func (s *Store) SetInstallError(ctx context.Context, id, message string) error {
 	return err
 }
 
-func (s *Store) DeleteServer(ctx context.Context, id string) error {
-	res, err := s.W.ExecContext(ctx, "DELETE FROM servers WHERE id = ?", id)
-	return affected(res, err)
+// DeleteServer removes a server. With pending, its files are still on the node
+// and the id is noted, so that the node can be told once it is back.
+func (s *Store) DeleteServer(ctx context.Context, id string, pending bool) error {
+	return s.Tx(ctx, func(tx *sql.Tx) error {
+		if pending {
+			if _, err := tx.ExecContext(ctx, "INSERT INTO deletions (server_id, node_id, created_at) SELECT id, node_id, ? FROM servers WHERE id = ?",
+				Millis(time.Now()), id); err != nil {
+				return err
+			}
+		}
+		res, err := tx.ExecContext(ctx, "DELETE FROM servers WHERE id = ?", id)
+		return affected(res, err)
+	})
+}
+
+// PendingDeletions lists the ids a node must still remove.
+func (s *Store) PendingDeletions(ctx context.Context, nodeID string) ([]string, error) {
+	return all(ctx, s.R, func(sc scanner) (id string, err error) { return id, sc.Scan(&id) },
+		"SELECT server_id FROM deletions WHERE node_id = ? ORDER BY created_at", nodeID)
+}
+
+func (s *Store) ForgetDeletion(ctx context.Context, serverID string) error {
+	_, err := s.W.ExecContext(ctx, "DELETE FROM deletions WHERE server_id = ?", serverID)
+	return err
 }

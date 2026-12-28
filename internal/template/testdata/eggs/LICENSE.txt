@@ -1,0 +1,9 @@
+The eggs in this directory are unmodified test data from other projects, both MIT licensed.
+
+forge-ptdl-v1.json
+  https://github.com/pterodactyl/panel (v1.0.0, database/seeds/eggs/minecraft)
+  Copyright (c) 2015 - 2020 Dane Everitt <dane@daneeveritt.com>
+
+velocity-ptdl-v2.json, palworld-plcn-v3.yaml, zomboid-ptdl-v2.json
+  https://github.com/pelican-eggs/minecraft, https://github.com/pelican-eggs/games-steamcmd
+  Copyright (c) 2018, 2024 Michael Parker <parker@parkervcp.com> and Contributors

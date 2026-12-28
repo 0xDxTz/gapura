@@ -1,0 +1,103 @@
+id: minecraft-velocity
+name: Velocity
+game: "Minecraft: Java Edition"
+category: minecraft
+description: Proxy that joins several Minecraft servers into one network with a single address.
+website: https://papermc.io/software/velocity
+version: 1
+color: "#2f9fb5"
+verified: true
+runtime: { java: "25" }
+variables:
+  - key: VERSION
+    name: Version
+    description: latest, or a release such as 3.5.1.
+    type: string
+    default: latest
+    required: true
+    pattern: latest|[0-9]+(\.[0-9]+)+
+    reinstall: true
+  - key: MOTD
+    name: Message in the server list
+    description: Accepts MiniMessage colours such as <gold>.
+    type: string
+    default: A Velocity Server
+    max: 200
+    pattern: '[^"\\]*'
+  - key: SHOWN_SLOTS
+    name: Player slots shown
+    description: Only for show; the servers behind the proxy decide who fits.
+    type: int
+    default: "500"
+    required: true
+    min: 1
+    max: 100000
+  - key: ONLINE_MODE
+    name: Check Minecraft accounts
+    description: Keep this on here and turn it off on the servers behind the proxy.
+    type: bool
+    default: "true"
+  - key: FORWARDING
+    name: Player forwarding
+    description: How servers learn who joins. Modern needs the text in forwarding.secret in each server's settings.
+    type: select
+    options: [modern, bungeeguard, legacy, none]
+    labels:
+      modern: Modern (Minecraft 1.13 and newer)
+      bungeeguard: BungeeGuard plugin
+      legacy: Legacy BungeeCord
+      none: None
+    default: modern
+    required: true
+ports:
+  - { name: game, protocol: tcp, default: 25565 }
+limits: { memory_mb: 1024, disk_mb: 2048 }
+install:
+  script: |
+    api=https://fill.papermc.io/v3/projects/velocity
+    fetch() { curl -fsSL --retry 3 -A gapura-panel "$@"; }
+
+    if [ "$VERSION" = latest ]; then
+      # Newest first; previews are left out because they end in -SNAPSHOT.
+      for v in $(fetch "$api" | grep -oE '"[0-9]+(\.[0-9]+)+"[],]' | tr -d '"],'); do
+        builds=$(fetch "$api/versions/$v/builds?channel=STABLE")
+        [ "$builds" = "[]" ] || break
+      done
+    else
+      v=$VERSION
+      builds=$(fetch "$api/versions/$v/builds") || { echo "There is no Velocity $v."; exit 1; }
+    fi
+
+    # The first match is the newest build.
+    build='"server:default":\{"name":"([^"]+)","checksums":\{"sha256":"([0-9a-f]{64})"\},"size":[0-9]+,"url":"([^"]+)"'
+    [[ $builds =~ $build ]] || { echo "Velocity $v has no build."; exit 1; }
+    echo "Downloading ${BASH_REMATCH[1]}."
+    fetch -o velocity.jar.new "${BASH_REMATCH[3]}"
+    echo "${BASH_REMATCH[2]}  velocity.jar.new" | sha256sum -c --quiet
+    mv velocity.jar.new velocity.jar
+
+    # Velocity would write these itself, but only after its first start, which
+    # would then not know the settings of this panel.
+    [ -e velocity.toml ] || unzip -p velocity.jar default-velocity.toml > velocity.toml
+    if [ ! -s forwarding.secret ]; then
+      head -c 100 /dev/urandom | base64 | tr -dc A-Za-z0-9 | cut -c1-24 | tr -d '\n' > forwarding.secret
+    fi
+# Java needs memory besides its heap; giving it everything ends in a killed server.
+start: >-
+  exec java -Xms128M -Xmx$((MEMORY_MB * 9 / 10 - 256))M -XX:+UseG1GC
+  -Dterminal.jline=false -Dterminal.ansi=true
+  -jar velocity.jar
+stop: { command: shutdown, timeout_seconds: 30 }
+ready: { regex: 'Done \(.+\)!' }
+files:
+  - path: velocity.toml
+    format: text
+    set:
+      "bind =": 'bind = "{{BIND_IP}}:{{PORT}}"'
+      "motd =": 'motd = "{{MOTD}}"'
+      "show-max-players =": "show-max-players = {{SHOWN_SLOTS}}"
+      "online-mode =": "online-mode = {{ONLINE_MODE}}"
+      "player-info-forwarding-mode =": 'player-info-forwarding-mode = "{{FORWARDING}}"'
+query: { type: minecraft, port: game }
+notices:
+  - After installing, list your servers under [servers] in velocity.toml.

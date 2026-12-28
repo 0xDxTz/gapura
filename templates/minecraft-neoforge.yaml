@@ -1,0 +1,147 @@
+id: minecraft-neoforge
+name: NeoForge
+game: "Minecraft: Java Edition"
+category: minecraft
+description: Mod loader for large modern modpacks (Minecraft 1.20.5 and newer). Players need the same mods.
+website: https://neoforged.net
+version: 1
+color: "#c46a2d"
+verified: true
+runtime: { java: "{{JAVA_VERSION}}" }
+variables:
+  - key: EULA
+    name: I accept the Minecraft EULA
+    description: Read it at https://aka.ms/MinecraftEULA. The server does not start without it.
+    type: bool
+    default: "false"
+    required: true
+  - key: VERSION
+    name: Minecraft version
+    description: latest, or a release such as 1.21.11. latest is the newest one with a finished NeoForge.
+    type: string
+    default: latest
+    required: true
+    pattern: latest|[0-9]+(\.[0-9]+)+
+    reinstall: true
+  - key: NEOFORGE_VERSION
+    name: NeoForge version
+    description: latest, or the exact version a modpack asks for, such as 21.1.200. Then the Minecraft version is ignored.
+    type: string
+    default: latest
+    required: true
+    pattern: latest|[0-9]+(\.[0-9]+)+(-beta)?
+    reinstall: true
+  - key: JAVA_VERSION
+    name: Java version
+    description: Minecraft 26.1 and newer need 25, older ones 21.
+    type: select
+    options: ["25", "21"]
+    default: "25"
+    required: true
+  - key: MOTD
+    name: Message in the server list
+    description: Shown below the server's name.
+    type: string
+    default: A Minecraft Server
+    max: 200
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "20"
+    required: true
+    min: 1
+    max: 1000
+  - key: GAMEMODE
+    name: Game mode
+    description: What new players start with.
+    type: select
+    options: [survival, creative, adventure, spectator]
+    labels: { survival: Survival, creative: Creative, adventure: Adventure, spectator: Spectator }
+    default: survival
+    required: true
+  - key: DIFFICULTY
+    name: Difficulty
+    description: Peaceful has no monsters.
+    type: select
+    options: [peaceful, easy, normal, hard]
+    labels: { peaceful: Peaceful, easy: Easy, normal: Normal, hard: Hard }
+    default: easy
+    required: true
+  - key: WHITELIST
+    name: Only invited players
+    description: Invite someone with "whitelist add NAME" in the console.
+    type: bool
+    default: "false"
+  - key: ONLINE_MODE
+    name: Check Minecraft accounts
+    description: Turn off only behind a proxy such as Velocity. Without it anyone can join under any name.
+    type: bool
+    default: "true"
+ports:
+  - { name: game, protocol: tcp, default: 25565 }
+limits: { memory_mb: 6144, disk_mb: 20480 }
+install:
+  script: |
+    maven=https://maven.neoforged.net
+    fetch() { curl -fsSL --retry 3 "$@"; }
+
+    if [ "$NEOFORGE_VERSION" != latest ]; then
+      version=$NEOFORGE_VERSION
+    else
+      # NeoForge numbers follow Minecraft: 1.21.1 is 21.1.x, 26.3 is 26.3.0.x.
+      prefix=
+      if [ "$VERSION" != latest ]; then
+        IFS=. read -r a b c <<< "$VERSION"
+        [ "$a" = 1 ] && prefix="$b.${c:-0}." || prefix="$a.$b.${c:-0}."
+      fi
+      # Oldest first. A beta is only taken when there is nothing else.
+      all=$(fetch "$maven/api/maven/versions/releases/net/neoforged/neoforge?filter=$prefix" | grep -oE '"[0-9][^"]*"' | tr -d '"') || true
+      version=$(grep -v -e - <<< "$all" | tail -n 1) || true
+      [ -n "$version" ] || version=$(tail -n 1 <<< "$all")
+      [ -n "$version" ] || { echo "There is no NeoForge for Minecraft $VERSION."; exit 1; }
+    fi
+
+    need=21
+    [ "${version%%.*}" -lt 26 ] || need=25
+    if [ "$JAVA_VERSION" -lt "$need" ]; then
+      echo "NeoForge $version needs Java $need or newer. Change the Java version and reinstall."
+      exit 1
+    fi
+
+    installer="$maven/releases/net/neoforged/neoforge/$version/neoforge-$version-installer.jar"
+    echo "Downloading NeoForge $version."
+    fetch -o installer.jar "$installer" || { echo "There is no NeoForge $version."; exit 1; }
+    echo "$(fetch "$installer.sha256")  installer.jar" | sha256sum -c --quiet
+    rm -rf libraries
+    java -Xmx512M -jar installer.jar --installServer
+    rm -f installer.jar installer.jar.log
+    # The path contains the version; the start command needs a fixed one.
+    ln -sfn "libraries/net/neoforged/neoforge/$version/unix_args.txt" neoforge-args.txt
+    mkdir -p mods
+# Java needs memory besides its heap; giving it everything ends in a killed server.
+start: >-
+  exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M
+  @user_jvm_args.txt @neoforge-args.txt nogui
+stop: { command: stop, timeout_seconds: 90 }
+ready: { regex: 'Done \(.+\)! For help' }
+files:
+  - path: eula.txt
+    format: properties
+    create: true
+    set: { eula: "{{EULA}}" }
+  - path: server.properties
+    format: properties
+    create: true
+    set:
+      server-ip: "{{BIND_IP}}"
+      server-port: "{{PORT}}"
+      motd: "{{MOTD}}"
+      max-players: "{{MAX_PLAYERS}}"
+      gamemode: "{{GAMEMODE}}"
+      difficulty: "{{DIFFICULTY}}"
+      white-list: "{{WHITELIST}}"
+      online-mode: "{{ONLINE_MODE}}"
+query: { type: minecraft, port: game }
+notices:
+  - "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"
