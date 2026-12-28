@@ -9,7 +9,7 @@ color: "#b5552f"
 verified: true
 runtime: { steamcmd: true }
 notices:
-  - With crossplay on, players join through a relay and the player count is not shown. It needs the package libpulse0 on the node.
+  - With crossplay on, players join through a relay and the player count is not shown. On Debian and Ubuntu it needs the packages libatomic1, libpulse0 and libpulse-mainloop-glib0.
   - The player count is also not shown when the server is not in the server list.
 variables:
   - key: SERVER_PASSWORD
@@ -72,7 +72,13 @@ install:
     mkdir -p .steam/sdk64
     cp .steamcmd/linux64/steamclient.so .steam/sdk64/
 start: |
-  [ "$CROSSPLAY" = false ] || set -- -crossplay -instanceid "$SERVER_ID"
+  if [ "$CROSSPLAY" = true ]; then
+    if ldd valheim_server_Data/Plugins/libparty.so | grep 'not found'; then
+      echo "Crossplay needs more libraries on this machine. On Debian and Ubuntu an administrator can add them with: sudo apt install libatomic1 libpulse0 libpulse-mainloop-glib0"
+      exit 1
+    fi
+    set -- -crossplay -instanceid "$SERVER_ID"
+  fi
   public=0
   [ "$PUBLIC" = false ] || public=1
   exec ./valheim_server.x86_64 -nographics -batchmode \
