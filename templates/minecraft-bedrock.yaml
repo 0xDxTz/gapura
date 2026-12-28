@@ -134,5 +134,6 @@ files:
       allow-cheats: "{{ALLOW_CHEATS}}"
       allow-list: "{{ALLOWLIST}}"
       online-mode: "{{ONLINE_MODE}}"
+query: { type: bedrock, port: game }
 notices:
   - "By creating this server you accept the Minecraft EULA (https://minecraft.net/eula) and Microsoft's privacy policy."
