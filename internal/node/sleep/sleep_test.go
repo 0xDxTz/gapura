@@ -121,7 +121,8 @@ func TestLoginWakesOnce(t *testing.T) {
 	}
 	select {
 	case v := <-joined:
-		if v.Name != "dxtz0" || v.Addr.String() != "127.0.0.1" {
+		// Either may be named: the answer goes out before the wake-up call.
+		if v.Name != "dxtz0" && v.Name != "dxtz1" || v.Addr.String() != "127.0.0.1" {
 			t.Errorf("woken by %+v", v)
 		}
 	case <-time.After(5 * time.Second):
