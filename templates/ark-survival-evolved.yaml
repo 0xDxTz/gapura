@@ -90,8 +90,18 @@ start: |
   : > "$log"
   tail -n 0 -F "$log" --pid=$$ 2> /dev/null &
   bash -c '
-    until exec 3<> "/dev/udp/127.0.0.1/$PORT_QUERY" && printf "\xff\xff\xff\xffTSource Engine Query\0" >&3 &&
-      [ "$(timeout 3 head -c 5 <&3 | wc -c)" = 5 ]; do sleep 2; done 2> /dev/null
+    ask() { # prints the answer in hex
+      printf "\xff\xff\xff\xffTSource Engine Query\0$1" >&3
+      timeout 3 dd bs=1400 count=1 <&3 | od -An -v -tx1 | tr -d " \n"
+    }
+    ready() {
+      exec 3<> "/dev/udp/127.0.0.1/$PORT_QUERY" || return
+      answer=$(ask)
+      [[ $answer != ffffffff41* ]] || answer=$(ask "\x${answer:10:2}\x${answer:12:2}\x${answer:14:2}\x${answer:16:2}")
+      # The name of the server is empty until its world is loaded.
+      [[ $answer == ffffffff49* && ${answer:12:2} != 00 ]]
+    }
+    until ready; do sleep 2; done 2> /dev/null
     echo "The server answers players."
   ' &
 

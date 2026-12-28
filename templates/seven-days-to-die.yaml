@@ -7,6 +7,8 @@ website: https://7daystodie.com
 version: 1
 color: "#a11d1d"
 runtime: { steamcmd: true }
+notices:
+  - Tested so far with Epic Online Services turned off, because Epic refused the login of our test machines. If your console says NoLoginTicket, turn them off too; players on consoles and Easy Anti-Cheat then do not work.
 variables:
   - key: BRANCH
     name: Steam branch
