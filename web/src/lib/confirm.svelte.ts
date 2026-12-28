@@ -4,6 +4,8 @@ export interface Question {
   body: string
   /** The verb on the button: "Delete server". */
   action: string
+  /** The other button, when "Cancel" could be taken for the action. */
+  dismiss?: string
   danger?: boolean
   /** Text the person must type first, usually the thing's name. */
   type?: string

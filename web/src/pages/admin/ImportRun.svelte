@@ -52,6 +52,7 @@
       title: t(running ? 'import.cancel.title' : 'import.forget.title'),
       body: t(running ? 'import.cancel.text' : 'import.forget.text'),
       action: t(running ? 'import.cancel' : 'import.forget'),
+      dismiss: running ? t('ui.keep_going') : undefined,
       danger: true,
       run: () => api.imports.remove(id),
     })

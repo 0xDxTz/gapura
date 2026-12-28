@@ -5,6 +5,7 @@
 export const en = {
   'ui.actions': 'Actions',
   'ui.cancel': 'Cancel',
+  'ui.keep_going': 'Keep going',
   'ui.close': 'Close',
   'ui.confirm.type': 'Type “{text}” to confirm',
   'ui.copied': 'Copied',

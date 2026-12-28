@@ -596,6 +596,7 @@ export const tabs = {
   'transfer.to': 'Move to',
 
   'databases.address': 'Host',
+  'databases.connect': 'Connect a database server',
   'databases.create': 'Create database',
   'databases.created': '{name} created',
   'databases.database': 'Database',
@@ -619,7 +620,7 @@ export const tabs = {
     'At most 16 lowercase letters, digits and underscores. The panel puts the id of the server in front.',
   'databases.no_host': 'This panel has no database server yet. Ask an admin to connect one.',
   'databases.no_host.admin':
-    'No database server is connected yet. Add one under Administration, then servers can have databases.',
+    'No database server is connected yet. With one, plugins can keep ranks, statistics or logs in a database.',
   'databases.none_allowed': 'Your account may not create databases. Ask an admin for a quota.',
   'databases.on': 'on {host} since {date}',
   'databases.password': 'Password',

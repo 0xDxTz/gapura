@@ -29,7 +29,10 @@
   const SORTS = ['relevance', 'downloads', 'updated'] as const
   type Sort = (typeof SORTS)[number]
   const query = $derived(router.query.get('q') ?? '')
-  const sort = $derived(SORTS.find((s) => s === router.query.get('sort')) ?? 'relevance')
+  /** Without words nothing matches better than anything else; then what most people use comes first. */
+  const usual = $derived<Sort>(query.trim() ? 'relevance' : 'downloads')
+  const sorts = $derived(SORTS.filter((s) => s !== 'relevance' || usual === s))
+  const sort = $derived(sorts.find((s) => s === router.query.get('sort')) ?? usual)
   const sources = $derived(shelf.list!.sources)
   const source = $derived(sources.find((s) => s === router.query.get('source')) ?? sources[0] ?? '')
 
@@ -88,8 +91,8 @@
     <Select
       inline
       aria-label={t('addons.sort')}
-      bind:value={() => sort, (v: Sort) => router.setQuery({ sort: v === 'relevance' ? undefined : v })}
-      options={SORTS.map((s) => ({ value: s, label: t(`addons.sort.${s}`) }))}
+      bind:value={() => sort, (v: Sort) => router.setQuery({ sort: v === usual ? undefined : v })}
+      options={sorts.map((s) => ({ value: s, label: t(`addons.sort.${s}`) }))}
     />
   </span>
 </div>

@@ -45,7 +45,7 @@ export const server: Record<string, string> = {
   'Its installation on the old panel is not complete.': 'Pemasangannya di panel lama belum selesai.',
   'Its node on the old panel does not answer. Files can only be brought over while it is on.':
     'Node-nya di panel lama tidak menjawab. Berkas hanya bisa dipindahkan selama node itu menyala.',
-  'Its owner %s was not brought over, so the server belongs to %s.':
+  'Its owner %q was not brought over, so the server belongs to %s.':
     'Pemiliknya {1} tidak ikut dipindahkan, jadi server ini milik {2}.',
   'Leave out the name and password in the address.': 'Buang nama dan kata sandi dari alamatnya.',
   'Must be a number, negative for groups, or the @name of a public channel.':

@@ -3,6 +3,7 @@ import type { BaseMessages } from './i18n.svelte'
 export const id: BaseMessages = {
   'ui.actions': 'Aksi',
   'ui.cancel': 'Batal',
+  'ui.keep_going': 'Lanjutkan saja',
   'ui.close': 'Tutup',
   'ui.confirm.type': 'Ketik “{text}” untuk konfirmasi',
   'ui.copied': 'Tersalin',

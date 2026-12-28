@@ -39,7 +39,7 @@
       <FormError message={form.message} />
     </form>
     {#snippet actions()}
-      <Button onclick={() => confirmer.settle(false)} disabled={form.busy} autofocus={question.danger && !question.type}>{t('ui.cancel')}</Button>
+      <Button onclick={() => confirmer.settle(false)} disabled={form.busy} autofocus={question.danger && !question.type}>{question.dismiss ?? t('ui.cancel')}</Button>
       <Button
         type="submit"
         form={id}
