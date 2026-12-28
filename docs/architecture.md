@@ -61,7 +61,7 @@ web/                       Svelte UI, web/dist embedded
 panel/gapura.db   panel/instance.key   panel/ssh_host_ed25519
 node/servers/<id>/{spec.json,state.json}     never visible to games
 node/volumes/<id>/                           the server directory (what users see)
-node/run/<id>/{shim.sock,shim.json,exit.json,console.log}   private to node and shim
+node/run/<id>/{shim.sock,shim.lock,shim.json,exit.json,console.log}   private to node and shim
 node/backups/<server id>/<backup id>.tar.zst
 node/runtimes/{java-21,steamcmd}/            read-only to games
 ```
@@ -162,6 +162,10 @@ GET|DELETE /v1/servers/{id}/backups/{bid}    POST …/{bid}/restore RestoreReque
      409 while it is being made, 404 when it failed
 GET  /v1/servers/{id}/sftp?read_only=1  WebSocket, binary messages = SFTP byte stream
 ```
+
+How a run ends decides what follows. Stopped through the API, or by itself with exit code 0: `offline`,
+and it stays that way. By itself with another code or a signal, or with any code before it was ready:
+`crashed`, and restarted a few times with growing delays when `crash_restart` is set.
 
 ## Security model
 

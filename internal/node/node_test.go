@@ -481,6 +481,55 @@ func TestCrashRestart(t *testing.T) {
 	h.waitState(id, offline)
 }
 
+// Exit code 0 is a wish, unless the server never got to run.
+func TestExitWithoutBeingAsked(t *testing.T) {
+	dir := t.TempDir()
+	h := start(t, dir, "")
+	ingame, early, away := newID("ingame"), newID("early"), newID("away")
+	for id, script := range map[string]string{
+		ingame: `echo "Done ("; read -r x; echo "op typed /stop"; exit 0`,
+		early:  `echo "no licence, bye"; exit 0`,
+		away:   `echo "Done ("; read -r x; exit 0`,
+	} {
+		sp := spec(id, script)
+		sp.CrashRestart = true
+		h.create(sp)
+		h.power(id, "start")
+	}
+
+	h.waitState(ingame, running)
+	h.say(ingame, "x")
+	h.waitState(ingame, offline)
+	h.waitLog(ingame, "sys: The game stopped itself.")
+
+	h.waitLog(early, "sys: The server ended before it was ready (exit code 0).")
+	h.waitLog(early, "sys: It crashed 3 times in a row and will not be restarted again. Fix the cause, then start it.")
+	h.waitState(early, crashed)
+
+	// The same holds when the node learns of it later.
+	h.waitState(away, running)
+	s, _ := h.n.server(away)
+	h.leave()
+	if err := shim.Do(t.Context(), s.runDir(), shim.Request{Op: "command", Text: "x"}); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the shim to end", func() bool { return shim.PID(s.runDir()) == 0 }, func() string { return "" })
+	h = start(t, dir, "")
+	defer h.finish()
+	h.waitState(away, offline)
+	for _, id := range []string{ingame, away} { // not even after a reboot
+		s, _ := h.n.server(id)
+		s.mu.Lock()
+		if s.saved.Wanted || s.saved.Retry {
+			t.Errorf("%s would be started again: %+v", id, s.saved)
+		}
+		s.mu.Unlock()
+	}
+	if n := strings.Count(strings.Join(h.log(ingame), "\n"), "sys: Starting"); n != 1 {
+		t.Errorf("started %d times", n)
+	}
+}
+
 func TestNodeRestartKeepsGames(t *testing.T) {
 	onEveryDriver(t, func(t *testing.T, force string) {
 		dir := t.TempDir()

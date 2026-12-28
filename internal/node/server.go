@@ -441,6 +441,9 @@ func (s *server) finish(exit shim.Exit) {
 	if op.Asked != "" {
 		exit.Reason = shim.ByStop
 	}
+	if op.Kind == shim.KindRun && exit.Clean() {
+		exit.Reason = shim.ByStop // the wish came from inside the game
+	}
 
 	switch {
 	case op.Kind == shim.KindInstall && exit.Code == 0 && exit.Error == "" && exit.Reason == shim.ByItself:

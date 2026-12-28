@@ -127,6 +127,10 @@ func farewell(e Exit, c Config) string {
 		return fmt.Sprintf("Installation failed (%s).", e)
 	case e.Error == "" && e.Reason != ByItself:
 		return "Stopped."
+	case e.Clean():
+		return "The game stopped itself."
+	case e.Error == "" && !e.Ready:
+		return fmt.Sprintf("The server ended before it was ready (%s).", e)
 	default:
 		return fmt.Sprintf("The server ended by itself (%s).", e)
 	}

@@ -34,7 +34,7 @@ with the fields below. Passwords, tokens, secret variables and file contents nev
 | `server.command` | a console command was sent | `command` |
 | `server.install_done` | actor is `system` | |
 | `server.install_failed` | actor is `system` | `error` |
-| `server.crash` | the game exited on its own; actor is `system` | |
+| `server.crash` | the game failed: non-zero exit, killed by a signal, or ended before it was ready; actor is `system` | |
 | `file.write` | uploaded or saved | `path` |
 | `file.mkdir`, `file.rename`, `file.copy`, `file.delete`, `file.compress`, `file.extract`, `file.chmod` | | `path`, `paths`, `to`, `mode` as in `api.FileOp` |
 | `file.download` | a file or directory was downloaded | `path` |
