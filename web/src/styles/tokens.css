@@ -1,0 +1,101 @@
+/*
+ * One line per colour, light first: light-dark() follows color-scheme, which
+ * follows the system unless <html data-theme> says otherwise.
+ * test/tokens.test.ts checks every text pair for WCAG AA.
+ */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#edf0ec, #0e1412);
+  --surface: light-dark(#ffffff, #151d1a);
+  --raised: light-dark(#f3f6f2, #1d2723);
+  --press: light-dark(#e6ebe5, #26322d);
+  --line: light-dark(#d3dad4, #2a3631);
+  --edge: light-dark(#87958d, #5d6e66); /* borders of controls, 3:1 */
+
+  --ink: light-dark(#12201a, #eaf0ea);
+  --ink-2: light-dark(#4b5d54, #a3b2a9);
+  --ink-3: light-dark(#5b6c63, #84958b);
+
+  --gold: light-dark(#d9a93f, #dcb25a);
+  --gold-hover: light-dark(#cf9d2f, #e6c274);
+  --on-gold: #1a1408;
+  --gold-ink: light-dark(#7a5a10, #e6c274);
+
+  --ok: light-dark(#1a7748, #5fc58c);
+  --warn: light-dark(#a4520c, #ee9a55);
+  --bad: light-dark(#b3301f, #ee7566);
+  --bad-fill: light-dark(#b3301f, #c4493a);
+  --idle: light-dark(#5b6c63, #84958b);
+
+  --backdrop: light-dark(rgb(18 32 26 / 0.42), rgb(4 7 6 / 0.66));
+  --shadow: light-dark(
+    0 1px 2px rgb(18 32 26 / 0.08), 0 12px 32px -8px rgb(18 32 26 / 0.22),
+    0 12px 32px -8px rgb(0 0 0 / 0.7)
+  );
+
+  /* Console: the sixteen ANSI colours, tuned per theme for AA on --surface. */
+  --ansi-black: light-dark(#12201a, #84958b);
+  --ansi-red: light-dark(#b3301f, #ee7566);
+  --ansi-green: light-dark(#1a7748, #5fc58c);
+  --ansi-yellow: light-dark(#7a5a10, #dcb25a);
+  --ansi-blue: light-dark(#2b5fa8, #7fb0ec);
+  --ansi-magenta: light-dark(#8a3f8f, #d596d8);
+  --ansi-cyan: light-dark(#0f6f78, #63c5cc);
+  --ansi-white: light-dark(#4b5d54, #c3cfc7);
+  --ansi-bright-black: light-dark(#5b6c63, #84958b);
+  --ansi-bright-red: light-dark(#c4281a, #ff9486);
+  --ansi-bright-green: light-dark(#0f7d43, #86e0ac);
+  --ansi-bright-yellow: light-dark(#856000, #f2d083);
+  --ansi-bright-blue: light-dark(#1f64c4, #a3c9f7);
+  --ansi-bright-magenta: light-dark(#9c3aa3, #e8b3ea);
+  --ansi-bright-cyan: light-dark(#04737e, #8fe0e6);
+  --ansi-bright-white: light-dark(#12201a, #eaf0ea);
+
+  --sans: 'Plus Jakarta Sans Variable', 'Jakarta Fallback', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Menlo, monospace;
+
+  --t-12: 0.75rem;
+  --t-13: 0.8125rem;
+  --t-14: 0.875rem;
+  --t-16: 1rem;
+  --t-20: 1.25rem;
+  --t-28: 1.75rem;
+  --t-40: 2.5rem;
+
+  --r-panel: 10px;
+  --r-control: 8px;
+  --r-small: 6px;
+
+  --control: 36px; /* height of buttons and inputs; 44px under a finger */
+  --rail: 232px;
+  --gutter: 40px;
+
+  --quick: 120ms;
+  --calm: 180ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control: 44px;
+  }
+}
+@media (max-width: 899px) {
+  :root {
+    --gutter: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --quick: 0ms;
+    --calm: 0ms;
+  }
+}

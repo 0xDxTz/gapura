@@ -65,6 +65,7 @@ type RestoreRequest struct {
 // sends the current state of every server.
 //
 //	state{server_id,status} stats{server_id,stats} node{stats} backup{server_id,backup}
+//	restore{server_id,backup}: how a restore ended; the backup itself is unchanged
 type Event struct {
 	Type      string           `json:"type"`
 	ServerID  string           `json:"server_id,omitempty"`
