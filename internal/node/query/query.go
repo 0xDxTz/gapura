@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -22,8 +23,9 @@ import (
 )
 
 const (
-	timeout    = 2 * time.Second
-	maxStatus  = 1 << 20 // a Minecraft status can carry an icon
+	timeout    = 2 * time.Second // for one protocol, all its round trips included
+	maxStatus  = 1 << 20         // a Minecraft status can carry an icon
+	maxHTTP    = 16 << 10        // headers and body of Bedrock's answer
 	maxNames   = 100
 	maxNameLen = 48
 	maxPlayers = 1_000_000
@@ -31,41 +33,73 @@ const (
 
 var errMalformed = errors.New("malformed answer")
 
-// Players queries addr ("127.0.0.1:25565") with one of the template's query
-// types: minecraft, bedrock or source.
-func Players(ctx context.Context, kind, addr string) (*api.Players, error) {
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-	network, ask := "udp", source
-	switch kind {
-	case "minecraft":
-		network, ask = "tcp", minecraft
-	case "bedrock":
-		ask = bedrock
-	case "source":
-	default:
+// protocol asks one question on a fresh connection. Its deadline is absolute.
+type protocol struct {
+	network string
+	ask     func(c net.Conn, deadline time.Time) (*api.Players, error)
+}
+
+var protocols = map[string][]protocol{ // in the order they are tried
+	"minecraft": {{"tcp", minecraft}},
+	"bedrock":   {{"tcp", bedrockHTTP}, {"udp", bedrockPing}},
+	"source":    {{"udp", source}},
+}
+
+// Query watches one run of a game. It is not safe for concurrent use.
+type Query struct {
+	port   int
+	try    []protocol
+	worked *protocol // asked alone from then on, until it fails
+}
+
+// New prepares a query of one of the template's types: minecraft, bedrock or
+// source. It takes a port and no host, because it must never ask anything but
+// a server of this machine.
+func New(kind string, port int) (*Query, error) {
+	try := protocols[kind]
+	if try == nil {
 		return nil, fmt.Errorf("unknown query type %q", kind)
 	}
+	return &Query{port: port, try: try}, nil
+}
+
+func (q *Query) Players(ctx context.Context) (*api.Players, error) {
+	try := q.try
+	if q.worked != nil {
+		try = []protocol{*q.worked}
+	}
+	q.worked = nil
+	var errs []error
+	for _, p := range try {
+		players, err := q.askOne(ctx, p)
+		if err == nil {
+			q.worked = &p
+			players.Online = min(max(players.Online, 0), maxPlayers)
+			players.Max = min(max(players.Max, 0), maxPlayers)
+			return players, nil
+		}
+		errs = append(errs, err)
+	}
+	return nil, errors.Join(errs...)
+}
+
+func (q *Query) askOne(ctx context.Context, p protocol) (*api.Players, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	var d net.Dialer
-	c, err := d.DialContext(ctx, network, addr)
+	c, err := d.DialContext(ctx, p.network, net.JoinHostPort("127.0.0.1", strconv.Itoa(q.port)))
 	if err != nil {
 		return nil, err
 	}
 	defer c.Close()
 	deadline, _ := ctx.Deadline()
 	c.SetDeadline(deadline)
-	p, err := ask(c)
-	if err != nil {
-		return nil, err
-	}
-	p.Online = min(max(p.Online, 0), maxPlayers)
-	p.Max = min(max(p.Max, 0), maxPlayers)
-	return p, nil
+	return p.ask(c, deadline)
 }
 
 // ---------- Minecraft: Java Edition, status ping ----------
 
-func minecraft(c net.Conn) (*api.Players, error) {
+func minecraft(c net.Conn, _ time.Time) (*api.Players, error) {
 	host, portText, _ := net.SplitHostPort(c.RemoteAddr().String())
 	port, _ := strconv.Atoi(portText)
 	var hello []byte
@@ -140,15 +174,54 @@ func parseMinecraft(body []byte) (*api.Players, error) {
 	return p, nil
 }
 
-// ---------- Minecraft: Bedrock Edition, unconnected ping ----------
+// ---------- Minecraft: Bedrock Edition ----------
+
+// bedrockHTTP is how servers since 1.26.70 or so tell their players. The
+// request is written on our own connection instead of through http.Client, so
+// neither a redirect nor a proxy setting can lead it anywhere else.
+func bedrockHTTP(c net.Conn, _ time.Time) (*api.Players, error) {
+	req, err := http.NewRequest(http.MethodGet, "http://"+c.RemoteAddr().String()+"/v1/join", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Close = true
+	if err := req.Write(c); err != nil {
+		return nil, err
+	}
+	res, err := http.ReadResponse(bufio.NewReader(io.LimitReader(c, maxHTTP)), req)
+	if err != nil {
+		return nil, errMalformed
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("answered %d", res.StatusCode)
+	}
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		return nil, errMalformed
+	}
+	return parseJoin(body)
+}
+
+func parseJoin(body []byte) (*api.Players, error) {
+	var j struct {
+		Players    *int `json:"players"`
+		MaxPlayers *int `json:"maxPlayers"`
+	}
+	if json.Unmarshal(body, &j) != nil || j.Players == nil || j.MaxPlayers == nil {
+		return nil, errMalformed
+	}
+	return &api.Players{Online: *j.Players, Max: *j.MaxPlayers}, nil
+}
 
 var raknetMagic = []byte{0x00, 0xff, 0xff, 0x00, 0xfe, 0xfe, 0xfe, 0xfe, 0xfd, 0xfd, 0xfd, 0xfd, 0x12, 0x34, 0x56, 0x78}
 
-func bedrock(c net.Conn) (*api.Players, error) {
+// bedrockPing is RakNet's unconnected ping, which older servers answer.
+func bedrockPing(c net.Conn, deadline time.Time) (*api.Players, error) {
 	msg := make([]byte, 9, 33) // id and time
 	msg[0] = 0x01
 	msg = append(append(msg, raknetMagic...), 0, 0, 0, 0, 0, 0, 0, 0) // client id
-	b, err := ask(c, msg)
+	b, err := ask(c, msg, deadline)
 	if err != nil {
 		return nil, err
 	}
@@ -176,9 +249,9 @@ func parseBedrock(b []byte) (*api.Players, error) {
 
 // ---------- Source engine and relatives, A2S_INFO ----------
 
-func source(c net.Conn) (*api.Players, error) {
+func source(c net.Conn, deadline time.Time) (*api.Players, error) {
 	msg := []byte("\xff\xff\xff\xffTSource Engine Query\x00")
-	b, err := ask(c, msg)
+	b, err := ask(c, msg, deadline)
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +259,7 @@ func source(c net.Conn) (*api.Players, error) {
 		if len(b) < 9 || b[4] != 'A' {
 			break
 		}
-		if b, err = ask(c, append(bytes.Clone(msg), b[5:9]...)); err != nil {
+		if b, err = ask(c, append(bytes.Clone(msg), b[5:9]...), deadline); err != nil {
 			return nil, err
 		}
 	}
@@ -213,17 +286,16 @@ func parseSource(b []byte) (*api.Players, error) {
 }
 
 // ask sends a datagram and returns the answer, trying once more when it got lost.
-func ask(c net.Conn, msg []byte) ([]byte, error) {
+func ask(c net.Conn, msg []byte, deadline time.Time) ([]byte, error) {
 	buf := make([]byte, 4096)
-	end := time.Now().Add(timeout)
 	for try := range 2 {
 		if _, err := c.Write(msg); err != nil {
 			return nil, err
 		}
 		if try == 0 {
-			c.SetReadDeadline(time.Now().Add(timeout / 3))
+			c.SetReadDeadline(time.Now().Add(time.Until(deadline) / 3))
 		} else {
-			c.SetReadDeadline(end)
+			c.SetReadDeadline(deadline)
 		}
 		n, err := c.Read(buf)
 		if err == nil {
