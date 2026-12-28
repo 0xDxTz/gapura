@@ -1,0 +1,318 @@
+// Package node installs, runs, watches and stops game servers on one machine.
+// It works from its own files alone: the panel tells it what should exist, and
+// servers keep running and restarting while the panel is away.
+package node
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/sys/unix"
+
+	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/game-panel/internal/node/backup"
+	"github.com/0xDxTz/game-panel/internal/node/driver"
+	"github.com/0xDxTz/game-panel/internal/node/runtimes"
+	"github.com/0xDxTz/game-panel/internal/node/volume"
+	"github.com/0xDxTz/game-panel/internal/nodeapi"
+)
+
+type Options struct {
+	DataDir string // the whole data directory; the node uses <DataDir>/node
+	Log     *slog.Logger
+	// Driver forces systemd-system, systemd-user or process; empty picks the
+	// best one that works here.
+	Driver string
+}
+
+type Node struct {
+	log      *slog.Logger
+	dir      string // <DataDir>/node
+	drv      *driver.Driver
+	runtimes *runtimes.Store
+	backups  *backup.Service
+	events   *eventHub
+	info     api.NodeInfo
+	bootID   string
+	crash    crashPolicy
+	handler  http.Handler
+	lock     *os.File
+
+	// ctx ends with the node, not with any game.
+	ctx      context.Context
+	cancel   context.CancelFunc
+	wg       sync.WaitGroup // every goroutine started by spawn
+	spawnMu  sync.Mutex
+	runOnce  sync.Once
+	attached chan struct{} // closed when every surviving server is known again
+
+	diskWalk chan struct{} // one directory walk at a time
+
+	mu      sync.Mutex
+	servers map[string]*server
+	nextUID int
+}
+
+// New loads the servers this node knows. Nothing is started or re-attached
+// before Run.
+func New(o Options) (*Node, error) {
+	if o.Log == nil {
+		o.Log = slog.Default()
+	}
+	data, err := filepath.Abs(o.DataDir)
+	if err != nil {
+		return nil, err
+	}
+	n := &Node{
+		log: o.Log, dir: filepath.Join(data, "node"), events: newEventHub(), crash: defaultCrashPolicy,
+		attached: make(chan struct{}), diskWalk: make(chan struct{}, 1), servers: map[string]*server{},
+	}
+	// Games of a root node run under their own uids and must be able to walk
+	// to their volume; what they may not see has mode 0700.
+	if err := os.MkdirAll(n.dir, 0o711); err != nil {
+		return nil, err
+	}
+	for name, mode := range map[string]os.FileMode{"servers": 0o700, "run": 0o700, "backups": 0o700, "volumes": 0o711, "runtimes": 0o755} {
+		if err := os.MkdirAll(n.path(name), mode); err != nil {
+			return nil, err
+		}
+	}
+	if n.lock, err = lockFile(n.path("lock")); err != nil {
+		return nil, err
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			n.lock.Close()
+		}
+	}()
+
+	n.ctx, n.cancel = context.WithCancel(context.Background())
+	n.drv, err = driver.Detect(n.ctx, driver.Options{DataDir: data, Runtimes: n.path("runtimes"), Force: o.Driver})
+	if err != nil {
+		return nil, err
+	}
+	if n.drv.BaseUID != 0 && n.drv.Name == driver.Process {
+		// No unit maps the volume into view here, so the server's uid must be
+		// able to pass through. The panel's own directory has mode 0700.
+		if err := os.Chmod(data, 0o711); err != nil {
+			return nil, err
+		}
+	}
+	if n.runtimes, err = runtimes.New(n.path("runtimes")); err != nil {
+		return nil, err
+	}
+	b, err := os.ReadFile("/proc/sys/kernel/random/boot_id")
+	if err != nil {
+		return nil, err
+	}
+	n.bootID = strings.TrimSpace(string(b))
+	n.info = hostInfo(n.dir, n.drv)
+	if err := n.load(); err != nil {
+		return nil, err
+	}
+	n.backups = backup.New(n.path("backups"), n, n.events.emit)
+	n.handler = n.routes()
+	ok = true
+	return n, nil
+}
+
+func (n *Node) path(elem ...string) string { return filepath.Join(append([]string{n.dir}, elem...)...) }
+
+func lockFile(path string) (*os.File, error) {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	if err := unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
+		f.Close()
+		return nil, fmt.Errorf("another gapura process already uses %s", filepath.Dir(path))
+	}
+	return f, nil
+}
+
+func (n *Node) load() error {
+	entries, err := os.ReadDir(n.path("servers"))
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if driver.CheckID(e.Name()) != nil {
+			continue
+		}
+		s, err := n.loadServer(e.Name())
+		if errors.Is(err, os.ErrNotExist) {
+			continue // created but never completely saved
+		}
+		if err != nil {
+			return fmt.Errorf("server %s: %w", e.Name(), err)
+		}
+		n.servers[s.id] = s
+	}
+	return n.loadNextUID()
+}
+
+func (n *Node) Handler() http.Handler { return n.handler }
+
+// Run re-attaches to servers that kept running, starts those that should run
+// after a boot, and collects statistics until ctx ends. Games are left alone.
+func (n *Node) Run(ctx context.Context) error {
+	first := false
+	n.runOnce.Do(func() { first = true })
+	if !first {
+		return errors.New("the node was already run")
+	}
+	defer context.AfterFunc(ctx, n.cancel)()
+	n.log.Info("node started", "driver", n.drv.Name, "isolation", n.drv.Isolation, "servers", len(n.servers))
+
+	var boot []*server
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for _, s := range n.list() {
+		wg.Go(func() {
+			if s.recover() {
+				mu.Lock()
+				boot = append(boot, s)
+				mu.Unlock()
+			}
+		})
+	}
+	wg.Wait()
+	close(n.attached)
+
+	n.spawn(func() { // one after the other: a booting machine is busy enough
+		for i, s := range boot {
+			if i > 0 && !sleep(n.ctx, time.Second) {
+				return
+			}
+			if err := s.power("start"); err != nil {
+				n.log.Warn("autostart failed", "server", s.id, "err", err)
+			}
+		}
+	})
+	n.statsLoop()
+	n.settle()
+	return nil
+}
+
+// spawn runs fn in the background unless the node is shutting down.
+func (n *Node) spawn(fn func()) bool {
+	n.spawnMu.Lock()
+	defer n.spawnMu.Unlock()
+	if n.ctx.Err() != nil {
+		return false
+	}
+	n.wg.Go(fn)
+	return true
+}
+
+func (n *Node) settle() {
+	n.cancel()
+	n.spawnMu.Lock() // after this nothing new can start
+	n.spawnMu.Unlock()
+	n.wg.Wait()
+}
+
+// Close detaches from everything and releases the data directory. Games keep
+// running.
+func (n *Node) Close() error {
+	n.settle()
+	return n.lock.Close()
+}
+
+func (n *Node) list() []*server {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	out := make([]*server, 0, len(n.servers))
+	for _, s := range n.servers {
+		out = append(out, s)
+	}
+	slices.SortFunc(out, func(a, b *server) int { return strings.Compare(a.id, b.id) })
+	return out
+}
+
+func (n *Node) server(id string) (*server, error) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if s := n.servers[id]; s != nil {
+		return s, nil
+	}
+	return nil, volume.ErrNotFound
+}
+
+// put creates a server or updates its settings. A running game keeps the
+// settings it was started with until the next start.
+func (n *Node) put(spec nodeapi.ServerSpec) (*server, error) {
+	if err := driver.CheckID(spec.ID); err != nil {
+		return nil, volume.Invalid("%s", err)
+	}
+	if err := spec.Template.Validate(); err != nil {
+		return nil, volume.Invalid("The template is not valid: %s", err)
+	}
+	if len(spec.Ports) == 0 {
+		return nil, volume.Invalid("A server needs at least one port.")
+	}
+	n.mu.Lock()
+	s := n.servers[spec.ID]
+	if s == nil {
+		var err error
+		if s, err = n.createServer(spec); err != nil {
+			n.mu.Unlock()
+			return nil, err
+		}
+		n.servers[spec.ID] = s
+	}
+	n.mu.Unlock()
+	return s, s.update(spec)
+}
+
+func (n *Node) remove(ctx context.Context, id string) error {
+	s, err := n.server(id)
+	if err != nil {
+		return err
+	}
+	if err := s.retire(ctx); err != nil {
+		return err
+	}
+	root, err := os.OpenRoot(n.dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	err = n.backups.DeleteServer(id)
+	// The second and third are what an interrupted restore can leave behind.
+	for _, dir := range []string{"volumes/" + id, "volumes/.restore-" + id, "volumes/.restore-" + id + "-old", "run/" + id} {
+		err = errors.Join(err, volume.RemoveAll(ctx, root, dir))
+	}
+	if err != nil {
+		return fmt.Errorf("deleting the files of %s: %w", id, err)
+	}
+	// Last, so that a failed or interrupted deletion can be repeated.
+	if err := os.RemoveAll(n.path("servers", id)); err != nil {
+		return err
+	}
+	n.mu.Lock()
+	delete(n.servers, id)
+	n.mu.Unlock()
+	return nil
+}
+
+func sleep(ctx context.Context, d time.Duration) bool {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
