@@ -6,6 +6,7 @@ description: The official server for up to 32 players. Type save, players, annou
 website: https://docs.palworldgame.com
 version: 1
 color: "#2f9fd0"
+verified: true
 runtime: { steamcmd: true }
 variables:
   - key: DESCRIPTION
@@ -106,4 +107,4 @@ env:
   LD_LIBRARY_PATH: ./linux64
   SteamAppId: "1623730"
 stop: { command: stop, timeout_seconds: 90 }
-ready: { regex: 'Running Palworld dedicated server on|Setting breakpad minidump AppID = 2394010' }
+ready: { regex: 'Running Palworld dedicated server on' }
