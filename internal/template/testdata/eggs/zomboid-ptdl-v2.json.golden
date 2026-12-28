@@ -1,0 +1,145 @@
+id: project-zomboid
+name: Project Zomboid
+game: Project Zomboid
+category: generic
+description: Project Zomboid is an open world survival horror video game in alpha stage development by British and Canadian independent developer, The Indie Stone. The game is set in a post apocalyptic, zombie infested world where the player is challenged to survive for as long as possible before inevitably dying.
+author: iamkubi@gmail.com
+version: 1
+runtime:
+  steamcmd: true
+variables:
+  - key: GAME_SERVER_NAME
+    name: Server Name
+    description: The internal server name used for save/ config files.
+    type: string
+    default: Pterodactyl
+    required: true
+    pattern: "[A-Za-z0-9]+"
+    max: 64
+  - key: ADMIN_USER
+    name: Admin Username
+    description: Username for the admin account
+    type: string
+    default: admin
+    required: true
+    max: 20
+  - key: ADMIN_PASSWORD
+    name: Admin Password
+    description: Password for the admin account
+    type: secret
+    required: true
+    max: 32
+  - key: MAX_PLAYERS
+    name: Max Players
+    description: Maximum players to allow
+    type: string
+    default: "10"
+    required: true
+    max: 20
+    admin_only: true
+  - key: SRCDS_APPID
+    name: PZ Steam App ID
+    description: PZ Steam App ID
+    type: string
+    default: "380870"
+    required: true
+    max: 20
+    admin_only: true
+  - key: SRCDS_BETAID
+    name: Steam Beta Branch [requires reinstall]
+    description: Beta branch to install, such as b41multiplayer. Leave blank to install normal branch
+    type: string
+    max: 64
+  - key: AUTO_UPDATE
+    name: Steam Auto Update
+    description: Enable or disable auto-update on startup. 0 to disable and 1 to enable.
+    type: string
+    default: "0"
+    required: true
+    max: 20
+ports:
+  - name: game
+    protocol: both
+    default: 27015
+  - name: steam
+    protocol: both
+    default: 16262
+limits:
+  memory_mb: 4096
+install:
+  script: |
+    # Imported from an egg, which expects a forgiving shell and its own directory.
+    set +euo pipefail
+    SERVER_DIR="$PWD"
+
+    # steamcmd Base Installation Script
+    #
+    # Server Files: ${SERVER_DIR}
+    # Image to install with is 'ghcr.io/parkervcp/installers:debian'
+
+    ##
+    #
+    # Variables
+    # STEAM_USER, STEAM_PASS, STEAM_AUTH - Steam user setup. If a user has 2fa enabled it will most likely fail due to timeout. Leave blank for anon install.
+    # WINDOWS_INSTALL - if it's a windows server you want to install set to 1
+    # SRCDS_APPID - steam app id found here - https://developer.valvesoftware.com/wiki/Dedicated_Servers_List
+    # SRCDS_BETAID - beta branch of a steam app. Leave blank to install normal branch
+    # SRCDS_BETAPASS - password for a beta branch should one be required during private or closed testing phases.. Leave blank for no password.
+    # INSTALL_FLAGS - Any additional SteamCMD  flags to pass during install.. Keep in mind that steamcmd auto update process in the docker image might overwrite or ignore these when it performs update on server boot.
+    # AUTO_UPDATE - Adding this variable to the egg allows disabling or enabling automated updates on boot. Boolean value. 0 to disable and 1 to enable.
+    #
+
+
+    ## just in case someone removed the defaults.
+    if [[ "${STEAM_USER}" == "" ]] || [[ "${STEAM_PASS}" == "" ]]; then
+        echo -e "steam user is not set.\n"
+        echo -e "Using anonymous user.\n"
+        STEAM_USER=anonymous
+        STEAM_PASS=""
+        STEAM_AUTH=""
+    else
+        echo -e "user set to ${STEAM_USER}"
+    fi
+
+    ## download and install steamcmd
+    cd /tmp
+    mkdir -p ${SERVER_DIR}/steamcmd
+    curl -sSL -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
+    tar -xzvf steamcmd.tar.gz -C ${SERVER_DIR}/steamcmd
+    mkdir -p ${SERVER_DIR}/steamapps # Fix steamcmd disk write error when this folder is missing
+    cd ${SERVER_DIR}/steamcmd
+
+    # SteamCMD fails otherwise for some reason, even running as root.
+    # This is changed at the end of the install process anyways.
+    : # needs root: chown -R root:root /mnt
+    export HOME=${SERVER_DIR}
+
+    ## install game using steamcmd
+    ./steamcmd.sh +force_install_dir ${SERVER_DIR} +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} $( [[ "${WINDOWS_INSTALL}" == "1" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s "-beta ${SRCDS_BETAID}" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s "-betapassword ${SRCDS_BETAPASS}" ) ${INSTALL_FLAGS} validate +quit ## other flags may be needed depending on install. looking at you cs 1.6
+
+    ## set up 32 bit libraries
+    mkdir -p ${SERVER_DIR}/.steam/sdk32
+    cp -v linux32/steamclient.so ../.steam/sdk32/steamclient.so
+
+    ## set up 64 bit libraries
+    mkdir -p ${SERVER_DIR}/.steam/sdk64
+    cp -v linux64/steamclient.so ../.steam/sdk64/steamclient.so
+
+    cd ${SERVER_DIR}
+    rm start-server.sh
+
+    ## install end
+    echo "-----------------------------------------"
+    echo "Installation completed..."
+    echo "-----------------------------------------"
+start: export PATH="./jre64/bin:$PATH" ; export LD_LIBRARY_PATH="./linux64:./natives:.:./jre64/lib/amd64:${LD_LIBRARY_PATH}" ; JSIG="libjsig.so" ; LD_PRELOAD="${LD_PRELOAD}:${JSIG}" ./ProjectZomboid64  -port {{PORT}} -udpport {{PORT_STEAM}} -cachedir=$PWD/.cache -servername "{{GAME_SERVER_NAME}}" -adminusername {{ADMIN_USER}} -adminpassword "{{ADMIN_PASSWORD}}"
+stop:
+  command: quit
+  timeout_seconds: 30
+ready:
+  regex: SERVER STARTED
+# Warnings:
+# - The install script brings its own SteamCMD, which needs 32-bit libraries on the machine (lib32gcc-s1 on Debian and Ubuntu).
+# - These settings became real ports that the panel reserves: steam. Check that the game does not insist on a fixed distance to the main port.
+# - Updating at every start (AUTO_UPDATE) is done by the Docker image, so it has no effect here. Use Reinstall to update.
+# - Eggs do not say how much memory the game needs or which port it normally uses. Check the recommended memory (4096 MB) and the default port (27015).

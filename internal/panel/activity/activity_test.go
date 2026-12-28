@@ -49,7 +49,7 @@ func openStore(t *testing.T) *store.Store {
 		if s == s2 {
 			owner = admin.UserID
 		}
-		exec("INSERT INTO servers (id, name, owner_id, node_id, template_id, template, memory_mb, cpu_percent, disk_mb, created_at) VALUES (?,?,?,'n','t','{}',1,1,1,0)", s.ID, s.Name, owner)
+		exec("INSERT INTO servers (id, emblem, name, owner_id, node_id, template_id, template, memory_mb, cpu_percent, disk_mb, created_at) VALUES (?1,?1,?2,?3,'n','t','{}',1,1,1,0)", s.ID, s.Name, owner)
 	}
 	exec(`INSERT INTO members VALUES ('s1', ?, '["console.read","activity.read"]', 0)`, bob.UserID)
 	exec(`INSERT INTO members VALUES ('s1', ?, '["console.read"]', 0)`, carol.UserID)

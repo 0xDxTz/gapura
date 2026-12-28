@@ -1,0 +1,125 @@
+id: minecraft-vanilla
+name: Vanilla
+game: "Minecraft: Java Edition"
+category: minecraft
+description: The original server from Mojang, exactly as in single player. No plugins or mods.
+website: https://www.minecraft.net/download/server
+version: 1
+color: "#6f9a3a"
+verified: true
+runtime: { java: "{{JAVA_VERSION}}" }
+variables:
+  - key: EULA
+    name: I accept the Minecraft EULA
+    description: Read it at https://aka.ms/MinecraftEULA. The server does not start without it.
+    type: bool
+    default: "false"
+    required: true
+  - key: VERSION
+    name: Minecraft version
+    description: latest, snapshot, or any version such as 1.21.11 or 26.4-rc-1.
+    type: string
+    default: latest
+    required: true
+    pattern: latest|snapshot|[0-9a-z][0-9A-Za-z._-]*
+    reinstall: true
+  - key: JAVA_VERSION
+    name: Java version
+    description: Minecraft 26.1 and newer need 25, 1.20.5 and newer 21, 1.17 and newer 17. Older ones need 11 or 8.
+    type: select
+    options: ["25", "21", "17", "11", "8"]
+    default: "25"
+    required: true
+  - key: MOTD
+    name: Message in the server list
+    description: Shown below the server's name.
+    type: string
+    default: A Minecraft Server
+    max: 200
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "20"
+    required: true
+    min: 1
+    max: 1000
+  - key: GAMEMODE
+    name: Game mode
+    description: What new players start with.
+    type: select
+    options: [survival, creative, adventure, spectator]
+    labels: { survival: Survival, creative: Creative, adventure: Adventure, spectator: Spectator }
+    default: survival
+    required: true
+  - key: DIFFICULTY
+    name: Difficulty
+    description: Peaceful has no monsters.
+    type: select
+    options: [peaceful, easy, normal, hard]
+    labels: { peaceful: Peaceful, easy: Easy, normal: Normal, hard: Hard }
+    default: easy
+    required: true
+  - key: WHITELIST
+    name: Only invited players
+    description: Invite someone with "whitelist add NAME" in the console.
+    type: bool
+    default: "false"
+  - key: ONLINE_MODE
+    name: Check Minecraft accounts
+    description: Turn off only behind a proxy such as Velocity. Without it anyone can join under any name.
+    type: bool
+    default: "true"
+ports:
+  - { name: game, protocol: tcp, default: 25565 }
+limits: { memory_mb: 3072, disk_mb: 10240 }
+install:
+  script: |
+    fetch() { curl -fsSL --retry 3 "$@"; }
+
+    manifest=$(fetch https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
+    v=$VERSION
+    if [ "$v" = latest ] || [ "$v" = snapshot ]; then
+      [ "$v" = snapshot ] && kind=snapshot || kind=release
+      v=$(grep -oE "\"$kind\": *\"[^\"]+\"" <<< "${manifest%%\"versions\"*}" | cut -d'"' -f4)
+    fi
+    url=$(grep -oE "https://[^\"]+/${v//./\\.}\.json" <<< "$manifest") || { echo "There is no Minecraft $v."; exit 1; }
+    info=$(fetch "$url")
+
+    if [[ $info =~ \"majorVersion\":\ *([0-9]+) ]] && [ "$JAVA_VERSION" -lt "${BASH_REMATCH[1]}" ]; then
+      echo "Minecraft $v needs Java ${BASH_REMATCH[1]} or newer. Change the Java version and reinstall."
+      exit 1
+    fi
+
+    server='"server": *\{"sha1": *"([0-9a-f]{40})", *"size": *[0-9]+, *"url": *"([^"]+)"'
+    [[ $info =~ $server ]] || { echo "Mojang offers no server for Minecraft $v."; exit 1; }
+    echo "Downloading Minecraft $v."
+    fetch -o server.jar.new "${BASH_REMATCH[2]}"
+    echo "${BASH_REMATCH[1]}  server.jar.new" | sha1sum -c --quiet
+    mv server.jar.new server.jar
+# Java needs memory besides its heap; giving it everything ends in a killed server.
+start: >-
+  exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M
+  -jar server.jar nogui
+stop: { command: stop, timeout_seconds: 90 }
+ready: { regex: 'Done \(.+\)! For help' }
+files:
+  - path: eula.txt
+    format: properties
+    create: true
+    set: { eula: "{{EULA}}" }
+  - path: server.properties
+    format: properties
+    create: true
+    set:
+      server-ip: "{{BIND_IP}}"
+      server-port: "{{PORT}}"
+      motd: "{{MOTD}}"
+      max-players: "{{MAX_PLAYERS}}"
+      gamemode: "{{GAMEMODE}}"
+      difficulty: "{{DIFFICULTY}}"
+      white-list: "{{WHITELIST}}"
+      online-mode: "{{ONLINE_MODE}}"
+query: { type: minecraft, port: game }
+notices:
+  - "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"

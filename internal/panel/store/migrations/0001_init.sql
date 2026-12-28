@@ -55,6 +55,7 @@ CREATE TABLE templates (                    -- imported ones; builtins live in t
 CREATE TABLE servers (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+  emblem TEXT NOT NULL,                     -- seed of the generated picture
   owner_id TEXT NOT NULL REFERENCES users(id),
   node_id TEXT NOT NULL REFERENCES nodes(id),
   template_id TEXT NOT NULL,
@@ -69,6 +70,12 @@ CREATE TABLE servers (
 );
 CREATE INDEX servers_owner ON servers(owner_id);
 CREATE INDEX servers_node ON servers(node_id);
+CREATE TABLE deletions (                    -- servers whose node was away; it removes the files when it is back
+  server_id TEXT PRIMARY KEY,
+  node_id TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX deletions_node ON deletions(node_id);
 CREATE TABLE server_ports (
   server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
   node_id TEXT NOT NULL REFERENCES nodes(id),

@@ -82,7 +82,7 @@ GET    /api/bootstrap                         → Bootstrap
 POST   /api/setup            SetupRequest     → User (signs in)
 POST   /api/auth/login       LoginRequest     → User; 401 code totp_required
 GET    /api/node/tunnel                       WebSocket, Authorization: Bearer <node token>
-GET    /metrics                               Prometheus; loopback only unless --metrics-token
+GET    /metrics                               Prometheus, Authorization: Bearer <--metrics-token>; 404 without that flag
 
 account
 POST   /api/auth/logout                       → 204
@@ -116,7 +116,7 @@ one server
 GET    /api/servers/{id}                      → ServerDetail       [any]
 PATCH  /api/servers/{id}     UpdateServerRequest → ServerDetail    [settings.write]
 DELETE /api/servers/{id}                      → 204                owner or admin
-          node offline → 503; an admin may add ?force=1 to drop the record and leave the files behind
+          node offline → 204 too; the panel notes the id and has the node delete it on the next connection
 POST   /api/servers/{id}/power     PowerRequest     → 202          [power]
 POST   /api/servers/{id}/command   CommandRequest   → 202          [console.write]
 POST   /api/servers/{id}/reinstall ReinstallRequest → 202          [settings.write]
@@ -182,7 +182,11 @@ A person who can write files or install plugins on a server runs arbitrary code 
   by a stranger.
 - SFTP takes the account password (with the six digits appended when two-factor is on; every connection
   needs a fresh code) or, more practical then, an API key.
-- `X-Forwarded-For` and `-Proto` count only from `--trusted-proxy` networks (default: loopback).
+- Games share the machine's network, so any of them can reach the panel on 127.0.0.1. Loopback is therefore
+  never trusted: no route has an exemption for it, and `X-Forwarded-For` and `-Proto` count only from
+  `--trusted-proxy` networks (default: none) or over `--listen unix:/path`. The socket is the better choice
+  for a reverse proxy on the same machine: sandboxed games cannot open it. It is readable by the panel's
+  user and group.
 - The UI runs under a CSP without inline scripts. Everything under `/api/` is sent with a `sandbox` CSP, so
   a file of a game server can never run as a page of the panel.
 - Webhooks refuse loopback, link-local and private targets unless `--webhook-allow-private`.

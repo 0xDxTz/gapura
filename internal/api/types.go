@@ -232,6 +232,7 @@ type Server struct {
 	TemplateName string          `json:"template_name"`
 	Game         string          `json:"game"`
 	Color        string          `json:"color"`
+	Emblem       string          `json:"emblem"` // seed of the generated picture; the id unless someone chose another
 	State        ServerState     `json:"state" tstype:"State"`
 	Suspended    bool            `json:"suspended"`
 	Address      string          `json:"address"` // host:port of the primary port
@@ -296,6 +297,7 @@ type CreateServerRequest struct {
 	Variables         map[string]string `json:"variables"`
 	Ports             map[string]int    `json:"ports,omitempty"` // by port name; missing = automatic
 	StartAfterInstall bool              `json:"start_after_install"`
+	Emblem            string            `json:"emblem,omitempty"` // 8 to 16 of a-z and 0-9; empty = the server's id
 }
 
 type UpdateServerRequest struct {
@@ -309,6 +311,7 @@ type UpdateServerRequest struct {
 	Start        *string           `json:"start,omitempty"`     // "" resets to the template's
 	AutoStart    *bool             `json:"auto_start,omitempty"`
 	CrashRestart *bool             `json:"crash_restart,omitempty"`
+	Emblem       *string           `json:"emblem,omitempty"`
 }
 
 type PowerRequest struct {

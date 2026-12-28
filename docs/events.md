@@ -29,7 +29,7 @@ with the fields below. Passwords, tokens, secret variables and file contents nev
 | `server.settings` | | `changed`: field names; `variables`: keys |
 | `server.suspend`, `server.unsuspend` | | |
 | `server.reinstall` | | `wipe` |
-| `server.delete` | | `node_id`, `force` when the node was offline |
+| `server.delete` | | `node_id`, `files` when they are deleted later because the node was offline |
 | `server.power` | someone asked for it | `action`: `start`, `stop`, `restart`, `kill` |
 | `server.command` | a console command was sent | `command` |
 | `server.install_done` | actor is `system` | |

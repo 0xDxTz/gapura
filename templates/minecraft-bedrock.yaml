@@ -1,0 +1,138 @@
+id: minecraft-bedrock
+name: Bedrock
+game: "Minecraft: Bedrock Edition"
+category: minecraft
+description: The official server for players on phones, consoles and Windows.
+website: https://www.minecraft.net/download/server/bedrock
+version: 1
+color: "#6b7f8f"
+verified: true
+variables:
+  - key: EULA
+    name: I accept the Minecraft EULA and privacy policy
+    description: Read them at https://minecraft.net/eula and https://go.microsoft.com/fwlink/?LinkId=521839
+    type: bool
+    default: "false"
+    required: true
+  - key: VERSION
+    name: Version
+    description: latest, preview, or a full version such as 1.26.71.1. Players need the same one.
+    type: string
+    default: latest
+    required: true
+    pattern: latest|preview|[0-9]+(\.[0-9]+){3}
+    reinstall: true
+  - key: LEVEL_NAME
+    name: World
+    description: Another name creates or opens another world. The old one is kept.
+    type: string
+    default: Bedrock level
+    required: true
+    max: 60
+    pattern: '[A-Za-z0-9_][A-Za-z0-9_ -]*'
+  - key: LEVEL_SEED
+    name: New world seed
+    description: Only used when a world is created. Leave empty for a random one.
+    type: string
+    max: 60
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "10"
+    required: true
+    min: 1
+    max: 200
+  - key: GAMEMODE
+    name: Game mode
+    description: What new players start with.
+    type: select
+    options: [survival, creative, adventure]
+    labels: { survival: Survival, creative: Creative, adventure: Adventure }
+    default: survival
+    required: true
+  - key: DIFFICULTY
+    name: Difficulty
+    description: Peaceful has no monsters.
+    type: select
+    options: [peaceful, easy, normal, hard]
+    labels: { peaceful: Peaceful, easy: Easy, normal: Normal, hard: Hard }
+    default: easy
+    required: true
+  - key: ALLOW_CHEATS
+    name: Allow cheats
+    description: Lets operators use commands in the game.
+    type: bool
+    default: "false"
+  - key: ALLOWLIST
+    name: Only invited players
+    description: Invite someone with "allowlist add NAME" in the console.
+    type: bool
+    default: "false"
+  - key: ONLINE_MODE
+    name: Check Xbox accounts
+    description: Without it anyone can join under any name.
+    type: bool
+    default: "true"
+  - key: PUBLIC_IP
+    name: Public IP address
+    description: Needed when the server is behind a router. Leave empty otherwise.
+    type: string
+    pattern: '[0-9a-fA-F.:]+'
+ports:
+  # Players connect over TCP and then play over UDP on the same number.
+  - { name: game, protocol: both, default: 19132 }
+limits: { memory_mb: 2048, disk_mb: 5120 }
+install:
+  script: |
+    [ "$(uname -m)" = x86_64 ] || { echo "Mojang offers this server only for x86-64 processors."; exit 1; }
+    # minecraft.net hangs up on programs that say they are curl.
+    fetch() { curl -fsSL --http1.1 --retry 3 -A gapura-panel "$@"; }
+
+    case $VERSION in
+      latest) kind=serverBedrockLinux ;;
+      preview) kind=serverBedrockPreviewLinux ;;
+      *) url=https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-$VERSION.zip ;;
+    esac
+    if [ -n "${kind:-}" ]; then
+      links=$(fetch https://net-secondary.web.minecraft-services.net/api/v1.0/download/links)
+      [[ $links =~ \"$kind\",\"downloadUrl\":\"([^\"]+)\" ]] || { echo "Mojang's list of downloads has changed."; exit 1; }
+      url=${BASH_REMATCH[1]}
+    fi
+    echo "Downloading ${url##*/}."
+    fetch -D headers -o server.zip "$url" || { echo "There is no server version $VERSION."; exit 1; }
+    # The only checksum Mojang gives is this header: the MD5 sum in base64.
+    want=$(tr -d '\r' < headers | sed -n 's/^content-md5: *//Ip')
+    got=$(printf "$(md5sum server.zip | cut -c1-32 | sed 's/../\\x&/g')" | base64)
+    [ -z "$want" ] || [ "$want" = "$got" ] || { echo "The download is damaged."; exit 1; }
+
+    # An update must not reset what people changed.
+    keep=()
+    for f in server.properties allowlist.json permissions.json; do
+      [ ! -e "$f" ] || keep+=("$f")
+    done
+    unzip -qo server.zip ${keep[@]:+-x "${keep[@]}"}
+    rm server.zip headers
+    chmod +x bedrock_server
+env: { LD_LIBRARY_PATH: . }
+start: exec ./bedrock_server
+stop: { command: stop, timeout_seconds: 60 }
+ready: { regex: Server started\. }
+files:
+  # Bedrock is not written in Java and does not know Java's escapes, hence ini.
+  - path: server.properties
+    format: ini
+    set:
+      server-name: "{{SERVER_NAME}}"
+      server-port: "{{PORT}}"
+      server-public-ip: "{{PUBLIC_IP}}"
+      level-name: "{{LEVEL_NAME}}"
+      level-seed: "{{LEVEL_SEED}}"
+      max-players: "{{MAX_PLAYERS}}"
+      gamemode: "{{GAMEMODE}}"
+      difficulty: "{{DIFFICULTY}}"
+      allow-cheats: "{{ALLOW_CHEATS}}"
+      allow-list: "{{ALLOWLIST}}"
+      online-mode: "{{ONLINE_MODE}}"
+notices:
+  - "By creating this server you accept the Minecraft EULA (https://minecraft.net/eula) and Microsoft's privacy policy."

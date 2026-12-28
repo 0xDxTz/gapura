@@ -1,0 +1,182 @@
+id: palworld
+name: Palworld
+game: Palworld
+category: generic
+description: |-
+  Fight, farm, build and work alongside mysterious creatures called "Pals" in this completely new
+  multiplayer, open world survival and crafting game!
+author: admin@ballaual.de
+version: 1
+runtime:
+  steamcmd: true
+variables:
+  - key: SRCDS_APPID
+    name: App ID
+    description: Do not edit!
+    type: select
+    default: "2394010"
+    options:
+      - "2394010"
+    required: true
+    admin_only: true
+  - key: AUTO_UPDATE
+    name: Auto Update
+    description: |-
+      Auto update the server on start.
+      1 = yes, 0 = no
+    type: select
+    default: "1"
+    options:
+      - "1"
+      - "0"
+  - key: MAX_PLAYERS
+    name: Max Players
+    type: int
+    default: "32"
+    required: true
+    min: 1
+    max: 32
+  - key: ADMIN_PASSWORD
+    name: Admin Password
+    description: |-
+      If specified, players must provide this password (via the in-game chat or RCON) to gain access to
+      administrator commands on the server.
+    type: secret
+    required: true
+    pattern: "[A-Za-z0-9_-]+"
+    min: 1
+    max: 30
+  - key: PUBLIC_IP
+    name: Public IP
+    description: |-
+      Set this to the server public ip address.
+      Only needed if the allocation is a local ip, else the allocate ip will be used automatically
+    type: string
+    admin_only: true
+  - key: GAME_SERVER_NAME
+    name: Server Name
+    type: string
+    default: A Pelican hosted Palworld Server
+    required: true
+    max: 64
+  - key: SERVER_PASSWORD
+    name: Server Password
+    description: If specified, players must provide this password to join the server.
+    type: secret
+    pattern: "[A-Za-z0-9_-]+"
+    min: 1
+    max: 30
+  - key: RCON_ENABLE
+    name: Enable RCON
+    description: Must Be ON
+    type: select
+    default: "True"
+    options:
+      - "True"
+    required: true
+    admin_only: true
+  - key: SERVER_DESCRIPTION
+    name: Server Description
+    description: The description of the server.
+    type: string
+    max: 128
+  - key: CROSSPLAY_PLATFORMS
+    name: Crossplay Platforms
+    description: |-
+      Comma-separated list of platforms allowed to connect. Valid values: Steam, Xbox, PS5, Mac. Example:
+      Steam,Xbox,PS5,Mac
+    type: string
+    default: Steam,Xbox,PS5,Mac
+ports:
+  - name: game
+    protocol: both
+    default: 27015
+  - name: rcon
+    protocol: both
+    default: 25575
+limits:
+  memory_mb: 4096
+install:
+  script: |
+    # Imported from an egg, which expects a forgiving shell and its own directory.
+    set +euo pipefail
+    SERVER_DIR="$PWD"
+
+    # steamcmd Base Installation Script
+    #
+    # Server Files: ${SERVER_DIR}
+    # Image to install with is 'ghcr.io/parkervcp/installers:debian'
+
+
+    # Install packages. Default packages below are not required if using our existing install image thus speeding up the install process.
+    #apt -y update
+    #apt -y --no-install-recommends install curl lib32gcc-s1 ca-certificates
+
+    ## just in case someone removed the defaults.
+    if [[ "${STEAM_USER}" == "" ]] || [[ "${STEAM_PASS}" == "" ]]; then
+        echo -e "steam user is not set.\n"
+        echo -e "Using anonymous user.\n"
+        STEAM_USER=anonymous
+        STEAM_PASS=""
+        STEAM_AUTH=""
+    else
+        echo -e "user set to ${STEAM_USER}"
+    fi
+
+    ## download and install steamcmd
+    cd /tmp
+    mkdir -p ${SERVER_DIR}/steamcmd
+    curl -sSL -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
+    tar -xzvf steamcmd.tar.gz -C ${SERVER_DIR}/steamcmd
+    mkdir -p ${SERVER_DIR}/steamapps # Fix steamcmd disk write error when this folder is missing
+    cd ${SERVER_DIR}/steamcmd
+
+    # SteamCMD fails otherwise for some reason, even running as root.
+    # This is changed at the end of the install process anyways.
+    : # needs root: chown -R root:root /mnt
+    export HOME=${SERVER_DIR}
+
+    ## install game using steamcmd
+    ./steamcmd.sh +force_install_dir ${SERVER_DIR} +login ${STEAM_USER} ${STEAM_PASS} ${STEAM_AUTH} $( [[ "${WINDOWS_INSTALL}" == "1" ]] && printf %s '+@sSteamCmdForcePlatformType windows' ) +app_update ${SRCDS_APPID} $( [[ -z ${SRCDS_BETAID} ]] || printf %s "-beta ${SRCDS_BETAID}" ) $( [[ -z ${SRCDS_BETAPASS} ]] || printf %s "-betapassword ${SRCDS_BETAPASS}" ) ${INSTALL_FLAGS} validate +quit ## other flags may be needed depending on install. looking at you cs 1.6
+
+    ## set up 32 bit libraries
+    mkdir -p ${SERVER_DIR}/.steam/sdk32
+    cp -v linux32/steamclient.so ../.steam/sdk32/steamclient.so
+
+    ## set up 64 bit libraries
+    mkdir -p ${SERVER_DIR}/.steam/sdk64
+    cp -v linux64/steamclient.so ../.steam/sdk64/steamclient.so
+    ## add below your custom commands if needed
+
+    ## copy template config file
+    echo "Copy template config file into config folder!"
+    if [ -f "${SERVER_DIR}/Pal/Saved/Config/LinuxServer/PalWorldSettings.ini" ]; then
+        echo "Config file already exitis, backing up and overwriting with a new one"
+        mv ${SERVER_DIR}/Pal/Saved/Config/LinuxServer/PalWorldSettings.ini ${SERVER_DIR}/Pal/Saved/Config/LinuxServer/PalWorldSettings_$(date +"%Y%m%d%H%M%S").ini
+        cp ${SERVER_DIR}/DefaultPalWorldSettings.ini ${SERVER_DIR}/Pal/Saved/Config/LinuxServer/PalWorldSettings.ini
+    else
+        echo "Creating new config file"
+        mkdir -p ${SERVER_DIR}/Pal/Saved/Config/LinuxServer
+        cp ${SERVER_DIR}/DefaultPalWorldSettings.ini ${SERVER_DIR}/Pal/Saved/Config/LinuxServer/PalWorldSettings.ini
+    fi
+
+    cd ${SERVER_DIR}
+    # Download self made replace tool
+    echo "Downloading config parser application"
+    curl -sSL -o PalworldServerConfigParser https://github.com/pelican-eggs/Palworld-Config-Parser-Tool/releases/latest/download/PalworldServerConfigParser-linux-amd64
+    chmod +x PalworldServerConfigParser
+    ## install end
+    echo "-----------------------------------------"
+    echo "Installation completed..."
+    echo "-----------------------------------------"
+start: "./PalworldServerConfigParser; (while read cmd; do rcon -s -a \"localhost:$PORT_RCON\" -p \"$ADMIN_PASSWORD\" \"$cmd\";done) < /dev/stdin & $PWD/Pal/Binaries/Linux/PalServer-Linux-Shipping Pal -publiclobby -useperfthreads -NoAsyncLoadingThread -UseMultithreadForDS -port={{PORT}} -publicport={{PORT}} -servername=\"{{GAME_SERVER_NAME}}\" -players={{MAX_PLAYERS}} $(if [ -n \"$SERVER_PASSWORD\" ]; then echo \"-serverpassword=\\\"${SERVER_PASSWORD}\\\"\"; fi) -adminpassword=\"{{ADMIN_PASSWORD}}\" -rcon"
+stop:
+  command: shutdown 15
+  timeout_seconds: 30
+ready:
+  regex: Setting breakpad minidump AppID = 2394010
+# Warnings:
+# - The install script brings its own SteamCMD, which needs 32-bit libraries on the machine (lib32gcc-s1 on Debian and Ubuntu).
+# - These settings became real ports that the panel reserves: rcon. Check that the game does not insist on a fixed distance to the main port.
+# - Updating at every start (AUTO_UPDATE) is done by the Docker image, so it has no effect here. Use Reinstall to update.
+# - Eggs do not say how much memory the game needs or which port it normally uses. Check the recommended memory (4096 MB) and the default port (27015).

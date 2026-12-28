@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -205,4 +207,69 @@ func TestLastAdminStays(t *testing.T) {
 	if err := s.CreateUser(ctx, User{ID: "x", Username: "Root", Email: "new@x", Role: "user"}, false); !errors.As(err, &taken) || taken.Field != "username" {
 		t.Errorf("duplicate name: %v", err)
 	}
+}
+
+// Some games compute their query port themselves, so it must really be the
+// primary one plus the offset.
+func TestOffsetPorts(t *testing.T) {
+	ctx := context.Background()
+	s := open(t)
+	owner, node := seed(t, s, api.Quota{Servers: 50}) // 30000 to 30019
+	at := Place{Candidates: []Candidate{{NodeID: node.ID}}}
+	create := func(wishes ...PortWish) (Server, error) {
+		srv := newServer(owner, 10)
+		srv.TemplateJSON = []byte(`{"ports":[{"name":"game"},{"name":"query","offset":1},{"name":"rcon"}]}`)
+		return s.CreateServer(ctx, srv, wishes, at)
+	}
+	valheim := func(game, query int) []PortWish {
+		return []PortWish{{Name: "game", Default: 30003, Want: game}, {Name: "query", Offset: 1, Want: query}, {Name: "rcon", Default: 30004}}
+	}
+	expect := func(srv Server, err error, want ...int) {
+		t.Helper()
+		var got []int
+		for _, p := range srv.Ports {
+			got = append(got, p.Port)
+		}
+		if err != nil || !slices.Equal(got, want) {
+			t.Fatalf("got %v, %v; want %v", got, err, want)
+		}
+	}
+	refused := func(err error, name, text string) {
+		t.Helper()
+		var pe *PortError
+		if !errors.As(err, &pe) || pe.Name != name || !strings.Contains(pe.Message, text) {
+			t.Fatalf("got %v; want %q about %q", err, name, text)
+		}
+	}
+	// The default is free but its neighbour is not: neither may be used.
+	blocker, err := create(PortWish{Name: "game", Want: 30004})
+	expect(blocker, err, 30004)
+	a, err := create(valheim(0, 0)...)
+	expect(a, err, 30000, 30001, 30002)
+	// Only single gaps are left before 30005.
+	b, err := create(valheim(0, 0)...)
+	expect(b, err, 30005, 30006, 30003)
+
+	_, err = create(valheim(30003, 0)...) // 30003 is taken itself
+	refused(err, "game", "30003 is already in use")
+	_, err = create(valheim(30007, 30009)...)
+	refused(err, "query", "30008")
+	_, err = create(valheim(30019, 0)...)
+	refused(err, "query", "30020, which this game always uses next to 30019")
+	c, err := create(valheim(30010, 30011)...) // saying the obvious is fine
+	expect(c, err, 30010, 30011, 30007)
+
+	move := func(ports map[string]int) (Server, error) {
+		return s.UpdateServer(ctx, a.ID, ports, at, func(*Server) error { return nil })
+	}
+	moved, err := move(map[string]int{"game": 30012})
+	expect(moved, err, 30012, 30013, 30002)
+	moved, err = move(map[string]int{"game": 30011 + 2}) // onto its own old neighbour
+	expect(moved, err, 30013, 30014, 30002)
+	_, err = move(map[string]int{"game": 30009}) // 30010 belongs to another server
+	refused(err, "query", "30010")
+	_, err = move(map[string]int{"query": 30016})
+	refused(err, "query", "Change the game port instead")
+	moved, err = move(map[string]int{"rcon": 30017})
+	expect(moved, err, 30013, 30014, 30017)
 }
