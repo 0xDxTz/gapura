@@ -71,6 +71,7 @@ const minecraft: Partial<Template> = {
   notices: ['You must accept the Minecraft EULA (https://aka.ms/MinecraftEULA) before the server starts.'],
 }
 const steam = (port: number, extra: Variable[] = []): Partial<Template> => ({
+  verified: false, // as in templates/: no Steam game has been booted by the project yet
   runtime: { steamcmd: true },
   ports: [{ name: 'game', protocol: 'udp', default: port }, { name: 'query', protocol: 'udp', default: port + 1 }],
   variables: [
@@ -99,8 +100,8 @@ export const templates: Template[] = [
   template('factorio', 'Factorio', 'Factorio', 'sandbox', '#c9762b', 'The factory must grow.', { stop: { signal: 'SIGINT', timeout_seconds: 90 } }),
   template('palworld', 'Palworld', 'Palworld', 'survival', '#2f9fc0', 'Creature collecting survival for up to 32 players.', steam(8211)),
   template('project-zomboid', 'Project Zomboid', 'Project Zomboid', 'survival', '#8c5a4a', 'This is how you died.', steam(16261)),
-  template('satisfactory', 'Satisfactory', 'Satisfactory', 'sandbox', '#d2773c', 'Build factories on an alien planet.', { ...steam(7777), verified: false }),
-  template('assetto-corsa', 'Assetto Corsa', 'Assetto Corsa', 'racing', '#b8324a', 'Track days and races.', { ...steam(9600), verified: false }),
+  template('satisfactory', 'Satisfactory', 'Satisfactory', 'sandbox', '#d2773c', 'Build factories on an alien planet.', steam(7777)),
+  template('assetto-corsa', 'Assetto Corsa', 'Assetto Corsa', 'racing', '#b8324a', 'Track days and races.', steam(9600)),
   template('terraria', 'Terraria', 'Terraria', 'sandbox', '#7a5cc0', 'Dig, fight, explore, build.', { tty: true, ports: [{ name: 'game', protocol: 'tcp', default: 7777 }] }),
   template('mumble', 'Mumble', 'Mumble', 'voice', '#5f73b5', 'Low-latency voice chat.', { ports: [{ name: 'voice', protocol: 'both', default: 64738 }], limits: { memory_mb: 256, cpu_percent: 50, disk_mb: 1024 } }),
   template('generic', 'Custom command', 'Anything', 'generic', '#8a9a90', 'Runs any program you upload. Start here when there is no template for your game.'),
