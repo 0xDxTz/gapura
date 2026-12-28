@@ -89,6 +89,19 @@ The `telegram` format sends a short message through your own bot. Create one wit
 (press Start in the bot first), the negative number of a group the bot is in, or the `@name` of a public
 channel where it may post. The token is stored encrypted and never shown again.
 
+### Backup storage and transfers
+
+`backup.create` also says the `location`: `node` or `s3`. Secrets of the storage never appear.
+
+| Event | When | `data` |
+|---|---|---|
+| `backup_storage.save` | set up or changed | `endpoint`, `bucket`, `default` |
+| `backup_storage.delete` | | |
+| `server.transfer` | an admin started to move a server | `from_node_id`, `from`, `to_node_id`, `to` |
+| `server.transfer_done` | it is on the other node | as above, `ports`, `backups`: how many moved along, `backups_lost`: how many were missing or damaged on the old node |
+| `server.transfer_failed` | it stayed where it was | `to_node_id`, `to`, `error` |
+| `server.transfer_cancel` | | `to_node_id`, `to` |
+
 ### Imports from another panel
 
 An import also records `user.create`, `server.create` and `template.import` for what it makes.

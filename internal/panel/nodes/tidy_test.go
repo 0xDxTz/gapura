@@ -39,6 +39,18 @@ func TestAnswersAreLimited(t *testing.T) {
 	}
 }
 
+// Such a message is saved, for example as the reason of a failed transfer.
+func TestErrorsAreShort(t *testing.T) {
+	conn := tunnel.Local(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusConflict)
+		io.WriteString(w, `{"code":"conflict","message":"`+strings.Repeat("a", 60_000)+`"}`)
+	}))
+	defer conn.Close()
+	if err := newClient("n", conn).Do(t.Context(), "GET", "/", nil, nil); err == nil || len(err.Error()) > 2*maxText {
+		t.Errorf("an error of %d bytes", len(err.Error()))
+	}
+}
+
 func TestReportsAreTidied(t *testing.T) {
 	long := strings.Repeat("é", 100_000)
 	many := make([]string, 5000)

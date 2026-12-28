@@ -270,10 +270,13 @@ func TestVisitorsAreLimited(t *testing.T) {
 		held = append(held, dial(t, l))
 	}
 	time.Sleep(100 * time.Millisecond)
-	extra := dial(t, l)
-	extra.SetReadDeadline(time.Now().Add(2 * time.Second))
-	if _, err := extra.Read(make([]byte, 1)); err == nil || strings.Contains(err.Error(), "timeout") {
-		t.Errorf("one too many was let in: %v", err)
+	// It may be gone before the dialer even knows that it was connected.
+	if extra, err := net.Dial("tcp", fmt.Sprintf("127.0.0.1:%d", l.conf.Port)); err == nil {
+		defer extra.Close()
+		extra.SetReadDeadline(time.Now().Add(2 * time.Second))
+		if _, err := extra.Read(make([]byte, 1)); err == nil || strings.Contains(err.Error(), "timeout") {
+			t.Errorf("one too many was let in: %v", err)
+		}
 	}
 	// Those that say nothing are hung up on.
 	begin := time.Now()
@@ -362,4 +365,13 @@ func FuzzPackets(f *testing.F) {
 			}
 		}
 	})
+}
+
+// A length above 2^31 is negative as an int on a 32-bit machine.
+func TestHugeLengthIsRefused(t *testing.T) {
+	for _, n := range []uint64{1 << 31, 1<<32 - 1} {
+		if _, _, err := takeString(append(binary.AppendUvarint(nil, n), "abc"...), 16); err == nil {
+			t.Errorf("a string of %d bytes was found in three", n)
+		}
+	}
 }

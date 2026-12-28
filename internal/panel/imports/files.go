@@ -176,7 +176,7 @@ func (x *run) pack(sourceID, uuid, name string, names, before []string) (string,
 		return "", &remoteError{0, "The old panel did not say how it named the archive."}
 	}
 	s := status(a.err)
-	if s == http.StatusConflict || strings.Contains(a.err.Error(), "disk space") {
+	if strings.Contains(a.err.Error(), "disk space") {
 		return "", &remoteError{s, "The old server has no room for the temporary archive. Raise its disk limit there, or delete files it does not need, and try again."}
 	}
 	if s == 0 || s >= 500 { // the panel or a proxy lost patience; the node goes on packing
@@ -423,16 +423,18 @@ func (s *Service) remove(ctx context.Context, r *remote, src *source) (name stri
 	}
 	ctx, cancel := context.WithTimeout(ctx, deleteTime)
 	defer cancel()
+	there, err := listRoot(ctx, r, src.UUID)
+	if err != nil {
+		return name, err
+	}
 	if src.Packing { // it may not be there, or not be finished
-		there, err := listRoot(ctx, r, src.UUID)
-		if err != nil {
-			return name, err
-		}
 		f, ok := newArchive(there, strings.TrimSuffix(name, ".tar.gz"), src.Before)
 		if !ok {
 			return name, nil
 		}
 		name = f.Name
+	} else if !slices.ContainsFunc(there, func(f remoteFile) bool { return f.Name == name }) {
+		return name, nil
 	}
 	err = r.call(ctx, http.MethodPost, clientAPI, onServer(src.UUID, "files/delete"), map[string]any{"root": "/", "files": []string{name}}, nil)
 	if status(err) == http.StatusNotFound {

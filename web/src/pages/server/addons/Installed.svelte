@@ -82,7 +82,7 @@
         <Button size="small" {busy} onclick={() => shelf.update(addon, addon.version_id)}>{t('addons.again')}</Button>
       {:else if addon.update}
         {#if write}
-          <Button size="small" icon={ArrowUp} {busy} title={t('addons.update.to', { version: addon.update.version })} onclick={() => shelf.update(addon)}>{addon.update.version}</Button>
+          <Button size="small" icon={ArrowUp} {busy} onclick={() => shelf.update(addon)}>{t('addons.update.to', { version: addon.update.version })}</Button>
         {:else}<span class="newer">{t('addons.newer', { version: addon.update.version })}</span>{/if}
       {/if}
       {#if write}

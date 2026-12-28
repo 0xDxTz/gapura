@@ -453,7 +453,7 @@ export const routes: Record<string, Handler> = {
     const status = rest.public_status
     if (status?.slug && !/^[a-z0-9-]{3,40}$/.test(status.slug)) throw invalid({ 'public_status.slug': 'Use 3 to 40 lowercase letters, digits and dashes.' })
     if (status?.slug && [...runners.values()].some((o) => o !== s && o.s.detail.public_status.slug === status.slug)) throw invalid({ 'public_status.slug': 'Already in use.' })
-    if (status) rest.public_status = { ...status, url: status.slug ? `${location.origin}/status/${status.slug}` : '' }
+    if (status) rest.public_status = { ...status, url: status.slug ? `${location.origin}${import.meta.env.BASE_URL}status/${status.slug}` : '' }
     const d = Object.assign(s.s.detail, rest)
     if (variables) d.variables = { ...d.variables, ...variables }
     if (start !== undefined) d.start = start

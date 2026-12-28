@@ -70,7 +70,7 @@ var (
 func newRemote(control func(network, address string, c syscall.RawConn) error) *http.Client {
 	d := net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second, Control: control}
 	return &http.Client{
-		Transport:     &http.Transport{DialContext: d.DialContext, TLSHandshakeTimeout: 15 * time.Second, ForceAttemptHTTP2: true, IdleConnTimeout: time.Minute},
+		Transport:     &http.Transport{DialContext: d.DialContext, TLSHandshakeTimeout: 15 * time.Second, ForceAttemptHTTP2: true, IdleConnTimeout: time.Minute, ResponseHeaderTimeout: silence},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 }
@@ -84,7 +84,10 @@ func remote(isPrivate bool) *http.Client {
 	return public
 }
 
-const slowest = 32 << 10 // bytes per second; a part that takes longer is sent again
+const (
+	slowest = 32 << 10        // bytes per second; a part that takes longer is sent again
+	silence = 2 * time.Minute // without a byte from the storage ends a connection
+)
 
 // upload packs a volume straight into the parts of a multipart upload.
 func upload(ctx context.Context, vol volume.Volume, t nodeapi.UploadTarget) (nodeapi.BackupResult, error) {
@@ -270,6 +273,7 @@ type source struct {
 	client  *http.Client
 	address string
 	body    io.ReadCloser
+	hangUp  context.CancelFunc // ends the present request
 	off     int64
 	tries   int
 }
@@ -293,7 +297,13 @@ func (r *source) open() error {
 }
 
 func (r *source) request() (again bool, err error) {
-	req, err := http.NewRequestWithContext(r.ctx, http.MethodGet, r.address, nil)
+	ctx, cancel := context.WithCancel(r.ctx)
+	defer func() {
+		if err != nil {
+			cancel()
+		}
+	}()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, r.address, nil)
 	if err != nil {
 		return false, volume.Invalid("The address of the backup is not valid.")
 	}
@@ -313,7 +323,7 @@ func (r *source) request() (again bool, err error) {
 		}
 		return retryable(res.StatusCode), refused(res)
 	}
-	r.body = res.Body
+	r.body, r.hangUp = res.Body, cancel
 	return false, nil
 }
 
@@ -324,7 +334,9 @@ func (r *source) Read(p []byte) (int, error) {
 				return 0, err
 			}
 		}
+		watch := time.AfterFunc(silence, r.hangUp) // a dead line would keep the server locked for good
 		n, err := r.body.Read(p)
+		watch.Stop()
 		r.off += int64(n)
 		if n > 0 {
 			r.tries = 0 // only failures in a row count
@@ -347,6 +359,7 @@ func (r *source) Close() error {
 		return nil
 	}
 	err := r.body.Close()
+	r.hangUp()
 	r.body = nil
 	return err
 }

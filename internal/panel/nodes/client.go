@@ -82,6 +82,7 @@ func (c *Client) failure(res *http.Response) error {
 	if json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&e) != nil || e.Code == "" {
 		e = api.Error{Code: "internal", Message: "The node answered " + res.Status + "."}
 	}
+	cut(&e.Message, maxText)
 	status := res.StatusCode
 	if status >= 500 || status < 400 {
 		status = http.StatusBadGateway

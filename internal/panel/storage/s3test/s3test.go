@@ -29,15 +29,13 @@ const (
 )
 
 type Server struct {
-	URL string
-	// Fail, when set, may answer a request instead of the server.
-	Fail func(w http.ResponseWriter, r *http.Request) bool
-
+	URL     string
 	http    *httptest.Server
 	mu      sync.Mutex
 	objects map[string][]byte
 	uploads map[string]*upload
 	next    int
+	fail    func(w http.ResponseWriter, r *http.Request) bool
 }
 
 type upload struct {
@@ -53,6 +51,13 @@ func New() *Server {
 }
 
 func (s *Server) Close() { s.http.CloseClientConnections(); s.http.Close() }
+
+// SetFail has f answer requests instead of the server when it returns true.
+func (s *Server) SetFail(f func(w http.ResponseWriter, r *http.Request) bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.fail = f
+}
 
 // Keys lists the stored objects.
 func (s *Server) Keys() []string {
@@ -90,7 +95,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	if s.Fail != nil && s.Fail(w, r) {
+	s.mu.Lock()
+	instead := s.fail
+	s.mu.Unlock()
+	if instead != nil && instead(w, r) {
 		return
 	}
 	if code, msg := check(r, body); code != "" {

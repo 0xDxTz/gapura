@@ -255,7 +255,8 @@ A new version may change the database, and an older one then refuses to open it.
 
 ## Backup and restore
 
-The backups you make in the panel hold the files of one server and stay on its node. Copy them away yourself for now.
+The backups you make in the panel hold the files of one server. They stay on its node, where a broken disk takes them along,
+unless you [set up a bucket](#backups-in-a-bucket).
 The rest is in the data directory:
 
 | Path | What | If it is lost |
@@ -289,6 +290,46 @@ systemctl --user start gapura
 
 **Move everything** to another machine: stop all servers in the panel, stop Gapura, copy the whole data directory, start it there. With root, use
 `sudo rsync -a --numeric-ids`, because each server has a user id of its own. Then correct the public host under *Nodes*.
+
+### Backups in a bucket
+
+Any storage that speaks the S3 protocol works. As an admin, enter it under the backup storage of the admin area; the test writes,
+reads and deletes a small object. New backups then go there if you make it the default, also those of schedules. Backups you already have stay on
+their nodes.
+
+| | Endpoint | Region | Path style |
+|---|---|---|---|
+| AWS S3 | `https://s3.eu-central-1.amazonaws.com` | `eu-central-1` | off |
+| Cloudflare R2 | `https://ACCOUNT_ID.r2.cloudflarestorage.com` | `auto` | on or off |
+| MinIO | `https://minio.example.com` | `us-east-1`, unless you set another | on |
+| Backblaze B2 | `https://s3.REGION.backblazeb2.com`, as shown with the bucket | the `REGION` in it | on or off |
+
+Make a private bucket and a key only for Gapura. It needs to read, write and delete objects in this bucket, and nothing else:
+
+- **AWS**: a user with this policy.
+
+  ```json
+  {
+    "Version": "2012-10-17",
+    "Statement": [
+      { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"],
+        "Resource": "arn:aws:s3:::BUCKET/*" },
+      { "Effect": "Allow", "Action": ["s3:ListBucket", "s3:ListBucketMultipartUploads"], "Resource": "arn:aws:s3:::BUCKET" }
+    ]
+  }
+  ```
+- **R2**: an API token with *Object Read & Write*, limited to the bucket.
+- **MinIO**: an access key with the policy above; it understands the same format.
+
+The key stays in the panel, encrypted. Nodes send the data directly to the bucket, and browsers download from it, so all of them must reach the
+endpoint under the same name. A bucket in your own network is fine as long as that is true.
+
+**Unfinished uploads** take up space that most storages do not show. Gapura removes its own, but not when it is gone for good in the middle
+of one. On AWS and Backblaze, add a lifecycle rule that aborts incomplete multipart uploads after 7 days. Not less: a large server on a slow line takes
+its time. R2 has this rule from the start, and MinIO cleans up by itself (`stale_uploads_expiry` in its `api` settings).
+
+If the bucket keeps **old versions** (Backblaze does by default), deleted backups go on taking up space. Choose *Keep only the last version* there,
+or keep them on purpose as a protection against mistakes.
 
 ## Lost password, lost phone
 
@@ -342,7 +383,7 @@ players the new address.
 
 What comes along: accounts (name and email address, without extra rights and without permission to create servers), server names, limits, settings, start
 commands, all files, and the original ports where they are free. Someone whose email address is already known here keeps their account. A server that was
-suspended stays suspended. An accepted Minecraft EULA only comes along when the old server shows that it was accepted; otherwise the owner
+suspended stays suspended. (Pterodactyl hands out no files of a suspended server, so lift the suspension there while you copy.) An accepted Minecraft EULA only comes along when the old server shows that it was accepted; otherwise the owner
 has to accept it here.
 
 What you have to do again:

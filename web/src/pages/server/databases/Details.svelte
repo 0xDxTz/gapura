@@ -76,6 +76,11 @@
     min-width: 0;
     color: var(--ink);
   }
+  /* Someone may have to type it on another device: all of it, on two lines if need be. */
+  dd :global(.mono) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   dd > button {
     display: grid;
     place-items: center;

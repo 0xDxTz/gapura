@@ -146,7 +146,8 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	mux := http.NewServeMux()
 	public := router(func(pattern string, h http.Handler) { mux.Handle(pattern, p.auth.Authenticate(h)) })
 	private := router(func(pattern string, h http.Handler) { mux.Handle(pattern, p.auth.Authenticate(auth.Require(h))) })
-	status.New(p.st, p.servers).PublicRoutes(mux) // for other sites too, so it never looks at cookies
+	publicStatus := status.New(p.st, p.servers)
+	publicStatus.PublicRoutes(mux) // for other sites too, so it never looks at cookies
 	p.auth.PublicRoutes(public)
 	p.nodes.PublicRoutes(public)
 	p.auth.Routes(private)
@@ -166,7 +167,7 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	mux.Handle("/api/", httpx.Handle(func(http.ResponseWriter, *http.Request) error { return httpx.NotFound("This address") }))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) }) //nolint:errcheck
 	mux.Handle("GET /metrics", httpx.Handle(p.metrics))
-	ui, err := newUI(web.Dist, o.Dev)
+	ui, err := newUI(web.Dist, o.Dev, publicStatus.Preview)
 	if err != nil {
 		return nil, err
 	}

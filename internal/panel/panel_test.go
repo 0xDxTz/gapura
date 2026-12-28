@@ -582,6 +582,12 @@ func TestPermissionMatrix(t *testing.T) {
 		{"POST", "/databases", api.PermDatabasesWrite, api.CreateDatabaseRequest{Name: "x"}},
 		{"DELETE", "/databases/x", api.PermDatabasesWrite, nil},
 		{"POST", "/databases/x/password", api.PermDatabasesWrite, nil},
+		{"GET", "/addons", api.PermFilesRead, nil},
+		{"GET", "/addons/search", api.PermFilesRead, nil},
+		{"GET", "/addons/projects/modrinth/x", api.PermFilesRead, nil},
+		{"POST", "/addons", api.PermFilesWrite, api.InstallAddonRequest{Source: "modrinth", ProjectID: "x"}},
+		{"PATCH", "/addons/x", api.PermFilesWrite, api.UpdateAddonRequest{}},
+		{"DELETE", "/addons/x", api.PermFilesWrite, nil},
 		{"DELETE", "", nobody, nil}, // last: the admin's turn really deletes it
 	}
 	check := func(c *client, who string, want func(perm string) int) {

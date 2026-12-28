@@ -185,7 +185,7 @@ interface Seed {
 }
 
 const seeds: Seed[] = [
-  { id: 'survival', name: 'Survival', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25565, mem: 8192, cpuLimit: 400, disk: 40960, load: [118, 5480, 18420], online: [14, 60], upMinutes: 6180, description: 'The main world. Whitelist on.', more: { sleep_minutes: 0, public_status: { slug: 'survival', show_players: true, url: `${location.origin}/status/survival` } } },
+  { id: 'survival', name: 'Survival', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25565, mem: 8192, cpuLimit: 400, disk: 40960, load: [118, 5480, 18420], online: [14, 60], upMinutes: 6180, description: 'The main world. Whitelist on.', more: { sleep_minutes: 0, public_status: { slug: 'survival', show_players: true, url: `${location.origin}${import.meta.env.BASE_URL}status/survival` } } },
   { id: 'plots-2', name: 'Creative plots', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25570, mem: 4096, cpuLimit: 200, disk: 20480, load: [34, 2210, 6100], online: [3, 40], upMinutes: 1490 },
   { id: 'kampung', name: 'Kampung modded', template: 'minecraft-fabric', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25575, mem: 12288, cpuLimit: 400, disk: 61440, load: [186, 9870, 31200], online: [7, 20], upMinutes: 312, more: { restart_needed: true } },
   { id: 'pocket', name: 'Pocket realm', template: 'minecraft-bedrock', node: 'n-jkt', owner: 'u-raka', state: 'offline', port: 19132, mem: 2048, cpuLimit: 100, disk: 10240, load: [20, 700, 1240], online: [0, 10] },
