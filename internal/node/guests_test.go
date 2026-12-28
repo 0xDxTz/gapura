@@ -112,6 +112,7 @@ func TestOnlyInvitedPlayersWake(t *testing.T) {
 	id := newID("invited")
 	sp := javaSpec(t, id, port)
 	sp.Template.Files = []template.ConfigFile{{Path: "server.properties", Format: "properties", Create: true, Set: map[string]string{"white-list": "{{WHITELIST}}"}}}
+	sp.Template.Variables = []template.Variable{{Key: "WHITELIST", Name: "Only invited players", Type: "bool", Default: "false"}}
 	sp.Variables = map[string]string{"WHITELIST": "true"}
 	h.create(sp)
 	h.power(id, "start") // writes server.properties
