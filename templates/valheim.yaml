@@ -8,7 +8,7 @@ version: 1
 color: "#b5552f"
 runtime: { steamcmd: true }
 notices:
-  - The query port must be the game port plus one. With crossplay on, players join through a relay and the player count is not shown.
+  - With crossplay on, players join through a relay and the player count is not shown.
 variables:
   - key: SERVER_PASSWORD
     name: Password
@@ -60,7 +60,8 @@ variables:
     max: 100
 ports:
   - { name: game, protocol: udp, default: 2456 }
-  - { name: query, protocol: udp, default: 2457 }
+  - { name: query, protocol: udp, default: 2457, offset: 1 }
+  - { name: crossplay, protocol: udp, default: 2458, offset: 2 }
 limits: { memory_mb: 4096, disk_mb: 8192 }
 install:
   script: |
@@ -69,10 +70,6 @@ install:
     mkdir -p .steam/sdk64
     cp .steamcmd/linux64/steamclient.so .steam/sdk64/
 start: |
-  if [ "$PORT_QUERY" -ne $((PORT + 1)) ]; then
-    echo "The query port must be $((PORT + 1)), one above the game port. Change it in the settings."
-    exit 1
-  fi
   [ "$CROSSPLAY" = false ] || set -- -crossplay -instanceid "$SERVER_ID"
   public=0
   [ "$PUBLIC" = false ] || public=1

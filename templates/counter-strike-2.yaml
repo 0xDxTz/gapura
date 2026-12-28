@@ -32,6 +32,13 @@ variables:
     description: Sets the rules. Your own changes go in game/csgo/cfg.
     type: select
     options: [competitive, wingman, casual, deathmatch, armsrace, custom]
+    labels:
+      competitive: Competitive
+      wingman: Wingman
+      casual: Casual
+      deathmatch: Deathmatch
+      armsrace: Arms Race
+      custom: Custom
     default: competitive
     required: true
   - key: MAP
