@@ -6,6 +6,7 @@ description: The official server for Facepunch's survival game. The first start 
 website: https://wiki.facepunch.com/rust/Creating-a-server
 version: 1
 color: "#cd412b"
+verified: true
 runtime: { steamcmd: true }
 variables:
   - key: BRANCH
