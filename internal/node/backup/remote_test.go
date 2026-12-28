@@ -95,7 +95,7 @@ func (b *bucket) object() []byte {
 }
 
 func (b *bucket) target(parts int) *nodeapi.UploadTarget {
-	t := &nodeapi.UploadTarget{PartSize: 5 << 20}
+	t := &nodeapi.UploadTarget{PartSize: 5 << 20, Private: true}
 	for i := range parts {
 		t.URLs = append(t.URLs, fmt.Sprintf("%s/o?part=%d&X-Amz-Signature=secret", b.URL, i))
 	}
@@ -113,7 +113,7 @@ func (e *env) upload(id string, t *nodeapi.UploadTarget) nodeapi.BackupResult {
 
 func (e *env) restoreURL(b *bucket, sum string, wipe bool) nodeapi.BackupResult {
 	e.t.Helper()
-	body, _ := json.Marshal(nodeapi.RestoreFromURLRequest{BackupID: "b1", URL: b.URL + "/o", SHA256: sum, Wipe: wipe})
+	body, _ := json.Marshal(nodeapi.RestoreFromURLRequest{BackupID: "b1", URL: b.URL + "/o", SHA256: sum, Wipe: wipe, Private: true})
 	if w := e.do("POST", "s1/restore", string(body)); w.Code != 202 {
 		e.t.Fatal(w.Code, w.Body)
 	}
@@ -180,13 +180,19 @@ func TestStorageFailures(t *testing.T) {
 	if res := e.upload("b1", b.target(2)); res.OK || !strings.Contains(res.Error, "grew too much") {
 		t.Errorf("too few parts: %+v", res)
 	}
+	target := b.target(10)
+	target.Private = false
+	before := b.requests.Load()
+	if res := e.upload("b0", target); res.OK || !strings.Contains(res.Error, "private address") || b.requests.Load() != before {
+		t.Errorf("a private address nobody asked for: %+v", res)
+	}
 	b.hiccups.Store(1000)
 	if res := e.upload("b2", b.target(10)); res.OK || !strings.Contains(res.Error, "Service Unavailable") {
 		t.Errorf("storage down: %+v", res)
 	}
 	b.hiccups.Store(0)
 	b.refuse.Store(true)
-	before := b.requests.Load()
+	before = b.requests.Load()
 	res := e.upload("b3", b.target(10))
 	if res.OK || !strings.Contains(res.Error, "expired") || b.requests.Load() != before+1 {
 		t.Errorf("refused: %+v after %d requests", res, b.requests.Load()-before)

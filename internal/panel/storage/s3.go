@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -17,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/0xDxTz/game-panel/internal/netguard"
 	"github.com/0xDxTz/game-panel/internal/nodeapi"
 )
 
@@ -59,6 +61,15 @@ func newClient(c Config) (*Client, error) {
 		// A redirect means a wrong region or address, and the signature would not fit it.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}, nil
+}
+
+// Private tells whether the storage is on a private network, which an admin may
+// choose. Nodes only connect to one when they are told so.
+func (c *Client) Private(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	list, err := net.DefaultResolver.LookupNetIP(ctx, "ip", c.base.Hostname())
+	return err == nil && slices.ContainsFunc(list, netguard.IsPrivate)
 }
 
 // Error is what the storage answered.
