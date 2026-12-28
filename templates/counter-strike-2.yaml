@@ -2,12 +2,13 @@ id: counter-strike-2
 name: Counter-Strike 2
 game: Counter-Strike 2
 category: shooter
-description: The official dedicated server. The download is about 60 GB, because Valve ships it together with the game.
+description: The official dedicated server. It needs about 70 GB of disk space.
 website: https://developer.valvesoftware.com/wiki/Counter-Strike_2/Dedicated_Servers
 version: 1
 color: "#d9a03c"
 runtime: { steamcmd: true }
 notices:
+  - The server needs about 70 GB of free disk space, because Valve ships it together with the game. Installing takes a while.
   - Players on the internet need a game server login token. Create one for app 730 at https://steamcommunity.com/dev/managegameservers with your own Steam account.
 variables:
   - key: STEAM_TOKEN

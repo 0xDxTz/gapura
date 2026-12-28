@@ -68,7 +68,7 @@ variables:
 ports:
   - { name: game, protocol: udp, default: 16261 }
   - { name: direct, protocol: udp, default: 16262 }
-limits: { memory_mb: 6144, disk_mb: 16384 }
+limits: { memory_mb: 8192, disk_mb: 16384 }
 install:
   script: |
     update() { "$STEAMCMD" +force_install_dir "$PWD" +login anonymous +app_update 380870 -beta "$BRANCH" validate +quit; }
@@ -76,8 +76,10 @@ install:
     mkdir -p .steam/sdk64
     cp .steamcmd/linux64/steamclient.so .steam/sdk64/
 start: |
-  # Wins over the fixed heap size in ProjectZomboid64.json. The rest is for the JVM itself.
-  export _JAVA_OPTIONS="-Xmx$((MEMORY_MB * 3 / 4))m"
+  # Wins over the fixed heap size in ProjectZomboid64.json. The game uses 2 GB and more besides its heap.
+  heap=$((MEMORY_MB - 2560))
+  [ "$heap" -ge 2048 ] || heap=2048
+  export _JAVA_OPTIONS="-Xmx${heap}m"
   exec bash ./start-server.sh -cachedir="$HOME/Zomboid" -servername server \
     -port "$PORT" -udpport "$PORT_DIRECT" -adminusername admin -adminpassword "$ADMIN_PASSWORD"
 stop: { command: quit, timeout_seconds: 120 }
