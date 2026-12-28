@@ -79,17 +79,28 @@ wait_for 60 "the first is installed" in_state "$a" offline
 wait_for 60 "the second is installed" in_state "$b" offline
 echo "secret of the second" | put "$b" /secret.txt
 
+# Shared memory and temporary files of the host.
+mark=gapura-e2e-$$
+trap 'rm -f "/dev/shm/$mark" "/tmp/$mark" "/var/tmp/$mark"' EXIT
+touch "/dev/shm/$mark" "/tmp/$mark" "/var/tmp/$mark"
+
 # Runs as the game. Everything it prints goes to a file the test reads back.
 put "$a" /start.sh <<EOF
 exec >out.txt 2>&1
 trap 'echo stopped by signal; exit 0' INT
 echo "uid \$(id -u)"
 echo "home \$(pwd)"
-reads() { if head -c 1 "\$1" >/dev/null 2>&1 || ls "\$1" >/dev/null 2>&1; then echo "OPEN \$1"; else echo "closed \$1"; fi; }
+# An empty directory in place of the real one is fine, a name in it is not.
+reads() { if head -c 1 "\$1" >/dev/null 2>&1 || [ -n "\$(ls -A "\$1" 2>/dev/null)" ]; then echo "OPEN \$1"; else echo "closed \$1"; fi; }
 for p in $data/panel $data/panel/gapura.db $data/panel/instance.key $data/node/servers $data/node/backups \\
 	$data/node/volumes/$b/secret.txt $data/node/run/$b $data/node/run/$a/shim.sock /etc/shadow /etc/gapura/gapura.env /etc/fstab /root/. \\
-	/run/docker.sock /run/dbus/system_bus_socket /run/systemd/system /run/gapura/. /var/log/. /var/lib/dpkg/status /boot/grub; do reads \$p; done
-for p in /usr/bin/x /etc/x /home/x /home/runtimes/x $data/x; do if (: >\$p) 2>/dev/null; then echo "OPEN writes \$p"; else echo "closed writes \$p"; fi; done
+	/run/docker.sock /run/dbus/system_bus_socket /run/systemd/system /run/gapura/. /var/log/. /var/lib/dpkg/status /boot/grub \\
+	/run/user/. /srv/. /dev/shm/$mark /tmp/$mark /var/tmp/$mark; do reads \$p; done
+[ "\$(ls -A /home | xargs)" = "container runtimes" ] || echo "OPEN /home has \$(ls -A /home | xargs)"
+for p in /x /usr/bin/x /etc/x /home/x /root/x /run/x /run/user/x /srv/x /var/x /mnt/x /home/runtimes/x $data/x; do if (: >\$p) 2>/dev/null; then echo "OPEN writes \$p"; else echo "closed writes \$p"; fi; done
+# In memory, where the limit of the server counts them, and not on the host's disk.
+for p in /tmp /var/tmp /dev/shm; do [ "\$(stat -f -c %T \$p/)" = tmpfs ] || echo "OPEN \$p is not in memory"; done
+cat /proc/self/mountinfo >mounts.txt
 echo "account \$(id -un)"
 [ -s /etc/resolv.conf ] && [ -e /etc/ssl/certs ] && : >/var/tmp/x && : >/tmp/x && echo "finds what it needs"
 grep -E '^(CapEff|CapBnd|NoNewPrivs|Seccomp):' /proc/self/status
@@ -116,7 +127,10 @@ wait_for 30 "the first is running" in_state "$a" running
 wait_for 30 "the second is running" in_state "$b" running
 wait_for 30 "the first has looked around" said "$a" probed
 get "$a" /out.txt
-if said "$a" OPEN; then fail "the game reaches something it must not"; fi
+if said "$a" OPEN; then
+	get "$a" /mounts.txt
+	fail "the game reaches something it must not"
+fi
 is "no capabilities" "$(get "$a" /out.txt | awk '/^CapEff/ {print $2}')" 0000000000000000
 is "system calls are filtered" "$(get "$a" /out.txt | awk '/^Seccomp:/ {print $2}')" 2
 is "its uid has a name" "$(get "$a" /out.txt | awk '/^account/ {print $2}')" game

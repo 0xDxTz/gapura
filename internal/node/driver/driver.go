@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"os/user"
@@ -68,6 +69,7 @@ type Driver struct {
 	dataDir  string
 	bwrap    string   // path, "" when it does not work here
 	bwrapOpt []string // options only newer versions know
+	systemd  int      // version of the manager, 0 when unknown
 }
 
 // Options for Detect. Force picks a driver by name instead of the best one.
@@ -96,20 +98,35 @@ func Detect(ctx context.Context, o Options) (*Driver, error) {
 	case System, User, Process:
 		d.Name = o.Force
 	case "":
-		d.Name = Process
-		if root && exists("/run/systemd/system") {
+		d.Name = User
+		if root {
 			d.Name = System
-		} else if !root && userManagerWorks(ctx) {
-			d.Name = User
 		}
 	default:
 		return nil, fmt.Errorf("unknown driver %q (use %s, %s or %s)", o.Force, System, User, Process)
 	}
 
-	if d.Name == System {
-		if !root {
-			return nil, errors.New("the systemd-system driver needs root")
+	if d.Name == System && !root {
+		return nil, errors.New("the systemd-system driver needs root")
+	}
+	if d.Name != Process {
+		version, err := managerVersion(ctx, d.Name == User)
+		if err == nil && version != 0 && version < oldestSystemd {
+			err = fmt.Errorf("systemd %d is too old, games need %d or newer", version, oldestSystemd)
+			d.Warnings = append(d.Warnings, sentence(err))
 		}
+		switch {
+		case err == nil:
+			d.systemd = version
+		case o.Force != "":
+			return nil, err
+		default:
+			d.Name = Process
+		}
+	}
+	d.Warnings = append(d.Warnings, d.weaker()...)
+
+	if d.Name == System {
 		for _, p := range []string{exe, o.DataDir} {
 			if !plainPath.MatchString(p) {
 				return nil, fmt.Errorf("%q cannot be used with systemd: the path may only contain letters, digits and ._+@/-", p)
@@ -134,6 +151,53 @@ func Detect(ctx context.Context, o Options) (*Driver, error) {
 			"and servers stop together with the node when it runs in a container or service of its own.")
 	}
 	return d, nil
+}
+
+// Type=exec came with systemd 240, and a sandbox without TemporaryFileSystem=
+// (238) would hide nothing.
+const oldestSystemd = 240
+
+// newProperties came later than oldestSystemd. systemd-run refuses a unit with
+// a property its systemd does not know, so older ones do without. What that
+// gives away is for people to read; "" when it is nothing, because old
+// versions behave that way anyway. Everything else is known since 240, and
+// Debian 12 (252) knows them all.
+var newProperties = map[string]struct {
+	since int
+	loss  string
+}{
+	"OOMPolicy":         {243, ""},
+	"RestrictSUIDSGID":  {242, "create setuid programs"},
+	"ProtectHostname":   {242, ""}, // needs a capability that games do not have
+	"ProtectKernelLogs": {244, "read the kernel log"},
+	"ProtectClock":      {245, ""}, // the same
+	"ProtectProc":       {247, "see the command lines of other programs"},
+	"PrivateIPC":        {248, "use the System V shared memory of other programs"},
+}
+
+func (d *Driver) knows(property string) bool {
+	name, _, _ := strings.Cut(property, "=")
+	return d.systemd == 0 || d.systemd >= newProperties[name].since
+}
+
+// weaker tells what an old systemd takes away from the sandbox of a root node.
+func (d *Driver) weaker() []string {
+	var loss []string
+	for _, name := range slices.Sorted(maps.Keys(newProperties)) {
+		if p := newProperties[name]; d.Name == System && !d.knows(name) && p.loss != "" {
+			loss = append(loss, p.loss)
+		}
+	}
+	if loss == nil {
+		return nil
+	}
+	return []string{fmt.Sprintf("Games are isolated less than they could be, because systemd %d is old. They can: %s. "+
+		"Upgrade the operating system to change that.", d.systemd, strings.Join(loss, "; "))}
+}
+
+func sentence(err error) string {
+	msg := err.Error()
+	return strings.ToUpper(msg[:1]) + msg[1:] + "."
 }
 
 var plainPath = regexp.MustCompile(`^/[A-Za-z0-9._+@/-]*$`)
@@ -229,6 +293,11 @@ func systemdRun(ctx context.Context, args []string) error {
 }
 
 func command(ctx context.Context, name string, args ...string) error {
+	_, err := output(ctx, name, args...)
+	return err
+}
+
+func output(ctx context.Context, name string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, name, args...)
@@ -236,11 +305,11 @@ func command(ctx context.Context, name string, args ...string) error {
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		if msg := strings.TrimSpace(string(bytes.ToValidUTF8(out, nil))); msg != "" {
-			return fmt.Errorf("%s: %s", name, msg)
+			return "", fmt.Errorf("%s: %s", name, msg)
 		}
-		return fmt.Errorf("%s: %w", name, err)
+		return "", fmt.Errorf("%s: %w", name, err)
 	}
-	return nil
+	return string(out), nil
 }
 
 // managerEnv fills in the variable that finds the user manager when the node
@@ -255,8 +324,31 @@ func managerEnv() []string {
 	return env
 }
 
-func userManagerWorks(ctx context.Context) bool {
-	return command(ctx, "systemctl", "--user", "show", "--property=Version") == nil
+// managerVersion asks the systemd that would run the games, which also proves
+// that there is one. 0 means that it does not say.
+func managerVersion(ctx context.Context, user bool) (int, error) {
+	args := []string{"show", "--property=Version"}
+	if user {
+		args = append(args, "--user")
+	} else if !exists("/run/systemd/system") {
+		return 0, errors.New("this machine was not started with systemd")
+	}
+	out, err := output(ctx, "systemctl", args...)
+	if !user { // it is there, even if it is too busy to answer right now
+		err = nil
+	}
+	return parseVersion(out), err
+}
+
+// parseVersion reads "Version=255.4-1ubuntu8.19", "Version=252" or "Version=v256-rc1".
+func parseVersion(s string) int {
+	_, s, _ = strings.Cut(s, "Version=")
+	s = strings.TrimPrefix(s, "v")
+	if i := strings.IndexFunc(s, func(r rune) bool { return r < '0' || r > '9' }); i >= 0 {
+		s = s[:i]
+	}
+	n, _ := strconv.Atoi(s)
+	return n
 }
 
 func userManagerWarnings() []string {
@@ -332,7 +424,9 @@ func (d *Driver) unitArgs(u Unit, args, props []string) []string {
 		args = append(args, "--setenv="+e)
 	}
 	for _, p := range props {
-		args = append(args, "--property="+p)
+		if d.knows(p) {
+			args = append(args, "--property="+p)
+		}
 	}
 	return append(args, "--", d.exe, "shim", u.RunDir)
 }
@@ -349,6 +443,8 @@ func (d *Driver) unitArgs(u Unit, args, props []string) []string {
 //   - ProcSubset=pid: Java and .NET read /proc/meminfo and /proc/cpuinfo;
 //   - PrivateUsers=: the shim could not switch to the game's uid;
 //   - PrivateNetwork=: games are there to be reached.
+//
+// ProtectHome= and PrivateTmp= are done by hand, see hidden and private.
 func (d *Driver) systemArgs(u Unit) []string {
 	hide := hidden()
 	if !slices.ContainsFunc(hide, func(dir string) bool { return strings.HasPrefix(d.dataDir+"/", dir+"/") }) {
@@ -377,8 +473,6 @@ func (d *Driver) systemArgs(u Unit) []string {
 		// ProtectProc, signal them, and drop all of this for the game.
 		"CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_SETPCAP CAP_KILL CAP_SYS_PTRACE",
 		"ProtectSystem=strict",
-		"ProtectHome=tmpfs",
-		"PrivateTmp=yes",
 		"PrivateDevices=yes",
 		"PrivateIPC=yes",
 		"ProtectProc=invisible", // other servers' command lines may hold passwords
@@ -398,7 +492,7 @@ func (d *Driver) systemArgs(u Unit) []string {
 		"SystemCallFilter=~@keyring @module @mount @obsolete @raw-io @reboot @swap "+
 			"bpf io_uring_enter io_uring_register io_uring_setup perf_event_open userfaultfd",
 		"SystemCallErrorNumber=EPERM",
-		"TemporaryFileSystem="+strings.Join(hide, ":ro ")+":ro",
+		"TemporaryFileSystem="+strings.Join(hide, ":ro ")+":ro "+private,
 		"BindReadOnlyPaths="+strings.Join(visible, " "),
 		// The run directory belongs to root with mode 0700: the shim can use
 		// it, the game cannot.
@@ -410,15 +504,17 @@ func (d *Driver) systemArgs(u Unit) []string {
 // hidden lists the directories of the host that games do not see at all. It is
 // everything but the ones named here, so that /srv, /data or a backup disk
 // mounted somewhere unusual is hidden without anybody thinking of it.
+//
+// ProtectHome=tmpfs would say the same about /home and /root, but until 256
+// systemd forgets to make them read-only and lets everybody write there.
 func hidden() []string {
-	hide := []string{"/mnt"} // must exist for sandboxInstall
+	hide := []string{"/home", "/root", "/mnt"} // the first and last hold our own mounts
 	entries, _ := os.ReadDir("/")
 	for _, e := range entries {
 		switch e.Name() {
 		case "usr", "bin", "sbin", "lib", "lib32", "lib64", "libx32", // programs
-			"dev", "proc", "sys", "tmp", // have properties of their own
-			"home", "root", // ProtectHome
-			"mnt":
+			"dev", "proc", "sys", "tmp", // see systemArgs and private
+			"home", "root", "mnt":
 			continue
 		}
 		if path := "/" + e.Name(); e.IsDir() && plainPath.MatchString(path) {
@@ -427,6 +523,14 @@ func hidden() []string {
 	}
 	return hide
 }
+
+// private lists the writable directories a game does not share with anybody.
+// They live in memory and count towards its limit, as in bubblewrap.
+//   - PrivateTmp= would put them on the disk of the host, where no limit of the
+//     server applies.
+//   - PrivateDevices= passes on the /dev/shm of the host, with whatever other
+//     programs and servers have there.
+const private = "/tmp:mode=1777,size=50% /var/tmp:mode=1777,size=50% /dev/shm:mode=1777,size=50%"
 
 // CheckID accepts only ids that are safe as path element and unit name.
 func CheckID(id string) error {
