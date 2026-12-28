@@ -73,12 +73,7 @@ func (e Entry) walk(ctx context.Context, fn func(Entry) error, depth int) error 
 		return &fs.PathError{Op: "open", Path: e.Path, Err: errors.Unwrap(err)}
 	}
 	defer sub.Close()
-	d, err := sub.Open(".")
-	if err != nil {
-		return err
-	}
-	defer d.Close()
-	return readDir(d, func(de fs.DirEntry) error {
+	return readRoot(sub, func(de fs.DirEntry) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -102,6 +97,30 @@ func (e Entry) walk(ctx context.Context, fn func(Entry) error, depth int) error 
 	})
 }
 
+// readRoot calls fn for the entries of an open directory. A directory that is
+// deleted meanwhile just ends there: the kernel reports ENOENT for reading one
+// that no longer exists. Errors of fn are always returned, since the same code
+// from there means something else.
+func readRoot(dir *os.Root, fn func(fs.DirEntry) error) error {
+	d, err := dir.Open(".")
+	if gone(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	var failed error
+	err = readDir(d, func(e fs.DirEntry) error {
+		failed = fn(e)
+		return failed
+	})
+	if failed == nil && gone(err) {
+		return nil
+	}
+	return err
+}
+
 var errChanged = errors.New("changed while being read")
 
 // openSame opens the directory that info describes, not one swapped in since.
@@ -123,7 +142,7 @@ func Gone(err error) bool { return gone(err) }
 func gone(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, errChanged) || errors.Is(err, ErrNotRegular) ||
 		errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.EISDIR) || errors.Is(err, syscall.ELOOP) ||
-		errors.Is(err, syscall.ENXIO) || Escapes(err)
+		errors.Is(err, syscall.ENXIO) || errors.Is(err, syscall.ESTALE) || Escapes(err)
 }
 
 // Usage measures the disk space a volume occupies. Hard links count once and
@@ -230,12 +249,7 @@ func (r *remover) open(parent *os.Root, name string, info fs.FileInfo) (*os.Root
 }
 
 func (r *remover) empty(dir *os.Root, rel string, depth int) error {
-	d, err := dir.Open(".")
-	if err != nil {
-		return err
-	}
-	defer d.Close()
-	return readDir(d, func(e fs.DirEntry) error {
+	return readRoot(dir, func(e fs.DirEntry) error {
 		if err := r.ctx.Err(); err != nil {
 			return err
 		}
