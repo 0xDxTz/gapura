@@ -430,7 +430,7 @@ func (s *server) begin(op operation, state api.ServerState) error {
 		return err
 	}
 	s.cancel, s.stats, s.meter = cancel, nil, meter{}
-	s.attend() // gives the port back before anything can launch
+	s.attend()  // gives the port back before anything can launch
 	begun := op // the goroutine's own; the one in saved changes under the lock
 	if !s.n.spawn(func() { defer cancel(); s.operate(ctx, begun) }) {
 		return errors.New("the node is shutting down") // state.json lets the next one do it

@@ -34,14 +34,17 @@ internal/api          public JSON types                       (imports template)
 internal/nodeapi      panel ⇄ node types                      (imports api, template)
 internal/template     template format, catalog, egg importer  (imports nothing internal)
 internal/tunnel       yamux over WebSocket                    (imports nothing internal)
+internal/netguard     refuses connections to private addresses (imports nothing internal)
 internal/panel/core   interfaces between panel packages       (imports api)
 internal/panel/httpx  handler helpers      internal/panel/store   SQLite
 internal/panel/auth        users, sessions, API keys, TOTP, middleware
 internal/panel/nodes       node registry, tunnel hub, node client, events intake
 internal/panel/servers     servers, members, files/backup proxying, realtime
 internal/panel/activity    audit log       internal/panel/webhooks   delivery
+internal/panel/addons      plugins and mods from Modrinth and Hangar
 internal/panel/schedules   cron            internal/panel/templates  template API
 internal/panel/databases   MySQL and MariaDB databases for servers
+internal/panel/imports     users, servers and files from Pterodactyl or Pelican
 internal/panel/sftpgw      SSH/SFTP gateway
 internal/panel/sshkeys     SSH keys of accounts, for the gateway
 internal/panel/status      public status pages and badges
@@ -161,6 +164,8 @@ PATCH/DELETE /api/database-hosts/{hid}        (PATCH takes SaveDatabaseHostReque
 POST   /api/servers/{id}/transfer TransferRequest → 202, server must be offline    DELETE cancels or dismisses a failed one
 GET/POST /api/imports                         []Import / CreateImportRequest → Import (planned; nothing is changed yet)
 GET/DELETE /api/imports/{iid}                 DELETE cancels and forgets the credentials    POST …/{iid}/run RunImportRequest → 202
+          DELETE stops one that runs (→ cancelled) and removes any other from the list; both forget the keys. "failed" keeps them for
+          another run, a week at most; "done" and "cancelled" are final
 
 more, one server
 GET/POST /api/servers/{id}/databases          DatabaseList / CreateDatabaseRequest → Database   [databases.read / write]
@@ -193,7 +198,10 @@ POST /v1/servers/{id}/backups BackupRequest → 202 (result arrives as an event)
 GET|DELETE /v1/servers/{id}/backups/{bid}    POST …/{bid}/restore RestoreRequest → 202 (a "restore" event ends it)
      HEAD tells how a backup whose event was missed ended: 200 with ETag "<sha256>" and Content-Length,
      409 while it is being made, 404 when it failed
-POST /v1/servers/{id}/files/fetch FetchRequest → api.FileEntry; https only, checked against its hash, never to private addresses
+POST /v1/servers/{id}/files/fetch FetchRequest → api.FileEntry; https only, checked against its hash, never to private addresses,
+     only from the file servers of Modrinth and Hangar; nothing is overwritten unless `replace` names it
+POST /v1/servers/{id}/files/hash HashRequest → HashResponse; to recognise add-ons that were uploaded by hand
+POST /v1/servers/{id}/files/unpack body tar.gz → UnpackResult; extracted as it arrives, over what is there (imports)
 POST /v1/servers/{id}/restore RestoreFromURLRequest → 202 (ends with a restore event)
 GET  /v1/servers/{id}/sftp?read_only=1  WebSocket, binary messages = SFTP byte stream
 ```
@@ -250,4 +258,8 @@ A person who can write files or install plugins on a server runs arbitrary code 
 - A database for a server comes with a user of its own who has every right in that database and none elsewhere.
   The account on the host that creates them is sealed like other secrets and tested when it is saved. Databases of
   a deleted server are dropped as soon as their host answers; the admin sees how many still wait.
+- Add-ons are downloaded by the node, over https, only from the file servers of Modrinth and Hangar, also after
+  redirects, and a file appears in the server's folder only when its published checksum matches. That proves where it comes
+  from, not that it is harmless: a plugin runs with everything the game may do. Their pictures go through the panel under
+  signed addresses, so the route cannot be used to fetch anything else.
 - Webhooks refuse loopback, link-local and private targets unless `--webhook-allow-private`.
