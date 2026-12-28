@@ -22,7 +22,8 @@ import (
 type fakeNode struct {
 	refuseInstall atomic.Bool
 	syncs         atomic.Int32
-	stored        atomic.Int64 // bytes of the last upload
+	stored        atomic.Int64           // bytes of the last upload
+	claims        []nodeapi.ServerStatus // sent with every sync, whatever the panel asked
 
 	mu     sync.Mutex
 	specs  map[string]nodeapi.ServerSpec
@@ -61,6 +62,7 @@ func newFakeNode() *fakeNode {
 				res.Unknown = append(res.Unknown, id)
 			}
 		}
+		res.Servers = append(res.Servers, n.claims...)
 		n.syncs.Add(1)
 		write(w, res)
 	})
@@ -139,6 +141,19 @@ func newFakeNode() *fakeNode {
 		if r.URL.Query().Get("path") == "/breaks" { // chunked, and cut off midway
 			io.CopyN(w, zeros{}, 1<<20)
 			panic(http.ErrAbortHandler)
+		}
+		if r.URL.Query().Get("path") == "/early" {
+			w.Header().Set("Set-Cookie", "gapura_session=stolen")
+			w.WriteHeader(http.StatusEarlyHints)
+			w.Header().Set("Content-Type", "text/html")
+			io.WriteString(w, "<script>")
+			return
+		}
+		if r.URL.Query().Get("path") == "/switch" {
+			conn, _, _ := http.NewResponseController(w).Hijack()
+			io.WriteString(conn, "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: x\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nfake")
+			conn.Close()
+			return
 		}
 		io.CopyN(w, zeros{}, 200<<20)
 	})

@@ -19,6 +19,9 @@ type Actor struct {
 	Name   string // username, "schedule: Nightly", "system"
 	Admin  bool
 	IP     string
+	// Credential is set for connections that outlive a request (SFTP): what
+	// Accounts.Refresh needs to see whether they may still go on. Opaque.
+	Credential string
 }
 
 func (a Actor) System() bool { return a.UserID == "" }
@@ -76,7 +79,8 @@ type Accounts interface {
 	// six digits to the password.
 	Login(ctx context.Context, login, password, ip string) (Actor, error)
 	// Refresh returns the actor with its present name and role, or an error
-	// when the account was suspended or deleted. Long connections call it.
+	// when the account was suspended or deleted, or the password or key it
+	// signed in with is no longer valid. Long connections call it.
 	Refresh(ctx context.Context, a Actor) (Actor, error)
 }
 

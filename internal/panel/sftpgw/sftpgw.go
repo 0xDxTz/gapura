@@ -28,11 +28,23 @@ const (
 	maxConns        = 512
 	maxConnsPerIP   = 20 // graphical clients open several for parallel transfers
 	maxSessions     = 10 // per connection, the same as OpenSSH
-	maxAuthAttempts = 3
+	maxAuthAttempts = 6  // the same as OpenSSH: agents offer several keys before the right one
 )
+
+// Keys is implemented by internal/panel/sshkeys.
+type Keys interface {
+	// Find returns the account named login if it has this key; nothing is
+	// proven at that point.
+	Find(ctx context.Context, login string, key ssh.PublicKey, ip string) (core.Actor, error)
+	// Use is called after the client proved that it holds the key.
+	Use(ctx context.Context, a core.Actor) (core.Actor, error)
+	// Refresh is like core.Accounts.Refresh, for actors from Find.
+	Refresh(ctx context.Context, a core.Actor) (core.Actor, error)
+}
 
 type Server struct {
 	accounts core.Accounts
+	keys     Keys
 	servers  core.Servers
 	rec      core.Recorder
 	key      ssh.Signer
@@ -46,13 +58,13 @@ type Server struct {
 }
 
 // New loads the host key, creating it on first use.
-func New(acc core.Accounts, s core.Servers, rec core.Recorder, hostKeyPath string) (*Server, error) {
+func New(acc core.Accounts, keys Keys, s core.Servers, rec core.Recorder, hostKeyPath string) (*Server, error) {
 	key, err := loadHostKey(hostKeyPath)
 	if err != nil {
 		return nil, err
 	}
 	return &Server{
-		accounts: acc, servers: s, rec: rec, key: key, conns: map[netip.Prefix]int{},
+		accounts: acc, keys: keys, servers: s, rec: rec, key: key, conns: map[netip.Prefix]int{},
 		handshakeTimeout: 30 * time.Second, idleTimeout: 15 * time.Minute, checkEvery: 30 * time.Second,
 	}, nil
 }
@@ -145,9 +157,16 @@ type login struct {
 	actor    core.Actor
 	server   core.ServerRef
 	readOnly bool
+	method   string                                                // password|key
+	refresh  func(context.Context, core.Actor) (core.Actor, error) // of whoever checked the credential
 }
 
-type loginKey struct{}
+// loginKey carries a login, and offeredKey the actor of a key whose owner has
+// not signed yet, from the callbacks to what follows.
+type (
+	loginKey   struct{}
+	offeredKey struct{}
+)
 
 func (s *Server) handle(ctx context.Context, raw net.Conn, ip netip.Addr) {
 	ctx, cancel := context.WithCancel(ctx)
@@ -167,6 +186,26 @@ func (s *Server) handle(ctx context.Context, raw net.Conn, ip netip.Addr) {
 			}
 			return &ssh.Permissions{ExtraData: map[any]any{loginKey{}: l}}, nil
 		},
+		// Clients ask with this whether a key would do. Whoever asks may not
+		// hold it, so the answer is a bare yes or no without any reason.
+		PublicKeyCallback: func(meta ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
+			name, _, err := splitUser(meta.User())
+			if err != nil {
+				return nil, err
+			}
+			a, err := s.keys.Find(ctx, name, key, ip.String())
+			if err != nil {
+				return nil, err
+			}
+			return &ssh.Permissions{ExtraData: map[any]any{offeredKey{}: a}}, nil
+		},
+		VerifiedPublicKeyCallback: func(meta ssh.ConnMetadata, _ ssh.PublicKey, p *ssh.Permissions, _ string) (*ssh.Permissions, error) {
+			l, err := s.useKey(ctx, meta.User(), p.ExtraData[offeredKey{}].(core.Actor))
+			if err != nil {
+				return nil, tell(err)
+			}
+			return &ssh.Permissions{ExtraData: map[any]any{loginKey{}: l}}, nil
+		},
 	}
 	config.AddHostKey(s.key)
 	client, channels, requests, err := ssh.NewServerConn(conn, config)
@@ -176,7 +215,7 @@ func (s *Server) handle(ctx context.Context, raw net.Conn, ip netip.Addr) {
 	}
 	conn.start(s.idleTimeout)
 	l := client.Permissions.ExtraData[loginKey{}].(login)
-	s.rec.Record(ctx, l.actor, "sftp.login", &l.server, map[string]any{"read_only": l.readOnly})
+	s.rec.Record(ctx, l.actor, "sftp.login", &l.server, map[string]any{"read_only": l.readOnly, "method": l.method})
 
 	go ssh.DiscardRequests(requests) // no port forwarding
 	go s.watch(ctx, cancel, l)
@@ -203,18 +242,41 @@ func (s *Server) handle(ctx context.Context, raw net.Conn, ip netip.Addr) {
 	}
 }
 
-// authenticate signs in "<username>.<server id>". Usernames may contain dots,
+// splitUser takes "<username>.<server id>" apart. Usernames may contain dots,
 // ids never do.
-func (s *Server) authenticate(ctx context.Context, user, password, ip string) (login, error) {
+func splitUser(user string) (name, serverID string, err error) {
 	i := strings.LastIndexByte(user, '.')
 	if i < 1 || i == len(user)-1 {
-		return login{}, httpx.Invalid("The username has the form <username>.<server id>, see the server's Files page.", nil)
+		return "", "", httpx.Invalid("The username has the form <username>.<server id>, see the server's Files page.", nil)
 	}
-	a, err := s.accounts.Login(ctx, user[:i], password, ip)
+	return user[:i], user[i+1:], nil
+}
+
+func (s *Server) authenticate(ctx context.Context, user, password, ip string) (login, error) {
+	name, serverID, err := splitUser(user)
 	if err != nil {
 		return login{}, err
 	}
-	return s.access(ctx, a, user[i+1:])
+	a, err := s.accounts.Login(ctx, name, password, ip)
+	if err != nil {
+		return login{}, err
+	}
+	l, err := s.access(ctx, a, serverID)
+	l.method, l.refresh = "password", s.accounts.Refresh
+	return l, err
+}
+
+func (s *Server) useKey(ctx context.Context, user string, a core.Actor) (login, error) {
+	_, serverID, err := splitUser(user)
+	if err != nil {
+		return login{}, err
+	}
+	if a, err = s.keys.Use(ctx, a); err != nil {
+		return login{}, err
+	}
+	l, err := s.access(ctx, a, serverID)
+	l.method, l.refresh = "key", s.keys.Refresh
+	return l, err
 }
 
 func (s *Server) access(ctx context.Context, a core.Actor, serverID string) (login, error) {
@@ -250,7 +312,7 @@ func (s *Server) watch(ctx context.Context, disconnect func(), l login) {
 			return
 		case <-t.C:
 		}
-		a, err := s.accounts.Refresh(ctx, l.actor)
+		a, err := l.refresh(ctx, l.actor)
 		var now login
 		if err == nil {
 			now, err = s.access(ctx, a, l.server.ID)

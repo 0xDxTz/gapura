@@ -22,6 +22,7 @@ import (
 	"github.com/0xDxTz/game-panel/internal/panel/schedules"
 	"github.com/0xDxTz/game-panel/internal/panel/servers"
 	"github.com/0xDxTz/game-panel/internal/panel/sftpgw"
+	"github.com/0xDxTz/game-panel/internal/panel/sshkeys"
 	"github.com/0xDxTz/game-panel/internal/panel/store"
 	"github.com/0xDxTz/game-panel/internal/panel/templates"
 	"github.com/0xDxTz/game-panel/internal/panel/webhooks"
@@ -116,8 +117,9 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	p.servers = servers.New(p.ctx, servers.Options{Store: p.st, Nodes: p.nodes, Recorder: p.activity, Templates: tmpl,
 		Auth: p.auth, PublicURL: o.PublicURL, SFTPPort: sftpPort})
 	p.schedules = schedules.New(p.st, p.servers, p.activity)
+	sshKeys := sshkeys.New(p.st, p.activity)
 	if o.SFTPListen != "" {
-		if p.sftp, err = sftpgw.New(p.auth, p.servers, p.activity, filepath.Join(Dir(o.DataDir), "ssh_host_ed25519")); err != nil {
+		if p.sftp, err = sftpgw.New(p.auth, sshKeys, p.servers, p.activity, filepath.Join(Dir(o.DataDir), "ssh_host_ed25519")); err != nil {
 			return nil, err
 		}
 	}
@@ -139,6 +141,7 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	p.servers.Routes(private)
 	p.activity.Routes(private, p.servers)
 	p.webhooks.Routes(private, p.activity)
+	sshKeys.Routes(private)
 	p.schedules.Routes(private)
 	tmpl.Routes(private)
 	private.Handle("GET /api/overview", httpx.Handle(p.overview))
@@ -207,7 +210,7 @@ func (p *Panel) Close() error {
 }
 
 // guard adds the headers every answer needs and limits how long a client may
-// take to send a small body.
+// take to send a body. Uploads of files lift that limit once they are allowed.
 func guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -220,7 +223,7 @@ func guard(next http.Handler) http.Handler {
 		// are served from this origin and must never run as pages.
 		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; sandbox")
 		h.Set("Cache-Control", "no-store")
-		if r.ContentLength != 0 && r.Method != http.MethodPut {
+		if r.ContentLength != 0 {
 			rc := http.NewResponseController(w)
 			if rc.SetReadDeadline(time.Now().Add(30*time.Second)) == nil {
 				r.Body = timedBody{r.Body, rc}

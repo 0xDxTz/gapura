@@ -2,8 +2,9 @@
  * Runs the mock servers: states change, consoles talk, stats drift, and every
  * open "connection" hears about it the way a real panel would tell it.
  */
-import type { Activity, Backup, ConsoleLine, Frame, Member, Node, PowerAction, Schedule, ServerStats, State } from '$lib/api'
+import type { Activity, Addon, Backup, ConsoleLine, Database, Frame, Member, Node, PowerAction, Schedule, ServerStats, State } from '$lib/api'
 import { activity, addCrowd, makeBackups, makeFiles, makeMembers, makeSchedules, NAMES, nodes, record, servers, users, type MockFile, type MockServer } from './data'
+import { makeAddons, makeDatabases } from './extras'
 import { failedInstall, installLog, voiceOf } from './games'
 import { ago, between, int, newId, nowIso, pick, random } from './random'
 
@@ -60,6 +61,8 @@ export class Runner {
   backups: Backup[]
   schedules: Schedule[] = makeSchedules()
   members: Member[]
+  databases: Database[]
+  addons: Addon[]
   history: ServerStats[] = []
   busySchedules = new Set<string>()
   #run = Date.now() - 1000
@@ -71,6 +74,8 @@ export class Runner {
     this.members = SHARED.includes(s.detail.id) ? makeMembers() : []
     this.files = makeFiles(s.detail.template_id)
     this.backups = makeBackups(s.disk)
+    this.databases = makeDatabases(s.detail)
+    this.addons = makeAddons(s.detail)
     this.#cpu = s.cpu
     this.#past()
   }
@@ -272,8 +277,8 @@ export class Runner {
     setTimeout(() => this.print(this.voice.reply(text, this.s.players, this.s.max)), int(30, 160))
   }
 
-  backup(name: string, by: string): Backup {
-    const backup: Backup = { id: newId(), name, state: 'running', size_bytes: 0, locked: false, created_by: by, created_at: nowIso() }
+  backup(name: string, by: string, location = 'node'): Backup {
+    const backup: Backup = { id: newId(), name, state: 'running', size_bytes: 0, location, locked: false, created_by: by, created_at: nowIso() }
     this.backups = [backup, ...this.backups]
     setTimeout(() => {
       Object.assign(backup, { state: 'ready', size_bytes: Math.round(this.s.disk * 1024 * 1024 * 0.46), sha256: newId().padEnd(64, '0'), completed_at: nowIso() })
@@ -366,6 +371,7 @@ export function refresh() {
     memory_mb: list.reduce((n, s) => n + s.detail.limits.memory_mb, 0),
     cpu_percent: list.reduce((n, s) => n + s.detail.limits.cpu_percent, 0),
     disk_mb: list.reduce((n, s) => n + s.detail.limits.disk_mb, 0),
+    databases: list.reduce((n, s) => n + (runners.get(s.detail.id)?.databases.length ?? 0), 0),
   })
   const all = [...runners.values()].map((r) => r.s)
   for (const user of users) user.usage = sum(all.filter((s) => s.detail.owner_id === user.id))

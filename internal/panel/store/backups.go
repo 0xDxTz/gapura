@@ -13,17 +13,18 @@ type Backup struct {
 	ServerID   string
 	ScheduleID string // "" = made by a person, never rotated
 	Keep       int
+	ObjectKey  string // in the bucket, when Location is s3
 }
 
 const backupColumns = `id, server_id, name, state, error, size_bytes, sha256, locked, created_by,
-	coalesce(schedule_id,''), keep, created_at, completed_at`
+	coalesce(schedule_id,''), keep, location, object_key, created_at, completed_at`
 
 func scanBackup(sc scanner) (Backup, error) {
 	var b Backup
 	var created int64
 	var completed sql.NullInt64
 	err := sc.Scan(&b.ID, &b.ServerID, &b.Name, &b.State, &b.Error, &b.SizeBytes, &b.SHA256, &b.Locked, &b.CreatedBy,
-		&b.ScheduleID, &b.Keep, &created, &completed)
+		&b.ScheduleID, &b.Keep, &b.Location, &b.ObjectKey, &created, &completed)
 	b.CreatedAt, b.CompletedAt = FromMillis(created), FromNullMillis(completed)
 	return b, err
 }
@@ -45,13 +46,16 @@ func (s *Store) RunningBackups(ctx context.Context, nodeID string) ([]Backup, er
 // CreateBackup stores a running backup, or fails with ErrLimit while another
 // one of the same server is running.
 func (s *Store) CreateBackup(ctx context.Context, b Backup) error {
+	if b.Location == "" {
+		b.Location = "node"
+	}
 	var schedule any
 	if b.ScheduleID != "" {
 		schedule = b.ScheduleID
 	}
-	res, err := s.W.ExecContext(ctx, `INSERT INTO backups (id, server_id, name, state, created_by, schedule_id, keep, created_at)
-		SELECT ?,?,?,'running',?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM backups WHERE server_id = ? AND state = 'running')`,
-		b.ID, b.ServerID, b.Name, b.CreatedBy, schedule, b.Keep, Millis(b.CreatedAt), b.ServerID)
+	res, err := s.W.ExecContext(ctx, `INSERT INTO backups (id, server_id, name, state, created_by, schedule_id, keep, location, object_key, created_at)
+		SELECT ?,?,?,'running',?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM backups WHERE server_id = ? AND state = 'running')`,
+		b.ID, b.ServerID, b.Name, b.CreatedBy, schedule, b.Keep, b.Location, b.ObjectKey, Millis(b.CreatedAt), b.ServerID)
 	if ok, err := used(res, err); err != nil || ok {
 		return err
 	}

@@ -22,12 +22,12 @@
   let email = $state('')
   let password = $state(newPassword())
   let role = $state<'user' | 'admin'>('user')
-  let quota = $state.raw<Quota>({ servers: 1, memory_mb: 4096, cpu_percent: 200, disk_mb: 20480 })
+  let quota = $state.raw<Quota>({ servers: 1, memory_mb: 4096, cpu_percent: 200, disk_mb: 20480, databases: 0 })
   let made = $state.raw<User | null>(null)
 
   const form = new Form()
   const create = form.submit(async () => {
-    const none = { servers: 0, memory_mb: 0, cpu_percent: 0, disk_mb: 0 }
+    const none = { servers: 0, memory_mb: 0, cpu_percent: 0, disk_mb: 0, databases: 0 }
     made = await api.users.create({ username, email, password, role, quota: role === 'admin' ? none : quota })
     onmade(made)
   })

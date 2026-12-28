@@ -22,6 +22,7 @@ const (
 	maxSteps     = 20
 	maxDelay     = 15 * 60 // seconds
 	maxCommand   = 1000
+	maxCron      = 200 // it is parsed again every minute
 	maxKeep      = 100
 )
 
@@ -183,7 +184,9 @@ func (s *Service) decode(req *http.Request, a core.Actor, server core.ServerRef)
 		fields["timezone"] = `Must be an IANA timezone such as "Asia/Jakarta".`
 		zone = "UTC"
 	}
-	if t, err := parseTiming(in.Cron, zone); err != nil {
+	if len(in.Cron) > maxCron {
+		fields["cron"] = fmt.Sprintf("Use at most %d characters.", maxCron)
+	} else if t, err := parseTiming(in.Cron, zone); err != nil {
 		fields["cron"] = "Not a cron expression: " + err.Error() + "."
 	} else if t.next(time.Now()).IsZero() {
 		fields["cron"] = "This date never comes."

@@ -8,6 +8,8 @@
     stopping: 'warn',
     installing: 'warn',
     restoring: 'warn',
+    moving: 'warn',
+    sleeping: 'idle',
     offline: 'idle',
     unknown: 'idle',
     suspended: 'idle',
@@ -32,6 +34,8 @@
       <path class="fill" d="M6 .8 11.6 11H.4z" />
     {:else if phase === 'suspended'}
       <path d="M3.8 2v8M8.2 2v8" />
+    {:else if phase === 'sleeping'}
+      <path class="fill" d="M10.9 7.6A5 5 0 1 1 4.6 1.1 4 4 0 0 0 10.9 7.6z" />
     {:else if phase === 'unknown'}
       <circle cx="6" cy="6" r="4.5" stroke-dasharray="2.4 2.31" />
     {:else}

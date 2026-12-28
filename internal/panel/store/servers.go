@@ -48,6 +48,10 @@ type Server struct {
 	CrashRestart          bool
 	Suspended             bool
 	InstallError          string
+	StatusSlug            string // "" = no public page
+	StatusPlayers         bool   // it names the players
+	SleepMinutes          int    // 0 = never sleeps
+	TransferState         string // of api.Transfer, "" = it stays where it is
 	CreatedAt             time.Time
 
 	// What the user given to the query holds as a member; nil = not a member.
@@ -58,9 +62,14 @@ func (s Server) Template() (t template.Template, err error) {
 	return t, json.Unmarshal(s.TemplateJSON, &t)
 }
 
+// Moving tells whether the server is on its way to another node right now.
+func (s Server) Moving() bool { return s.TransferState != "" && s.TransferState != "failed" }
+
 const selectServer = `SELECT s.id, s.name, s.description, s.emblem, s.owner_id, u.username, s.node_id, n.name, n.public_host,
 	s.template_id, s.template, s.start, s.variables, s.memory_mb, s.cpu_percent, s.disk_mb,
-	s.auto_start, s.crash_restart, s.suspended, s.install_error, s.created_at,
+	s.auto_start, s.crash_restart, s.suspended, s.install_error,
+	coalesce(s.status_slug,''), s.status_players, s.sleep_minutes,
+	coalesce((SELECT state FROM transfers WHERE server_id = s.id),''), s.created_at,
 	(SELECT json_group_array(json_object('name', name, 'protocol', protocol, 'port', port) ORDER BY position)
 	 FROM server_ports WHERE server_id = s.id),
 	m.permissions
@@ -74,7 +83,8 @@ func scanServer(sc scanner) (Server, error) {
 	var created int64
 	if err := sc.Scan(&s.ID, &s.Name, &s.Description, &s.Emblem, &s.OwnerID, &s.OwnerName, &s.NodeID, &s.NodeName, &s.PublicHost,
 		&s.TemplateID, &s.TemplateJSON, &s.Start, &vars, &s.Limits.MemoryMB, &s.Limits.CPUPercent, &s.Limits.DiskMB,
-		&s.AutoStart, &s.CrashRestart, &s.Suspended, &s.InstallError, &created, &ports, &perms); err != nil {
+		&s.AutoStart, &s.CrashRestart, &s.Suspended, &s.InstallError,
+		&s.StatusSlug, &s.StatusPlayers, &s.SleepMinutes, &s.TransferState, &created, &ports, &perms); err != nil {
 		return s, err
 	}
 	s.CreatedAt = FromMillis(created)
@@ -411,10 +421,12 @@ func (s *Store) UpdateServer(ctx context.Context, id string, ports map[string]in
 			}
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE servers SET name=?, description=?, emblem=?, owner_id=?, start=?, variables=?,
-			memory_mb=?, cpu_percent=?, disk_mb=?, auto_start=?, crash_restart=?, suspended=? WHERE id=?`,
+			memory_mb=?, cpu_percent=?, disk_mb=?, auto_start=?, crash_restart=?, suspended=?,
+			status_slug=nullif(?,''), status_players=?, sleep_minutes=? WHERE id=?`,
 			srv.Name, srv.Description, srv.Emblem, srv.OwnerID, srv.Start, string(vars),
-			srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.AutoStart, srv.CrashRestart, srv.Suspended, id)
-		return err
+			srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.AutoStart, srv.CrashRestart, srv.Suspended,
+			srv.StatusSlug, srv.StatusPlayers, srv.SleepMinutes, id)
+		return taken(err)
 	})
 	if err != nil {
 		return Server{}, err
@@ -451,4 +463,17 @@ func (s *Store) PendingDeletions(ctx context.Context, nodeID string) ([]string, 
 func (s *Store) ForgetDeletion(ctx context.Context, serverID string) error {
 	_, err := s.W.ExecContext(ctx, "DELETE FROM deletions WHERE server_id = ?", serverID)
 	return err
+}
+
+// GetTransfer returns the transfer of a server, if there is one. How far it
+// got is only known to whoever carries it out.
+func (s *Store) GetTransfer(ctx context.Context, serverID string) (api.Transfer, error) {
+	return one(ctx, s.R, func(sc scanner) (api.Transfer, error) {
+		t := api.Transfer{Percent: -1}
+		var started int64
+		err := sc.Scan(&t.ToNodeID, &t.ToNodeName, &t.State, &t.Error, &started)
+		t.StartedAt = FromMillis(started)
+		return t, err
+	}, `SELECT t.to_node_id, n.name, t.state, t.error, t.started_at
+		FROM transfers t JOIN nodes n ON n.id = t.to_node_id WHERE t.server_id = ?`, serverID)
 }

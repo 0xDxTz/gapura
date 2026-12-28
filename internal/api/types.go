@@ -268,6 +268,9 @@ type ServerDetail struct {
 	SleepSupported bool                 `json:"sleep_supported"`
 	PublicStatus   PublicStatusSettings `json:"public_status"`
 	Transfer       *Transfer            `json:"transfer,omitempty"`
+	// BackupStorage is where new backups go: "" = there is no bucket, so on the
+	// node; "node" or "s3" = the default of the two.
+	BackupStorage string `json:"backup_storage"`
 }
 
 type SFTPInfo struct {

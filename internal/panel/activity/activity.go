@@ -281,10 +281,14 @@ func clean(data map[string]any) map[string]any {
 		case error:
 			out[k] = shorten(v.Error()) // an error marshals to "{}"
 		case []string:
-			if len(v) > maxItems {
-				v = append(v[:maxItems:maxItems], fmt.Sprintf("… and %d more", len(v)-maxItems))
+			list := make([]string, min(len(v), maxItems))
+			for i := range list {
+				list[i] = shorten(v[i])
 			}
-			out[k] = v
+			if len(v) > maxItems {
+				list = append(list, fmt.Sprintf("… and %d more", len(v)-maxItems))
+			}
+			out[k] = list
 		default:
 			if _, err := json.Marshal(v); err != nil {
 				v = fmt.Sprint(v) // one odd value must not fail the whole batch

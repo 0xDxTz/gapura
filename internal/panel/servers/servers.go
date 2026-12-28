@@ -39,7 +39,8 @@ const (
 var Everything = []string{
 	api.PermConsoleRead, api.PermConsoleWrite, api.PermPower,
 	api.PermFilesRead, api.PermFilesWrite, api.PermBackupsRead, api.PermBackupsWrite,
-	api.PermSchedulesRead, api.PermSchedulesWrite, api.PermSettingsRead, api.PermSettingsWrite,
+	api.PermSchedulesRead, api.PermSchedulesWrite, api.PermDatabasesRead, api.PermDatabasesWrite,
+	api.PermSettingsRead, api.PermSettingsWrite,
 	api.PermActivityRead, api.PermMembersManage,
 }
 
@@ -148,6 +149,9 @@ func (s *Service) Power(ctx context.Context, a core.Actor, id, action string) er
 		if srv.InstallError != "" {
 			return httpx.Conflict("This server is not installed yet. Reinstall it first.")
 		}
+		if srv.Moving() {
+			return httpx.Conflict("This server is moving to another node. Wait until it has arrived.")
+		}
 	}
 	if err := s.post(ctx, srv, "/power", api.PowerRequest{Action: action}); err != nil {
 		return err
@@ -242,7 +246,7 @@ func spec(srv store.Server) (nodeapi.ServerSpec, error) {
 		start = t.Start
 	}
 	return nodeapi.ServerSpec{ID: srv.ID, Name: srv.Name, Template: t, Start: start, Variables: srv.Variables, Ports: srv.Ports,
-		Limits: srv.Limits, AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart, Suspended: srv.Suspended}, nil
+		Limits: srv.Limits, AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart, Suspended: srv.Suspended, SleepMinutes: srv.SleepMinutes}, nil
 }
 
 // CleanUp implements nodes.Hooks. Only ids that this panel noted as deleted
@@ -414,7 +418,11 @@ func (s *Service) view(srv store.Server) (state api.ServerState, stats *api.Serv
 	case !online || st == nil || st.State == "":
 		return "unknown", nil, nodeapi.ServerStatus{}
 	}
-	return st.State, st.Stats, st.ServerStatus
+	node = st.ServerStatus
+	if srv.Moving() {
+		node.Busy = "transfer"
+	}
+	return st.State, st.Stats, node
 }
 
 // ---------- JSON views ----------
@@ -446,7 +454,19 @@ func (s *Service) detail(r *http.Request, a core.Actor, srv store.Server, perms 
 	_, _, node := s.view(srv)
 	d := api.ServerDetail{Server: base, StartDefault: t.Start, Variables: map[string]string{}, Template: t,
 		AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart,
-		InstallError: node.InstallError, RestartNeeded: node.RestartNeeded, RestartAt: node.RestartAt}
+		InstallError: node.InstallError, RestartNeeded: node.RestartNeeded, RestartAt: node.RestartAt,
+		SleepMinutes: srv.SleepMinutes, SleepSupported: t.CanSleep(),
+		PublicStatus: api.PublicStatusSettings{Slug: srv.StatusSlug, ShowPlayers: srv.StatusPlayers}}
+	if srv.StatusSlug != "" {
+		d.PublicStatus.URL = httpx.BaseURL(r, s.PublicURL) + "/status/" + srv.StatusSlug
+	}
+	if srv.TransferState != "" {
+		if move, err := s.Store.GetTransfer(r.Context(), srv.ID); err == nil {
+			d.Transfer = &move
+		} else if !errors.Is(err, store.ErrNotFound) { // it just ended
+			return d, err
+		}
+	}
 	write := slices.Contains(perms, api.PermSettingsWrite)
 	if write || slices.Contains(perms, api.PermSettingsRead) {
 		if d.Start = srv.Start; d.Start == "" {

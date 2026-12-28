@@ -40,6 +40,9 @@ func (s *Service) createBackup(w http.ResponseWriter, c call) error {
 	if err := httpx.Decode(c.Request, &req); err != nil {
 		return err
 	}
+	if req.Location != "" && req.Location != "node" {
+		return httpx.Invalid("Backups can only stay on the node here.", map[string]string{"location": "Must be node."})
+	}
 	b, err := s.CreateBackup(c.Context(), c.actor, c.srv.ID, req.Name, "", 0)
 	if err != nil {
 		return err
@@ -65,7 +68,7 @@ func (s *Service) CreateBackup(ctx context.Context, a core.Actor, serverID, name
 		return api.Backup{}, err
 	}
 	b := store.Backup{ServerID: srv.ID, ScheduleID: scheduleID, Keep: keep,
-		Backup: api.Backup{ID: store.NewID(), Name: name, State: "running", CreatedBy: a.Name, CreatedAt: now}}
+		Backup: api.Backup{ID: store.NewID(), Name: name, State: "running", Location: "node", CreatedBy: a.Name, CreatedAt: now}}
 	if err := s.Store.CreateBackup(ctx, b); errors.Is(err, store.ErrLimit) {
 		return api.Backup{}, httpx.Conflict("A backup of this server is already running.")
 	} else if err != nil {
@@ -184,7 +187,7 @@ func (s *Service) restoreBackup(w http.ResponseWriter, c call) error {
 	if err != nil {
 		return err
 	}
-	if state := s.state(c.srv); active(state) || state == "installing" {
+	if state := s.state(c.srv); active(state) || state == "sleeping" || state == "installing" {
 		return httpx.Conflict("Stop the server before restoring a backup.")
 	}
 	if err := s.post(c.Context(), c.srv, "/backups/"+url.PathEscape(b.ID)+"/restore", nodeapi.RestoreRequest{Wipe: req.Wipe}); err != nil {

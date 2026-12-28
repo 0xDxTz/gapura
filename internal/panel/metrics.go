@@ -36,7 +36,7 @@ func (p *Panel) metrics(w http.ResponseWriter, r *http.Request) error {
 	for _, s := range servers {
 		states[s.State]++
 	}
-	for _, state := range []string{"installing", "install_failed", "offline", "starting", "running", "stopping", "crashed", "unknown"} {
+	for _, state := range []string{"installing", "install_failed", "offline", "starting", "running", "stopping", "crashed", "sleeping", "unknown"} {
 		m.add("gapura_servers", "Servers by state.", float64(states[state]), "state", state)
 	}
 	for _, n := range nodes {

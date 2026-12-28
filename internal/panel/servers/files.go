@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"time"
 
 	"github.com/0xDxTz/game-panel/internal/api"
 	"github.com/0xDxTz/game-panel/internal/panel/httpx"
@@ -42,6 +43,8 @@ func (s *Service) readFile(w http.ResponseWriter, c call) error {
 }
 
 func (s *Service) writeFile(w http.ResponseWriter, c call) error {
+	// Big files on slow lines take longer than the panel waits for other bodies.
+	http.NewResponseController(w).SetReadDeadline(time.Time{}) //nolint:errcheck // where there is none, none was set
 	return s.proxy(w, c, filePath(c, "/content", "path"), nil, func() {
 		s.record1(c, "file.write", map[string]any{"path": c.URL.Query().Get("path")})
 	})

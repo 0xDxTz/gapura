@@ -43,6 +43,7 @@ type sub struct {
 	serverID string
 	ch       chan api.Frame
 	cancel   context.CancelFunc
+	checking sync.Mutex // held by recheck, or an older answer could replace a newer one
 
 	// Guarded by hub.mu.
 	admin   bool
@@ -152,6 +153,8 @@ func (s *Service) Recheck(userID string) {
 }
 
 func (s *Service) recheck(x *sub) error {
+	x.checking.Lock()
+	defer x.checking.Unlock()
 	a, err := s.Auth.Revalidate(s.ctx, x.who)
 	if err != nil {
 		return err
@@ -377,10 +380,10 @@ func (s *Service) typed(ctx context.Context, ws *websocket.Conn, x *sub) {
 			continue
 		}
 		a, err := s.Auth.Revalidate(ctx, x.who)
-		if err == nil {
-			err = s.Command(ctx, a, x.serverID, f.Command)
-		}
 		if err != nil {
+			return // signed out, suspended or deleted
+		}
+		if err := s.Command(ctx, a, x.serverID, f.Command); err != nil {
 			s.hub.mu.Lock()
 			s.hub.send(x, api.Frame{Type: "error", Message: reason(err)})
 			s.hub.mu.Unlock()

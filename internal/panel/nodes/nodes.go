@@ -226,12 +226,16 @@ func (s *Service) greet(ctx context.Context, n store.Node, l *live) error {
 	if err := l.client.Do(syncCtx, "POST", "/v1/sync", nodeapi.SyncRequest{Servers: specs}, &res); err != nil {
 		return fmt.Errorf("sync: %w", err)
 	}
+	// A node can only speak for its own servers.
+	res.Servers = slices.DeleteFunc(res.Servers, func(st nodeapi.ServerStatus) bool {
+		return !slices.ContainsFunc(specs, func(sp nodeapi.ServerSpec) bool { return sp.ID == st.ID })
+	})
 	unknown := s.hooks.CleanUp(ctx, n.ID, l.client, res.Unknown)
 	if err := s.st.SeenNode(ctx, n.ID, time.Now(), &info.Info); err != nil {
 		return err
 	}
 	s.mu.Lock()
-	l.info, l.stats, l.unknown, l.ready = &info.Info, &info.Stats, unknown, true
+	l.info, l.stats, l.unknown, l.ready = &info.Info, &info.Stats, cutAll(unknown, maxWord), true
 	s.mu.Unlock()
 	s.hooks.Online(n.ID, res.Servers)
 	s.announce(n.ID, true, &info.Stats)
@@ -259,6 +263,7 @@ func (s *Service) listen(ctx context.Context, n store.Node, l *live) error {
 		if err := json.Unmarshal(lines.Bytes(), &e); err != nil {
 			return fmt.Errorf("event: %w", err)
 		}
+		tidy(&e)
 		if e.NodeStats != nil {
 			s.mu.Lock()
 			l.stats = e.NodeStats

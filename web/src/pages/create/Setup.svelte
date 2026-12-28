@@ -228,7 +228,7 @@
         {#if !session.admin}
           <div class="quota">
             <h2>{t('create.quota')}</h2>
-            <QuotaMeter quota={session.user!.quota} usage={session.user!.usage} adding={{ servers: 1, ...limits }} />
+            <QuotaMeter quota={session.user!.quota} usage={session.user!.usage} adding={{ servers: 1, databases: 0, ...limits }} />
           </div>
         {/if}
         <Checkbox bind:checked={startAfter} label={t('create.start')} hint={t('create.start.hint')} />

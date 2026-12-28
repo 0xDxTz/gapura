@@ -6,6 +6,7 @@ export const GROUPS = [
   ['files', ['files.read', 'files.write']],
   ['backups', ['backups.read', 'backups.write']],
   ['schedules', ['schedules.read', 'schedules.write']],
+  ['databases', ['databases.read', 'databases.write']],
   ['manage', ['settings.read', 'settings.write', 'activity.read', 'members.manage']],
 ] as const satisfies readonly (readonly [string, readonly Perm[]])[]
 

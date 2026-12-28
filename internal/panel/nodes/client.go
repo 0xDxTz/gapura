@@ -61,7 +61,11 @@ func (c *Client) Do(ctx context.Context, method, path string, in, out any) error
 		io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10)) //nolint:errcheck // lets the stream be reused
 		return nil
 	}
-	return json.NewDecoder(res.Body).Decode(out)
+	if err := json.NewDecoder(io.LimitReader(res.Body, maxAnswer)).Decode(out); err != nil {
+		return err
+	}
+	tidy(out)
+	return nil
 }
 
 func (c *Client) offline(ctx context.Context, err error) error {
@@ -100,7 +104,7 @@ func (c *Client) Stat(ctx context.Context, path string) (size int64, tag string,
 	if res.StatusCode != http.StatusOK {
 		return 0, "", c.failure(res)
 	}
-	return res.ContentLength, strings.Trim(res.Header.Get("ETag"), `"`), nil
+	return max(res.ContentLength, 0), tidySum(strings.Trim(res.Header.Get("ETag"), `"`)), nil
 }
 
 // Dial opens a WebSocket on the node.
@@ -119,13 +123,28 @@ func (c *Client) Dial(ctx context.Context, path string) (*websocket.Conn, error)
 // able to set cookies or redirect somebody on the panel's origin.
 var passHeaders = []string{"Content-Type", "Content-Length", "Content-Disposition", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag"}
 
+// finalOnly hides the reverse proxy's hook for informational (1xx) answers from
+// the transport. The proxy passes them on with all their headers and then
+// empties the header map, which would take the panel's own headers, the
+// sandbox policy among them, off the answer that follows.
+type finalOnly struct{ http.RoundTripper }
+
+func (t finalOnly) RoundTrip(r *http.Request) (*http.Response, error) {
+	return t.RoundTripper.RoundTrip(r.WithContext(noValues{r.Context()}))
+}
+
+// noValues still ends when its parent does.
+type noValues struct{ context.Context }
+
+func (noValues) Value(any) any { return nil }
+
 // Proxy streams a request to the node and its answer back. path includes the
 // query, header replaces headers of the answer, and onOK runs when the node
 // accepted, before the answer is sent.
 func (c *Client) Proxy(w http.ResponseWriter, r *http.Request, path string, header http.Header, onOK func()) error {
 	var failed error
 	p := httputil.ReverseProxy{
-		Transport:     c.http.Transport,
+		Transport:     finalOnly{c.http.Transport},
 		FlushInterval: -1,
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			in := pr.In.Header
@@ -141,7 +160,9 @@ func (c *Client) Proxy(w http.ResponseWriter, r *http.Request, path string, head
 			pr.Out.Host = "node"
 		},
 		ModifyResponse: func(res *http.Response) error {
-			if res.StatusCode >= 400 || (res.StatusCode >= 300 && res.StatusCode != http.StatusNotModified) {
+			// Below 200 is only "switching protocols", which would hand the
+			// browser's connection to the node.
+			if res.StatusCode < 200 || (res.StatusCode >= 300 && res.StatusCode != http.StatusNotModified) {
 				return c.failure(res)
 			}
 			h := http.Header{}

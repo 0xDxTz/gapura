@@ -18,6 +18,7 @@ with the fields below. Passwords, tokens, secret variables and file contents nev
 | `account.totp_enable`, `account.totp_disable` | | |
 | `account.session_revoke` | someone ended one of their sessions | `session_id` |
 | `account.key_create`, `account.key_delete` | API keys | `key_id`, `name` |
+| `account.ssh_key_create`, `account.ssh_key_delete` | SSH keys for SFTP | `key_id`, `name`, `fingerprint` |
 | `user.create` | an admin created an account | `user_id`, `username`, `role` |
 | `user.update` | an admin changed an account | `user_id`, `username`, `changed` |
 | `user.delete` | | `user_id`, `username` |
@@ -38,7 +39,7 @@ with the fields below. Passwords, tokens, secret variables and file contents nev
 | `file.write` | uploaded or saved | `path` |
 | `file.mkdir`, `file.rename`, `file.copy`, `file.delete`, `file.compress`, `file.extract`, `file.chmod` | | `path`, `paths`, `to`, `mode` as in `api.FileOp` |
 | `file.download` | a file or directory was downloaded | `path` |
-| `sftp.login` | an SFTP session opened | `read_only` |
+| `sftp.login` | an SFTP session opened | `read_only`; `method`: `password`, `key` |
 | `backup.create` | started | `backup_id`, `name` |
 | `backup.done` | actor is `system` | `backup_id`, `name`, `size_bytes` |
 | `backup.failed` | actor is `system` | `backup_id`, `name`, `error` |
