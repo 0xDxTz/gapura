@@ -3,6 +3,8 @@ export const server: Record<string, string> = {
   'A region looks like eu-central-1.': 'Region bentuknya seperti eu-central-1.',
   'An address with an IP needs path style.': 'Alamat berupa IP memerlukan bucket di jalur.',
   'An earlier import brought it over already.': 'Impor sebelumnya sudah memindahkannya.',
+  'An earlier import left this server here without all of its files. Delete that one first, or there will be two.':
+    'Impor sebelumnya meninggalkan server ini di sini tanpa semua berkasnya. Hapus dulu yang itu, atau akan ada dua.',
   'Another database host already has this name.': 'Sudah ada server basis data dengan nama ini.',
   'Backups that the old panel made stay there, as do API keys, SSH keys and two-factor codes of its users.':
     'Cadangan buatan panel lama tetap di sana, begitu juga kunci API, kunci SSH, dan kode dua langkah penggunanya.',
@@ -91,6 +93,7 @@ export const server: Record<string, string> = {
     'Server ini sudah punya basis data atau pengguna dengan nama itu.',
   'The host refused the username and password.': 'Server menolak nama pengguna dan kata sandinya.',
   'The import was cancelled.': 'Impor dibatalkan.',
+  'The server exists here without all of its files and stays suspended.': 'Server ada di sini tanpa semua berkasnya dan tetap ditangguhkan.',
   'The keys of this import cannot be read any more. Make a new plan.':
     'Kunci impor ini tidak bisa dibaca lagi. Mulai impor baru.',
   'The old panel answered %s.': 'Panel lama menjawab {1}.',

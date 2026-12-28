@@ -107,6 +107,7 @@ function supported(s: Runner): T.Addons {
 }
 
 function changed(s: Runner) {
+  s.addonsAt = Date.now()
   s.tellAddons()
 }
 
@@ -208,7 +209,7 @@ export const extraRoutes: Record<string, Handler> = {
   'GET /api/servers/:id/addons': (r): T.AddonList => {
     const s = server(r, 'files.read')
     const { addons } = s.s.detail.template
-    if (!addons) return { supported: false, kind: '', game_version: '', sources: [], items: [], unmanaged: [] }
+    if (!addons) return { supported: false, kind: '', game_version: '', sources: [], items: [], unmanaged: [], restart_needed: false }
     supported(s)
     const updates = r.query.get('updates') === '1'
     const known = new Set(s.addons.map((a) => a.file))
@@ -221,6 +222,7 @@ export const extraRoutes: Record<string, Handler> = {
           return { ...a, needed_by, update: updates && newest && newest.id !== a.version_id ? { version_id: newest.id, version: newest.version } : undefined }
         })
         .sort((a, b) => a.name.localeCompare(b.name)),
+      restart_needed: s.s.detail.state === 'running' && s.addonsAt > s.s.since,
       unmanaged: s.id === 'survival' ? ['OldEconomy.jar', 'CustomJoinMessages-1.3.jar'] : [...s.files.keys()].filter((f) => f.endsWith('.jar') && f.startsWith(`/${addons.dir}/`) && !known.has(f)).map((f) => f.split('/').pop()!),
     }
   },
@@ -265,7 +267,7 @@ export const extraRoutes: Record<string, Handler> = {
     if (version_id !== undefined) {
       await new Promise((ok) => setTimeout(ok, 700))
       items = install(s, catalog(s).find((p) => projectId(p) === old.project_id)!, version_id || undefined)
-      log('addon.update', { addon_id: old.id, name: old.name, version: items[0]!.version }, s)
+      log('addon.update', { addon_id: old.id, name: old.name, from: old.version, to: items[0]!.version }, s)
     } else {
       items = [{ ...old, enabled: enabled! }]
       s.addons = s.addons.map((a) => (a === old ? items[0]! : a))
@@ -280,7 +282,7 @@ export const extraRoutes: Record<string, Handler> = {
     const target = find(s.addons, r.params.aid!, 'Add-on')
     s.addons = s.addons.filter((a) => a !== target)
     changed(s)
-    log('addon.delete', { addon_id: target.id, name: target.name }, s)
+    log('addon.remove', { addon_id: target.id, name: target.name, version: target.version }, s)
   },
 
   'POST /api/servers/:id/transfer': (r) => {

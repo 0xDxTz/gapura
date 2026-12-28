@@ -36,6 +36,8 @@ with the fields below. Passwords, tokens, secret variables and file contents nev
 | `server.install_done` | actor is `system` | |
 | `server.install_failed` | actor is `system` | `error` |
 | `server.crash` | the game failed: non-zero exit, killed by a signal, or ended before it was ready; actor is `system` | |
+| `server.sleep` | it was stopped because nobody was on for `minutes`; actor is `system` | `minutes` |
+| `server.wake` | a player joined and the server starts for them; actor is `system`. When a person of the panel wakes it, that is `server.power` | `player`: the name they gave, which nobody has checked |
 | `file.write` | uploaded or saved | `path` |
 | `file.mkdir`, `file.rename`, `file.copy`, `file.delete`, `file.compress`, `file.extract`, `file.chmod` | | `path`, `paths`, `to`, `mode` as in `api.FileOp` |
 | `file.download` | a file or directory was downloaded | `path` |

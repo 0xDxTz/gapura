@@ -33,24 +33,14 @@
     const off = [server.onAddons(() => void shelf.load()), events.onResync(() => void shelf.load())]
     return () => off.forEach((stop) => stop())
   })
-  // Back from a node that was away, or after an installation: the files may be others.
-  const settled = $derived(live.state === 'unknown' || live.state === 'installing' ? live.state : '')
+  // A start loads what was changed, an installation or a node that was away may have brought other files.
+  const stage = $derived(live.state)
   $effect(() => {
-    if (settled !== 'unknown') untrack(() => void shelf.load())
+    if (stage !== 'unknown') untrack(() => void shelf.load())
   })
 
   const view = $derived(router.query.get('view') === 'browse' ? 'browse' : 'installed')
   const show = (v: 'installed' | 'browse') => router.setQuery({ view: v === 'browse' ? v : undefined, q: undefined, source: undefined, sort: undefined })
-
-  /** Changed while this page was open, or newer than the running game when it was not. */
-  const pending = $derived.by(() => {
-    if (!live.up) return false
-    if (server.addonsPending) return true
-    const { stats } = live
-    if (live.state !== 'running' || !stats?.uptime_seconds) return false
-    const started = Date.parse(stats.at) - stats.uptime_seconds * 1000
-    return !!list?.items.some((a) => a.enabled && Date.parse(a.installed_at) > started)
-  })
 
   let about = $state.raw<ComponentProps<typeof Project>['about'] | null>(null)
 </script>
@@ -64,7 +54,7 @@
 {:else if !list.supported}
   <EmptyState icon={Puzzle} text={t('addons.unsupported')} />
 {:else}
-  {#if pending}
+  {#if list.restart_needed && live.state === 'running'}
     <div class="notice">
       <Notice icon={RotateCw} tone="warn" title={t('addons.restart')}>
         <p>{t(mods ? 'addons.restart.mods' : 'addons.restart.plugins')}</p>

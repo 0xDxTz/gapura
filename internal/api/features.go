@@ -164,6 +164,8 @@ type AddonList struct {
 	Sources     []string `json:"sources"`
 	Items       []Addon  `json:"items"`
 	Unmanaged   []string `json:"unmanaged"` // files in the folder nobody installed here
+	// RestartNeeded: the panel changed what the running game loaded when it started.
+	RestartNeeded bool `json:"restart_needed"`
 }
 
 type AddonProject struct {

@@ -131,7 +131,7 @@ export function details(a: Activity): Detail[] {
 }
 
 /** Fields whose values are words, not something typed or copied. */
-const WORDS = new Set(['error', 'result', 'changed', 'permissions', 'method', 'action', 'size_bytes', 'wipe', 'read_only', 'locked', 'dependencies', 'from', 'source', 'version', 'dropped', 'backups', 'backups_lost', 'force', 'role'])
+const WORDS = new Set(['error', 'result', 'changed', 'permissions', 'method', 'action', 'size_bytes', 'wipe', 'read_only', 'locked', 'dependencies', 'from', 'source', 'version', 'dropped', 'backups', 'backups_lost', 'force', 'role', 'minutes', 'player'])
 
 function readable(key: string, value: unknown): string[] {
   if (typeof value === 'boolean') return [t(value ? 'activity.yes' : 'activity.no')]

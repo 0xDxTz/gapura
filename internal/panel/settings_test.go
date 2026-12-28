@@ -1,10 +1,14 @@
 package panel
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/game-panel/internal/nodeapi"
 )
 
 // paper creates a server whose template can sleep.
@@ -65,6 +69,65 @@ func TestSleepAndPublicStatusSettings(t *testing.T) {
 	yes := true
 	e.admin.must(200, "PATCH", path, api.UpdateServerRequest{Suspended: &yes}, nil)
 	e.eventually("woken no more", func() bool { return e.state(d.ID) == "offline" })
+}
+
+func TestSleepAndWakeAreRecordedOnce(t *testing.T) {
+	e := start(t, true)
+	d := e.paper(e.admin, "Survival")
+	path := "/api/servers/" + d.ID
+	e.admin.must(200, "PATCH", path, map[string]any{"sleep_minutes": 15}, nil)
+	e.node.set(d.ID, "running")
+	for _, state := range []string{"stopping", "sleeping", "sleeping"} {
+		e.node.set(d.ID, state)
+	}
+	e.node.wake(d.ID, "dxtz")
+	for _, state := range []string{"running", "stopping", "sleeping"} {
+		e.node.set(d.ID, state)
+	}
+	e.eventually("asleep again", func() bool { return e.state(d.ID) == "sleeping" })
+	e.admin.must(202, "POST", path+"/power", api.PowerRequest{Action: "start"}, nil)
+	e.node.set(d.ID, "starting") // for a person, so it is server.power and nothing more
+	e.node.set(d.ID, "running")
+
+	var got []string
+	want := `server.sleep map[minutes:15], server.wake map[player:dxtz], server.sleep map[minutes:15], server.power map[action:start]`
+	e.eventually("the events", func() bool {
+		var page api.Page[api.Activity]
+		e.admin.must(200, "GET", path+"/activity", nil, &page)
+		got = nil
+		for _, a := range slices.Backward(page.Items) {
+			switch a.Event {
+			case "server.sleep", "server.wake", "server.power":
+				got = append(got, fmt.Sprint(a.Event, " ", a.Data))
+			}
+		}
+		return len(got) >= 4
+	})
+	if s := strings.Join(got, ", "); s != want {
+		t.Errorf("recorded %s", s)
+	}
+}
+
+// The start of the game is what later changes to its add-ons are held against.
+func TestStartedFollowsTheProcess(t *testing.T) {
+	e := start(t, true)
+	d := e.server(e.admin, "s")
+	stats := func(up int64) {
+		e.node.emit(nodeapi.Event{Type: "stats", ServerID: d.ID, Stats: &api.ServerStats{UptimeSeconds: up, At: time.Now()}})
+	}
+	ago := func() time.Duration { return time.Since(e.p.servers.Started(d.ID)).Round(time.Minute) }
+	if !e.p.servers.Started(d.ID).IsZero() {
+		t.Error("it does not run")
+	}
+	e.node.set(d.ID, "running") // the panel came later, or missed the start
+	stats(3600)
+	e.eventually("an hour", func() bool { return ago() == time.Hour })
+	e.node.set(d.ID, "stopping")
+	e.node.set(d.ID, "starting")
+	e.eventually("a new start", func() bool { return ago() == 0 })
+	e.node.set(d.ID, "offline")
+	stats(3600)
+	e.eventually("the end", func() bool { return e.state(d.ID) == "offline" && e.p.servers.Started(d.ID).IsZero() })
 }
 
 func TestTransferIsShown(t *testing.T) {

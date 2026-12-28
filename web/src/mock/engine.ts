@@ -64,6 +64,8 @@ export class Runner {
   members: Member[]
   databases: Database[]
   addons: Addon[]
+  /** When what the game loads last changed. */
+  addonsAt = 0
   history: ServerStats[] = []
   busySchedules = new Set<string>()
   #run = Date.now() - 1000

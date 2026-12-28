@@ -366,5 +366,7 @@ export const activity: Activity[] = [
   record('auth.login', 'sekar', 47, undefined, { method: 'totp' }),
   record('node.offline', 'system', 23, undefined, { node_id: 'n-lab', name: 'basement' }),
   record('server.crash', 'system', 12, at('palpagos')),
+  record('server.wake', 'system', 205, at('sekar-smp'), { player: 'Ayu' }),
+  record('server.sleep', 'system', 74, at('sekar-smp'), { minutes: 15 }),
   record('server.install_failed', 'system', 8, at('riverside'), { error: 'The install script ended with exit code 8.' }),
 ].sort((a, b) => (a.at < b.at ? 1 : -1))

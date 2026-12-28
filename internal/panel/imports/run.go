@@ -411,7 +411,7 @@ func (x *run) bring(c api.ImportServerChoice) {
 			o.Error = "The import was cancelled."
 		}
 		if o.ServerID != "" {
-			o.Error += " The server exists here without all of its files and stays suspended until then."
+			o.Error += " " + "The server exists here without all of its files and stays suspended."
 		}
 	})
 }

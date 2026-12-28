@@ -88,19 +88,21 @@ func TestNodeCannotFloodTheActivityLog(t *testing.T) {
 	for range 200 {
 		e.node.set(d.ID, "crashed")
 		e.node.set(d.ID, "running")
+		e.node.set(d.ID, "sleeping")
+		e.node.wake(d.ID, "dxtz")
 	}
 	e.node.set(d.ID, "offline")
 	e.eventually("all events", func() bool { return e.state(d.ID) == "offline" })
 	time.Sleep(100 * time.Millisecond)
 	var page api.Page[api.Activity]
 	e.admin.must(200, "GET", "/api/servers/"+d.ID+"/activity?limit=200", nil, &page)
-	crashes := 0
+	reports := 0
 	for _, a := range page.Items {
-		if a.Event == "server.crash" {
-			crashes++
+		if a.Event == "server.crash" || a.Event == "server.sleep" || a.Event == "server.wake" {
+			reports++
 		}
 	}
-	if crashes < 10 || crashes > 21 {
-		t.Errorf("%d crashes were recorded", crashes)
+	if reports < 10 || reports > 21 {
+		t.Errorf("%d reports were recorded", reports)
 	}
 }

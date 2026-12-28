@@ -548,7 +548,7 @@ func (s *Service) look(ctx context.Context, r *remote, imp *api.Import, j *job) 
 	return len(unseen)
 }
 
-// markDone recognises servers that an earlier import brought over.
+// markDone recognises servers that an earlier import brought over, or began to.
 func (s *Service) markDone(ctx context.Context, imp *api.Import) error {
 	earlier, err := s.Store.ListImports(ctx)
 	if err != nil {
@@ -559,14 +559,18 @@ func (s *Service) markDone(ctx context.Context, imp *api.Import) error {
 			continue
 		}
 		for _, old := range e.Servers {
-			if old.State != "done" {
-				continue
-			}
-			if _, err := s.Store.GetServer(ctx, old.ServerID, ""); err != nil {
+			here, err := s.Store.GetServer(ctx, old.ServerID, "")
+			if err != nil {
 				continue
 			}
 			for i := range imp.Servers {
-				if o := &imp.Servers[i]; o.SourceID == old.SourceID && o.State != "done" {
+				o := &imp.Servers[i]
+				if o.SourceID != old.SourceID || o.State == "done" {
+					continue
+				}
+				if old.State == "failed" && here.Suspended {
+					addWarnings(&o.Warnings, "An earlier import left this server here without all of its files. Delete that one first, or there will be two.")
+				} else if old.State == "done" {
 					o.State, o.ServerID, o.Percent = "done", old.ServerID, 100
 					o.Warnings = append(o.Warnings, "An earlier import brought it over already.")
 				}

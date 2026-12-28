@@ -150,15 +150,12 @@ func (s *server) attend() {
 func (s *server) wakeFor(v sleep.Visitor) {
 	s.note(fmt.Sprintf("%s wants to join and woke the server (from %s).", v.Name, v.Addr))
 	s.saved.Crashes = 0
-	if err := s.start(); err != nil {
+	if err := s.startAs(operation{WokenBy: v.Addr.String(), Visitor: v.Name}); err != nil {
 		s.note("Not started: " + err.Error())
 		s.sleeper.Close() // it has done its one job
 		s.sleeper = nil
 		s.attend()
-		return
 	}
-	s.saved.Op.WokenBy = v.Addr.String()
-	s.save()
 }
 
 // startupTook remembers how long players have to wait after a wake.

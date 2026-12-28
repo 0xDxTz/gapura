@@ -264,6 +264,7 @@ type fixture struct {
 	server  string
 	events  []string
 	frames  int
+	started time.Time
 }
 
 func (f *fixture) Record(_ context.Context, _ core.Actor, event string, _ *core.ServerRef, data map[string]any) {
@@ -295,7 +296,8 @@ func setup(t *testing.T) *fixture {
 	// The server is older than add-ons: its own template does not mention them.
 	tpl := template.Template{Addons: &template.Addons{Kind: "plugin", Dir: "plugins", Loaders: []string{"paper", "bukkit"}, Hangar: "PAPER", VersionFile: ".game-version"}}
 	f.svc = New(Options{Store: st, Servers: f.servers, Recorder: f, Templates: noTemplates{tpl},
-		Node: func(string, string) (Node, error) { return f.node, nil }, Publish: func(api.Frame) { f.frames++ }})
+		Node: func(string, string) (Node, error) { return f.node, nil }, Publish: func(api.Frame) { f.frames++ },
+		Started: func(string) time.Time { return f.started }})
 	ts := httptest.NewServer(f.src)
 	t.Cleanup(ts.Close)
 	f.svc.modrinth.base, f.svc.modrinth.http = ts.URL, ts.Client()
@@ -491,6 +493,55 @@ func TestUpdate(t *testing.T) {
 			t.Fatalf("events: %q", f.events)
 		}
 	}
+}
+
+func TestRestartNeeded(t *testing.T) {
+	f := setup(t)
+	f.src.release("A", "a1", "A.jar", "release", 1, "26.3", paper)
+	f.src.release("Gone", "g1", "Gone.jar", "release", 1, "26.3", paper)
+	want := func(when string, want bool) {
+		t.Helper()
+		var l api.AddonList
+		if f.call("GET", "", nil, 200, &l); l.RestartNeeded != want {
+			t.Errorf("%s: %v", when, l.RestartNeeded)
+		}
+	}
+	restart := func() { time.Sleep(time.Millisecond); f.started = time.Now(); time.Sleep(time.Millisecond) }
+	on := func(on bool) {
+		t.Helper()
+		f.call("PATCH", "/"+f.list("")["A"].ID, api.UpdateAddonRequest{Enabled: &on}, 200, nil)
+	}
+	f.install("A", 200)
+	want("not running", false)
+	restart()
+	want("installed before the start", false)
+	f.install("Gone", 200)
+	want("installed", true)
+	restart()
+	want("restarted", false)
+	on(false)
+	want("switched off", true)
+	restart()
+	f.call("DELETE", "/"+f.list("")["A"].ID, nil, 204, nil)
+	want("removed what the game did not load", false)
+	f.call("DELETE", "/"+f.list("")["Gone"].ID, nil, 204, nil)
+	want("removed", true)
+
+	// The panel started anew and only has its log.
+	clear(f.svc.last)
+	want("nothing in the log", false)
+	entry := func(event string, at time.Time) {
+		t.Helper()
+		if err := f.svc.Store.InsertActivities(t.Context(), []api.Activity{{Event: event, ServerID: "s", ActorName: "ana", At: at}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	entry("addon.remove", f.started.Add(time.Second))
+	entry("server.power", f.started.Add(2*time.Second))
+	clear(f.svc.last)
+	want("in the log", true)
+	f.started = f.started.Add(time.Minute)
+	want("restarted after the log", false)
 }
 
 func TestFilesChangedByHand(t *testing.T) {

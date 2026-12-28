@@ -164,6 +164,7 @@ func (p *plan) run(ctx context.Context) ([]api.Addon, error) {
 	type job struct {
 		step
 		row   store.Addon
+		on    bool
 		fetch nodeapi.FetchRequest
 	}
 	var jobs []job
@@ -198,7 +199,7 @@ func (p *plan) run(ctx context.Context) ([]api.Addon, error) {
 		if old != "" {
 			f.Replace = "/" + path.Join(t.fit.Dir, old)
 		}
-		jobs = append(jobs, job{st, row, f})
+		jobs = append(jobs, job{st, row, on, f})
 	}
 
 	items := []api.Addon{}
@@ -207,6 +208,9 @@ func (p *plan) run(ctx context.Context) ([]api.Addon, error) {
 		var e api.FileEntry
 		if err := t.node.Do(ctx, "POST", t.path("/fetch"), j.fetch, &e); err != nil {
 			return items, p.failed(j.project.Name, len(ids), err)
+		}
+		if j.on {
+			p.s.touched(t.srv.ID)
 		}
 		j.row.SizeBytes = e.Size
 		id, err := p.s.Store.SaveAddon(ctx, j.row)
@@ -430,6 +434,7 @@ func (s *Service) enable(ctx context.Context, t *target, a store.Addon, on bool)
 	if err := t.node.Do(ctx, "POST", t.path("/ops"), op, nil); err != nil {
 		return err
 	}
+	s.touched(t.srv.ID)
 	s.record(ctx, t, event, map[string]any{"name": a.Name})
 	s.changed(t)
 	return s.look(ctx, t)
@@ -446,10 +451,13 @@ func (s *Service) remove(ctx context.Context, serverID, id string) error {
 		return addonGone(err)
 	}
 	// A file that somebody replaced is theirs and stays.
-	if name, _, ours := t.find(a); ours {
+	if name, on, ours := t.find(a); ours {
 		op := api.FileOp{Op: "delete", Paths: []string{"/" + path.Join(t.fit.Dir, name)}}
 		if err := t.node.Do(ctx, "POST", t.path("/ops"), op, nil); err != nil && !isNotFound(err) {
 			return err
+		}
+		if on {
+			s.touched(serverID)
 		}
 	}
 	if err := s.Store.DeleteAddon(ctx, serverID, id); err != nil {

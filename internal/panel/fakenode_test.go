@@ -214,6 +214,14 @@ func (n *fakeNode) set(id, state string) {
 	n.emit(nodeapi.Event{Type: "state", ServerID: id, Status: &nodeapi.ServerStatus{ID: id, State: state}})
 }
 
+// wake says that a player woke the server.
+func (n *fakeNode) wake(id, player string) {
+	n.mu.Lock()
+	n.states[id] = "starting"
+	n.mu.Unlock()
+	n.emit(nodeapi.Event{Type: "state", ServerID: id, Status: &nodeapi.ServerStatus{ID: id, State: "starting", WokenBy: player}})
+}
+
 func (n *fakeNode) spec(id string) nodeapi.ServerSpec {
 	n.mu.Lock()
 	defer n.mu.Unlock()
