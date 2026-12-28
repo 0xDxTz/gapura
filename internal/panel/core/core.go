@@ -80,3 +80,6 @@ type Sealer interface {
 type Router interface {
 	Handle(pattern string, h http.Handler)
 }
+
+// Actions a schedule or webhook may name are listed in docs/events.md.
+var PowerActions = []string{"start", "stop", "restart", "kill"}
