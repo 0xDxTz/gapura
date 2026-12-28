@@ -40,6 +40,7 @@ check: web/node_modules budget
 
 budget: web/node_modules                         ## is the first page load still small enough?
 	cd web && npx vite build --manifest --emptyOutDir --outDir node_modules/.budget --logLevel error
+	cd web && npx vite build --mode status --manifest .vite/status.json --outDir node_modules/.budget --logLevel error
 	node .github/scripts/bundle-budget.mjs web/node_modules/.budget
 
 release-local: web                               ## the files of a release, in dist/

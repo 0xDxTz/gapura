@@ -31,6 +31,34 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
 
+  databases:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['mariadb:10.11', 'mariadb:11.8', 'mysql:8.0', 'mysql:8.4']
+    services:
+      db:
+        image: ${{ matrix.image }}
+        env: { MARIADB_ROOT_PASSWORD: test, MYSQL_ROOT_PASSWORD: test }
+        ports: ['3306:3306']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      - name: Wait for the database
+        run: |
+          for _ in $(seq 60); do
+            docker exec '${{ job.services.db.id }}' sh -c '$(command -v mariadb-admin mysqladmin | head -1) ping -h127.0.0.1 -uroot -ptest' && exit 0
+            sleep 1
+          done
+          exit 1
+      - run: go test -race -count=1 -v ./internal/panel/databases && go test -count=1 -run Databases ./internal/panel
+        env:
+          GAPURA_TEST_MYSQL: root:test@tcp(127.0.0.1:3306)/
+
   web:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
