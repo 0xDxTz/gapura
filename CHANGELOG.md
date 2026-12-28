@@ -5,7 +5,7 @@ change between minor versions. A release needs a section here named like its tag
 
 ## 0.1.0 – first alpha
 
-Everything is new. This is a complete rewrite of the first prototype, and data of the prototype cannot be carried over.
+29 December 2026. Everything is new. This is a complete rewrite of the first prototype, and data of the prototype cannot be carried over.
 
 **Running games**
 
