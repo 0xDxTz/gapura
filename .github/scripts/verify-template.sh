@@ -23,8 +23,8 @@ save=''              # must exist after a stop, relative to the server directory
 install_wait=1500 ready_wait=600
 case $id in
 valheim)
-	vars='{"SERVER_PASSWORD": "only-for-this-run", "PUBLIC": "false"}'
-	save='saves/worlds_local/*.db'
+	vars='{"SERVER_PASSWORD": "only-for-this-run"}'
+	save='saves/worlds_local/Dedicated/*.db2'
 	;;
 project-zomboid)
 	vars='{"ADMIN_PASSWORD": "only-for-this-run"}'
@@ -55,6 +55,16 @@ ark-survival-evolved)
 	vars='{"ADMIN_PASSWORD": "only-for-this-run", "BATTLEYE": "false"}'
 	save='ShooterGame/Saved/SavedArks/TheIsland.ark'
 	ready_wait=900
+	;;
+minecraft-*)
+	if [ "${ACCEPT_MINECRAFT_EULA:-}" != true ]; then
+		echo "Minecraft servers only start for people who accept https://aka.ms/MinecraftEULA; whoever runs this has to say so."
+		exit 1
+	fi
+	vars='{"EULA": "true"}'
+	memory=4096
+	command=list answer='players online'
+	save='world/level.dat'
 	;;
 esac
 
@@ -142,6 +152,11 @@ pass "installed in $took s, $(du -sh "$root" | cut -f1)"
 
 # ---------- start ----------
 
+# What the game is linked against and this machine does not have.
+find "$root" -name '*.so*' -type f -exec sh -c 'ldd "$1" 2>/dev/null | sed -n "s|^.*\(lib[^ ]*\) => not found|$1 needs \1|p"' _ {} \; |
+	sed "s|$root/||" | grep -v '^\.steamcmd' >"$out/missing-libraries.txt" || true
+
+touch "$out/.start"
 power start
 took=$(until_state "$ready_wait" running) || die "start: $took"
 pass "ready after $took s"
@@ -214,8 +229,7 @@ if [ -n "$save" ]; then
 		bad "there is no $save"
 	fi
 fi
-rm "$out/.stop"
-(cd "$root" && find . -type f -newer "$out/panel.log" -not -path './steamapps/*' -not -path './.steamcmd/*' -size -2000k | head -n 400) >"$out/files.txt"
+(cd "$root" && find . -type f -newer "$out/.start" | head -n 400) >"$out/files.txt"
 
 # ---------- and again ----------
 
