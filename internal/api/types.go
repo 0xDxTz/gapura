@@ -210,8 +210,10 @@ type NodeJoin struct {
 
 // ---------- servers ----------
 
-// ServerState values. "offline" is a cleanly stopped server; "crashed" exited
-// on its own; "unknown" means its node is not connected.
+// ServerState values. "offline" is a cleanly stopped server, whether the panel
+// or the game itself ended it (exit code 0, e.g. /stop typed in the game).
+// "crashed" ended by itself with another exit code or a signal, or with any
+// before it was ever running. "unknown" means its node is not connected.
 //
 //	installing → offline ⇄ starting → running → stopping → offline
 //	                                      ↘ crashed

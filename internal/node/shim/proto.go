@@ -92,6 +92,12 @@ type Exit struct {
 	At          time.Time `json:"at"`
 }
 
+// Clean reports that the game chose to end, as when an operator types /stop in
+// it. Leaving before it was ever ready is a failed start, whatever the code.
+func (e Exit) Clean() bool {
+	return e.Reason == ByItself && e.Code == 0 && e.Error == "" && e.Ready
+}
+
 func (e Exit) String() string {
 	switch {
 	case e.Error != "":
