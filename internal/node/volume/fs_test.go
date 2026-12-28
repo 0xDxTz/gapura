@@ -329,3 +329,67 @@ func FuzzPaths(f *testing.F) {
 		}
 	})
 }
+
+// A running game deletes folders at any moment of a walk.
+func TestWalkSurvivesVanishingFolders(t *testing.T) {
+	remove := func(t *testing.T, f *FS, name string) {
+		t.Helper()
+		must(t, os.RemoveAll(filepath.Join(f.vol.Dir, name)))
+	}
+	fill := func(t *testing.T, f *FS) {
+		t.Helper()
+		must(t, f.MkdirAll("dir/many"))
+		for i := range 3000 { // more than one read of the directory
+			must(t, f.Root.WriteFile(fmt.Sprintf("dir/many/%d", i), nil, 0o600))
+		}
+		must(t, f.MkdirAll("other"))
+	}
+	t.Run("before it is opened", func(t *testing.T) {
+		f := openTemp(t, Volume{})
+		fill(t, f)
+		must(t, f.Walk(context.Background(), ".", func(e Entry) error {
+			if e.Path == "dir/many" {
+				remove(t, f, "dir")
+			}
+			return nil
+		}))
+	})
+	t.Run("half read", func(t *testing.T) {
+		f := openTemp(t, Volume{})
+		fill(t, f)
+		seen := 0
+		must(t, f.Walk(context.Background(), ".", func(e Entry) error {
+			if strings.HasPrefix(e.Path, "dir/many/") {
+				if seen++; seen == 1 {
+					remove(t, f, "dir")
+				}
+			}
+			return nil
+		}))
+		if seen == 0 || seen == 3000 {
+			t.Errorf("saw %d files, so the folder did not vanish half way", seen)
+		}
+	})
+	t.Run("open but not read", func(t *testing.T) {
+		f := openTemp(t, Volume{})
+		fill(t, f)
+		sub, err := OpenDir(f.Root, "dir")
+		must(t, err)
+		defer sub.Close()
+		remove(t, f, "dir")
+		must(t, readRoot(sub, func(fs.DirEntry) error { return nil }))
+	})
+	t.Run("errors of the callback are kept", func(t *testing.T) {
+		f := openTemp(t, Volume{})
+		fill(t, f)
+		err := f.Walk(context.Background(), ".", func(e Entry) error {
+			if e.Info.IsDir() {
+				return nil
+			}
+			return fs.ErrNotExist // for example a destination that vanished
+		})
+		if !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("Walk = %v", err)
+		}
+	})
+}

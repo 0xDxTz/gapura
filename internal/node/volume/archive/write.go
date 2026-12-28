@@ -66,8 +66,8 @@ func (p *packer) walk(names []string, fn func(volume.Entry, string) error) error
 	return nil
 }
 
-// copy writes exactly size bytes of r. A file that shrinks while the game
-// writes to it is filled up with zeros and one that grows is cut, because the
+// copy writes exactly size bytes of r. A file that shrinks or vanishes while
+// it is read is filled up with zeros and one that grows is cut, because the
 // size is already in the archive header.
 func (p *packer) copy(w io.Writer, r io.Reader, size int64) error {
 	if p.total += size; p.total > maxRead {
@@ -77,7 +77,8 @@ func (p *packer) copy(w io.Writer, r io.Reader, size int64) error {
 	w = struct{ io.Writer }{w}
 	r = volume.Reader(p.ctx, r)
 	n, err := io.CopyBuffer(w, io.LimitReader(r, size), p.buf)
-	if err == nil && n < size {
+	if (err == nil || volume.Gone(err)) && n < size {
+		err = nil
 		clear(p.buf)
 		for n < size && err == nil {
 			var m int

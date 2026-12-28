@@ -677,3 +677,45 @@ func TestWritesDuringSymlinkSwap(t *testing.T) {
 		t.Error("written outside:", entries)
 	}
 }
+
+// Copying, packing and downloading a folder work while the game deletes and
+// recreates parts of it.
+func TestReadsWhileFoldersVanish(t *testing.T) {
+	s := newServer(t)
+	region := strings.Repeat("region", 2000)
+	for i := range 60 {
+		s.write(fmt.Sprintf("world/%d/a/region", i), region)
+	}
+	stop, done := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; ; i++ {
+			select {
+			case <-stop:
+				return
+			default:
+			}
+			d := s.path(fmt.Sprintf("world/%d", i%60))
+			os.RemoveAll(d)
+			os.MkdirAll(d+"/a", 0o755)
+			os.WriteFile(d+"/a/region", []byte(region), 0o644)
+		}
+	}()
+	for i := range 10 {
+		s.op("", api.FileOp{Op: "copy", Path: "/world", To: fmt.Sprintf("/copy%d", i)})
+		s.op("", api.FileOp{Op: "compress", Path: "/world", To: fmt.Sprintf("/%d.zip", i)})
+		s.op("", api.FileOp{Op: "compress", Path: "/world", To: fmt.Sprintf("/%d.tar.gz", i)})
+		s.op("", api.FileOp{Op: "extract", Path: fmt.Sprintf("/%d.tar.gz", i), To: fmt.Sprintf("/out%d", i)})
+		status, _, body := s.do("GET", content("/world")+"&download=1", nil)
+		zr, err := gzip.NewReader(bytes.NewReader(body))
+		must(t, err)
+		if _, err := io.Copy(io.Discard, zr); status != 200 || err != nil {
+			t.Errorf("download: %d, %v", status, err)
+		}
+		if _, err := volume.Usage(t.Context(), s.Dir); err != nil {
+			t.Error("usage:", err)
+		}
+	}
+	close(stop)
+	<-done
+}
