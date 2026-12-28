@@ -50,6 +50,10 @@ systemd starts it and limits its memory, namespaces lock it in. Gapura puts a pa
 
 ![Console of a running server](docs/images/console-dark.png)
 
+| Plugins from Modrinth and Hangar | The public page of a server |
+|---|---|
+| ![Installed plugins with updates and switches](docs/images/plugins-dark.png) | ![Status page with emblem, players and address](docs/images/status-dark.png) |
+
 ## How it works
 
 ```

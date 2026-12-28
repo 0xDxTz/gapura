@@ -54,6 +54,10 @@ membatasi memorinya, namespace bisa mengurungnya. Gapura tinggal menaruh panel d
 
 ![Konsol server yang sedang berjalan](docs/images/console-dark.png)
 
+| Plugin dari Modrinth dan Hangar | Halaman publik sebuah server |
+|---|---|
+| ![Daftar plugin terpasang, pembaruan, dan sakelarnya](docs/images/plugins-dark.png) | ![Halaman status dengan emblem, pemain, dan alamat](docs/images/status-dark.png) |
+
 ## Cara kerjanya
 
 ```
