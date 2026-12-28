@@ -94,6 +94,7 @@ type server struct {
 	changed chan struct{} // closed at every change of state or shim, and at notes
 
 	sleeper *sleep.Listener // holds the port while the state is sleeping
+	guests  guests          // has a lock of its own
 
 	stats *api.ServerStats
 	meter meter

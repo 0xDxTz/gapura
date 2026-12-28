@@ -78,7 +78,7 @@ function versions(p: Project): T.AddonVersion[] {
 
 const made = (p: Project, version = p.versions[0]!, more: Partial<T.Addon> = {}, dir = 'plugins'): T.Addon => ({
   id: newId(), source: p.source, project_id: projectId(p), slug: p.slug, name: p.name, icon: icon(p), url: page(p), version_id: `${p.slug}-${version}`,
-  version, file: `/${dir}/${p.name.replaceAll(' ', '')}-${version}.jar`, enabled: true, dependency: false, missing: false, installed_at: nowIso(), ...more,
+  version, file: `/${dir}/${p.name.replaceAll(' ', '')}-${version}.jar`, enabled: true, dependency: false, needed_by: [], missing: false, installed_at: nowIso(), ...more,
 })
 
 export function makeAddons(d: T.ServerDetail): T.Addon[] {
@@ -108,7 +108,6 @@ function supported(s: Runner): T.Addons {
 
 function changed(s: Runner) {
   s.tellAddons()
-  if (['running', 'starting'].includes(s.s.detail.state)) s.s.detail.restart_needed = true
 }
 
 function install(s: Runner, p: Project, version: string | undefined, dependency = false): T.Addon[] {
@@ -185,7 +184,7 @@ export const extraRoutes: Record<string, Handler> = {
   'POST /api/servers/:id/databases': (r) => {
     const s = server(r, 'databases.write')
     const { name = '', host_id } = r.body as T.CreateDatabaseRequest
-    if (!/^[a-z0-9_]{1,24}$/.test(name)) throw invalid({ name: 'Use 1 to 24 lowercase letters, digits or underscores.' })
+    if (!/^[a-z0-9_]{1,16}$/.test(name)) throw invalid({ name: 'Use 1 to 16 lowercase letters, digits or underscores.' })
     const db1 = database(s.s.detail, name, HOSTS.find((h) => h.id === host_id) ?? HOSTS[0]!)
     if (s.databases.some((d) => d.name === db1.name)) throw invalid({ name: 'This server already has a database with this name.' })
     s.databases = [...s.databases, db1]
@@ -217,7 +216,8 @@ export const extraRoutes: Record<string, Handler> = {
       items: s.addons
         .map((a) => {
           const newest = versions(catalog(s).find((p) => projectId(p) === a.project_id)!).find((v) => v.compatible)
-          return { ...a, update: updates && newest && newest.id !== a.version_id ? { version_id: newest.id, version: newest.version } : undefined }
+          const needed_by = s.addons.filter((o) => catalog(s).find((p) => projectId(p) === o.project_id)?.needs?.some((slug) => a.slug === slug)).map((o) => o.name)
+          return { ...a, needed_by, update: updates && newest && newest.id !== a.version_id ? { version_id: newest.id, version: newest.version } : undefined }
         })
         .sort((a, b) => a.name.localeCompare(b.name)),
       unmanaged: s.id === 'survival' ? ['OldEconomy.jar', 'CustomJoinMessages-1.3.jar'] : [...s.files.keys()].filter((f) => f.endsWith('.jar') && f.startsWith(`/${addons.dir}/`) && !known.has(f)).map((f) => f.split('/').pop()!),
@@ -227,12 +227,13 @@ export const extraRoutes: Record<string, Handler> = {
     const s = server(r, 'files.read')
     supported(s)
     const q = (r.query.get('q') ?? '').toLowerCase()
+    if (s.id === 'sekar-smp') throw conflict('The panel does not know which version of the game this server has, so it cannot tell what fits. Reinstall the server without deleting its files, or choose a version of the add-on yourself.')
     if (q === 'down') throw new Problem(503, 'internal', 'Modrinth does not answer right now. Try again in a few minutes.')
     const source = r.query.get('source')
     const sort = r.query.get('sort')
     const from = Number(r.query.get('cursor')) || 0
     const found = catalog(s)
-      .filter((p) => (!source || p.source === source) && `${p.name} ${p.summary} ${p.author}`.toLowerCase().includes(q))
+      .filter((p) => p.source === (source || 'modrinth') && `${p.name} ${p.summary} ${p.author}`.toLowerCase().includes(q))
       .sort((a, b) => (sort === 'updated' ? a.name.length - b.name.length : b.downloads - a.downloads))
     return { items: found.slice(from, from + 10).map((p) => project(p, s)), next_cursor: found.length > from + 10 ? String(from + 10) : undefined }
   },
@@ -252,7 +253,7 @@ export const extraRoutes: Record<string, Handler> = {
     const items = install(s, p, version_id)
     changed(s)
     log('addon.install', { addon_id: items[0]!.id, name: p.name, version: items[0]!.version }, s)
-    return json(201, { items, warnings: [] } satisfies T.AddonChange)
+    return json(201, { items, warnings: s.s.detail.state === 'running' ? ['Restart the server to load the change.'] : [] } satisfies T.AddonChange)
   },
   'PATCH /api/servers/:id/addons/:aid': async (r): Promise<T.AddonChange> => {
     const s = server(r, 'files.write')

@@ -218,7 +218,7 @@ export function makeServer(seed: Seed): MockServer {
     detail: {
       ...server, start: '', start_default: t.start, variables: Object.fromEntries(t.variables.map((v) => [v.key, v.type === 'bool' && v.required ? 'true' : v.default])), template: t,
       auto_start: true, crash_restart: true, sftp: { enabled: true, host: 'panel.gapura.example', port: 2022, username: `raka.${seed.id}` },
-      restart_needed: false, sleep_minutes: 0, sleep_supported: t.category === 'minecraft', public_status: { slug: '', show_players: false, url: '' }, backup_storage: 'node', ...seed.more,
+      restart_needed: false, sleep_minutes: 0, sleep_supported: t.query?.type === 'minecraft', public_status: { slug: '', show_players: false, url: '' }, backup_storage: 'node', ...seed.more,
     },
     players: Array.from({ length: online }, (_, i) => NAMES[i % NAMES.length]! + (i >= NAMES.length ? Math.floor(i / NAMES.length) : '')),
     max, cpu, memory, disk, since: Date.now() - (seed.upMinutes ?? 0) * 60_000,

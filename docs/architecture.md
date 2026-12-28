@@ -222,7 +222,9 @@ and it stays that way. By itself with another code or a signal, or with any code
 With `sleep_minutes` set, a Minecraft: Java Edition server on which nobody was for that long is stopped and
 becomes `sleeping`. "Nobody" is only a fresh answer of zero; when the server does not tell, it stays up, and
 console commands count as activity. The node then answers server lists on the game's port, and starts the
-server when a player logs in; pings, also those of proxies, never wake it. For files and
+server when a player logs in; pings, also those of proxies, never wake it. When the server has a whitelist, only
+names on it and operators wake it. Those names are not verified while it sleeps: anybody can claim one and
+cause a start, but not get in, because the server itself checks them after it started. For files and
 backups a sleeping server is a stopped one. It stays asleep over a node restart and a reboot. Stop makes it
 `offline`, turning sleep off starts it. Before a restore or a transfer it must be stopped, or a player could
 wake it halfway.

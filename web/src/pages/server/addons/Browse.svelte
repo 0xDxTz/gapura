@@ -1,9 +1,10 @@
 <script lang="ts">
   import Check from '@lucide/svelte/icons/check'
+  import CircleQuestionMark from '@lucide/svelte/icons/circle-question-mark'
   import Download from '@lucide/svelte/icons/download'
   import { api, ApiError, type AddonProject } from '$lib/api'
   import { fmt, t } from '$lib/i18n'
-  import { router } from '$lib/router/router.svelte'
+  import { href, router } from '$lib/router/router.svelte'
   import Button from '$ui/Button.svelte'
   import EmptyState from '$ui/EmptyState.svelte'
   import ErrorState from '$ui/ErrorState.svelte'
@@ -28,9 +29,9 @@
   const SORTS = ['relevance', 'downloads', 'updated'] as const
   type Sort = (typeof SORTS)[number]
   const query = $derived(router.query.get('q') ?? '')
-  const source = $derived(router.query.get('source') ?? '')
   const sort = $derived(SORTS.find((s) => s === router.query.get('sort')) ?? 'relevance')
   const sources = $derived(shelf.list!.sources)
+  const source = $derived(sources.find((s) => s === router.query.get('source')) ?? sources[0] ?? '')
 
   let found = $state.raw<AddonProject[] | null>(null)
   let next = $state<string>()
@@ -43,7 +44,7 @@
     const mine = cursor ? turn : ++turn
     looking = true
     try {
-      const page = await api.addons.search(server, { q: query.trim(), source: source || undefined, sort: sort === 'relevance' ? undefined : sort, cursor })
+      const page = await api.addons.search(server, { q: query.trim(), source, sort: sort === 'relevance' ? undefined : sort, cursor })
       if (mine !== turn) return
       found = cursor ? [...(found ?? []), ...page.items] : page.items
       next = page.next_cursor
@@ -79,8 +80,8 @@
     <Segmented
       label={t('addons.source')}
       value={source}
-      onchange={(v) => router.setQuery({ source: v || undefined })}
-      options={[{ value: '', label: t('addons.source.all') }, ...sources.map((s) => ({ value: s, label: t(`addons.source.${s as 'modrinth'}`) }))]}
+      onchange={(v) => router.setQuery({ source: v === sources[0] ? undefined : v })}
+      options={sources.map((s) => ({ value: s, label: t(`addons.source.${s as 'modrinth'}`) }))}
     />
   {/if}
   <span class="sort">
@@ -93,7 +94,12 @@
   </span>
 </div>
 
-{#if error && !found}
+{#if error && !found && !shelf.list!.game_version}
+  <!-- Nothing to retry: the panel first has to learn which version this is. -->
+  <EmptyState icon={CircleQuestionMark} text={error}>
+    <Button href={href('server.settings', { id: server })}>{t('notice.settings')}</Button>
+  </EmptyState>
+{:else if error && !found}
   <ErrorState message={error} retry={() => search()} />
 {:else if !found}
   <Skeleton height={92} count={6} gap={1} />
@@ -111,7 +117,6 @@
           <div class="facts num">
             <span title={t('addons.downloads')}><Download size={13} />{fmt.compact(project.downloads)}</span>
             <span><Time at={project.updated_at} /></span>
-            {#if sources.length > 1}<span>{t(`addons.source.${project.source as 'modrinth'}`)}</span>{/if}
           </div>
         </div>
         <div class="act">

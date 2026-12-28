@@ -245,8 +245,20 @@ func (s *Service) view(t *target, a store.Addon) api.Addon {
 	return api.Addon{
 		ID: a.ID, Source: a.Source, ProjectID: a.ProjectID, Slug: a.Slug, Name: a.Name, Icon: s.icons.link(a.IconURL), URL: a.URL,
 		VersionID: a.VersionID, Version: a.Version, File: path.Join(t.fit.Dir, name), Enabled: enabled, Dependency: a.Dependency,
-		Missing: !ok, InstalledAt: a.InstalledAt,
+		Missing: !ok, InstalledAt: a.InstalledAt, NeededBy: t.neededBy(a),
 	}
+}
+
+// neededBy lists the add-ons that would break without this one. One whose file
+// is gone needs nothing.
+func (t *target) neededBy(a store.Addon) []string {
+	names := []string{}
+	for _, other := range t.rows {
+		if file, _, _ := t.find(other); file != "" && other.ID != a.ID && slices.Contains(other.Needs, a.Key()) {
+			names = append(names, other.Name)
+		}
+	}
+	return names
 }
 
 func (t *target) installed(src, projectID string) (store.Addon, bool) {
@@ -310,6 +322,11 @@ func (s *Service) recognise(ctx context.Context, t *target) error {
 		row := row(t, s.modrinth, p, v)
 		row.File, row.SizeBytes, row.SHA512 = path.Join(t.fit.Dir, strings.TrimSuffix(name, off)), t.files[name].Size, sums[name]
 		row.Dependency = had && old.Dependency
+		for _, n := range v.Needs {
+			if n.ProjectID != "" {
+				row.Needs = append(row.Needs, "modrinth:"+n.ProjectID)
+			}
+		}
 		if _, err := s.Store.SaveAddon(ctx, row); err != nil {
 			return err
 		}

@@ -16,6 +16,7 @@ export const EVENTS = {
   user: ['create', 'update', 'password_link', 'delete'],
   webhook: ['create', 'update', 'delete'],
   template: ['import', 'delete'],
+  import: ['create', 'run', 'done', 'failed', 'cancel', 'delete'],
   backup_storage: ['save', 'delete'],
   database_host: ['create', 'update', 'delete'],
 } as const satisfies Record<EventGroup, readonly string[]>

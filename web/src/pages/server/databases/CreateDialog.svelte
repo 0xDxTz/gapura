@@ -32,7 +32,7 @@
 <Dialog open title={t('databases.create')} locked={form.busy} {onclose}>
   <form {id} onsubmit={submit}>
     <Field label={t('databases.name')} hint={t('databases.name.hint')} error={form.fields.name}>
-      <TextInput mono bind:value={name} required maxlength={32} autofocus autocomplete="off" autocapitalize="off" spellcheck={false} />
+      <TextInput mono bind:value={name} required maxlength={16} autofocus autocomplete="off" autocapitalize="off" spellcheck={false} />
     </Field>
     {#if hosts.length > 1}
       <Field label={t('databases.host')} error={form.fields.host_id}>

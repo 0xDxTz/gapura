@@ -31,7 +31,7 @@ func listen(t *testing.T, conf Config) (*Listener, chan Visitor) {
 	conf.Port = free.Addr().(*net.TCPAddr).Port
 	free.Close()
 	joined := make(chan Visitor, 10)
-	l := Listen(t.Context(), conf, func(v Visitor) { joined <- v }, func(err error) { t.Error(err) })
+	l := Listen(t.Context(), conf, func(name string) bool { return name != "Stranger" }, func(v Visitor) { joined <- v }, func(err error) { t.Error(err) })
 	t.Cleanup(l.Close)
 	return l, joined
 }
@@ -238,6 +238,31 @@ func TestBusyAndDoubt(t *testing.T) {
 	}
 }
 
+func TestUninvitedPlayersWakeNobody(t *testing.T) {
+	l, joined := listen(t, testConfig())
+	try := func(name string) string {
+		c := dial(t, l)
+		defer c.Close()
+		c.Write(modernJoin(name))
+		return refusal(t, c)
+	}
+	l.SetBusy(true) // a stranger learns nothing about that
+	for range 2 {
+		if got := try("Stranger"); got != "You are not white-listed on this server!" {
+			t.Error(got)
+		}
+	}
+	l.SetBusy(false)
+	if got := try("dxtz"); got != "Our world is asleep. Join once more to wake it up." {
+		t.Error("trying names is suspicious:", got)
+	}
+	none(t, joined)
+	try("dxtz")
+	if v := <-joined; v.Name != "dxtz" {
+		t.Error(v)
+	}
+}
+
 func TestVisitorsAreLimited(t *testing.T) {
 	l, _ := listen(t, testConfig())
 	var held []net.Conn
@@ -286,7 +311,7 @@ func TestWaitsForThePort(t *testing.T) {
 	}
 	conf := testConfig()
 	conf.Port = other.Addr().(*net.TCPAddr).Port
-	l := Listen(t.Context(), conf, nil, nil)
+	l := Listen(t.Context(), conf, nil, nil, nil)
 	defer l.Close()
 	other.Close()
 	time.Sleep(1200 * time.Millisecond)
@@ -311,7 +336,7 @@ func TestMemoryPerSleepingServer(t *testing.T) {
 	for range n {
 		conf.Port = 0 // any free one
 		conf.Name = strings.Clone(conf.Name)
-		all = append(all, Listen(t.Context(), conf, nil, nil))
+		all = append(all, Listen(t.Context(), conf, nil, nil, nil))
 	}
 	time.Sleep(50 * time.Millisecond)
 	each := (used() - before) / n

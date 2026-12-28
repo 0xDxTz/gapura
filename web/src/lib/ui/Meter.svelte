@@ -7,19 +7,21 @@
     max: number
     /** What a screen reader says, e.g. "2.1 GB of 4 GB". */
     text?: string
+    /** Work on its way: being full is good, so nothing turns red. */
+    progress?: boolean
   }
-  let { label, value, max, text }: Props = $props()
+  let { label, value, max, text, progress = false }: Props = $props()
   const share = $derived(max > 0 ? Math.min(1, Math.max(0, value / max)) : 0)
 </script>
 
 <div
-  role="meter"
+  role={progress ? 'progressbar' : 'meter'}
   aria-label={label}
   aria-valuemin="0"
   aria-valuemax={max || undefined}
   aria-valuenow={value}
   aria-valuetext={text}
-  class={{ high: share >= 0.8, full: share >= 0.95 }}
+  class={{ high: !progress && share >= 0.8, full: !progress && share >= 0.95 }}
 >
   <i style:transform="scaleX({share})"></i>
 </div>

@@ -136,6 +136,7 @@ export interface Addon {
   missing: boolean; // its file is gone or was replaced by hand
   update?: AddonUpdate;
   installed_at: string;
+  needed_by: string[]; // names of installed add-ons that require this one
 }
 export interface AddonUpdate {
   version_id: string;
