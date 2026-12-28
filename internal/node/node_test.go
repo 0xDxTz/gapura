@@ -759,6 +759,37 @@ func TestInterruptedPreparationIsRepeated(t *testing.T) {
 	h.waitState(run, running)
 }
 
+// gameEnv is the whole environment of a game without variables of its own; the
+// shell adds OLDPWD and _.
+var gameEnv = []string{"SERVER_ID", "SERVER_NAME", "BIND_IP", "MEMORY_MB", "CPU_PERCENT", "DISK_MB", "PORT", "PORT_GAME",
+	"HOME", "USER", "LOGNAME", "SHELL", "PWD", "LANG", "TERM", "PATH", "OLDPWD", "_"}
+
+// forbiddenCalls asks the kernel for things no game needs; harmless when
+// granted. Threads and processes must keep working next to it.
+const forbiddenCalls = `
+import ctypes, os, platform, subprocess, threading
+libc = ctypes.CDLL(None, use_errno=True)
+x86 = platform.machine() == "x86_64"
+for name, nr, args in [
+    ("keyctl", 250 if x86 else 219, (0, -4, 0)),
+    ("bpf", 321 if x86 else 280, (0, 0, 0)),
+    ("userfaultfd", 323 if x86 else 282, (1,)),
+    ("io_uring_setup", 425, (0, 0)),
+    ("unshare", 272 if x86 else 97, (0x10000000,)),
+]:
+    ctypes.set_errno(0)
+    if libc.syscall(nr, *args) >= 0 or ctypes.get_errno() != 1:
+        print("LEAK", name, os.strerror(ctypes.get_errno()))
+for fd in os.listdir("/proc/1/fd") + os.listdir("/proc/self/fd"):
+    for p in "1", "self":
+        link = f"/proc/{p}/fd/{fd}"
+        if os.path.islink(link) and "memfd" in os.readlink(link):
+            print("LEAK a file of the sandbox:", link)
+t = threading.Thread(target=lambda: subprocess.run(["true"], check=True))
+t.start(); t.join()
+print("calls checked")
+`
+
 func TestSandbox(t *testing.T) {
 	onEveryDriver(t, func(t *testing.T, force string) {
 		dir := t.TempDir()
@@ -805,6 +836,10 @@ func TestSandbox(t *testing.T) {
 			try touch /home/runtimes/x
 			try kill -0 %[5]d
 			try grep -r %[3]s /proc/1/environ
+			try ls /etc/gapura
+			try ls /srv /var/lib
+			python3 -c '%[7]s'
+			cat /proc/self/environ | tr '\0' '\n' | sort | while IFS= read -r l; do echo "env $l"; done
 			%[6]s python3 -c 'import socket; socket.socket(socket.AF_UNIX).connect("\0%[1]s")'
 			ls /proc | grep -c '^[0-9]' | { read n; [ "$n" -lt 10 ] && echo "few processes" || echo "LEAK $n processes"; }
 			grep -q '^NoNewPrivs:.*1' /proc/self/status && echo "no new privs" || echo "LEAK privs"
@@ -812,7 +847,7 @@ func TestSandbox(t *testing.T) {
 			echo mine > file && echo "home is $HOME, $(cat file), $(pwd)"
 			echo x > /tmp/ok && echo "tmp works"
 			python3 -c 'import os; print("java home", os.path.expanduser("~game"))' || echo "java home /home/container"
-			echo "Done ("; sleep 100`, dir, home, victim, id, os.Getpid(), tryAbstract))
+			echo "Done ("; sleep 100`, dir, home, victim, id, os.Getpid(), tryAbstract, forbiddenCalls))
 		h.create(sp)
 		h.power(id, "start")
 		h.waitState(id, running)
@@ -822,7 +857,14 @@ func TestSandbox(t *testing.T) {
 				t.Error(l)
 			}
 		}
-		for _, want := range []string{"few processes", "no new privs", "no caps", "home is /home/container, mine, /home/container", "tmp works", "java home /home/container"} {
+		for _, l := range log {
+			if env, ok := strings.CutPrefix(l, "out: env "); ok {
+				if key, _, _ := strings.Cut(env, "="); !slices.Contains(gameEnv, key) {
+					t.Errorf("%s comes from the host", env)
+				}
+			}
+		}
+		for _, want := range []string{"calls checked", "few processes", "no new privs", "no caps", "home is /home/container, mine, /home/container", "tmp works", "java home /home/container"} {
 			if !slices.Contains(log, "out: "+want) {
 				t.Errorf("missing %q in\n%s", want, strings.Join(log, "\n"))
 			}
@@ -831,6 +873,36 @@ func TestSandbox(t *testing.T) {
 			t.Errorf("file is %q", b)
 		}
 	})
+}
+
+// Bubblewrap starts outside of the sandbox, so what a template or a user puts
+// in the environment must not change how it starts: this would load a file of
+// the game with the rights of the node.
+func TestEnvironmentReachesOnlyTheGame(t *testing.T) {
+	h := start(t, t.TempDir(), "")
+	defer h.finish()
+	if h.n.drv.Isolation != driver.Sandbox {
+		t.Skip("no bubblewrap here")
+	}
+	id := newID("env")
+	sp := spec(id, `echo "secret is $SECRET"; tr '\0' ' ' < /proc/1/cmdline; echo; echo "Done ("; cat`)
+	library := h.n.path("volumes", id, "library.so")
+	sp.Template.Env = map[string]string{"LD_PRELOAD": library, "SECRET": "a = b\nc"}
+	h.create(sp)
+	if err := os.WriteFile(library, []byte("not a library, which the linker complains about"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h.power(id, "start")
+	h.waitState(id, running)
+	h.waitLog(id, "out: secret is a = b")
+	log := strings.Join(h.log(id), "\n")
+	// The path does not exist in the sandbox, where the linker says so instead.
+	if strings.Contains(log, "file too short") || strings.Contains(log, "invalid ELF header") {
+		t.Errorf("a program outside of the sandbox tried to load it:\n%s", log)
+	}
+	if strings.Contains(log, "SECRET a = b") {
+		t.Errorf("the environment is on a command line:\n%s", log)
+	}
 }
 
 func TestLimitsAndStats(t *testing.T) {
@@ -1020,10 +1092,18 @@ func TestTerminal(t *testing.T) {
 
 func TestLockSyncAndErrors(t *testing.T) {
 	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "node/run"), 0o755); err != nil { // as a careless copy leaves it
+		t.Fatal(err)
+	}
 	h := start(t, dir, "")
 	defer h.finish()
 	if _, err := New(Options{DataDir: dir}); err == nil {
 		t.Error("two nodes on one directory")
+	}
+	for _, p := range []string{"servers", "run", "backups"} {
+		if info, err := os.Stat(h.n.path(p)); err != nil || info.Mode().Perm() != 0o700 {
+			t.Errorf("%s is open to others: %v %v", p, info.Mode(), err)
+		}
 	}
 	a, b := newID("a"), newID("b")
 	h.create(spec(a, fakeGame))
@@ -1031,6 +1111,20 @@ func TestLockSyncAndErrors(t *testing.T) {
 	for _, id := range []string{"..", ".hidden", "a/b", "-x"} {
 		if _, err := h.n.put(spec(id, "x")); err == nil {
 			t.Errorf("id %q was accepted", id)
+		}
+	}
+	for what, change := range map[string]func(*nodeapi.ServerSpec){
+		"negative memory": func(s *nodeapi.ServerSpec) { s.Limits.MemoryMB = -1 },
+		"negative CPU":    func(s *nodeapi.ServerSpec) { s.Limits.CPUPercent = -1 },
+		"endless disk":    func(s *nodeapi.ServerSpec) { s.Limits.DiskMB = 1 << 43 },
+		"port":            func(s *nodeapi.ServerSpec) { s.Ports[0].Port = 70000 },
+		"port name":       func(s *nodeapi.ServerSpec) { s.Ports[0].Name = "a=b" },
+		"variable name":   func(s *nodeapi.ServerSpec) { s.Variables = map[string]string{"A=B": "x"} },
+	} {
+		s := spec(a, fakeGame)
+		change(&s)
+		if _, err := h.n.put(s); err == nil {
+			t.Errorf("a bad %s was accepted", what)
 		}
 	}
 	_, out := h.call("POST", "/v1/sync", nodeapi.SyncRequest{Servers: []nodeapi.ServerSpec{spec(a, fakeGame)}})

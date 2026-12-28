@@ -60,10 +60,22 @@ func New(dir string) (*Store, error) {
 	t.ResponseHeaderTimeout = 30 * time.Second
 	t.IdleConnTimeout = 30 * time.Second
 	return &Store{
-		dir: dir, client: &http.Client{Transport: t},
+		dir: dir, client: &http.Client{Transport: t, CheckRedirect: keepTLS},
 		adoptiumURL: adoptiumURL, steamCMDURL: steamCMDURL,
 		locks: map[string]chan struct{}{},
 	}, nil
+}
+
+// keepTLS refuses to be sent from https to http: SteamCMD has no checksum and
+// that of Java comes the same way.
+func keepTLS(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	if via[0].URL.Scheme == "https" && req.URL.Scheme != "https" {
+		return errors.New("refusing a download without TLS")
+	}
+	return nil
 }
 
 // ensure runs fetch unless the runtime exists. fetch fills an empty directory

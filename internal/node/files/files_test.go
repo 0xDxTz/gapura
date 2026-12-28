@@ -541,6 +541,26 @@ func TestExtractAttacks(t *testing.T) {
 	}
 }
 
+// Links are made last, so their names wait in memory: here 100 MB from an
+// archive of a few hundred kB.
+func TestExtractRemembersOnlySoMuch(t *testing.T) {
+	s := newServer(t)
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	target := strings.Repeat("x", 4000)
+	for i := range 25_000 {
+		must(t, tw.WriteHeader(&tar.Header{Name: strconv.Itoa(i), Linkname: target, Typeflag: tar.TypeSymlink}))
+	}
+	must(t, tw.Close())
+	must(t, gz.Close())
+	s.write("links.tar.gz", buf.String())
+	if e := s.op("invalid", api.FileOp{Op: "extract", Path: "/links.tar.gz"}); !strings.Contains(e.Message, "too many links") {
+		t.Error(e.Message)
+	}
+	s.noTemp()
+}
+
 func TestExtractBomb(t *testing.T) {
 	s := newServer(t)
 	s.LimitBytes = 4 << 20

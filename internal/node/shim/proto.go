@@ -55,6 +55,8 @@ type Config struct {
 	OwnCgroup bool `json:"own_cgroup"`
 	// ScopeSockets hides the host's abstract unix sockets from the game.
 	ScopeSockets bool `json:"scope_sockets"`
+	// Bubblewrap is true when Argv starts it with SandboxOptions.
+	Bubblewrap bool `json:"bubblewrap"`
 
 	Stop     template.Stop `json:"stop"`
 	Ready    string        `json:"ready"`

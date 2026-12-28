@@ -204,6 +204,16 @@ EOF
 	changed=1
 }
 
+# The settings can hold a token or the key of a certificate. Every run repairs
+# this, also for files somebody made by hand.
+protect_settings() {
+	[ "$dry" = 0 ] && [ -d "$config" ] || return 0
+	chmod 700 "$config"
+	for f in "$config/gapura.env" "$config/node.env"; do
+		[ ! -f "$f" ] || chmod 600 "$f"
+	done
+}
+
 keep_running_after_logout() {
 	[ "$root" = 0 ] || return 0
 	user=$(id -un)
@@ -253,6 +263,7 @@ install_gapura() {
 		fail "$other is installed here, and one machine runs either the panel or a node. Run --uninstall first; it keeps the data."
 	fi
 	write_settings
+	protect_settings
 	download
 	replace "${tmp:-}/gapura" "$bin" 755
 	if ! has_systemd; then
