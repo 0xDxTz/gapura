@@ -10,7 +10,7 @@
   import type { EventGroup } from '$lib/activity'
   import { api, ApiError, type Webhook } from '$lib/api'
   import { confirm } from '$lib/confirm.svelte'
-  import { t, type PlainKey } from '$lib/i18n'
+  import { i18n, t, type PlainKey } from '$lib/i18n'
   import { toasts } from '$lib/toasts.svelte'
   import Button from '$ui/Button.svelte'
   import EmptyState from '$ui/EmptyState.svelte'
@@ -68,7 +68,7 @@
       const fresh = await api.webhooks.test(w.id)
       put(fresh)
       if (delivered(fresh)) toasts.ok(t('webhooks.test.ok', { name: w.name }))
-      else toasts.error(t('webhooks.test.failed', { status: fresh.last_status ?? '' }))
+      else toasts.error(t('webhooks.test.failed', { status: i18n.server(fresh.last_status ?? '') }))
     } catch (e) {
       fail(e)
     }
@@ -127,7 +127,7 @@
             {#if delivered(w)}
               <span class="ok"><Check size={15} strokeWidth={2.4} />{t('webhooks.delivered')}</span>
             {:else}
-              <span class="bad" title={w.last_status}><TriangleAlert size={15} /><span class="clip">{w.last_status}</span></span>
+              <span class="bad" title={i18n.server(w.last_status!)}><TriangleAlert size={15} /><span class="clip">{i18n.server(w.last_status!)}</span></span>
             {/if}
             <small><Time at={w.last_sent_at} /></small>
           {:else}

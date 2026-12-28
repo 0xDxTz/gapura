@@ -3,7 +3,7 @@
   import Truck from '@lucide/svelte/icons/truck'
   import { api, ApiError, type Transfer } from '$lib/api'
   import { confirm } from '$lib/confirm.svelte'
-  import { fmt, t } from '$lib/i18n'
+  import { fmt, i18n, t } from '$lib/i18n'
   import type { OpenServer } from '$lib/live/server.svelte'
   import { session } from '$lib/live/session.svelte'
   import { toasts } from '$lib/toasts.svelte'
@@ -48,7 +48,7 @@
   <p>
     {#if failed}
       <b>{t('transfer.failed', { node: transfer.to_node_name })}</b>
-      <span>{transfer.error} {t('transfer.failed.text', { node: server.live!.info.node_name })}</span>
+      <span>{i18n.server(transfer.error ?? '')} {t('transfer.failed.text', { node: server.live!.info.node_name })}</span>
     {:else}
       <b>{t('transfer.moving', { node: transfer.to_node_name })}</b>
       <span class="num">

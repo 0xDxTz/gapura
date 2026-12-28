@@ -774,6 +774,11 @@ func TestSuspended(t *testing.T) {
 	if s := srv(imp, "Fork"); s.State != "failed" || s.ServerID != "" || !strings.Contains(s.Error, "Lift the suspension there") {
 		t.Errorf("%+v", s)
 	}
+	// Another server succeeds meanwhile. That must not end the import, or this one could not be tried again.
+	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("4")})
+	if imp = e.ended(imp.ID); imp.State != "failed" || srv(imp, "Echo").State != "done" || !strings.Contains(imp.Error, "1 server could not") {
+		t.Errorf("%s %q", imp.State, imp.Error)
+	}
 	e.old.Suspended[e.old.Fork] = false
 	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("2")})
 	imp = e.ended(imp.ID)
