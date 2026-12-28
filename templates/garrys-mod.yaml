@@ -66,8 +66,11 @@ start: |
   [ -z "$RCON_PASSWORD" ] || set -- "$@" +rcon_password "$RCON_PASSWORD"
   [ -z "$WORKSHOP_COLLECTION" ] || set -- "$@" +host_workshop_collection "$WORKSHOP_COLLECTION"
   [ -z "$STEAM_TOKEN" ] || set -- "$@" +sv_setsteamaccount "$STEAM_TOKEN"
-  exec ./srcds_run -game garrysmod -console -norestart -port "$PORT" -maxplayers "$MAX_PLAYERS" \
+  # Not through srcds_run, which breaks values with spaces apart.
+  exec ./srcds_linux -game garrysmod -console -nohltv -port "$PORT" -maxplayers "$MAX_PLAYERS" \
     +ip 0.0.0.0 +hostname "$SERVER_NAME" "$@" +gamemode "$GAMEMODE" +map "$MAP"
+env:
+  LD_LIBRARY_PATH: .:bin
 tty: true
 stop: { command: quit, timeout_seconds: 60 }
 ready: { regex: 'Connection to Steam servers successful|gameserver Steam ID' }

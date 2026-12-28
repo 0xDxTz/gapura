@@ -90,7 +90,7 @@ console() { jq -r .text "$work/node/run/$server/console.log" 2>/dev/null || true
 lines() { console | wc -l; }
 keep_log() { cp "$work/node/run/$server/console.log" "$out/$1.jsonl" 2>/dev/null && console >"$out/$1.log"; }
 
-# shellcheck disable=SC2329 # called by the trap
+# shellcheck disable=SC2317,SC2329 # called by the trap below
 finish() {
 	code=$?
 	[ -z "$server" ] || keep_log last || true
@@ -189,7 +189,30 @@ if jq -e .query <<<"$template" >/dev/null; then
 		[ -z "$players" ] || break
 		sleep 3
 	done
-	if [ -n "$players" ]; then pass "player query answers $players"; else bad "the player query gets no answer"; fi
+	if [ -n "$players" ]; then
+		pass "player query answers $players"
+	else
+		bad "the player query gets no answer"
+		# What the game says to the same question without the panel in between.
+		for host in 127.0.0.1 "$(hostname -I | cut -d' ' -f1)"; do
+			python3 - "$host" "$(api GET "/servers/$server" | jq '.ports[] | select(.name == "'"$(jq -r .query.port <<<"$template")"'").port')" <<'PY' || true
+import socket, sys
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.settimeout(3)
+ask = b"\xff\xff\xff\xffTSource Engine Query\x00"
+for i in range(3):
+    s.sendto(ask, (sys.argv[1], int(sys.argv[2])))
+    try:
+        b = s.recv(4096)
+    except OSError as e:
+        print(sys.argv[1:], e)
+        continue
+    print(sys.argv[1:], b[:120])
+    if b[4:5] == b"A":
+        ask = ask[:25] + b[5:9]
+PY
+		done | tee "$out/query.txt"
+	fi
 fi
 
 if [ -n "$command" ]; then
@@ -229,7 +252,7 @@ if [ -n "$save" ]; then
 		bad "there is no $save"
 	fi
 fi
-(cd "$root" && find . -type f -newer "$out/.start" | head -n 400) >"$out/files.txt"
+(cd "$root" && find . -type f -newer "$out/.start" | sed -n 1,400p) >"$out/files.txt"
 
 # ---------- and again ----------
 
