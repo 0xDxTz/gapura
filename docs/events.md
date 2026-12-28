@@ -46,7 +46,7 @@ with the fields below. Passwords, tokens, secret variables and file contents nev
 | `backup.update` | renamed, locked or unlocked | `backup_id`, `name`, `locked` |
 | `backup.download` | | `backup_id`, `name` |
 | `backup.restore` | started | `backup_id`, `name`, `wipe` |
-| `backup.delete` | by a person or by rotation | `backup_id`, `name` |
+| `backup.delete` | by a person or by rotation; also ends one that is still being made | `backup_id`, `name` |
 | `member.add`, `member.update` | | `user_id`, `username`, `permissions` |
 | `member.remove` | | `user_id`, `username` |
 | `schedule.create`, `schedule.update`, `schedule.delete` | | `schedule_id`, `name` |

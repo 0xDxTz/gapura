@@ -437,3 +437,50 @@ func TestQuotaRace(t *testing.T) {
 	f.st.DeleteServer(t.Context(), id, false)
 	f.sweep(t.Context(), "")
 }
+
+// However changes interleave, the password the panel shows is the real one,
+// and nothing stays on the host that the panel does not know of.
+func TestChangesAtTheSameMoment(t *testing.T) {
+	real := realHost(t)
+	f := newFixture(t, 20)
+	f.host(real, 0)
+	id := f.server()
+	path := "/api/servers/" + id + "/databases"
+	var d api.Database
+	f.call("owner", "POST", path, api.CreateDatabaseRequest{Name: "a"}, &d, 201)
+	var wg sync.WaitGroup
+	for range 6 {
+		wg.Go(func() {
+			r := httptest.NewRequest("POST", path+"/"+d.ID+"/password", nil)
+			f.mux.ServeHTTP(httptest.NewRecorder(), r.WithContext(core.WithActor(r.Context(), core.Actor{UserID: f.owner.ID})))
+		})
+	}
+	wg.Wait()
+	var list api.DatabaseList
+	f.call("owner", "GET", path, nil, &list, 200)
+	if err := login(real, list.Items[0], func(db *sql.DB) error { return db.Ping() }); err != nil {
+		t.Errorf("the shown password does not work: %v", err)
+	}
+
+	for i := range 6 { // the server goes while a database of it is created
+		wg.Go(func() {
+			b, _ := json.Marshal(api.CreateDatabaseRequest{Name: "x" + strconv.Itoa(i)})
+			r := httptest.NewRequest("POST", path, bytes.NewReader(b))
+			f.mux.ServeHTTP(httptest.NewRecorder(), r.WithContext(core.WithActor(r.Context(), core.Actor{UserID: f.owner.ID})))
+		})
+	}
+	time.Sleep(5 * time.Millisecond)
+	if err := f.st.DeleteServer(t.Context(), id, false); err != nil {
+		t.Fatal(err)
+	}
+	f.sweep(t.Context(), "")
+	wg.Wait()
+	f.sweep(t.Context(), "")
+	real.with(t.Context(), func(ctx context.Context, c *sql.Conn) error {
+		var left int
+		if err := c.QueryRowContext(ctx, "SELECT count(*) FROM information_schema.schemata WHERE schema_name LIKE '%"+id+"%'").Scan(&left); left != 0 || err != nil {
+			t.Errorf("%d databases were left behind, %v", left, err)
+		}
+		return nil
+	})
+}

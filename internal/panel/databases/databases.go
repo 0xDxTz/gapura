@@ -32,12 +32,22 @@ type Service struct {
 	wake     chan struct{}
 	sweeping sync.Mutex
 
+	// Changes of one database happen one after the other: *sync.Mutex by id.
+	changing sync.Map
+
 	mu     sync.Mutex
 	errors map[string]string // by host: why leftovers are still there
 }
 
 func New(st *store.Store, sealer core.Sealer, s core.Servers, rec core.Recorder) *Service {
 	return &Service{st: st, sealer: sealer, servers: s, rec: rec, wake: make(chan struct{}, 1), errors: map[string]string{}}
+}
+
+// lock waits for its turn to change a database.
+func (s *Service) lock(id string) (unlock func()) {
+	m, _ := s.changing.LoadOrStore(id, &sync.Mutex{})
+	m.(*sync.Mutex).Lock()
+	return m.(*sync.Mutex).Unlock
 }
 
 // Wake makes Run look for databases of deleted servers now.
@@ -82,13 +92,7 @@ func (s *Service) sweep(ctx context.Context, onlyHost string) {
 			continue
 		}
 		done[d.HostID] = true
-		t, err := s.target(ctx, d.HostID)
-		if err == nil {
-			err = t.drop(ctx, d.Name)
-		}
-		if err == nil {
-			err = s.st.DeleteDatabase(ctx, d.ID)
-		}
+		err := s.drop(ctx, d)
 		if ctx.Err() != nil {
 			return
 		}
@@ -105,6 +109,24 @@ func (s *Service) sweep(ctx context.Context, onlyHost string) {
 	for id, msg := range failed {
 		s.errors[id] = msg
 	}
+}
+
+// drop removes a database that no server has any more, from its host and then
+// from the list. One that is still being created is waited for: dropped too
+// early it would appear afterwards, known to nobody.
+func (s *Service) drop(ctx context.Context, d store.Database) error {
+	defer s.lock(d.ID)()
+	t, err := s.target(ctx, d.HostID)
+	if err == nil {
+		err = t.drop(ctx, d.Name)
+	}
+	if err == nil {
+		err = s.st.DeleteDatabase(ctx, d.ID)
+	}
+	if err == nil {
+		s.changing.Delete(d.ID)
+	}
+	return err
 }
 
 func (s *Service) target(ctx context.Context, hostID string) (target, error) {
@@ -421,6 +443,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, a core.Actor, r
 	if d.Sealed, err = s.sealer.Seal(password); err != nil {
 		return err
 	}
+	defer s.lock(d.ID)()
 	// Saved first: a database that nobody knows of would stay forever.
 	if err := s.st.CreateDatabase(ctx, d, a.Admin); err != nil {
 		return refusal(err)
@@ -435,10 +458,13 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, a core.Actor, r
 		}
 		return errors.Join(unavailable("The database was not created."), err)
 	}
-	s.rec.Record(ctx, a, "database.create", &ref, map[string]any{"database_id": d.ID, "name": d.Name})
-	if d, err = s.st.GetDatabase(ctx, ref.ID, d.ID); err != nil {
+	if d, err = s.st.GetDatabase(ctx, ref.ID, d.ID); errors.Is(err, store.ErrNotFound) {
+		s.Wake() // the server was deleted meanwhile, which made this a leftover
+		return httpx.NotFound("Server")
+	} else if err != nil {
 		return err
 	}
+	s.rec.Record(ctx, a, "database.create", &ref, map[string]any{"database_id": d.ID, "name": d.Name})
 	out, err := s.open(d)
 	if err != nil {
 		return err
@@ -489,17 +515,11 @@ func (s *Service) delete(w http.ResponseWriter, r *http.Request, a core.Actor, r
 	if err := s.st.ReleaseDatabase(ctx, d.ID); err != nil {
 		return err
 	}
-	t, err := s.target(ctx, d.HostID)
-	if err == nil {
-		err = t.drop(ctx, d.Name)
-	}
 	data := map[string]any{"database_id": d.ID, "name": d.Name}
-	if err != nil {
+	if err := s.drop(ctx, d); err != nil {
 		slog.Warn("dropping a database failed; it is tried again", "database", d.Name, "host", d.HostName, "err", err)
 		data["dropped"] = "when the host answers"
 		s.Wake()
-	} else if err := s.st.DeleteDatabase(ctx, d.ID); err != nil {
-		return err
 	}
 	s.rec.Record(ctx, a, "database.delete", &ref, data)
 	return httpx.NoContent(w)
@@ -508,6 +528,11 @@ func (s *Service) delete(w http.ResponseWriter, r *http.Request, a core.Actor, r
 func (s *Service) rotate(w http.ResponseWriter, r *http.Request, a core.Actor, ref core.ServerRef) error {
 	d, err := s.find(r, ref)
 	if err != nil {
+		return err
+	}
+	// Or of two changes at once, one could win on the host and the other here.
+	defer s.lock(d.ID)()
+	if d, err = s.find(r, ref); err != nil {
 		return err
 	}
 	ctx := context.WithoutCancel(r.Context())

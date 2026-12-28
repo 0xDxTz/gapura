@@ -110,7 +110,7 @@ func (s *Service) startBackup(ctx context.Context, a core.Actor, serverID, name,
 	if err != nil {
 		// Nothing was started, so nothing should stay in the list. With the row
 		// the upload goes on the list of what to remove from the bucket.
-		if e := s.Store.DeleteBackup(context.WithoutCancel(ctx), b.ID, true); e != nil {
+		if e := s.Store.DeleteBackup(context.WithoutCancel(ctx), b.ID, true); e != nil && !errors.Is(e, store.ErrNotFound) {
 			slog.Error("removing a failed backup failed", "err", e)
 		}
 		s.Storage.Sweep()
@@ -129,7 +129,9 @@ func (s *Service) startUpload(ctx context.Context, bucket *storage.Client, srv s
 	if err != nil {
 		return nil, storage.Explain(err)
 	}
-	if err := s.Store.SetUpload(ctx, b.ID, id); err != nil {
+	if err := s.Store.SetUpload(ctx, b.ID, id); errors.Is(err, store.ErrNotFound) { // deleted while the storage answered
+		return nil, errors.Join(errLocked, s.Store.AddTrash(ctx, store.Trash{Key: b.ObjectKey, UploadID: id}))
+	} else if err != nil {
 		return nil, err
 	}
 	size := int64(64 << 10) // MB, when nobody measured it yet and there is no limit
@@ -184,9 +186,11 @@ func (s *Service) deleteBackup(w http.ResponseWriter, c call) error {
 		return httpx.Conflict("This backup is locked. Unlock it first.")
 	}
 	if b.State == "running" {
-		return httpx.Conflict("This backup is still being made.")
+		err = s.cancelBackup(c.Context(), c.srv, b)
+	} else {
+		err = s.dropBackup(c.Context(), c.srv, b)
 	}
-	if err := s.dropBackup(c.Context(), c.srv, b); err != nil {
+	if err != nil {
 		return err
 	}
 	s.record1(c, "backup.delete", map[string]any{"backup_id": b.ID, "name": b.Name})
@@ -220,6 +224,19 @@ func (s *Service) dropBackup(ctx context.Context, srv store.Server, b store.Back
 		}
 	}
 	s.hub.server(api.Frame{Type: "backup_deleted", ServerID: srv.ID, Backup: &b.Backup})
+	return nil
+}
+
+// cancelBackup deletes a backup that is still being made. It works without the
+// node too: what that one finishes later is removed when it reports it, and
+// the storage forgets the upload together with the row.
+func (s *Service) cancelBackup(ctx context.Context, srv store.Server, b store.Backup) error {
+	if err := s.Store.DeleteBackup(ctx, b.ID, true); err != nil && !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	s.hub.server(api.Frame{Type: "backup_deleted", ServerID: srv.ID, Backup: &b.Backup})
+	s.Storage.Sweep()
+	s.confirm(srv.NodeID, b)
 	return nil
 }
 
@@ -290,7 +307,13 @@ func (s *Service) restoreBackup(w http.ResponseWriter, c call) error {
 
 // ---------- results from the node ----------
 
-func (s *Service) backupDone(nodeID string, r nodeapi.BackupResult) {
+func (s *Service) backupDone(nodeID, serverID string, r nodeapi.BackupResult) {
+	if known, err := s.Store.HasBackup(s.ctx, r.BackupID); err == nil && !known {
+		if s.runsOn(nodeID, serverID) { // deleted while it was being made
+			go s.confirm(nodeID, store.Backup{ServerID: serverID, Backup: api.Backup{ID: r.BackupID}})
+		}
+		return
+	}
 	if r.OK && len(r.Parts) == 0 {
 		// An older node ignores where a backup should go and keeps it.
 		if b, err := s.Store.RunningBackup(s.ctx, nodeID, r.BackupID); err == nil && b.Location == "s3" {
@@ -346,7 +369,8 @@ func (s *Service) completeUpload(nodeID string, r nodeapi.BackupResult) {
 	s.confirm(nodeID, b)
 }
 
-// confirm lets the node forget a backup that belongs in the bucket.
+// confirm lets the node forget a backup that belongs in the bucket or was
+// deleted, and stop making it.
 func (s *Service) confirm(nodeID string, b store.Backup) {
 	n, err := s.Nodes.Client(nodeID, "")
 	if err != nil {
@@ -477,9 +501,65 @@ func (s *Service) settleBackups(nodeID string) {
 		size, sum, err := n.Stat(s.ctx, backupPath(b))
 		switch {
 		case err == nil:
-			s.backupDone(nodeID, nodeapi.BackupResult{BackupID: b.ID, OK: true, SizeBytes: size, SHA256: sum})
+			s.backupDone(nodeID, b.ServerID, nodeapi.BackupResult{BackupID: b.ID, OK: true, SizeBytes: size, SHA256: sum})
 		case isNotFound(err):
-			s.backupDone(nodeID, nodeapi.BackupResult{BackupID: b.ID, Error: "The node was restarted before the backup was complete."})
+			s.backupDone(nodeID, b.ServerID, nodeapi.BackupResult{BackupID: b.ID, Error: "The node does not know this backup. It was probably restarted before the backup was complete."})
 		} // anything else: it is still running and an event will follow
+	}
+}
+
+// runsOn tells whether a server belongs to a node.
+func (s *Service) runsOn(nodeID, serverID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st := s.status[serverID]
+	return st != nil && st.nodeID == nodeID
+}
+
+const (
+	lostAfter = time.Hour
+	lostCheck = 5 * time.Minute
+)
+
+// Run gives up on backups whose node does not come back, until ctx ends. The
+// first look is late enough for nodes to connect after the panel started.
+func (s *Service) Run(ctx context.Context) error {
+	t := time.NewTicker(lostCheck)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-t.C:
+			s.LoseBackups(ctx, time.Now().Add(-lostAfter))
+		}
+	}
+}
+
+// LoseBackups fails the running backups of nodes that nobody has seen since
+// before. A running one keeps the server from being backed up again.
+func (s *Service) LoseBackups(ctx context.Context, before time.Time) {
+	list, err := s.Nodes.List(ctx)
+	if err != nil {
+		if ctx.Err() == nil {
+			slog.Error("reading nodes failed", "err", err)
+		}
+		return
+	}
+	for _, n := range list {
+		if n.Online || (n.LastSeenAt != nil && n.LastSeenAt.After(before)) {
+			continue
+		}
+		running, err := s.Store.RunningBackups(ctx, n.ID)
+		if err != nil {
+			slog.Error("reading backups failed", "node", n.Name, "err", err)
+			continue
+		}
+		for _, b := range running {
+			if b.CreatedAt.Before(before) {
+				s.saveResult(n.ID, nodeapi.BackupResult{BackupID: b.ID,
+					Error: "Node " + n.Name + " has been offline for more than an hour, so this backup cannot be completed. Make a new one when the node is back."})
+			}
+		}
 	}
 }

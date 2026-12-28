@@ -353,7 +353,7 @@ func (s *Service) Event(nodeID string, e nodeapi.Event) {
 		s.movePacked(nodeID, e.ServerID, *e.Backup)
 		return
 	case e.Type == "backup" && e.Backup != nil:
-		s.backupDone(nodeID, *e.Backup)
+		s.backupDone(nodeID, e.ServerID, *e.Backup)
 		return
 	case e.Type == "restore" && e.Backup != nil:
 		s.restoreDone(nodeID, e.ServerID, *e.Backup)

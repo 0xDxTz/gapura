@@ -22,6 +22,8 @@ import (
 type fakeNode struct {
 	refuseInstall atomic.Bool
 	syncs         atomic.Int32
+	slowBackups   atomic.Bool            // accepted, but never finished
+	dropped       sync.Map               // ids of backups the panel had deleted
 	stored        atomic.Int64           // bytes of the last upload
 	claims        []nodeapi.ServerStatus // sent with every sync, whatever the panel asked
 
@@ -171,6 +173,9 @@ func newFakeNode() *fakeNode {
 		var req nodeapi.BackupRequest
 		read(r, &req)
 		w.WriteHeader(202)
+		if n.slowBackups.Load() {
+			return
+		}
 		n.emit(nodeapi.Event{Type: "backup", ServerID: r.PathValue("id"), Backup: &nodeapi.BackupResult{BackupID: req.BackupID, OK: true, SizeBytes: 3, SHA256: "abc"}})
 	})
 	n.HandleFunc("GET /v1/servers/{id}/backups/{bid}", func(w http.ResponseWriter, r *http.Request) {
@@ -182,7 +187,10 @@ func newFakeNode() *fakeNode {
 		w.Header().Set("Content-Length", "3")
 		io.WriteString(w, "zst")
 	})
-	n.HandleFunc("DELETE /v1/servers/{id}/backups/{bid}", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
+	n.HandleFunc("DELETE /v1/servers/{id}/backups/{bid}", func(w http.ResponseWriter, r *http.Request) {
+		n.dropped.Store(r.PathValue("bid"), true)
+		w.WriteHeader(204)
+	})
 	n.HandleFunc("POST /v1/servers/{id}/backups/{bid}/restore", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(202) })
 	return n
 }

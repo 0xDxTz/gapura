@@ -98,7 +98,8 @@ export const server: Record<string, string> = {
   'This backup does not exist on the node.': 'Cadangan ini tidak ada di node.',
   'The backup is damaged: its checksum does not match. Nothing was changed.':
     'Cadangannya rusak: checksum tidak cocok. Tidak ada yang diubah.',
-  'The node was restarted before the backup was complete.': 'Node dimulai ulang sebelum cadangan selesai.',
+  'The node does not know this backup. It was probably restarted before the backup was complete.':
+    'Node tidak mengenal cadangan ini. Mungkin node dimulai ulang sebelum cadangan selesai.',
   '%s already exists.': '{1} sudah ada.',
   'The upload was interrupted.': 'Unggahan terputus.',
   'This path is too long.': 'Path ini terlalu panjang.',

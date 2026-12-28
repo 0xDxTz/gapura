@@ -369,10 +369,20 @@ func TestOneAtATimeAndDeleteServer(t *testing.T) {
 	if w := e.do("POST", "s1/backups", `{"backup_id":"b1"}`); w.Code != 202 {
 		t.Fatal(w.Body)
 	}
-	for _, r := range [][2]string{{"POST", "s1/backups"}, {"GET", "s1/backups/b1"}, {"DELETE", "s1/backups/b1"}} {
+	for _, r := range [][2]string{{"POST", "s1/backups"}, {"GET", "s1/backups/b1"}} {
 		if w := e.do(r[0], r[1], `{"backup_id":"b2"}`); w.Code != 409 {
 			t.Error(r, w.Code, w.Body)
 		}
+	}
+	// Deleting it stops the work and makes room for the next one at once.
+	if w := e.do("DELETE", "s1/backups/b1", ""); w.Code != 204 {
+		t.Fatal(w.Code, w.Body)
+	}
+	if res := e.result("backup"); res.OK || res.BackupID != "b1" {
+		t.Error(res)
+	}
+	if w := e.do("POST", "s1/backups", `{"backup_id":"b2"}`); w.Code != 202 {
+		t.Fatal(w.Body)
 	}
 	must(t, e.svc.DeleteServer("s1"))
 	if res := e.result("backup"); res.OK {
