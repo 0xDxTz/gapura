@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main, v2]
+  pull_request:
+  workflow_call:
+  schedule:
+    - cron: '17 4 * * 1' # new vulnerabilities also turn up in unchanged code
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l cmd internal templates web/*.go)
+          [ -z "$unformatted" ] || { echo "Run gofmt -w on:"; echo "$unformatted"; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+        working-directory: web
+      - run: npm run check
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - name: First load stays under 90 kB
+        run: make budget
+      - name: Generated types are up to date
+        run: make types && git diff --exit-code -- web/src/lib/api
+
+  scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: shellcheck packaging/*.sh .github/scripts/*.sh
+
+  vulnerabilities:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  # The strong isolation needs root and a real systemd, which developers do not
+  # hand to a test. This machine is thrown away afterwards.
+  root-node:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Build a release and serve it
+        run: |
+          make release-local ARCHS=amd64
+          nohup python3 -m http.server --bind 127.0.0.1 --directory dist 21800 >/dev/null 2>&1 &
+      - name: Install as root
+        run: |
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:21800/install.sh -o /tmp/install.sh
+          sudo GAPURA_DOWNLOAD_URL=http://127.0.0.1:21800 sh /tmp/install.sh
+          sudo systemd-analyze verify gapura.service
+          systemd-analyze security --no-pager gapura.service || true
+      - name: Run real servers
+        run: |
+          code=$(sudo journalctl -u gapura -o cat --no-pager | sed -n 's/.*Setup code: //p' | tail -n 1)
+          sudo SETUP_CODE="$code" .github/scripts/e2e.sh
+      - name: Upgrade while a game runs
+        run: |
+          unit=$(systemctl list-units --plain --no-legend 'gapura-*.service' | awk '{print $1; exit}')
+          before=$(systemctl show "$unit" --property=MainPID --value)
+          sudo GAPURA_DOWNLOAD_URL=http://127.0.0.1:21800 sh /tmp/install.sh --public-host play.example.com
+          [ "$before" != 0 ] && [ "$before" = "$(systemctl show "$unit" --property=MainPID --value)" ]
+      - name: Listen on a socket for a reverse proxy
+        run: |
+          echo GAPURA_LISTEN=unix:/run/gapura/panel.sock | sudo tee -a /etc/gapura/gapura.env >/dev/null
+          sudo mkdir -p /etc/systemd/system/gapura.service.d
+          printf '[Service]\nGroup=www-data\n' | sudo tee /etc/systemd/system/gapura.service.d/proxy.conf >/dev/null
+          sudo systemctl daemon-reload
+          sudo systemctl restart gapura
+          for _ in $(seq 20); do sudo test -S /run/gapura/panel.sock && break; sleep 0.5; done
+          sudo -u www-data curl -fsS --unix-socket /run/gapura/panel.sock http://panel/healthz
+          if sudo -u nobody curl -fsS --unix-socket /run/gapura/panel.sock http://panel/healthz; then exit 1; fi
+      - name: Uninstall keeps the data
+        run: |
+          sudo sh /tmp/install.sh --uninstall
+          [ ! -e /usr/local/bin/gapura ] && [ ! -e /etc/systemd/system/gapura.service ]
+          [ -z "$(systemctl list-units --plain --no-legend 'gapura-*.service')" ]
+          sudo test -s /var/lib/gapura/panel/gapura.db
+      - name: Logs
+        if: failure()
+        run: |
+          sudo journalctl --no-pager -n 300 -u gapura -u 'gapura-*'
+          sudo journalctl --no-pager -n 100 -k

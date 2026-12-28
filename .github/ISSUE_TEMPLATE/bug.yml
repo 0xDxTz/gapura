@@ -1,0 +1,28 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Steps that make it happen again help the most.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `gapura version`
+    validations: { required: true }
+  - type: input
+    id: node
+    attributes:
+      label: Node
+      description: In the panel under Nodes, choose the node. Copy its system, driver and isolation.
+      placeholder: Ubuntu 24.04, systemd-user, sandbox
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: "`journalctl -u gapura -n 100`, with `--user` if you did not install as root. For a server that does not start, its console. Remove passwords, tokens and addresses."
+      render: text

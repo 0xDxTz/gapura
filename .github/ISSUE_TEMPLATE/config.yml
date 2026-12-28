@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/0xDxTz/game-panel/security/advisories/new
+    about: Please report it privately, not as an issue.
+  - name: Add a game yourself
+    url: https://github.com/0xDxTz/game-panel/blob/main/docs/templates.md
+    about: A template is one YAML file. The guide takes about ten minutes.

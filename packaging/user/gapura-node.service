@@ -1,0 +1,22 @@
+[Unit]
+Description=Gapura node
+Documentation=https://github.com/0xDxTz/game-panel
+Conflicts=gapura.service
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/gapura node
+EnvironmentFile=%E/gapura/node.env
+Restart=always
+RestartSec=5
+# Exit code 2 is a mistake in the settings; trying again does not fix it.
+RestartPreventExitStatus=2
+# Each game runs in a unit of its own and outlives this one. Should the node
+# ever run games as its own children, stopping it must still not take them along.
+KillMode=process
+# No sandbox options here: the user manager can only offer them through user
+# namespaces and no_new_privs, which can stop bubblewrap, the sandbox of the
+# games, from working.
+
+[Install]
+WantedBy=default.target

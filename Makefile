@@ -3,18 +3,23 @@ COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 PKG     := github.com/0xDxTz/game-panel/internal/version
 LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT)
 
-.PHONY: build go web types dev check test clean
+OUT     ?= bin/gapura
+
+.PHONY: build go web demo types dev check test budget release-local clean
 
 build: web go                                    ## one binary with the UI inside
 
 go:
-	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o bin/gapura ./cmd/gapura
+	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o $(OUT) ./cmd/gapura
 
 web/node_modules: web/package-lock.json
 	cd web && npm ci && touch node_modules
 
 web: web/node_modules
 	cd web && npm run build
+
+demo: web/node_modules                           ## static demo in web/dist-demo, no server needed
+	cd web && npm run build:demo
 
 types:                                           ## Go API types -> TypeScript
 	go run github.com/gzuidhof/tygo@v0.2.21 generate
@@ -27,11 +32,18 @@ dev: web/node_modules
 test:
 	go test ./...
 
-check: web/node_modules
+check: web/node_modules budget
 	test -z "$$(gofmt -l cmd internal templates web/*.go)"
 	go vet ./...
 	go test -race ./...
 	cd web && npm run check && npm test && npm run build
 
+budget: web/node_modules                         ## is the first page load still small enough?
+	cd web && npx vite build --manifest --emptyOutDir --outDir node_modules/.budget --logLevel error
+	node .github/scripts/bundle-budget.mjs web/node_modules/.budget
+
+release-local: web                               ## the files of a release, in dist/
+	VERSION='$(VERSION)' sh packaging/release.sh
+
 clean:
-	rm -rf bin web/dist/assets
+	rm -rf bin dist web/dist/assets web/dist-demo

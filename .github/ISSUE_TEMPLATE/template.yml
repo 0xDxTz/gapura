@@ -1,0 +1,21 @@
+name: Game template
+description: A game is missing, or its template does not work
+labels: [template]
+body:
+  - type: input
+    id: game
+    attributes:
+      label: Game
+    validations: { required: true }
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options: [The game is missing, The template does not work, I tested an unverified template and it works]
+    validations: { required: true }
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: "Missing: a link to the official instructions for a Linux server. Does not work: the console output and what you changed. Tested: the game version, and which points of the list in docs/templates.md you checked."
+    validations: { required: true }
