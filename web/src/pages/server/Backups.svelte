@@ -111,39 +111,24 @@
     toasts.ok(t('backups.deleted'))
   }
 
-  // ---- restoring ----
-
-  let restoring = $state<string | null>(null)
-  let left = false
-  $effect(() => () => void (left = true))
-
-  const news = async () => (await api.servers.activity(id, { event: 'backup.restore', limit: 1 })).items[0]
-
-  /** No event says that a restore ended, but the activity does. */
   async function restore(backup: Backup, wipe: boolean) {
-    const follow = live.can('activity.read')
-    const before = follow ? (await news())?.id : undefined
-    await api.backups.restore(id, backup.id, wipe)
-    if (!follow) return toasts.ok(t('backups.restore.started', { name: backup.name }))
-    restoring = backup.id
-    void watch(backup, before)
-  }
-
-  async function watch(backup: Backup, before: string | undefined) {
-    while (!left) {
-      await new Promise((resolve) => setTimeout(resolve, 1500))
-      const last = await news().catch(() => undefined) // offline for a moment: ask again
-      if (!last || last.id === before || last.event === 'backup.restore') continue
-      restoring = null
-      if (last.event === 'backup.restored') toasts.ok(t('backups.restore.done', { name: backup.name }))
-      else toasts.error(t('backups.restore.bad', { error: String(last.data?.error ?? '') }))
-      return
+    // First, because a small restore can end before the answer to the request arrives.
+    server.restoring = backup.id
+    try {
+      await api.backups.restore(id, backup.id, wipe)
+    } catch (e) {
+      server.restoring = null
+      throw e
     }
+    if (live.can('console.read')) return
+    // The end is told over the console's socket, which this person does not have.
+    server.restoring = null
+    toasts.ok(t('backups.restore.started', { name: backup.name }))
   }
 </script>
 
 {#snippet row(backup: Backup)}
-  {const busy = $derived(backup.state === 'running' || restoring === backup.id)}
+  {const busy = $derived(backup.state === 'running' || server.restoring === backup.id)}
   <article class={{ busy }}>
     <span class={['icon', backup.state]}>
       {#if busy}<Spinner size={17} />{:else if backup.state === 'failed'}<TriangleAlert size={18} strokeWidth={1.8} />{:else}<Archive size={18} strokeWidth={1.8} />{/if}
@@ -160,7 +145,7 @@
       {/if}
     </div>
     <span class={['size num', { busy }]}>
-      {#if restoring === backup.id}{t('backups.restore.running')}
+      {#if server.restoring === backup.id}{t('backups.restore.running')}
       {:else if backup.state === 'running'}{t('backups.running', { time: fmt.duration((clock - Date.parse(backup.created_at)) / 1000) })}
       {:else if backup.state === 'ready'}{fmt.bytes(backup.size_bytes)}{/if}
     </span>

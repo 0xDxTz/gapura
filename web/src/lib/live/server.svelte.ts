@@ -1,6 +1,7 @@
 import { getContext, setContext } from 'svelte'
 import { api, ApiError, type Backup, type Frame, type ServerDetail } from '$lib/api'
 import { transport } from '$lib/api/transport'
+import { t } from '$lib/i18n'
 import { toasts } from '$lib/toasts.svelte'
 import { ConsoleBuffer } from '$lib/console/buffer'
 import { Connection } from './connection.svelte'
@@ -16,6 +17,8 @@ export class OpenServer {
   detail = $state.raw<ServerDetail | null>(null)
   live = $state.raw<LiveServer | null>(null)
   error = $state.raw<ApiError | null>(null)
+  /** The backup being put back, as far as we know. Set it when asking for a restore. */
+  restoring = $state<string | null>(null)
   readonly console = new ConsoleBuffer()
   #backups = new Set<(backup: Backup) => void>()
   #connection: Connection | null = null
@@ -76,9 +79,19 @@ export class OpenServer {
     if (frame.lines) this.console.push(frame.lines)
     this.live?.apply(frame)
     if (frame.type === 'error' && frame.message) toasts.error(frame.message)
-    if (frame.backup) for (const listener of this.#backups) listener(frame.backup)
+    if (frame.type === 'backup' && frame.backup) for (const listener of this.#backups) listener(frame.backup)
+    if (frame.type === 'restore') this.#restored(frame)
+    // A new connection: the end of a restore may have been told while there was none.
+    if (frame.type === 'hello') this.restoring = null
     // Install errors and restart_needed live in the detail and change with the state.
     if (frame.state && frame.state !== before) void this.reload()
+  }
+
+  #restored({ backup, message }: Frame) {
+    this.restoring = null
+    if (message) toasts.error(t('backups.restore.bad', { error: message }))
+    // Without a name the backup was deleted while it was being restored.
+    else toasts.ok(backup?.name ? t('backups.restore.done', { name: backup.name }) : t('activity.backup.restored'))
   }
 }
 

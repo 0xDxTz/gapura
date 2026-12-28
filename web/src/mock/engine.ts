@@ -149,6 +149,10 @@ export class Runner {
     this.#tell({ type: 'backup', backup: { ...backup } })
   }
 
+  tellRestored(backup: Backup) {
+    this.#tell({ type: 'restore', backup: { ...backup } })
+  }
+
   connect(command: (text: string) => void): Wire {
     return new Wire(
       this.wires,
