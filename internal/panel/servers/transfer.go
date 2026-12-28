@@ -252,13 +252,14 @@ func (s *Service) carryOut(ctx context.Context, m *move) {
 	}
 	id := m.srv.ID
 	if err == nil {
-		s.endMove(m)
 		s.refreshState(id)
 		s.hub.server(api.Frame{Type: "transfer", ServerID: id})
 		if srv, err := s.Store.GetServer(s.ctx, id, ""); err == nil {
 			s.record(s.ctx, m.actor, "server.transfer_done", srv, map[string]any{"from_node_id": m.srv.NodeID, "from": m.srv.NodeName,
 				"to_node_id": m.to.ID, "to": m.to.Name, "ports": srv.Ports, "backups": kept.moved, "backups_lost": kept.lost})
 		}
+		s.cleanNode(s.ctx, id, m.srv.NodeID, m.srv.NodeName)
+		s.endMove(m) // only now may it move again, perhaps back to where it was
 		return
 	}
 
@@ -428,7 +429,6 @@ func (s *Service) transfer(ctx context.Context, m *move) (kept, error) {
 			slog.Warn("a moved server stays locked until its node connects again", "server", id, "node", srv.NodeName, "err", err)
 		}
 	}
-	s.cleanNode(ctx, id, m.srv.NodeID, m.srv.NodeName)
 	return out, nil
 }
 

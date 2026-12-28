@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -271,7 +272,7 @@ func describe(srv remoteServer) (api.ImportServer, *source) {
 		out.Warnings = append(out.Warnings, "It is suspended there and will be suspended here.")
 	}
 	if n := out.Databases; n > 0 {
-		out.Warnings = append(out.Warnings, fmt.Sprintf("Its %s stay where they are. Export them there, create new ones here and import the data.", count(n, "database", "databases")))
+		out.Warnings = append(out.Warnings, fmt.Sprintf("Its %s and what is inside do not come along. Create new ones here, which needs a database host, and copy the contents with a dump.", count(n, "database", "databases")))
 	}
 	if n := len(srv.Relationships.Subusers.Data); n > 0 {
 		out.Warnings = append(out.Warnings, fmt.Sprintf("%s shared there. Add them here as members again.", count(n, "person has access that was", "people have access that was")))
@@ -334,6 +335,7 @@ func (e *eggs) get(ctx context.Context, nest, id int) (*seenEgg, error) {
 		out.err = err
 		return out, nil
 	}
+	keepNames(&t, names)
 	if t.ID, err = e.s.freeID(ctx, t, e.job.Eggs); err != nil {
 		return nil, err
 	}
@@ -353,6 +355,26 @@ func (e *eggs) get(ctx context.Context, nest, id int) (*seenEgg, error) {
 		out.warnings = append(out.warnings, "Its files come along, so nothing has to be installed. Reinstalling it here may fail: the egg's install script expects Docker.")
 	}
 	return out, nil
+}
+
+// keepNames gives the game the old names of its settings too. The start command
+// does without, but scripts among the files that come along may use them.
+func keepNames(t *template.Template, names map[string]string) {
+	env := maps.Clone(t.Env)
+	if env == nil {
+		env = map[string]string{}
+	}
+	old := maps.Clone(names)
+	maps.Copy(old, map[string]string{"SERVER_PORT": "PORT", "SERVER_IP": "BIND_IP", "SERVER_MEMORY": "MEMORY_MB", "P_SERVER_UUID": "SERVER_ID"})
+	for from, to := range old {
+		if _, taken := env[from]; from != to && !taken {
+			env[from] = "{{" + to + "}}"
+		}
+	}
+	before := t.Env
+	if t.Env = env; t.Validate() != nil { // a name that no environment can have
+		t.Env = before
+	}
 }
 
 // freeID finds an id that no other template has. An earlier import of the same

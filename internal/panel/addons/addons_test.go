@@ -530,7 +530,7 @@ func TestUnknownGameVersion(t *testing.T) {
 	f := setup(t)
 	delete(f.node.files, "/.game-version")
 	f.src.release("A", "a1", "A.jar", "release", 1, "26.3", paper)
-	if _, msg := f.install("A", 409); !strings.Contains(msg, "does not know which version of the game") {
+	if _, msg := f.install("A", 409); !strings.Contains(msg, "does not know which version of the game") || !strings.Contains(msg, "settings") {
 		t.Error(msg)
 	}
 	f.call("POST", "", api.InstallAddonRequest{Source: "modrinth", ProjectID: "A", VersionID: "a1"}, 200, nil)

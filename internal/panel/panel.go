@@ -125,7 +125,7 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	p.storage = storage.New(p.st, sealer, p.activity)
 	p.servers = servers.New(p.ctx, servers.Options{Store: p.st, Nodes: p.nodes, Recorder: p.activity, Templates: tmpl,
 		Auth: p.auth, PublicURL: o.PublicURL, SFTPPort: sftpPort, Storage: p.storage,
-		Deleted: func(string) { p.databases.Wake() }})
+		Deleted: func(string) { p.databases.Wake(); p.storage.Sweep() }})
 	p.schedules = schedules.New(p.st, p.servers, p.activity)
 	p.databases = databases.New(p.st, sealer, p.servers, p.activity)
 	p.imports = imports.New(p.ctx, imports.Options{Store: p.st, Sealer: sealer, Recorder: p.activity, Templates: tmpl, Servers: p.servers})
