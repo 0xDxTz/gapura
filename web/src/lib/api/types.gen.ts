@@ -518,6 +518,11 @@ export interface ServerDetail extends Server {
   sleep_supported: boolean;
   public_status: PublicStatusSettings;
   transfer?: Transfer;
+  /**
+   * BackupStorage is where new backups go: "" = there is no bucket, so on the
+   * node; "node" or "s3" = the default of the two.
+   */
+  backup_storage: string;
 }
 export interface SFTPInfo {
   enabled: boolean;

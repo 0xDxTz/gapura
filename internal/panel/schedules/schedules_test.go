@@ -374,6 +374,9 @@ func TestValidation(t *testing.T) {
 		t.Fatalf("fields %v", e.Fields)
 	}
 	f.call("owner", "POST", "", request(), 400, nil)
+	long := request(command("a", 0))
+	long.Cron = "0" + strings.Repeat(",0", 200) + " * * * *"
+	f.call("owner", "POST", "", long, 400, nil)
 	f.call("owner", "PUT", "/nope", request(command("a", 0)), 404, nil)
 	for range maxPerServer {
 		f.create(request(command("a", 0)))

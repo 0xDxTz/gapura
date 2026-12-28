@@ -186,6 +186,7 @@ func TestSecretsAndOddValuesAreCleaned(t *testing.T) {
 		"password": "hunter2", "variables": map[string]string{"RCON_PASSWORD": "hunter2", "MOTD": "hi"},
 		"nested": map[string]any{"api_token": []string{"hunter2"}}, "changed_password": true,
 		"error": errors.New("boom"), "odd": make(chan int), "long": strings.Repeat("é", 5000), "key_id": "k1",
+		"paths": []string{strings.Repeat("p", 500_000)},
 	}
 	l.Record(context.Background(), core.Actor{}, "x", nil, in)
 	l.Close()
@@ -193,7 +194,7 @@ func TestSecretsAndOddValuesAreCleaned(t *testing.T) {
 	if err := st.R.QueryRow("SELECT data FROM activity WHERE actor_name = 'system'").Scan(&raw); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(raw, "hunter2") || len(raw) > 3000 {
+	if strings.Contains(raw, "hunter2") || len(raw) > 4000 {
 		t.Fatalf("stored %s", raw)
 	}
 	for _, want := range []string{`"MOTD":"hi"`, `"changed_password":true`, `"error":"boom"`, `"key_id":"k1"`} {
@@ -201,7 +202,7 @@ func TestSecretsAndOddValuesAreCleaned(t *testing.T) {
 			t.Errorf("%s missing in %s", want, raw)
 		}
 	}
-	if in["password"] != "hunter2" {
+	if in["password"] != "hunter2" || len(in["paths"].([]string)[0]) != 500_000 {
 		t.Error("the caller's map was changed")
 	}
 }

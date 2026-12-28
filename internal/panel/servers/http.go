@@ -226,7 +226,8 @@ func reason(err error) string {
 	if errors.As(err, &e) {
 		return e.Body.Message
 	}
-	return "The panel could not start the install: " + err.Error()
+	slog.Error("action on a server failed", "err", err)
+	return "Something went wrong on the panel. The log has details."
 }
 
 func put(fields map[string]string, name, msg string) {
@@ -247,6 +248,23 @@ var emblemPattern = regexp.MustCompile(`^[a-z0-9]{8,16}$`)
 func emblemProblem(v string) string {
 	if !emblemPattern.MatchString(v) {
 		return "Use 8 to 16 lower-case letters and digits."
+	}
+	return ""
+}
+
+var slugPattern = regexp.MustCompile(`^[a-z0-9-]{3,40}$`)
+
+// Addresses that could be mistaken for a page of the panel itself.
+var reservedSlugs = []string{"admin", "api", "assets", "badge", "gapura", "help", "login", "new", "null", "panel", "public", "setup", "status", "support", "undefined"}
+
+func slugProblem(v string) string {
+	switch {
+	case v == "":
+		return ""
+	case !slugPattern.MatchString(v):
+		return "Use 3 to 40 lower-case letters, digits and dashes."
+	case slices.Contains(reservedSlugs, v):
+		return "This address is reserved. Choose another one."
 	}
 	return ""
 }
@@ -293,6 +311,11 @@ func (s *Service) place(ctx context.Context, a core.Actor, nodeID string) (store
 
 // explain turns the store's refusals into messages.
 func explain(err error, l template.Limits) error {
+	var taken *store.TakenError
+	if errors.As(err, &taken) && taken.Field == "status_slug" {
+		return &httpx.Error{Status: http.StatusConflict, Body: api.Error{Code: "conflict", Message: "Another server already uses this public address.",
+			Fields: map[string]string{"public_status.slug": "Already in use."}}}
+	}
 	var q *store.QuotaError
 	var p *store.PortError
 	switch {
@@ -433,6 +456,17 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 			*req.Start = ""
 		}
 	}
+	if m := req.SleepMinutes; m != nil && *m != 0 {
+		if !t.CanSleep() {
+			fields["sleep_minutes"] = "Servers of this template cannot sleep, because the node could not tell when somebody wants to join."
+		} else if *m < 5 || *m > 1440 {
+			fields["sleep_minutes"] = "Must be 0 (never) or between 5 and 1440 minutes."
+		}
+	}
+	if p := req.PublicStatus; p != nil {
+		p.Slug = strings.ToLower(strings.TrimSpace(p.Slug))
+		put(fields, "public_status.slug", slugProblem(p.Slug))
+	}
 	for name, port := range req.Ports {
 		if !slices.ContainsFunc(c.srv.Ports, func(p api.ServerPort) bool { return p.Name == name }) {
 			fields["ports."+name] = "This server has no such port."
@@ -490,6 +524,11 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 		assign(&changed, "start", &srv.Start, req.Start)
 		assign(&changed, "auto_start", &srv.AutoStart, req.AutoStart)
 		assign(&changed, "crash_restart", &srv.CrashRestart, req.CrashRestart)
+		assign(&changed, "sleep_minutes", &srv.SleepMinutes, req.SleepMinutes)
+		if p := req.PublicStatus; p != nil && (p.Slug != srv.StatusSlug || p.ShowPlayers != srv.StatusPlayers) {
+			srv.StatusSlug, srv.StatusPlayers = p.Slug, p.ShowPlayers
+			changed = append(changed, "public_status")
+		}
 		return nil
 	})
 	if err != nil {
@@ -546,7 +585,7 @@ func (s *Service) apply(ctx context.Context, srv store.Server, stop bool) error 
 		return &httpx.Error{Status: e.Status, Body: api.Error{Code: e.Body.Code,
 			Message: "The settings are saved, but the node did not accept them: " + e.Body.Message}}
 	}
-	if err == nil && stop && active(s.state(srv)) {
+	if state := s.state(srv); err == nil && stop && (active(state) || state == "sleeping") {
 		return s.post(context.WithoutCancel(ctx), srv, "/power", api.PowerRequest{Action: "stop"})
 	}
 	return err

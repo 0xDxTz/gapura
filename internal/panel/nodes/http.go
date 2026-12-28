@@ -148,14 +148,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, a core.Actor) e
 }
 
 func (s *Service) join(r *http.Request, n store.Node, token string) api.NodeJoin {
-	url := s.publicURL
-	if url == "" {
-		url = "http://" + r.Host
-		if httpx.IsHTTPS(r) {
-			url = "https://" + r.Host
-		}
-	}
-	return api.NodeJoin{Node: s.View(n), Token: token, Command: brand.Slug + " node --panel " + url + " --token " + token}
+	return api.NodeJoin{Node: s.View(n), Token: token, Command: brand.Slug + " node --panel " + httpx.BaseURL(r, s.publicURL) + " --token " + token}
 }
 
 func (s *Service) update(w http.ResponseWriter, r *http.Request, a core.Actor) error {

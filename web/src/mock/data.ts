@@ -2,7 +2,7 @@
 import type { Activity, Backup, FileEntry, Member, Node, Quota, Schedule, Server, ServerDetail, State, Template, TemplateSummary, User, Variable, Webhook } from '$lib/api'
 import { ago, int, newId, pick } from './random'
 
-const NONE: Quota = { servers: 0, memory_mb: 0, cpu_percent: 0, disk_mb: 0 }
+const NONE: Quota = { servers: 0, memory_mb: 0, cpu_percent: 0, disk_mb: 0, databases: 0 }
 const person = (id: string, username: string, role: string, days: number, seen: number, more: Partial<User> = {}): User => ({
   id, username, email: `${username}@example.com`, role, totp_enabled: false, suspended: false, quota: NONE, usage: NONE,
   created_at: ago(days * 1440), last_login_at: ago(seen), ...more,
@@ -10,8 +10,8 @@ const person = (id: string, username: string, role: string, days: number, seen: 
 
 export const users: User[] = [
   person('u-raka', 'raka', 'admin', 412, 2),
-  person('u-sekar', 'sekar', 'user', 301, 47, { totp_enabled: true, quota: { servers: 4, memory_mb: 16384, cpu_percent: 600, disk_mb: 122880 } }),
-  person('u-bima', 'bima', 'user', 188, 1220, { quota: { servers: 2, memory_mb: 8192, cpu_percent: 0, disk_mb: 0 } }),
+  person('u-sekar', 'sekar', 'user', 301, 47, { totp_enabled: true, quota: { servers: 4, memory_mb: 16384, cpu_percent: 600, disk_mb: 122880, databases: 3 } }),
+  person('u-bima', 'bima', 'user', 188, 1220, { quota: { servers: 2, memory_mb: 8192, cpu_percent: 0, disk_mb: 0, databases: 0 } }),
   person('u-ayu', 'ayu.lestari', 'user', 96, 9400),
   person('u-gilang', 'gilang', 'admin', 390, 310, { totp_enabled: true }),
   person('u-tomas', 'tomas', 'user', 31, 41000, { suspended: true }),
@@ -147,7 +147,7 @@ export function toYaml(value: unknown, indent = ''): string {
 
 export const PERMISSIONS = [
   'console.read', 'console.write', 'power', 'files.read', 'files.write', 'backups.read', 'backups.write',
-  'schedules.read', 'schedules.write', 'settings.read', 'settings.write', 'activity.read', 'members.manage',
+  'schedules.read', 'schedules.write', 'settings.read', 'settings.write', 'activity.read', 'members.manage', 'databases.read', 'databases.write',
 ]
 
 export const NAMES = ['Wira', 'Tigor', 'nara_', 'Hendra', 'sn0wfall', 'Laras', 'PakDhe', 'kopi_susu', 'Adit77', 'Mei', 'Bagas', 'zephyr', 'Intan', 'Yoga', 'RizkyOne', 'dimsum', 'Joko', 'Putri', 'velvet', 'Oka']
@@ -218,7 +218,7 @@ export function makeServer(seed: Seed): MockServer {
     detail: {
       ...server, start: '', start_default: t.start, variables: Object.fromEntries(t.variables.map((v) => [v.key, v.type === 'bool' && v.required ? 'true' : v.default])), template: t,
       auto_start: true, crash_restart: true, sftp: { enabled: true, host: 'panel.gapura.example', port: 2022, username: `raka.${seed.id}` },
-      restart_needed: false, ...seed.more,
+      restart_needed: false, sleep_minutes: 0, sleep_supported: t.category === 'minecraft', public_status: { slug: '', show_players: false, url: '' }, ...seed.more,
     },
     players: Array.from({ length: online }, (_, i) => NAMES[i % NAMES.length]! + (i >= NAMES.length ? Math.floor(i / NAMES.length) : '')),
     max, cpu, memory, disk, since: Date.now() - (seed.upMinutes ?? 0) * 60_000,
@@ -315,7 +315,7 @@ export const makeBackups = (size: number): Backup[] =>
   ([['Before 1.21.11 update', 2900, true, 'raka'], ['Nightly', 1900, false, 'schedule: Nightly backup'], ['Nightly', 460, false, 'schedule: Nightly backup']] as const).map(
     ([name, minutes, locked, by]) => ({
       id: newId(), name, state: 'ready', size_bytes: Math.round(size * 1024 * 1024 * (0.4 + int(0, 10) / 100)), sha256: Array.from({ length: 64 }, () => pick([...'0123456789abcdef'])).join(''),
-      locked, created_by: by, created_at: ago(minutes), completed_at: ago(minutes - 3),
+      location: locked ? 's3' : 'node', locked, created_by: by, created_at: ago(minutes), completed_at: ago(minutes - 3),
     }),
   )
 

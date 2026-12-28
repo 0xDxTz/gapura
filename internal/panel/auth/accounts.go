@@ -211,10 +211,12 @@ func (s *Service) updateAccount(w http.ResponseWriter, r *http.Request, p Princi
 	return s.reply(w, r, http.StatusOK, u)
 }
 
-// confirm asks for the password again before something sensitive. It shares
-// the limits of the login, or it would be a way around them.
+// confirm asks for the password again before something sensitive. It is limited
+// like the login, or it would be a way around that; per account separately, so
+// that a stolen session cannot use up the attempts of the owner's login.
 func (s *Service) confirm(r *http.Request, p Principal, password, field string) error {
-	if !s.byIP.take(network(p.ip)) {
+	account := "confirm:" + p.User.ID
+	if !s.byIP.take(network(p.ip)) || !s.byAccount.take(account) {
 		return httpx.RateLimited()
 	}
 	var ok bool
@@ -225,6 +227,7 @@ func (s *Service) confirm(r *http.Request, p Principal, password, field string) 
 		return httpx.Invalid("Your current password is not right.", map[string]string{field: "Not your current password."})
 	}
 	s.byIP.giveBack(network(p.ip))
+	s.byAccount.giveBack(account)
 	return nil
 }
 
@@ -659,9 +662,9 @@ func roleProblem(v string) string {
 }
 
 func quotaProblem(q api.Quota) string {
-	for _, v := range []int{q.Servers, q.MemoryMB, q.CPUPercent, q.DiskMB} {
+	for _, v := range []int{q.Servers, q.MemoryMB, q.CPUPercent, q.DiskMB, q.Databases} {
 		if v < 0 || v > 1<<30 {
-			return "Quotas are whole numbers; 0 means none for servers and unlimited for the rest."
+			return "Quotas are whole numbers; 0 means none for servers and databases, and unlimited for the rest."
 		}
 	}
 	return ""

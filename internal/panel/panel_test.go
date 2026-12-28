@@ -380,6 +380,10 @@ func TestLoginLimits(t *testing.T) {
 	if last != 429 {
 		t.Errorf("per address: %d", last)
 	}
+	// A forged hop before the trusted proxy's own entry changes nothing. Checked at once: the limit refills.
+	if got := try("9.9.9.9, 198.51.100.1", "x", "x"); got != 429 {
+		t.Errorf("forged address: %d", got)
+	}
 	// Many addresses, one account; known and unknown names behave the same.
 	for _, login := range []string{"root", "nobody"} {
 		for i := range 12 {
@@ -392,10 +396,6 @@ func TestLoginLimits(t *testing.T) {
 	// The owner still gets in from where they are signed in.
 	if got := try("127.0.0.1", "root", password); got != 200 {
 		t.Errorf("owner locked out: %d", got)
-	}
-	// A forged hop before the trusted proxy's own entry changes nothing.
-	if got := try("9.9.9.9, 198.51.100.1", "x", "x"); got != 429 {
-		t.Errorf("forged address: %d", got)
 	}
 }
 

@@ -235,7 +235,8 @@ func (s *Service) verify(ctx context.Context, login, password, ip string, factor
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return u, err
 	}
-	account, hash := "?"+strings.ToLower(login), s.dummy
+	// Hashed, because what somebody types can be a megabyte long.
+	account, hash := "?"+hashToken(strings.ToLower(login)), s.dummy
 	if known {
 		account, hash = u.ID, u.PasswordHash
 	}
@@ -316,7 +317,9 @@ func (s *Service) Login(ctx context.Context, login, password, ip string) (core.A
 	if strings.HasPrefix(password, keyPrefix) {
 		p, err := s.lookup(ctx, Principal{KeyID: "?", tokenHash: hashToken(password), ip: ip})
 		if err == nil && (strings.EqualFold(login, p.User.Username) || strings.EqualFold(login, p.User.Email)) {
-			return p.Actor(), nil
+			a := p.Actor()
+			a.Credential = keyCredential + p.tokenHash
+			return a, nil
 		}
 		if err != nil && !errors.Is(err, store.ErrNotFound) {
 			return core.Actor{}, err
@@ -330,20 +333,36 @@ func (s *Service) Login(ctx context.Context, login, password, ip string) (core.A
 	if err != nil {
 		return core.Actor{}, err
 	}
-	return Principal{User: u, ip: ip}.Actor(), nil
+	a := Principal{User: u, ip: ip}.Actor()
+	a.Credential = hashToken(u.PasswordHash)
+	return a, nil
 }
 
+// keyCredential marks an actor that signed in with an API key; the key's hash
+// follows. For a password it is a hash of the stored one, which changes with it.
+const keyCredential = "key:"
+
 // Refresh implements core.Accounts: the actor with its present name and role,
-// or an error once the account is suspended or gone.
+// or an error once the account is suspended or gone, its password was changed
+// or its API key has ended.
 func (s *Service) Refresh(ctx context.Context, a core.Actor) (core.Actor, error) {
 	if a.System() {
 		return a, nil
 	}
-	u, err := s.Store.GetUser(ctx, a.UserID)
-	if errors.Is(err, store.ErrNotFound) || err == nil && u.Suspended {
+	p, err := Principal{ip: a.IP}, error(nil)
+	if hash, ok := strings.CutPrefix(a.Credential, keyCredential); ok {
+		p.KeyID, p.tokenHash = "?", hash
+		p, err = s.lookup(ctx, p)
+	} else if p.User, err = s.Store.GetUser(ctx, a.UserID); err == nil &&
+		(p.User.Suspended || a.Credential != "" && a.Credential != hashToken(p.User.PasswordHash)) {
+		err = store.ErrNotFound
+	}
+	if errors.Is(err, store.ErrNotFound) {
 		return core.Actor{}, httpx.Unauthorized()
 	}
-	return Principal{User: u, ip: a.IP}.Actor(), err
+	now := p.Actor()
+	now.Credential = a.Credential
+	return now, err
 }
 
 func (s *Service) startSession(w http.ResponseWriter, r *http.Request, u store.User) error {
@@ -353,15 +372,23 @@ func (s *Service) startSession(w http.ResponseWriter, r *http.Request, u store.U
 			return err
 		}
 	}
-	token, now := newToken(), time.Now()
+	id, token, now := store.NewID(), newToken(), time.Now()
 	agent := r.UserAgent()
 	if len(agent) > 256 {
 		agent = agent[:256]
 	}
-	if err := s.Store.CreateSession(r.Context(), store.Session{ID: store.NewID(), TokenHash: hashToken(token), UserID: u.ID,
+	if err := s.Store.CreateSession(r.Context(), store.Session{ID: id, TokenHash: hashToken(token), UserID: u.ID,
 		IP: httpx.ClientIP(r), UserAgent: strings.ToValidUTF8(agent, ""),
 		CreatedAt: now, LastSeenAt: now, ExpiresAt: now.Add(sessionIdle)}); err != nil {
 		return err
+	}
+	// A password changed while this one was being checked has ended every
+	// session but the new one.
+	if present, err := s.Store.GetUser(r.Context(), u.ID); err != nil || present.PasswordHash != u.PasswordHash {
+		if err == nil {
+			err = errCredentials
+		}
+		return errors.Join(err, s.Store.DeleteSession(context.WithoutCancel(r.Context()), u.ID, id))
 	}
 	setCookie(w, r, token, int(sessionMax/time.Second)) // the server decides when it really ends
 	return nil

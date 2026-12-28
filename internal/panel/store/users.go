@@ -35,7 +35,7 @@ func (u User) API(usage api.Quota) api.User {
 }
 
 const userColumns = `u.id, u.username, u.email, u.password_hash, u.role, u.suspended, u.totp_secret, u.totp_enabled,
-	u.quota_servers, u.quota_memory_mb, u.quota_cpu_percent, u.quota_disk_mb, u.created_at, u.last_login_at`
+	u.quota_servers, u.quota_memory_mb, u.quota_cpu_percent, u.quota_disk_mb, u.quota_databases, u.created_at, u.last_login_at`
 
 // userRow holds the scan targets, so that sessions and keys can join a user.
 type userRow struct {
@@ -46,7 +46,7 @@ type userRow struct {
 
 func (r *userRow) dest() []any {
 	return []any{&r.ID, &r.Username, &r.Email, &r.PasswordHash, &r.Role, &r.Suspended, &r.TOTPSecret, &r.TOTPEnabled,
-		&r.Quota.Servers, &r.Quota.MemoryMB, &r.Quota.CPUPercent, &r.Quota.DiskMB, &r.created, &r.login}
+		&r.Quota.Servers, &r.Quota.MemoryMB, &r.Quota.CPUPercent, &r.Quota.DiskMB, &r.Quota.Databases, &r.created, &r.login}
 }
 
 func (r *userRow) user() User {
@@ -94,9 +94,9 @@ func (s *Store) CreateUser(ctx context.Context, u User, first bool) error {
 			}
 		}
 		_, err := tx.ExecContext(ctx, `INSERT INTO users (id, username, email, password_hash, role,
-			quota_servers, quota_memory_mb, quota_cpu_percent, quota_disk_mb, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+			quota_servers, quota_memory_mb, quota_cpu_percent, quota_disk_mb, quota_databases, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
 			u.ID, u.Username, u.Email, u.PasswordHash, u.Role,
-			u.Quota.Servers, u.Quota.MemoryMB, u.Quota.CPUPercent, u.Quota.DiskMB, Millis(u.CreatedAt))
+			u.Quota.Servers, u.Quota.MemoryMB, u.Quota.CPUPercent, u.Quota.DiskMB, u.Quota.Databases, Millis(u.CreatedAt))
 		return taken(err)
 	})
 }
@@ -112,9 +112,9 @@ func (s *Store) UpdateUser(ctx context.Context, id string, change func(*User) er
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE users SET username=?, email=?, password_hash=?, role=?, suspended=?,
-			totp_secret=?, totp_enabled=?, quota_servers=?, quota_memory_mb=?, quota_cpu_percent=?, quota_disk_mb=? WHERE id=?`,
+			totp_secret=?, totp_enabled=?, quota_servers=?, quota_memory_mb=?, quota_cpu_percent=?, quota_disk_mb=?, quota_databases=? WHERE id=?`,
 			u.Username, u.Email, u.PasswordHash, u.Role, u.Suspended, u.TOTPSecret, u.TOTPEnabled,
-			u.Quota.Servers, u.Quota.MemoryMB, u.Quota.CPUPercent, u.Quota.DiskMB, id); err != nil {
+			u.Quota.Servers, u.Quota.MemoryMB, u.Quota.CPUPercent, u.Quota.DiskMB, u.Quota.Databases, id); err != nil {
 			return taken(err)
 		}
 		return adminLeft(ctx, tx)
@@ -155,8 +155,10 @@ func (s *Store) Usage(ctx context.Context) (map[string]api.Quota, error) {
 		q  api.Quota
 	}
 	rows, err := all(ctx, s.R, func(s scanner) (r row, err error) {
-		return r, s.Scan(&r.id, &r.q.Servers, &r.q.MemoryMB, &r.q.CPUPercent, &r.q.DiskMB)
-	}, "SELECT owner_id, count(*), sum(memory_mb), sum(cpu_percent), sum(disk_mb) FROM servers GROUP BY owner_id")
+		return r, s.Scan(&r.id, &r.q.Servers, &r.q.MemoryMB, &r.q.CPUPercent, &r.q.DiskMB, &r.q.Databases)
+	}, `SELECT owner_id, count(*), sum(memory_mb), sum(cpu_percent), sum(disk_mb),
+		(SELECT count(*) FROM databases d JOIN servers o ON o.id = d.server_id WHERE o.owner_id = s.owner_id)
+		FROM servers s GROUP BY owner_id`)
 	m := make(map[string]api.Quota, len(rows))
 	for _, r := range rows {
 		m[r.id] = r.q
@@ -166,9 +168,10 @@ func (s *Store) Usage(ctx context.Context) (map[string]api.Quota, error) {
 
 func usageOf(ctx context.Context, q querier, userID string) (api.Quota, error) {
 	return one(ctx, q, func(s scanner) (u api.Quota, err error) {
-		return u, s.Scan(&u.Servers, &u.MemoryMB, &u.CPUPercent, &u.DiskMB)
-	}, `SELECT count(*), coalesce(sum(memory_mb),0), coalesce(sum(cpu_percent),0), coalesce(sum(disk_mb),0)
-		FROM servers WHERE owner_id = ?`, userID)
+		return u, s.Scan(&u.Servers, &u.MemoryMB, &u.CPUPercent, &u.DiskMB, &u.Databases)
+	}, `SELECT count(*), coalesce(sum(memory_mb),0), coalesce(sum(cpu_percent),0), coalesce(sum(disk_mb),0),
+		(SELECT count(*) FROM databases d JOIN servers o ON o.id = d.server_id WHERE o.owner_id = ?1)
+		FROM servers WHERE owner_id = ?1`, userID)
 }
 
 func (s *Store) UsageOf(ctx context.Context, userID string) (api.Quota, error) {

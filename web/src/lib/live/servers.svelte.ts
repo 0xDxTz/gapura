@@ -5,11 +5,13 @@ import { events } from './events.svelte'
 
 export const HISTORY = 60
 
+const BUSY: Record<string, Phase> = { restore: 'restoring', transfer: 'moving' }
+
 /** One server as the screen sees it: the record, plus what events change about it. */
 export class LiveServer {
   info = $state.raw({} as Server)
   state = $state<State>('unknown')
-  /** What keeps a stopped server from starting: "restore" or nothing. */
+  /** What keeps a stopped server from starting: "restore", "transfer" or nothing. */
   busy = $state('')
   stats = $state.raw<ServerStats>()
   /** The last sixty samples, oldest first. */
@@ -19,7 +21,7 @@ export class LiveServer {
   /** A power action was asked for and its effect has not arrived yet. */
   asked = $state<PowerAction | null>(null)
 
-  readonly phase: Phase = $derived(this.info.suspended ? 'suspended' : this.busy === 'restore' ? 'restoring' : this.state)
+  readonly phase: Phase = $derived(this.info.suspended ? 'suspended' : BUSY[this.busy] ?? this.state)
   /** Stats linger after a stop; only show them while a process exists. */
   readonly up = $derived(this.state === 'running' || this.state === 'starting' || this.state === 'stopping')
 

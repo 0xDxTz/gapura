@@ -12,6 +12,9 @@ const ALLOWED: Record<Phase, PowerAction[]> = {
   stopping: ['kill'],
   installing: [],
   restoring: [],
+  moving: [],
+  // Stopping it keeps it from waking when somebody joins.
+  sleeping: ['start', 'stop'],
   install_failed: [],
   unknown: [],
   suspended: [],

@@ -11,7 +11,7 @@ func TestCleanName(t *testing.T) {
 			t.Errorf("%q became %q: %s", good, name, problem)
 		}
 	}
-	bad := []string{"", " ", "a\nb", "a\x1b[31m", "a\x00", "\xff", strings.Repeat("a", 65)}
+	bad := []string{"", " ", "a\nb", "a\x1b[31m", "a\x00", "a\u2028b", "a\u2029b", "\xff", strings.Repeat("a", 65)}
 	for _, r := range "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u200e\u200f\u061c" {
 		bad = append(bad, "a"+string(r)+"b")
 	}

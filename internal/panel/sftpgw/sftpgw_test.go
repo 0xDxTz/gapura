@@ -3,6 +3,7 @@ package sftpgw
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"crypto/rand"
 	"errors"
 	"fmt"
@@ -35,7 +36,9 @@ type panel struct {
 	suspended bool
 	offline   bool
 	events    []string
-	open      int // SFTP streams
+	open      int           // SFTP streams
+	key       ssh.PublicKey // of ana.maria; nil = removed
+	used      int
 }
 
 func (p *panel) set(change func()) {
@@ -57,6 +60,25 @@ func (p *panel) Refresh(_ context.Context, a core.Actor) (core.Actor, error) {
 	if p.suspended {
 		return a, httpx.Forbidden("Suspended.")
 	}
+	if a.Credential == "k1" && p.key == nil {
+		return a, httpx.Unauthorized()
+	}
+	return a, nil
+}
+
+var errNoKey = errors.New("no such key")
+
+func (p *panel) Find(_ context.Context, login string, key ssh.PublicKey, ip string) (core.Actor, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if login != "ana.maria" || p.key == nil || !bytes.Equal(p.key.Marshal(), key.Marshal()) {
+		return core.Actor{}, errNoKey
+	}
+	return core.Actor{UserID: "u1", Name: login, IP: ip, Credential: "k1"}, nil
+}
+
+func (p *panel) Use(ctx context.Context, a core.Actor) (core.Actor, error) {
+	p.set(func() { p.used++ })
 	return a, nil
 }
 
@@ -107,7 +129,7 @@ func (p *panel) Record(_ context.Context, a core.Actor, event string, s *core.Se
 func start(t *testing.T, tune func(*Server)) (*panel, *Server, string) {
 	t.Helper()
 	p := &panel{dir: t.TempDir(), perms: []string{api.PermFilesRead, api.PermFilesWrite}}
-	s, err := New(p, p, p, filepath.Join(t.TempDir(), "panel", "ssh_host_ed25519"))
+	s, err := New(p, p, p, p, filepath.Join(t.TempDir(), "panel", "ssh_host_ed25519"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +215,7 @@ func TestTransfer(t *testing.T) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if len(p.events) != 1 || p.events[0] != "ana.maria sftp.login srv1 127.0.0.1 map[read_only:false]" {
+	if len(p.events) != 1 || p.events[0] != "ana.maria sftp.login srv1 127.0.0.1 map[method:password read_only:false]" {
 		t.Fatalf("events %q", p.events)
 	}
 }
@@ -451,5 +473,135 @@ func TestOpenSSH(t *testing.T) {
 		if got, err := os.ReadFile(name); err != nil || !bytes.Equal(got, want) {
 			t.Errorf("%s: %d bytes, %v\n%s", name, len(got), err, out)
 		}
+	}
+}
+
+func newKey(t *testing.T) ssh.Signer {
+	t.Helper()
+	_, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := ssh.NewSignerFromKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func dialKeys(addr, user string, banner *string, keys ...ssh.Signer) (*ssh.Client, error) {
+	return ssh.Dial("tcp", addr, &ssh.ClientConfig{
+		User: user, Auth: []ssh.AuthMethod{ssh.PublicKeys(keys...)}, HostKeyCallback: ssh.InsecureIgnoreHostKey(), Timeout: 5 * time.Second,
+		BannerCallback: func(m string) error { *banner += m; return nil },
+	})
+}
+
+func TestSignInWithKey(t *testing.T) {
+	p, _, addr := start(t, func(s *Server) { s.checkEvery = 50 * time.Millisecond })
+	mine := newKey(t)
+	p.set(func() { p.key = mine.PublicKey() })
+	var banner string
+	// Agents offer every key they hold; the right one may come late.
+	c, err := dialKeys(addr, "ana.maria.srv1", &banner, newKey(t), newKey(t), newKey(t), newKey(t), mine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	f, err := sftp.NewClient(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond) // checked again a few times meanwhile
+	if _, err := f.ReadDir("."); err != nil {
+		t.Fatal(err)
+	}
+	p.mu.Lock()
+	if p.used != 1 || len(p.events) != 1 || !strings.Contains(p.events[0], "method:key") {
+		t.Errorf("used %d times, events %q", p.used, p.events)
+	}
+	p.mu.Unlock()
+	p.set(func() { p.key = nil })
+	waitClosed(t, c)
+}
+
+func TestKeyRefused(t *testing.T) {
+	p, _, addr := start(t, nil)
+	mine := newKey(t)
+	p.set(func() { p.key = mine.PublicKey() })
+	var banner string
+	for user, keys := range map[string][]ssh.Signer{
+		"ana.maria.srv1": {newKey(t)}, "bob.srv1": {mine}, "ana": {mine},
+	} {
+		if c, err := dialKeys(addr, user, &banner, keys...); err == nil {
+			c.Close()
+			t.Errorf("%q got in", user)
+		}
+	}
+	if banner != "" {
+		t.Errorf("told a stranger %q", banner)
+	}
+	if c, err := dialKeys(addr, "ana.maria.srv1", &banner, impostor{mine.PublicKey(), newKey(t)}); err == nil {
+		c.Close()
+		t.Error("got in with the public key alone")
+	}
+	if p.used != 0 || banner != "" {
+		t.Errorf("used %d, banner %q", p.used, banner)
+	}
+	if c, err := dialKeys(addr, "ana.maria.other", &banner, mine); err == nil {
+		c.Close()
+		t.Error("got in to an unknown server")
+	}
+	if !strings.Contains(banner, "Server not found.") {
+		t.Errorf("banner %q", banner)
+	}
+}
+
+// impostor offers one key and signs with another.
+type impostor struct {
+	public ssh.PublicKey
+	ssh.Signer
+}
+
+func (i impostor) PublicKey() ssh.PublicKey { return i.public }
+
+func TestOpenSSHWithKey(t *testing.T) {
+	bin, err := exec.LookPath("sftp")
+	if err != nil {
+		t.Skip("no sftp command here")
+	}
+	for _, kind := range [][]string{{"ed25519"}, {"rsa", "-b", "2048"}, {"ecdsa"}} {
+		t.Run(kind[0], func(t *testing.T) {
+			p, _, addr := start(t, nil)
+			tmp := t.TempDir()
+			identity := filepath.Join(tmp, "id")
+			if out, err := exec.Command("ssh-keygen", append([]string{"-q", "-N", "", "-f", identity, "-t"}, kind...)...).CombinedOutput(); err != nil {
+				t.Skipf("ssh-keygen: %v %s", err, out)
+			}
+			line, err := os.ReadFile(identity + ".pub")
+			if err != nil {
+				t.Fatal(err)
+			}
+			key, _, _, _, err := ssh.ParseAuthorizedKey(line)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p.set(func() { p.key = key })
+			batch := filepath.Join(tmp, "batch")
+			if err := os.WriteFile(batch, []byte("mkdir from-key\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			host, port, _ := net.SplitHostPort(addr)
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, bin, "-F", "/dev/null", "-P", port, "-i", identity, "-oIdentitiesOnly=yes",
+				"-oStrictHostKeyChecking=accept-new", "-oUserKnownHostsFile="+filepath.Join(tmp, "known_hosts"), "-b", batch, "ana.maria.srv1@"+host)
+			cmd.Env = append(os.Environ(), "SSH_AUTH_SOCK=")
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("sftp: %v\n%s", err, out)
+			}
+			if _, err := os.Stat(filepath.Join(p.dir, "from-key")); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }

@@ -35,7 +35,7 @@
   let username = $state('')
   let email = $state('')
   let role = $state<string>('user')
-  let quota = $state.raw<Quota>({ servers: 0, memory_mb: 0, cpu_percent: 0, disk_mb: 0 })
+  let quota = $state.raw<Quota>({ servers: 0, memory_mb: 0, cpu_percent: 0, disk_mb: 0, databases: 0 })
   let resetting = $state(false)
 
   /** Takes over what the panel says, and with it the fields. */
