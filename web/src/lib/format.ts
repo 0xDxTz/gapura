@@ -29,6 +29,9 @@ export function percent(locale: string, value: number): string {
 
 export const count = (locale: string, value: number) => number(locale, value)
 
+/** 1.5 -> "1.5" or "1,5". */
+export const decimal = (locale: string, value: number) => number(locale, value, 2)
+
 /** The two largest units: "3d 4h", "12m", "8s". */
 export function duration(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds))
@@ -70,6 +73,10 @@ export function relative(locale: string, at: string | number | Date, now: number
     month: 'short',
     year: sameYear ? undefined : 'numeric',
   }).format(time)
+}
+
+export function date(locale: string, at: string | number | Date): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(at))
 }
 
 export function dateTime(locale: string, at: string | number | Date): string {

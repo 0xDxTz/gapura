@@ -11,6 +11,8 @@ export type * from './template'
 export type * from './types.gen'
 
 type Paging = { cursor?: string; limit?: number }
+/** `event` is a name or the start of one: 'file.' is everything about files. */
+type ActivityQuery = Paging & { event?: string }
 
 const get = <R>(path: string, query?: Record<string, string | number | boolean | undefined>) =>
   request<R>('GET', path, { query })
@@ -26,7 +28,7 @@ export const api = {
   login: (r: T.LoginRequest) => post<T.User>('/api/auth/login', r),
   logout: () => post('/api/auth/logout'),
   overview: () => get<T.Overview>('/api/overview'),
-  activity: (p?: Paging) => get<T.Page<T.Activity>>('/api/activity', p),
+  activity: (p?: ActivityQuery) => get<T.Page<T.Activity>>('/api/activity', p),
   placements: () => get<T.Node[]>('/api/placements'),
 
   account: {
@@ -80,11 +82,12 @@ export const api = {
     get: (id: string) => get<T.ServerDetail>(at(id)),
     create: (r: T.CreateServerRequest) => post<T.ServerDetail>('/api/servers', r),
     update: (id: string, r: T.UpdateServerRequest) => patch<T.ServerDetail>(at(id), r),
-    remove: (id: string) => del(at(id)),
+    /** `force` drops the record of a server whose node is away; admins only. */
+    remove: (id: string, force = false) => request<void>('DELETE', at(id), { query: { force } }),
     power: (id: string, action: PowerAction) => post(`${at(id)}/power`, { action } satisfies T.PowerRequest),
     command: (id: string, command: string) => post(`${at(id)}/command`, { command } satisfies T.CommandRequest),
     reinstall: (id: string, wipe: boolean) => post(`${at(id)}/reinstall`, { wipe } satisfies T.ReinstallRequest),
-    activity: (id: string, p?: Paging) => get<T.Page<T.Activity>>(`${at(id)}/activity`, p),
+    activity: (id: string, p?: ActivityQuery) => get<T.Page<T.Activity>>(`${at(id)}/activity`, p),
   },
 
   members: {

@@ -6,7 +6,8 @@
    * lists; `band` the quiet cloth behind its title. Used nowhere else.
    */
   interface Props {
-    seed: string
+    /** The server's `emblem`, else its id; a template's id. */
+    seed: string | undefined
     /** The template's colour. */
     color: string
     kind?: 'tile' | 'band'
@@ -17,7 +18,7 @@
   let { seed, color, kind = 'tile', size = 40, spec }: Props = $props()
 
   const id = $props.id()
-  const chosen = $derived(spec ?? emblemSpec(seed))
+  const chosen = $derived(spec ?? emblemSpec(seed ?? ''))
   const tile = $derived(emblemTile(chosen))
   const transform = $derived.by(() => {
     const centre = `translate(${-tile.width / 2} ${-tile.height / 2})`

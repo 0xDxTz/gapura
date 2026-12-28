@@ -41,16 +41,18 @@
     ['server.activity', 'tab.activity', 'activity.read'],
   ] as const satisfies readonly (readonly [string, string, Perm])[]
 
+  /** A tab stays lit on the pages below it, such as an open file. */
+  const on = (name: string) => router.view.name === name || !!router.view.name?.startsWith(`${name}.`)
   const tabs = $derived(
     // Console stays even without console.read: it is also the overview.
     TABS.filter(([name, , perm]) => name === 'server.console' || live?.can(perm)).map(([name, label]) => ({
       href: href(name, { id }),
       label: t(label),
-      current: router.is(name),
+      current: on(name),
     })),
   )
   const permitted = $derived(
-    router.is('server.console') || TABS.some(([name, , perm]) => router.is(name) && live?.can(perm)),
+    router.is('server.console') || TABS.some(([name, , perm]) => on(name) && live?.can(perm)),
   )
 </script>
 
@@ -65,12 +67,12 @@
     {/if}
   </div>
 {:else}
-  <div class={['frame', { fill: router.is('server.console') }]}>
+  <div class={['frame', { fill: router.is('server.console') || router.is('server.files.edit') }]}>
     <header>
       {#if info && live}
-        <div class="cloth"><Emblem kind="band" seed={info.id} color={info.color} /></div>
+        <div class="cloth"><Emblem kind="band" seed={info.emblem || info.id} color={info.color} /></div>
         <div class="plinth">
-          <Emblem seed={info.id} color={info.color} size={56} />
+          <Emblem seed={info.emblem || info.id} color={info.color} size={56} />
           <div class="words">
             <h1>{info.name}</h1>
             <div class="facts">
@@ -100,7 +102,7 @@
     flex: 1;
     min-width: 0;
   }
-  /* The console fills the window; its log scrolls, the page does not. */
+  /* The console and the editor fill the window; their content scrolls, the page does not. */
   :global(.shell main:has(> .fill)) {
     height: 100dvh;
     min-height: 640px;

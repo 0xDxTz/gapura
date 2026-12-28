@@ -63,6 +63,10 @@ export interface Variable {
   type: string; // string|int|bool|select|secret
   default?: string;
   options?: string[]; // for select
+  /**
+   * Labels names options for people, by option value: {"1": "Small"}.
+   */
+  labels?: { [key: string]: string};
   required?: boolean;
   pattern?: string; // RE2, whole-string match
   min?: number /* int */;
@@ -77,6 +81,12 @@ export interface Port {
   name: string; // "game", "query", "rcon"; first one is primary
   protocol: string; // tcp|udp|both
   default: number /* int */;
+  /**
+   * Offset ties the port to the primary one: the panel always assigns
+   * primary+Offset. For games that compute further ports themselves.
+   * 0 = independent; not allowed on the primary port.
+   */
+  offset?: number /* int */;
 }
 export interface Limits {
   memory_mb: number /* int */;

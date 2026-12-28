@@ -25,28 +25,9 @@ npm run build:demo   # static demo with the mock, into dist-demo/ (DEMO_BASE set
 | `src/lib/ui/` | components (`$ui/Button.svelte`), each with its props documented |
 | `src/lib/api/` | `api.servers.power(…)`: one typed function per route. `*.gen.ts` come from Go: `make types` |
 | `src/lib/live/` | shared live state: `session`, `servers`, `events`, `useServer()` |
-| `src/lib/i18n/` | `en.ts` is the source, `id.ts` must have the same keys |
+| `src/lib/i18n/` | `en.ts` is the source, `id.ts` must have the same keys. Only the chosen language is downloaded |
 | `src/styles/tokens.css` | colours (light and dark on one line), sizes, motion |
 | `src/mock/` | the fake panel: `data.ts` world, `engine.ts` behaviour, `routes.ts` API |
-
-## Pages still to build
-
-Each exists as a stub with its route, title and permission check in place.
-
-| Route name | File in `src/pages/` | Needs |
-|---|---|---|
-| `server.create` | `CreateServer.svelte` | `api.templates`, `api.placements`, `api.servers.create` |
-| `server.files` | `server/Files.svelte` | `api.files` |
-| `server.backups` | `server/Backups.svelte` | `api.backups`, `useServer().onBackup` |
-| `server.schedules` | `server/Schedules.svelte` | `api.schedules` |
-| `server.members` | `server/Members.svelte` | `api.members` |
-| `server.settings` | `server/Settings.svelte` | `api.servers.update`, `reinstall`, `remove` |
-| `server.activity` | `server/Activity.svelte` | `api.servers.activity` |
-| `account`, `account.security`, `account.keys` | `account/{Account,Security,Keys}.svelte` | `api.account` |
-| `admin.nodes`, `admin.node` | `admin/{Nodes,Node}.svelte` | `api.nodes`, `node` frames of `events` |
-| `admin.users`, `admin.user` | `admin/{Users,User}.svelte` | `api.users` |
-| `admin.templates`, `admin.template` | `admin/{Templates,Template}.svelte` | `api.templates` |
-| `admin.activity`, `admin.webhooks` | `admin/{Activity,Webhooks}.svelte` | `api.activity`, `api.webhooks` |
 
 ## Conventions
 
@@ -61,7 +42,9 @@ header and call `useServer()`:
 ```
 Add it to `routes.ts`, link with `href('server.files', { id }, { path })` in a plain `<a>`, move with
 `router.go(href(…))`. Filters live in the address: `router.query`, `router.setQuery({ q })`.
-Unsaved changes: `$effect(() => (dirty ? router.guard(askToLeave) : undefined))`.
+Something with its own unsaved text or form gets its own address (`server.files.edit`), because the guard asks when the
+path changes, not the query: `$effect(() => (dirty ? router.guard(askToLeave) : undefined))`. A route named below a
+tab's (`server.files.edit`) keeps that tab lit.
 
 **Loading**: `<Skeleton>` while there is nothing, `<ErrorState message retry>` when it failed,
 `<EmptyState text>` with the fixing action when there is nothing to show. Never blank out data that is
@@ -75,10 +58,12 @@ const form = new Form()
   <FormError message={form.message} />
   <Button type="submit" variant="primary" busy={form.busy}>{t('…')}</Button>
 ```
-Fields can be nested: a problem in a schedule step arrives as `steps.0.payload`.
+Fields can be nested: a problem in a schedule step arrives as `steps.0.payload`. A long form ends with
+`<SaveBar {form} {dirty} ondiscard>`, which stays in view, asks before leaving and scrolls to the first refused field.
 
 **Destructive actions**: `await confirm({ title, body, action, danger: true, type: name, run })`. With
-`run` the dialog stays open, busy, and shows the error if it fails.
+`run` the dialog stays open, busy, and shows the error if it fails. When there is a choice between keeping and wiping use
+`<Choices>` in a dialog of its own, with `<StopFirst server>` if the server must be stopped.
 
 **Text**: `t('key', { n })`, never a literal. Add the key to both languages; the compiler checks keys
 and variables. Dates, sizes and numbers through `fmt`; relative times with `<Time at>`.
@@ -105,7 +90,8 @@ themes, 390px wide, and the keyboard.
 Everything works and stays changed until you reload. `?mock=` picks a scene and is remembered for the tab:
 `setup`, `signin`, `user` (not an admin), `empty`, `many` (300 servers), `admin` (back to normal). Any password
 is right except `wrong`; `sekar` has two-step sign-in, code `123456`. In the browser console:
-`gapuraMock.disconnect()`, `.reconnect()`, `.node('n-sgp', false)`, `.flood('survival', 5000)`.
+`gapuraMock.disconnect()`, `.reconnect()`, `.node('n-sgp', false)`, `.flood('survival', 5000)`,
+`.write('survival', '/server.properties', 'text')` (someone else saves a file).
 
 A new route goes into `src/mock/routes.ts` as `'POST /api/…/:id': (r) => result`; throw a `Problem` for
 errors. Production builds contain neither the mock nor the kit.

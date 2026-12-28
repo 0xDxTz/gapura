@@ -1,0 +1,13 @@
+/* The column grid shared by the list of nodes and its heading. */
+.node-cols {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.3fr) 150px minmax(110px, 0.8fr) minmax(130px, 1fr) minmax(130px, 1fr) 64px;
+  align-items: center;
+  column-gap: 28px;
+}
+@media (max-width: 1199px) {
+  .node-cols {
+    grid-template-columns: minmax(160px, 1.3fr) 130px 70px minmax(110px, 1fr) minmax(110px, 1fr) 56px;
+    column-gap: 18px;
+  }
+}

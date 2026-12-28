@@ -64,6 +64,9 @@
     box-shadow: none;
     stroke: var(--on-gold);
   }
+  input[aria-invalid='true']:not(:checked) + svg {
+    box-shadow: inset 0 0 0 1.5px var(--bad);
+  }
   input:focus-visible + svg {
     outline: 2px solid var(--gold-ink);
     outline-offset: 2px;

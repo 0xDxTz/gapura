@@ -7,8 +7,10 @@ export const routes = {
 
   'server.console': { path: '/servers/:id', page: () => import('./pages/server/Console.svelte'), frame: 'server' },
   'server.files': { path: '/servers/:id/files', page: () => import('./pages/server/Files.svelte'), frame: 'server' },
+  'server.files.edit': { path: '/servers/:id/files/edit', page: () => import('./pages/server/files/Open.svelte'), frame: 'server' },
   'server.backups': { path: '/servers/:id/backups', page: () => import('./pages/server/Backups.svelte'), frame: 'server' },
   'server.schedules': { path: '/servers/:id/schedules', page: () => import('./pages/server/Schedules.svelte'), frame: 'server' },
+  'server.schedules.edit': { path: '/servers/:id/schedules/:schedule', page: () => import('./pages/server/schedules/Edit.svelte'), frame: 'server' },
   'server.members': { path: '/servers/:id/members', page: () => import('./pages/server/Members.svelte'), frame: 'server' },
   'server.settings': { path: '/servers/:id/settings', page: () => import('./pages/server/Settings.svelte'), frame: 'server' },
   'server.activity': { path: '/servers/:id/activity', page: () => import('./pages/server/Activity.svelte'), frame: 'server' },

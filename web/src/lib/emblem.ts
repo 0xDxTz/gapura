@@ -1,6 +1,6 @@
 /**
- * The emblem: a piece of batik geometry derived from a server's id, so that it
- * is always the same and never stored. Six classic motifs, each in a few cuts
+ * The emblem: a piece of batik geometry derived from a short seed the server
+ * carries (its id, unless someone picked another pattern). Six classic motifs, each in a few cuts
  * and four colourings, all tinted by the template's colour (see ui/Emblem.svelte).
  *
  * Every motif is a seamless tile whose most telling part sits at its centre,

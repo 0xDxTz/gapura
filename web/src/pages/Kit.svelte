@@ -31,6 +31,7 @@
   import Panel from '$ui/Panel.svelte'
   import PasswordInput from '$ui/PasswordInput.svelte'
   import Rows from '$ui/Rows.svelte'
+  import Choices from '$ui/Choices.svelte'
   import Segmented from '$ui/Segmented.svelte'
   import Select from '$ui/Select.svelte'
   import Skeleton from '$ui/Skeleton.svelte'
@@ -55,6 +56,7 @@
   let on = $state(true)
   let off = $state(false)
   let view = $state<'list' | 'grid' | 'tree'>('list')
+  let files = $state<'keep' | 'wipe'>('keep')
   let dialog = $state(false)
 
   const phases: Phase[] = ['running', 'starting', 'stopping', 'installing', 'offline', 'crashed', 'install_failed', 'unknown', 'suspended']
@@ -149,6 +151,14 @@
         <Switch bind:checked={off} label="Start with the node" />
       </div>
       <Segmented label="View" bind:value={view} options={[{ value: 'list', label: 'List', count: 12 }, { value: 'grid', label: 'Grid' }, { value: 'tree', label: 'Tree' }]} />
+      <Choices
+        label="Files"
+        bind:value={files}
+        options={[
+          { value: 'keep', label: 'Keep newer files', hint: 'Files from the backup replace what is there.' },
+          { value: 'wipe', label: 'Delete everything first', hint: 'Everything added since then is lost.', danger: true },
+        ]}
+      />
     </div>
     <div class="gap"><FormError message="The node has only 2 GB of memory left. Choose less, or another node." /></div>
     {#snippet footer()}<Button>Cancel</Button><Button variant="primary">Save changes</Button>{/snippet}
