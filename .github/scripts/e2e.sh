@@ -121,7 +121,7 @@ is "no new privileges" "$(get "$a" /out.txt | awk '/^NoNewPrivs/ {print $2}')" 1
 step "Look from outside"
 if [ "$root" = 1 ]; then
 	uid_a=$(stat -c %u "$data/node/volumes/$a") uid_b=$(stat -c %u "$data/node/volumes/$b")
-	[ "$uid_a" -ge 1900000000 ] && [ "$uid_b" -ge 1900000000 ] && [ "$uid_a" != "$uid_b" ] || fail "uids $uid_a and $uid_b"
+	if [ "$uid_a" -lt 1900000000 ] || [ "$uid_b" -lt 1900000000 ] || [ "$uid_a" = "$uid_b" ]; then fail "uids $uid_a and $uid_b"; fi
 	ok "every server has its own uid: $uid_a, $uid_b"
 	is "the game runs as that uid" "$(get "$a" /out.txt | awk '/^uid/ {print $2}')" "$uid_a"
 	is "an uploaded file belongs to it" "$(stat -c %u "$data/node/volumes/$a/start.sh")" "$uid_a"
