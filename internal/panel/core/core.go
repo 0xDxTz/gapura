@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/game-panel/internal/panel/httpx"
 )
 
 // Actor is who performs an action. System actors have an empty UserID and act
@@ -33,6 +34,18 @@ func WithActor(ctx context.Context, a Actor) context.Context {
 func ActorFrom(ctx context.Context) (Actor, bool) {
 	a, ok := ctx.Value(actorKey{}).(Actor)
 	return a, ok
+}
+
+// RequireAdmin returns the actor of an admin-only route, or the error to send.
+func RequireAdmin(ctx context.Context) (Actor, error) {
+	a, ok := ActorFrom(ctx)
+	if !ok {
+		return Actor{}, httpx.Unauthorized()
+	}
+	if !a.Admin && !a.System() {
+		return Actor{}, httpx.Forbidden("Only an admin can do this.")
+	}
+	return a, nil
 }
 
 // ServerRef is the little that feature packages need to know about a server.
@@ -62,6 +75,9 @@ type Accounts interface {
 	// same rate limit as the web login. Accounts with TOTP must append the
 	// six digits to the password.
 	Login(ctx context.Context, login, password, ip string) (Actor, error)
+	// Refresh returns the actor with its present name and role, or an error
+	// when the account was suspended or deleted. Long connections call it.
+	Refresh(ctx context.Context, a Actor) (Actor, error)
 }
 
 // Recorder is implemented by internal/panel/activity: it stores the entry and

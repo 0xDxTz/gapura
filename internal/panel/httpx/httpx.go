@@ -3,10 +3,12 @@
 package httpx
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 
@@ -84,9 +86,17 @@ func NoContent(w http.ResponseWriter) error {
 
 // Decode reads a JSON body of at most 1 MiB and rejects unknown fields.
 func Decode(r *http.Request, v any) error {
-	d := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20))
+	// Read to the end: only then does the server watch for a client that leaves.
+	body, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, 1<<20))
+	if err != nil {
+		return Invalid("The request body could not be read: "+err.Error(), nil)
+	}
+	d := json.NewDecoder(bytes.NewReader(body))
 	d.DisallowUnknownFields()
-	if err := d.Decode(v); err != nil {
+	if err = d.Decode(v); err == nil && d.More() {
+		err = errors.New("something follows the JSON value")
+	}
+	if err != nil {
 		return Invalid("The request body is not valid: "+err.Error(), nil)
 	}
 	return nil
