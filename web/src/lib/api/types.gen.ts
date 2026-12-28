@@ -189,8 +189,10 @@ export interface NodeJoin {
   command: string; // ready to paste on the machine
 }
 /**
- * ServerState values. "offline" is a cleanly stopped server; "crashed" exited
- * on its own; "unknown" means its node is not connected.
+ * ServerState values. "offline" is a cleanly stopped server, whether the panel
+ * or the game itself ended it (exit code 0, e.g. /stop typed in the game).
+ * "crashed" ended by itself with another exit code or a signal, or with any
+ * before it was ever running. "unknown" means its node is not connected.
  * 	installing → offline ⇄ starting → running → stopping → offline
  * 	                                      ↘ crashed
  * 	install_failed
@@ -208,6 +210,7 @@ export interface Server {
   template_name: string;
   game: string;
   color: string;
+  emblem: string; // seed of the generated picture; the id unless someone chose another
   state: State;
   suspended: boolean;
   address: string; // host:port of the primary port
@@ -269,6 +272,7 @@ export interface CreateServerRequest {
   variables: { [key: string]: string};
   ports?: { [key: string]: number /* int */}; // by port name; missing = automatic
   start_after_install: boolean;
+  emblem?: string; // 8 to 16 of a-z and 0-9; empty = the server's id
 }
 export interface UpdateServerRequest {
   name?: string;
@@ -281,6 +285,7 @@ export interface UpdateServerRequest {
   start?: string; // "" resets to the template's
   auto_start?: boolean;
   crash_restart?: boolean;
+  emblem?: string;
 }
 export interface PowerRequest {
   action: string; // start|stop|restart|kill

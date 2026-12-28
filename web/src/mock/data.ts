@@ -36,7 +36,10 @@ export const nodes: Node[] = [
     online: false,
     last_seen_at: ago(23),
     memory_mb: 12288,
-    info: { version: 'v2.0.0', hostname: 'nuc', os: 'Fedora 43', kernel: '6.17.8', arch: 'amd64', cpu_model: 'Intel Core i5-1240P', cpu_cores: 16, memory_mb: 15820, disk_mb: 476837, driver: 'systemd-user', isolation: 'sandbox', warnings: ['Memory limits are not enforced: the memory controller is not delegated to this user. Run the node as root, or enable delegation for the user session.'] },
+    info: { version: 'v2.0.0', hostname: 'nuc', os: 'Fedora 43', kernel: '6.17.8', arch: 'amd64', cpu_model: 'Intel Core i5-1240P', cpu_cores: 16, memory_mb: 15820, disk_mb: 476837, driver: 'systemd-user', isolation: 'sandbox', warnings: [
+      'Servers stop when bagas logs out and do not start at boot. To fix it run: sudo loginctl enable-linger bagas',
+      "CPU limits are not enforced because systemd does not delegate them to users here. To fix it run: sudo mkdir -p /etc/systemd/system/user@.service.d && printf '[Service]\\nDelegate=cpu memory pids\\n' | sudo tee /etc/systemd/system/user@.service.d/delegate.conf && sudo systemctl daemon-reload, then log in again.",
+    ] },
   }),
 ]
 
@@ -83,7 +86,14 @@ export const templates: Template[] = [
   template('minecraft-paper', 'Paper', 'Minecraft: Java Edition', 'minecraft', '#4f9d5b', 'Fast Minecraft server that runs Bukkit, Spigot and Paper plugins.', minecraft),
   template('minecraft-fabric', 'Fabric', 'Minecraft: Java Edition', 'minecraft', '#b8935a', 'Light mod loader for Minecraft.', minecraft),
   template('minecraft-bedrock', 'Bedrock', 'Minecraft: Bedrock Edition', 'minecraft', '#5d7f99', 'For players on phones, consoles and Windows.', { ...minecraft, runtime: {}, query: { type: 'bedrock', port: 'game' } }),
-  template('valheim', 'Valheim', 'Valheim', 'survival', '#4a78b8', 'Viking survival for up to ten friends.', steam(2456, [variable('WORLD', 'World name', 'string', 'Midgard', { required: true })])),
+  template('valheim', 'Valheim', 'Valheim', 'survival', '#4a78b8', 'Viking survival for up to ten friends.', {
+    ...steam(2456, [
+      variable('WORLD', 'World name', 'string', 'Midgard', { required: true }),
+      variable('JOIN_PASSWORD', 'Join password', 'secret', '', { required: true, description: 'At least five characters. The game does not start without one.' }),
+      variable('PRESET', 'Difficulty', 'select', 'normal', { required: true, options: ['easy', 'normal', 'hard'], labels: { easy: 'Easy', normal: 'Normal', hard: 'Hard' } }),
+    ]),
+    ports: [{ name: 'game', protocol: 'udp', default: 2456 }, { name: 'query', protocol: 'udp', default: 2457, offset: 1 }, { name: 'crossplay', protocol: 'udp', default: 2458, offset: 2 }],
+  }),
   template('rust', 'Rust', 'Rust', 'survival', '#c4492d', 'Survival with raids and wipes. Needs a lot of memory.', { ...steam(28015), limits: { memory_mb: 12288, cpu_percent: 400, disk_mb: 40960 } }),
   template('cs2', 'Counter-Strike 2', 'Counter-Strike 2', 'shooter', '#dc9a2e', 'Competitive, casual and community modes.', { ...steam(27015, [variable('GSLT', 'Game server login token', 'secret', '', { description: 'From steamcommunity.com/dev/managegameservers.' })]), notices: ['A public server needs a Steam game server login token.'] }),
   template('factorio', 'Factorio', 'Factorio', 'sandbox', '#c9762b', 'The factory must grow.', { stop: { signal: 'SIGINT', timeout_seconds: 90 } }),
@@ -101,6 +111,38 @@ export const summary = (t: Template, count: number): TemplateSummary => ({
   builtin: !IMPORTED.has(t.id), limits: t.limits, server_count: count,
 })
 export const markImported = (id: string) => IMPORTED.add(id)
+export const isBuiltin = (id: string) => templates.some((t) => t.id === id) && !IMPORTED.has(id)
+
+/** Reads just enough of an egg, or of our own format, to give a believable preview. */
+export function importTemplate(egg: any, text: string, id: string, name: string): Template {
+  const line = (key: string) => new RegExp(`^${key}:\\s*(.+)$`, 'm').exec(text)?.[1]?.replace(/^["']|["']$/g, '')
+  const variables = (egg?.variables ?? []).map((v: any) =>
+    variable(v.env_variable, v.name, /^\d+$/.test(v.default_value) ? 'int' : 'string', String(v.default_value ?? ''), { description: v.description, required: /required/.test(v.rules ?? ''), admin_only: !v.user_editable }),
+  )
+  return {
+    ...template(id, name, egg ? name : (line('game') ?? name), line('category') ?? 'generic', line('color') ?? '#7a8f6a', egg?.description || line('description') || name),
+    variables: egg ? variables : (templates.find((t) => t.id === id)?.variables ?? []),
+    start: (egg?.startup ?? line('start') ?? './start.sh').replace(/\{\{SERVER_MEMORY\}\}/g, '{{MEMORY_MB}}'),
+    stop: egg?.config?.stop?.startsWith?.('^') ? { signal: 'SIGINT', timeout_seconds: 30 } : { command: egg?.config?.stop ?? 'stop', timeout_seconds: 30 },
+    verified: false, // only maintainers verify
+  }
+}
+export const eggWarnings = (t: Template) => [
+  `Eggs do not say how much memory the game needs or which port it normally uses. Check the recommended memory (${t.limits.memory_mb} MB) and the default port (${t.ports[0]!.default}).`,
+  'The install script wanted to install packages, which needs root and was removed. Make sure the machine has: jq.',
+  'The egg does not say which console line means the server has started, so it counts as running at once.',
+]
+
+/** A plain YAML writer for the shapes a template has. */
+export function toYaml(value: unknown, indent = ''): string {
+  if (typeof value !== 'object' || value === null) return JSON.stringify(value)
+  const rows = Array.isArray(value)
+    ? value.map((v) => `${indent}- ${toYaml(v, `${indent}  `).trimStart()}`)
+    : Object.entries(value)
+        .filter(([, v]) => v !== undefined && v !== '' && v !== false && !(typeof v === 'object' && !Object.keys(v).length))
+        .map(([k, v]) => (typeof v === 'object' ? `${indent}${k}:\n${toYaml(v, `${indent}  `)}` : typeof v === 'string' && /^[\w][\w .-]*$/.test(v) ? `${indent}${k}: ${v}` : `${indent}${k}: ${JSON.stringify(v)}`))
+  return rows.join('\n')
+}
 
 export const PERMISSIONS = [
   'console.read', 'console.write', 'power', 'files.read', 'files.write', 'backups.read', 'backups.write',
@@ -123,6 +165,8 @@ export interface MockServer {
 
 interface Seed {
   id: string
+  /** Defaults to the id, as in the panel. */
+  emblem?: string
   name: string
   template: string
   node: string
@@ -161,7 +205,7 @@ export function makeServer(seed: Seed): MockServer {
   const t = templates.find((x) => x.id === seed.template)!
   const n = nodes.find((x) => x.id === seed.node)!
   const server: Server = {
-    id: seed.id, name: seed.name, description: seed.description ?? '', owner_id: seed.owner,
+    id: seed.id, emblem: seed.emblem || seed.id, name: seed.name, description: seed.description ?? '', owner_id: seed.owner,
     owner_name: users.find((u) => u.id === seed.owner)!.username, node_id: n.id, node_name: n.name,
     template_id: t.id, template_name: t.name, game: t.game, color: t.color ?? '', state: seed.state, suspended: false,
     address: `${n.public_host}:${seed.port}`, ports: t.ports.map((p, i) => ({ name: p.name, protocol: p.protocol, port: seed.port + i })),
@@ -171,7 +215,7 @@ export function makeServer(seed: Seed): MockServer {
   const [online, max] = seed.online ?? [0, 16]
   return {
     detail: {
-      ...server, start: '', start_default: t.start, variables: Object.fromEntries(t.variables.map((v) => [v.key, v.default])), template: t,
+      ...server, start: '', start_default: t.start, variables: Object.fromEntries(t.variables.map((v) => [v.key, v.type === 'bool' && v.required ? 'true' : v.default])), template: t,
       auto_start: true, crash_restart: true, sftp: { enabled: true, host: 'panel.gapura.example', port: 2022, username: `raka.${seed.id}` },
       restart_needed: false, ...seed.more,
     },
@@ -280,13 +324,13 @@ export const makeSchedules = (): Schedule[] => [
 ]
 
 export const makeMembers = (): Member[] => [
-  { user_id: 'u-sekar', username: 'sekar', email: 'sekar@example.com', permissions: ['console.read', 'console.write', 'power', 'files.read', 'activity.read'], created_at: ago(120 * 1440) },
-  { user_id: 'u-bima', username: 'bima', email: 'bima@example.com', permissions: ['console.read'], created_at: ago(14 * 1440) },
+  { user_id: 'u-sekar', username: 'sekar', email: 'sekar@example.com', permissions: ['console.read', 'console.write', 'power', 'backups.read', 'schedules.read', 'activity.read'], created_at: ago(120 * 1440) },
+  { user_id: 'u-bima', username: 'bima', email: 'bima@example.com', permissions: ['console.read', 'files.read', 'activity.read'], created_at: ago(14 * 1440) },
 ]
 
 export const webhooks: Webhook[] = [
   { id: 'w-1', name: 'Staff channel', url: 'https://discord.com/api/webhooks/118/…', format: 'discord', events: ['server.crash', 'server.install_failed', 'node.offline'], enabled: true, last_status: '204 No Content', last_sent_at: ago(23), created_at: ago(200 * 1440) },
-  { id: 'w-2', name: 'Status page', url: 'https://status.gapura.example/hook', format: 'json', events: ['server.*'], enabled: false, last_status: 'connection refused', last_sent_at: ago(16000), created_at: ago(90 * 1440) },
+  { id: 'w-2', name: 'Status page', url: 'https://status.gapura.example/hook', format: 'json', events: ['server.*', 'node.offline', 'node.online'], enabled: true, last_status: 'Failed: connection refused', last_sent_at: ago(16000), created_at: ago(90 * 1440) },
 ]
 
 let sequence = 1000
@@ -305,6 +349,18 @@ export const activity: Activity[] = [
   record('server.power', 'raka', 312, at('kampung'), { action: 'restart' }),
   record('schedule.run', 'schedule: Nightly backup', 460, at('survival'), { schedule_id: 's1', name: 'Nightly backup', result: 'ok' }),
   record('server.command', 'sekar', 55, at('survival'), { command: 'whitelist add Laras' }),
+  record('server.power', 'raka', 6180, at('survival'), { action: 'start' }),
+  record('server.settings', 'raka', 6190, at('survival'), { changed: ['limits', 'variables'], variables: ['MAX_PLAYERS', 'MOTD'] }),
+  record('schedule.run', 'schedule: Morning restart', 8900, at('survival'), { schedule_id: 's2', name: 'Morning restart', result: 'error: step 1: Node "jakarta-1" is not connected.' }),
+  record('backup.done', 'system', 2897, at('survival'), { backup_id: 'b1', name: 'Before 1.21.11 update', size_bytes: 7_940_000_000 }),
+  record('backup.failed', 'system', 1890, at('survival'), { backup_id: 'b2', name: 'Nightly', error: 'There is not enough free space for the backup.' }),
+  record('sftp.login', 'raka', 1465, at('survival'), { read_only: false }),
+  ...['EssentialsX-2.22.0.jar', 'LuckPerms-Bukkit-5.5.17.jar', 'WorldEdit-7.3.17.jar', 'CoreProtect-23.1.jar', 'Chunky-1.4.40.jar'].map((name) =>
+    record('file.write', 'raka', 1460, at('survival'), { path: `/plugins/${name}` }),
+  ),
+  record('file.rename', 'raka', 1458, at('survival'), { path: '/plugins/old', to: '/plugins/disabled' }),
+  record('file.delete', 'raka', 1455, at('survival'), { paths: ['/logs/2026-12-20-1.log.gz', '/logs/2026-12-21-1.log.gz'] }),
+  record('member.update', 'raka', 310, at('survival'), { user_id: 'u-sekar', username: 'sekar', permissions: ['console.read', 'console.write', 'power', 'backups.read', 'schedules.read', 'activity.read'] }),
   record('auth.login', 'sekar', 47, undefined, { method: 'totp' }),
   record('node.offline', 'system', 23, undefined, { node_id: 'n-lab', name: 'basement' }),
   record('server.crash', 'system', 12, at('palpagos')),

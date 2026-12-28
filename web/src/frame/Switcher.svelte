@@ -28,7 +28,8 @@
   )
   /** Stay on the same tab when hopping between servers. */
   const link = (server: string) => {
-    const name = router.view.name
+    // An open file or schedule only exists here, its tab does everywhere.
+    const name = router.view.name?.split('.').slice(0, 2).join('.')
     return name?.startsWith('server.') && name !== 'server.create'
       ? href(name as 'server.console', { id: server })
       : href('server.console', { id: server })
@@ -67,7 +68,7 @@
 
 <button bind:this={button} class="open" type="button" popovertarget={id} aria-haspopup="dialog" aria-expanded={open}>
   {#if current}
-    <Emblem seed={current.id} color={current.info.color} size={22} />
+    <Emblem seed={current.info.emblem || current.id} color={current.info.color} size={22} />
     <span class="clip name">{current.info.name}</span>
     <ChevronsUpDown size={15} />
   {:else}
@@ -105,7 +106,7 @@
           onpointermove={() => (active = i)}
           onclick={() => popover?.hidePopover()}
         >
-          <Emblem seed={server.id} color={server.info.color} size={28} />
+          <Emblem seed={server.info.emblem || server.id} color={server.info.color} size={28} />
           <span class="clip"><b class="clip">{server.info.name}</b><small class="clip">{server.info.game}</small></span>
           <StateBadge phase={server.phase} bare />
         </a>

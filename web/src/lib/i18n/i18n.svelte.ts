@@ -1,6 +1,6 @@
 import * as format from '$lib/format'
 import { load, save } from '$lib/storage'
-import { en } from './en'
+import type { en } from './en'
 
 /** A plain text, or one per plural form, chosen by the variable `n`. */
 export type Text = string | { one: string; other: string }
@@ -19,14 +19,15 @@ type Args<K extends Key> = [VarsOf<(typeof en)[K]>] extends [never]
 /** Keys whose text has no variables: for tables of labels. */
 export type PlainKey = { [K in Key]: [VarsOf<(typeof en)[K]>] extends [never] ? K : never }[Key]
 
+// Both on demand, so that nobody downloads a language they do not read.
 const loaders: Record<Locale, () => Promise<Messages>> = {
-  en: async () => en,
+  en: async () => (await import('./en')).en,
   id: async () => (await import('./id')).id,
 }
 
 class I18n {
   locale = $state<Locale>('en')
-  messages = $state.raw<Messages>(en)
+  messages = $state.raw({} as Messages)
   #plural = new Intl.PluralRules('en')
 
   /** Loads the stored language, else the browser's. Call before the first render. */
@@ -45,7 +46,7 @@ class I18n {
   }
 
   text(key: Key, vars?: Record<string, string | number>): string {
-    let text = this.messages[key] ?? en[key]
+    let text = this.messages[key]
     if (typeof text !== 'string') text = this.#plural.select(Number(vars?.n)) === 'one' ? text.one : text.other
     if (!vars) return text
     return text.replace(/\{(\w+)\}/g, (_, name: string) => {
@@ -67,8 +68,10 @@ export const fmt = {
   megabytes: (n: number) => format.megabytes(i18n.locale, n),
   percent: (n: number) => format.percent(i18n.locale, n),
   count: (n: number) => format.count(i18n.locale, n),
+  decimal: (n: number) => format.decimal(i18n.locale, n),
   duration: format.duration,
   relative: (at: string | number | Date, now: number) => format.relative(i18n.locale, at, now),
+  date: (at: string | number | Date) => format.date(i18n.locale, at),
   dateTime: (at: string | number | Date) => format.dateTime(i18n.locale, at),
   clock: format.clock,
 }

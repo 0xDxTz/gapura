@@ -2,7 +2,8 @@
 import type * as T from '$lib/api'
 import type { PowerAction } from '$lib/api'
 import * as db from './data'
-import { addActivity, addRunner, broadcast, refresh, Runner, runners } from './engine'
+import { parse, upcoming } from '../pages/server/schedules/cron'
+import { addActivity, addRunner, broadcast, joinSoon, refresh, Runner, runners } from './engine'
 import { ago, int, newId, nowIso } from './random'
 
 export class Problem {
@@ -79,6 +80,8 @@ const need = (value: unknown, field: string, message: string) => {
 
 function page(list: T.Activity[], r: Request): T.Page<T.Activity> {
   const limit = Number(r.query.get('limit')) || 50
+  const event = r.query.get('event')
+  if (event) list = list.filter((a) => a.event.startsWith(event))
   const from = Number(r.query.get('cursor')) || 0
   // Members see who did what, but only admins see from which address others did it.
   const items = list.slice(from, from + limit).map((a) => (me!.role === 'admin' || a.actor_id === me!.id ? a : { ...a, ip: undefined }))
@@ -92,10 +95,15 @@ const POWER: Record<PowerAction, T.State[]> = {
   kill: ['running', 'starting', 'stopping'],
 }
 
+const nextRun = (s: T.SaveScheduleRequest) => {
+  const cron = s.enabled ? parse(s.cron) : null
+  return cron ? upcoming(cron, s.timezone, 1)[0]?.toISOString() : undefined
+}
+
 function checkSchedule(s: T.SaveScheduleRequest) {
   const fields: Record<string, string> = {}
   if (!s.name?.trim()) fields.name = 'Enter a name.'
-  if (s.cron?.trim().split(/\s+/).length !== 5) fields.cron = 'Use five fields: minute, hour, day, month, weekday.'
+  if (!parse(s.cron ?? '')) fields.cron = 'Not a cron expression: needs five fields: minute, hour, day of month, month, day of week.'
   if (!s.steps?.length) fields.steps = 'Add at least one step.'
   s.steps?.forEach((step, i) => {
     if (step.action === 'command' && !step.payload.trim()) fields[`steps.${i}.payload`] = 'Enter a command.'
@@ -162,9 +170,21 @@ function fileOp(files: Map<string, db.MockFile>, op: T.FileOp) {
   }
 }
 
+/** A server icon: a few grass blocks. */
+function picture(): Promise<Blob> {
+  const canvas = new OffscreenCanvas(64, 64)
+  const c = canvas.getContext('2d')!
+  for (let i = 0; i < 64; i++) {
+    const [x, y] = [i % 8, i >> 3]
+    c.fillStyle = y < 3 ? ['#5f9f3f', '#6fb04a', '#4f8a35'][(x * 5 + y * 3) % 3]! : ['#7a5638', '#8b6442', '#69482e'][(x * 3 + y * 7) % 3]!
+    c.fillRect(x * 8, y * 8, 8, 8)
+  }
+  return canvas.convertToBlob()
+}
+
 // ---------- routes ----------
 
-const joinCommand = (token: string) => `curl -fsSL https://panel.gapura.example/install.sh | sh -s -- node --panel https://panel.gapura.example --token ${token}`
+const joinCommand = (token: string) => `gapura node --panel https://panel.gapura.example --token ${token}`
 const sessions: T.Session[] = [
   { id: 's-1', current: true, ip: '103.28.12.7', user_agent: navigator.userAgent, created_at: ago(120), last_seen_at: ago(0), expires_at: ago(-43000) },
   { id: 's-2', current: false, ip: '36.68.55.120', user_agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 Version/19.1 Mobile/15E148 Safari/604.1', created_at: ago(9000), last_seen_at: ago(190), expires_at: ago(-34000) },
@@ -212,7 +232,7 @@ export const routes: Record<string, Handler> = {
   },
 
   // account
-  'GET /api/account': () => user(),
+  'GET /api/account': () => (refresh(), user()),
   'PATCH /api/account': ({ body }) => Object.assign(user(), body),
   'POST /api/account/password': ({ body }) => {
     if (body.current === 'wrong') throw new Problem(400, 'invalid', 'Your current password is not right.', { current: 'Not your current password.' })
@@ -241,7 +261,7 @@ export const routes: Record<string, Handler> = {
   'DELETE /api/account/keys/:kid': ({ params }) => void (keys = keys.filter((k) => k.id !== params.kid)),
 
   // users
-  'GET /api/users': () => (admin(), db.users),
+  'GET /api/users': () => (admin(), refresh(), db.users),
   'POST /api/users': ({ body }) => {
     admin()
     need(body.username, 'username', 'Enter a username.')
@@ -253,7 +273,7 @@ export const routes: Record<string, Handler> = {
     log('user.create', { user_id: made.id, username: made.username, role: made.role })
     return json(201, made)
   },
-  'GET /api/users/:uid': ({ params }) => (admin(), find(db.users, params.uid!, 'User')),
+  'GET /api/users/:uid': ({ params }) => (admin(), refresh(), find(db.users, params.uid!, 'User')),
   'PATCH /api/users/:uid': ({ params, body }) => {
     admin()
     const { password: _, ...rest } = body
@@ -279,21 +299,35 @@ export const routes: Record<string, Handler> = {
     db.nodes.push(made)
     const token = `gpn_${newId()}${newId()}`
     log('node.create', { node_id: made.id, name: made.name })
+    joinSoon(made)
     return json(201, { node: made, token, command: joinCommand(token) } satisfies T.NodeJoin)
   },
   'GET /api/nodes/:nid': ({ params }) => (admin(), refresh(), find(db.nodes, params.nid!, 'Node')),
-  'PATCH /api/nodes/:nid': ({ params, body }) => (admin(), Object.assign(find(db.nodes, params.nid!, 'Node'), body)),
+  'PATCH /api/nodes/:nid': ({ params, body }) => {
+    admin()
+    if (body.name !== undefined && !body.name.trim()) throw invalid({ name: 'Enter a name.' })
+    if (body.port_end < body.port_start) throw invalid({ port_end: 'Must be between the first port and 65535.' })
+    refresh()
+    return Object.assign(find(db.nodes, params.nid!, 'Node'), body)
+  },
   'DELETE /api/nodes/:nid': ({ params }) => {
     admin()
     refresh()
     const target = find(db.nodes, params.nid!, 'Node')
+    if (target.local) throw conflict('The local node is part of the panel. Start the panel with --no-local-node to do without it.')
     if (target.server_count) throw conflict(`${target.name} still has ${target.server_count} servers. Delete them first.`)
     db.nodes.splice(db.nodes.indexOf(target), 1)
   },
   'POST /api/nodes/:nid/token': ({ params }): T.NodeJoin => {
     admin()
     const token = `gpn_${newId()}${newId()}`
-    return { node: find(db.nodes, params.nid!, 'Node'), token, command: joinCommand(token) }
+    const target = find(db.nodes, params.nid!, 'Node')
+    if (target.local) throw conflict('The local node runs inside the panel and has no token.')
+    target.online = false
+    broadcast({ type: 'node', node_id: target.id, online: false })
+    log('node.token', { node_id: target.id, name: target.name })
+    joinSoon(target)
+    return { node: target, token, command: joinCommand(token) }
   },
   'GET /api/placements': () => (user(), refresh(), db.nodes.map(({ id, name, public_host, online, memory_mb, local, reserved, info }) => ({ id, name, public_host, online, memory_mb: memory_mb || info?.memory_mb || 0, local, reserved, port_start: 0, port_end: 0, disk_mb: 0, server_count: 0, created_at: nowIso() }))),
 
@@ -302,14 +336,24 @@ export const routes: Record<string, Handler> = {
   'GET /api/webhooks': () => (admin(), db.webhooks),
   'POST /api/webhooks': ({ body }) => {
     admin()
-    if (!/^https?:\/\//.test(body.url)) throw invalid({ url: 'Enter an address that starts with https://.' })
+    const wrong: Record<string, string> = {}
+    if (!body.name.trim()) wrong.name = 'Must have 1 to 100 characters.'
+    if (!/^https?:\/\/\S+/.test(body.url)) wrong.url = 'Must be a complete http:// or https:// address.'
+    if (!body.events.length) wrong.events = 'Choose between 1 and 100 events.'
+    if (Object.keys(wrong).length) throw invalid(wrong)
     const made: T.Webhook = { ...body, id: newId(), created_at: nowIso() }
     db.webhooks.push(made)
     return json(201, { ...made, secret: `whsec_${newId()}${newId()}` } satisfies T.CreatedWebhook)
   },
   'PATCH /api/webhooks/:wid': ({ params, body }) => (admin(), Object.assign(find(db.webhooks, params.wid!, 'Webhook'), body)),
   'DELETE /api/webhooks/:wid': ({ params }) => (admin(), void db.webhooks.splice(db.webhooks.indexOf(find(db.webhooks, params.wid!, 'Webhook')), 1)),
-  'POST /api/webhooks/:wid/test': ({ params }) => (admin(), Object.assign(find(db.webhooks, params.wid!, 'Webhook'), { last_status: '200 OK', last_sent_at: nowIso() })),
+  'POST /api/webhooks/:wid/test': async ({ params }) => {
+    admin()
+    const target = find(db.webhooks, params.wid!, 'Webhook')
+    await new Promise((done) => setTimeout(done, 700))
+    const last_status = target.last_status?.startsWith('Failed') ? target.last_status : target.format === 'discord' ? '204 No Content' : '200 OK'
+    return Object.assign(target, { last_status, last_sent_at: nowIso() })
+  },
   'GET /api/templates': () => (user(), db.templates.map((t) => db.summary(t, [...runners.values()].filter((r) => r.s.detail.template_id === t.id).length))),
   'GET /api/templates/:tid': ({ params }) => (user(), find(db.templates, params.tid!, 'Template')),
   'POST /api/templates/import': ({ body }): T.ImportTemplateResult => {
@@ -324,17 +368,30 @@ export const routes: Record<string, Handler> = {
         throw invalid({ content: 'This is not valid JSON.' })
       }
     }
-    if (!name) throw invalid({ content: 'No name found. Is this a template?' })
-    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-    // Only maintainers verify, so an imported template never claims it.
-    const made: T.Template = { ...structuredClone(db.templates.at(-1)!), id, name, game: name, verified: false }
-    if (!body.dry_run) {
-      db.templates.push(made)
-      db.markImported(id)
+    if (!name) throw invalid({ content: 'line 1: name: is required\nline 1: game: is required\nstart: is required' })
+    const id = (!egg && /^id:\s*(\S+)$/m.exec(body.content)?.[1]) || name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    const made = db.importTemplate(egg ? JSON.parse(body.content) : null, body.content, id, name)
+    const warnings = egg ? db.eggWarnings(made) : []
+    if (db.isBuiltin(id)) {
+      const text = `The id "${id}" belongs to a built-in template. Change the id to import this one.`
+      if (!body.dry_run) throw conflict(text)
+      warnings.push(text)
     }
-    return { source: egg ? 'pterodactyl' : 'gapura', template: made, yaml: `id: ${id}\nname: ${name}\n`, warnings: egg ? ['The install container image is ignored: scripts run in the server’s own sandbox.'] : [], saved: !body.dry_run }
+    if (!body.dry_run) {
+      const old = db.templates.findIndex((x) => x.id === id)
+      db.templates.splice(old < 0 ? db.templates.length : old, old < 0 ? 0 : 1, made)
+      db.markImported(id)
+      log('template.import', { template_id: id, name })
+    }
+    return { source: egg ? 'pterodactyl' : 'gapura', template: made, yaml: db.toYaml(made), warnings, saved: !body.dry_run }
   },
-  'DELETE /api/templates/:tid': ({ params }) => (admin(), void db.templates.splice(db.templates.indexOf(find(db.templates, params.tid!, 'Template')), 1)),
+  'DELETE /api/templates/:tid': ({ params }) => {
+    admin()
+    const target = find(db.templates, params.tid!, 'Template')
+    if (db.isBuiltin(target.id)) throw conflict('Built-in templates cannot be deleted.')
+    db.templates.splice(db.templates.indexOf(target), 1)
+    log('template.delete', { template_id: target.id, name: target.name })
+  },
 
   // servers
   'GET /api/servers': ({ query }) => {
@@ -345,12 +402,21 @@ export const routes: Record<string, Handler> = {
   'POST /api/servers': ({ body }: { body: T.CreateServerRequest }) => {
     const { id, role, quota } = user()
     if (role !== 'admin' && !quota.servers) throw new Problem(403, 'quota_exceeded', 'Your account cannot create servers. Ask an admin for a quota.')
-    need(body.name, 'name', 'Enter a name.')
     const t = find(db.templates, body.template_id, 'Template')
-    const wrong = t.variables.filter((v) => v.required && !(body.variables[v.key] ?? v.default))
-    if (wrong.length) throw invalid(Object.fromEntries(wrong.map((v) => [`variables.${v.key}`, 'This is required.'])))
+    const wrong: Record<string, string> = {}
+    if (!body.name.trim()) wrong.name = 'Enter a name.'
+    if (body.limits.memory_mb < 64) wrong['limits.memory_mb'] = 'Must be at least 64 MB.'
+    for (const v of t.variables) {
+      const value = body.variables[v.key] ?? v.default
+      if (v.type === 'bool' && v.required && value !== 'true') wrong[`variables.${v.key}`] = 'You need to accept this to continue.'
+      else if (v.required && !value) wrong[`variables.${v.key}`] = 'This is required.'
+    }
+    if (Object.keys(wrong).length) throw invalid(wrong)
+    refresh()
+    if (role !== 'admin' && quota.memory_mb && me!.usage.memory_mb + body.limits.memory_mb > quota.memory_mb)
+      throw new Problem(403, 'quota_exceeded', `The owner's quota is ${quota.memory_mb} MB of memory in total; this would need ${me!.usage.memory_mb + body.limits.memory_mb}.`)
     const made = db.makeServer({
-      id: newId(), name: body.name.trim(), template: t.id, node: body.node_id || 'n-jkt', owner: body.owner_id || id, state: 'offline',
+      id: newId(), emblem: body.emblem, name: body.name.trim(), template: t.id, node: body.node_id || 'n-jkt', owner: body.owner_id || id, state: 'offline',
       port: Object.values(body.ports ?? {})[0] ?? int(25600, 27900), mem: body.limits.memory_mb, cpuLimit: body.limits.cpu_percent, disk: body.limits.disk_mb, description: body.description,
     })
     made.detail.variables = { ...made.detail.variables, ...body.variables }
@@ -367,6 +433,19 @@ export const routes: Record<string, Handler> = {
     const s = server(r, 'settings.write')
     const { ports, variables, owner_id, start, ...rest } = r.body as T.UpdateServerRequest
     if (rest.name !== undefined) need(rest.name, 'name', 'Enter a name.')
+    const fields: Record<string, string> = {}
+    for (const v of s.s.detail.template.variables) {
+      const value = variables?.[v.key]
+      if (value === undefined) continue
+      if (v.required && (value === '' || (v.type === 'bool' && value === 'false'))) fields[`variables.${v.key}`] = v.type === 'bool' ? 'You need to accept this to continue.' : 'This is required.'
+      else if (v.type === 'int' && value && (Number(value) < (v.min ?? -Infinity) || Number(value) > (v.max ?? Infinity))) fields[`variables.${v.key}`] = `This must be between ${v.min} and ${v.max}.`
+    }
+    for (const [name, port] of Object.entries(ports ?? {})) {
+      if (port < 1 || port > 65535) fields[`ports.${name}`] = 'A port is a number from 1 to 65535.'
+      else if ([...runners.values()].some((o) => o !== s && o.s.detail.node_id === s.s.detail.node_id && o.s.detail.ports.some((p) => p.port === port))) fields[`ports.${name}`] = `Port ${port} is already in use on this node.`
+    }
+    if (rest.limits && rest.limits.memory_mb < 64) fields['limits.memory_mb'] = 'Must be at least 64 MB.'
+    if (Object.keys(fields).length) throw invalid(fields)
     const d = Object.assign(s.s.detail, rest)
     if (variables) d.variables = { ...d.variables, ...variables }
     if (start !== undefined) d.start = start
@@ -428,13 +507,19 @@ export const routes: Record<string, Handler> = {
     return json(201, made)
   },
   'PATCH /api/servers/:id/members/:uid': (r) => {
-    const target = server(r, 'members.manage').members.find((m) => m.user_id === r.params.uid)
+    const s = server(r, 'members.manage')
+    const target = s.members.find((m) => m.user_id === r.params.uid)
     if (!target) throw missing('Member')
-    return Object.assign(target, { permissions: r.body.permissions })
+    target.permissions = r.body.permissions
+    log('member.update', { user_id: target.user_id, username: target.username, permissions: target.permissions }, s)
+    return { ...target }
   },
   'DELETE /api/servers/:id/members/:uid': (r) => {
     const s = server(r, 'members.manage')
-    s.members = s.members.filter((m) => m.user_id !== r.params.uid)
+    const target = s.members.find((m) => m.user_id === r.params.uid)
+    if (!target) throw missing('Member')
+    s.members = s.members.filter((m) => m !== target)
+    log('member.remove', { user_id: target.user_id, username: target.username }, s)
   },
 
   'GET /api/servers/:id/files': (r): T.FileList => {
@@ -445,10 +530,11 @@ export const routes: Record<string, Handler> = {
     entries.sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'dir' ? -1 : 1))
     return { path, entries }
   },
-  'GET /api/servers/:id/files/content': (r) => {
+  'GET /api/servers/:id/files/content': async (r) => {
     const path = clean(r.query.get('path') ?? '')
     const file = server(r, 'files.read').files.get(path)
     if (!file) throw missing(path)
+    if (path.endsWith('.png') && file.content === undefined) return new Response(await picture())
     return new Response(file.content ?? '(binary file, not part of the demo)\n')
   },
   'PUT /api/servers/:id/files/content': async (r) => {
@@ -480,7 +566,7 @@ export const routes: Record<string, Handler> = {
     log('backup.create', { backup_id: made.id, name: made.name }, s)
     return json(201, made)
   },
-  'PATCH /api/servers/:id/backups/:bid': (r) => Object.assign(find(server(r, 'backups.write').backups, r.params.bid!, 'Backup'), r.body),
+  'PATCH /api/servers/:id/backups/:bid': (r) => ({ ...Object.assign(find(server(r, 'backups.write').backups, r.params.bid!, 'Backup'), r.body) }),
   'DELETE /api/servers/:id/backups/:bid': (r) => {
     const s = server(r, 'backups.write')
     const target = find(s.backups, r.params.bid!, 'Backup')
@@ -494,7 +580,10 @@ export const routes: Record<string, Handler> = {
     if (!['offline', 'crashed'].includes(s.s.detail.state)) throw conflict('Stop the server before restoring a backup.')
     const target = find(s.backups, r.params.bid!, 'Backup')
     log('backup.restore', { backup_id: target.id, name: target.name, wipe: r.body.wipe }, s)
-    setTimeout(() => s.print(`Restored backup “${target.name}”`, 'sys'), 2500)
+    setTimeout(() => {
+      s.print(`Restored backup “${target.name}”`, 'sys')
+      addActivity(db.record('backup.restored', 'system', 0, s.s, { backup_id: target.id }))
+    }, 4000)
     return accepted()
   },
 
@@ -502,7 +591,7 @@ export const routes: Record<string, Handler> = {
   'POST /api/servers/:id/schedules': (r) => {
     const s = server(r, 'schedules.write')
     checkSchedule(r.body)
-    const made: T.Schedule = { ...r.body, id: newId(), next_run_at: r.body.enabled ? ago(-300) : undefined }
+    const made: T.Schedule = { ...r.body, id: newId(), next_run_at: nextRun(r.body) }
     s.schedules.push(made)
     log('schedule.create', { schedule_id: made.id, name: made.name }, s)
     return json(201, made)
@@ -510,7 +599,7 @@ export const routes: Record<string, Handler> = {
   'PUT /api/servers/:id/schedules/:sid': (r) => {
     const target = find(server(r, 'schedules.write').schedules, r.params.sid!, 'Schedule')
     checkSchedule(r.body)
-    return Object.assign(target, r.body, { next_run_at: r.body.enabled ? ago(-300) : undefined })
+    return Object.assign(target, r.body, { next_run_at: nextRun(r.body) })
   },
   'DELETE /api/servers/:id/schedules/:sid': (r) => {
     const s = server(r, 'schedules.write')

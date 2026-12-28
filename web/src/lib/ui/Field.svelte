@@ -38,6 +38,7 @@
 <style>
   .field {
     display: grid;
+    align-content: start;
     gap: 6px;
     min-width: 0;
   }

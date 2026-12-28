@@ -18,7 +18,7 @@
 </script>
 
 <article class="cols">
-  <Emblem seed={info.id} color={info.color} size={40} />
+  <Emblem seed={info.emblem || info.id} color={info.color} size={40} />
   <div class="name">
     <h3><a class="clip" href={href('server.console', { id: info.id })}>{info.name}</a></h3>
     <div class="sub">

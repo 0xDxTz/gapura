@@ -149,7 +149,7 @@
         onclick={() => choose(item)}
       >
         {#if item.server}
-          <Emblem seed={item.server.id} color={item.server.info.color} size={24} />
+          <Emblem seed={item.server.info.emblem || item.server.id} color={item.server.info.color} size={24} />
         {:else if item.icon}
           <span class="icon"><item.icon size={17} strokeWidth={1.9} /></span>
         {/if}

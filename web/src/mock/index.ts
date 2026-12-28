@@ -12,6 +12,7 @@ import { match } from '$lib/router/match'
 import { transport } from '$lib/api/transport'
 import { nodes } from './data'
 import { broadcast, eventWires, net, present, runners, startEngine, Wire } from './engine'
+import { nowIso } from './random'
 import { current, Problem, rights, routes, scene, type Request as MockRequest } from './routes'
 
 const table = Object.entries(routes).map(([key, handler]) => {
@@ -102,6 +103,12 @@ export function install() {
         node.online = online
         broadcast({ type: 'node', node_id: id, online })
         for (const r of runners.values()) if (r.s.detail.node_id === id) r.setState(online ? 'offline' : 'unknown')
+      },
+      /** Someone else saves a file; without text they delete it. */
+      write(id: string, path: string, content?: string) {
+        const files = runners.get(id)?.files
+        if (content === undefined) files?.delete(path)
+        else files?.set(path, { type: 'file', content, size: content.length, mode: '0644', modified: nowIso() })
       },
       flood(id: string, lines = 5000) {
         runners.get(id)?.print(Array.from({ length: lines }, (_, i) => `[flood] line ${i + 1} \x1b[32mok\x1b[0m \x1b[38;5;208m${'x'.repeat(i % 80)}\x1b[0m`))

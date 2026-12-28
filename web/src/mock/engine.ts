@@ -2,7 +2,7 @@
  * Runs the mock servers: states change, consoles talk, stats drift, and every
  * open "connection" hears about it the way a real panel would tell it.
  */
-import type { Activity, Backup, ConsoleLine, Frame, Member, PowerAction, Schedule, ServerStats, State } from '$lib/api'
+import type { Activity, Backup, ConsoleLine, Frame, Member, Node, PowerAction, Schedule, ServerStats, State } from '$lib/api'
 import { activity, addCrowd, makeBackups, makeFiles, makeMembers, makeSchedules, NAMES, nodes, record, servers, users, type MockFile, type MockServer } from './data'
 import { failedInstall, installLog, voiceOf } from './games'
 import { ago, between, int, newId, nowIso, pick, random } from './random'
@@ -323,6 +323,22 @@ export function startEngine(crowd: boolean) {
       broadcast({ type: 'node', node_id: node.id, online: true, node_stats: node.stats })
     }
   }, TICK)
+}
+
+/** Someone pastes the join command on another machine a few seconds later. */
+export function joinSoon(node: Node) {
+  setTimeout(() => {
+    node.online = true
+    node.last_seen_at = nowIso()
+    node.info ??= {
+      version: 'v2.0.0', hostname: node.name, os: 'Debian 13', kernel: '6.12.57', arch: 'amd64', cpu_model: 'AMD EPYC 4464P', cpu_cores: 24,
+      memory_mb: 65536, disk_mb: 953674, driver: 'systemd-system', isolation: 'strong', warnings: [],
+    }
+    node.stats ??= { cpu_percent: 5, memory_used_mb: 1430, disk_used_mb: 21000, load1: 0.2, uptime_seconds: 412, at: nowIso() }
+    broadcast({ type: 'node', node_id: node.id, online: true, node_stats: node.stats })
+    addActivity(record('node.online', 'system', 0, undefined, { node_id: node.id, name: node.name }))
+    for (const r of runners.values()) if (r.s.detail.node_id === node.id) r.setState('running')
+  }, 7000)
 }
 
 /** Sums that the panel computes on read. */

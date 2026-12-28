@@ -1,0 +1,366 @@
+<script lang="ts">
+  import ScrollText from '@lucide/svelte/icons/scroll-text'
+  import { api, ApiError, type Limits, type Node, type Template, type TemplateSummary, type User, type Variable } from '$lib/api'
+  import { Form } from '$lib/form.svelte'
+  import { fmt, t } from '$lib/i18n'
+  import { events } from '$lib/live/events.svelte'
+  import { session } from '$lib/live/session.svelte'
+  import { href, router } from '$lib/router/router.svelte'
+  import { freeDisk, freeMemory, nodeDisk, nodeMemory, quotaRoom, type Room } from '$lib/server/limits'
+  import LimitsFields from '$lib/server/LimitsFields.svelte'
+  import PortFields from '$lib/server/PortFields.svelte'
+  import QuotaMeter from '$lib/server/QuotaMeter.svelte'
+  import VariableField from '$lib/server/VariableField.svelte'
+  import Button from '$ui/Button.svelte'
+  import Checkbox from '$ui/Checkbox.svelte'
+  import EmblemPicker, { newEmblem } from '$ui/EmblemPicker.svelte'
+  import ErrorState from '$ui/ErrorState.svelte'
+  import Field from '$ui/Field.svelte'
+  import Fold from '$ui/Fold.svelte'
+  import FormError from '$ui/FormError.svelte'
+  import Linked from '$ui/Linked.svelte'
+  import Select from '$ui/Select.svelte'
+  import Skeleton from '$ui/Skeleton.svelte'
+  import TextInput from '$ui/TextInput.svelte'
+  import { tick } from 'svelte'
+  import Nameplate from './Nameplate.svelte'
+  import NodeChoice from './NodeChoice.svelte'
+
+  let { template: summary, name = $bindable() }: { template: TemplateSummary; name: string } = $props()
+
+  let template = $state.raw<Template | null>(null)
+  let nodes = $state.raw<Node[]>([])
+  let users = $state.raw<User[]>([])
+  let error = $state('')
+
+  let emblem = $state(newEmblem())
+  let values = $state<Record<string, string>>({})
+  let limits = $state.raw<Limits>({ memory_mb: 0, cpu_percent: 0, disk_mb: 0 })
+  let nodeId = $state('')
+  let ownerId = $state(session.user!.id)
+  let description = $state('')
+  let ports = $state<Record<string, number | null>>({})
+  let startAfter = $state(true)
+  let moreOpen = $state(false)
+  let advancedOpen = $state(false)
+
+  const form = new Form()
+  const id = $props.id()
+  let element = $state<HTMLFormElement>()
+
+  // Admins get the whole record, with disk space and capacity; others only what they need to choose.
+  const loadNodes = async () => (nodes = await (session.admin ? api.nodes.list() : api.placements()))
+
+  async function load() {
+    try {
+      const [got] = await Promise.all([api.templates.get(summary.id), loadNodes()])
+      values = Object.fromEntries(got.variables.map((v) => [v.key, v.default ?? '']))
+      ports = Object.fromEntries(got.ports.map((p) => [p.name, null]))
+      // Start from what the template recommends, or as much of it as there is.
+      const { memory, cpu, disk, diskOptional } = room
+      limits = {
+        memory_mb: Math.min(got.limits.memory_mb, memory),
+        // Without a recommendation there is no limit, unless a quota asks for one: then a modest share of it.
+        cpu_percent: Number.isFinite(cpu) ? Math.min(got.limits.cpu_percent || 200, cpu) : got.limits.cpu_percent,
+        disk_mb: diskOptional && !got.limits.disk_mb ? 0 : Math.min(got.limits.disk_mb || 10240, disk),
+      }
+      template = got
+      error = ''
+    } catch (e) {
+      error = e instanceof ApiError ? e.message : t('error.internal')
+    }
+  }
+  void load()
+  $effect(() => {
+    if (!session.admin) return
+    void api.users.list().then((list) => (users = list), () => {}) // without it the server is simply yours
+  })
+  $effect(() =>
+    events.on((frame) => {
+      if (frame.type === 'node' && nodes.some((n) => n.id === frame.node_id && n.online !== frame.online && frame.online !== undefined)) void loadNodes()
+    }),
+  )
+
+  const online = $derived(nodes.filter((n) => n.online))
+  /** Where "automatic" puts it: the panel picks the node with the most free memory. */
+  const automatic = $derived(online.toSorted((a, b) => freeMemory(b) - freeMemory(a))[0])
+  const node = $derived(nodes.find((n) => n.id === nodeId) ?? automatic)
+
+  const room = $derived.by((): Room => {
+    const quota = quotaRoom(session.user!)
+    if (!node) return { ...quota, diskOptional: quota.disk === Infinity }
+    // An admin who names a node may promise more than it has; nobody else can.
+    const free = session.admin && nodeId ? [nodeMemory(node) || Infinity, nodeDisk(node) || Infinity] : [freeMemory(node), freeDisk(node)]
+    return { memory: Math.min(quota.memory, free[0]!), cpu: quota.cpu, disk: Math.min(quota.disk, free[1]!), diskOptional: quota.disk === Infinity }
+  })
+  const overbooked = $derived(!!node && !!nodeId && limits.memory_mb > freeMemory(node))
+  const tight = $derived(!!template && limits.memory_mb > 0 && limits.memory_mb < template.limits.memory_mb)
+
+  const memoryHint = $derived.by(() => {
+    if (!template) return undefined
+    if (room.memory < 64) return t('create.memory.full')
+    if (overbooked) return t('create.memory.over', { node: node!.name, free: fmt.megabytes(freeMemory(node!)) })
+    const wanted = fmt.megabytes(template.limits.memory_mb)
+    if (tight) return t('create.memory.tight', { name: template.name, wanted })
+    return t('create.memory.hint', { wanted, max: fmt.megabytes(room.memory) })
+  })
+
+  /** A ticked box the template insists on is an agreement, not a setting: it stands at the top. */
+  const consents = $derived(template?.variables.filter((v) => v.type === 'bool' && v.required) ?? [])
+  const settings = $derived(template?.variables.filter((v) => !consents.includes(v) && (session.admin || !v.admin_only)) ?? [])
+  /** Has to be filled in: nothing sensible can be assumed, as for a password. */
+  const blank = (v: Variable) => v.required && !v.default
+  /** Those come first whatever their place; then the template's own order, up to four in all. */
+  const first = $derived.by(() => {
+    if (settings.length <= 5) return settings // nothing worth hiding
+    const others = settings.filter((v) => !blank(v)).slice(0, Math.max(0, 4 - settings.filter(blank).length))
+    return settings.filter((v) => blank(v) || others.includes(v))
+  })
+  const rest = $derived(settings.filter((v) => !first.includes(v)))
+
+  const names = (list: { name: string }[]) => list.map((x) => x.name).join(', ')
+
+  async function create() {
+    const ok = await form.run(async () => {
+      const wishes = Object.entries(ports).filter((p): p is [string, number] => p[1] !== null)
+      const made = await api.servers.create({
+        name,
+        emblem,
+        description,
+        template_id: summary.id,
+        node_id: nodeId || undefined,
+        owner_id: ownerId === session.user!.id ? undefined : ownerId,
+        limits,
+        // Nobody but an admin may even mention an admin-only variable.
+        variables: Object.fromEntries([...consents, ...settings].map((v) => [v.key, values[v.key]!])),
+        ports: Object.fromEntries(wishes),
+        start_after_install: startAfter,
+      })
+      await router.go(href('server.console', { id: made.id }))
+    })
+    if (ok) return
+    const wrong = Object.keys(form.fields)
+    if (rest.some((v) => wrong.includes(`variables.${v.key}`))) moreOpen = true
+    if (wrong.some((f) => /^(node_id|owner_id|description|ports\.)/.test(f))) advancedOpen = true
+    await tick()
+    const field = element?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    field?.focus({ preventScroll: true })
+    field?.scrollIntoView({ block: 'center' })
+  }
+</script>
+
+<form {id} bind:this={element} onsubmit={(e) => (e.preventDefault(), void create())} novalidate>
+  <Nameplate {summary} {emblem} bind:name error={form.fields.name}>
+    <EmblemPicker bind:value={emblem} color={summary.color}>
+      {#snippet trigger(props)}<Button {...props}>{t('create.pattern')}</Button>{/snippet}
+    </EmblemPicker>
+  </Nameplate>
+
+  {#if error}
+    <ErrorState message={error} retry={load} />
+  {:else if !template}
+    <Skeleton height={180} count={3} gap={16} />
+  {:else}
+    <div class="split">
+      <div class="sheet">
+        {#if template.notices?.length || consents.length}
+          <section class="terms">
+            <h2><ScrollText size={18} strokeWidth={1.9} />{t('create.notices')}</h2>
+            {#each template.notices ?? [] as notice (notice)}<p><Linked text={notice} /></p>{/each}
+            {#each consents as variable (variable.key)}
+              <VariableField {variable} bind:value={values[variable.key]!} error={form.fields[`variables.${variable.key}`]} />
+            {/each}
+          </section>
+        {/if}
+
+        {#if settings.length}
+          <section>
+            <h2>{t('create.settings')}</h2>
+            <div class="fields">
+              {#each first as variable (variable.key)}
+                <VariableField {variable} note={blank(variable) ? t('create.required') : undefined} bind:value={values[variable.key]!} error={form.fields[`variables.${variable.key}`]} />
+              {/each}
+            </div>
+            {#if rest.length}
+              <div class="fold">
+                <Fold title={t('create.more', { n: rest.length })} text={names(rest)} bind:open={moreOpen}>
+                  <div class="fields">
+                    {#each rest as variable (variable.key)}
+                      <VariableField {variable} bind:value={values[variable.key]!} error={form.fields[`variables.${variable.key}`]} />
+                    {/each}
+                  </div>
+                </Fold>
+              </div>
+            {/if}
+          </section>
+        {/if}
+
+        <section>
+          <h2>{t('create.resources')}</h2>
+          <LimitsFields bind:limits {room} recommended={template.limits} errors={form.fields} {memoryHint} />
+        </section>
+
+        <section>
+          <Fold title={t('create.advanced')} text={t(session.admin ? 'create.advanced.admin' : 'create.advanced.text')} bind:open={advancedOpen}>
+            <div class="stack">
+              <NodeChoice {nodes} {automatic} bind:value={nodeId} error={form.fields.node_id} />
+              <fieldset>
+                <legend>{t('create.ports')}</legend>
+                <p class="hint">{t('create.ports.text')}</p>
+                <PortFields ports={template.ports} bind:values={ports} errors={form.fields} />
+              </fieldset>
+              <div class="fields">
+                {#if users.length > 1}
+                  <Field label={t('create.owner')} error={form.fields.owner_id}>
+                    <Select bind:value={ownerId} options={users.map((u) => ({ value: u.id, label: u.username }))} />
+                  </Field>
+                {/if}
+                <Field label={t('create.description')} error={form.fields.description}>
+                  <TextInput bind:value={description} maxlength={1000} placeholder={t('create.description.hint')} />
+                </Field>
+              </div>
+            </div>
+          </Fold>
+        </section>
+      </div>
+
+      <div class="side">
+        <div class="about">
+          <p>{template.description}</p>
+          {#if !summary.verified}<p>{t('template.unverified.text')}</p>{/if}
+          {#if online.length && node}<p>{t('create.goes', { node: node.name })}</p>{/if}
+        </div>
+        {#if !session.admin}
+          <div class="quota">
+            <h2>{t('create.quota')}</h2>
+            <QuotaMeter quota={session.user!.quota} usage={session.user!.usage} adding={{ servers: 1, ...limits }} />
+          </div>
+        {/if}
+        <Checkbox bind:checked={startAfter} label={t('create.start')} hint={t('create.start.hint')} />
+        <div class="go">
+          {#if !online.length}<FormError message={t(session.admin ? 'create.no_node.admin' : 'create.no_node')} />{/if}
+          <FormError message={form.message || (Object.keys(form.fields).length ? t('create.check') : '')} />
+          <Button type="submit" variant="primary" wide busy={form.busy} disabled={!online.length}>{t('home.create')}</Button>
+        </div>
+      </div>
+    </div>
+  {/if}
+</form>
+
+<style>
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    align-items: start;
+    gap: 48px;
+  }
+  .sheet {
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--surface);
+  }
+  section {
+    padding: 22px 24px 26px;
+  }
+  section + section {
+    border-top: 1px solid var(--line);
+  }
+  h2 {
+    margin-bottom: 16px;
+    font-size: var(--t-16);
+    font-weight: 650;
+  }
+  .terms {
+    display: grid;
+    gap: 8px;
+  }
+  .terms h2 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 0;
+  }
+  .terms h2 :global(svg) {
+    color: var(--ink-3);
+  }
+  .terms p {
+    max-width: 70ch;
+    color: var(--ink-2);
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    align-items: start;
+    gap: 18px 24px;
+  }
+  .fold {
+    margin-top: 22px;
+  }
+  .stack {
+    display: grid;
+    gap: 26px;
+  }
+  legend {
+    padding: 0;
+    font-weight: 600;
+  }
+  .hint {
+    margin-bottom: 14px;
+    font-size: var(--t-13);
+    color: var(--ink-2);
+  }
+  .side {
+    position: sticky;
+    top: 28px;
+    display: grid;
+    gap: 14px;
+  }
+  .about {
+    display: grid;
+    gap: 8px;
+    color: var(--ink-2);
+  }
+  .quota {
+    padding: 16px 0;
+    border-block: 1px solid var(--line);
+  }
+  .quota h2 {
+    margin-bottom: 12px;
+    font-size: var(--t-14);
+  }
+  .go {
+    display: grid;
+    gap: 10px;
+  }
+  @media (max-width: 999px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+    .side {
+      position: static;
+    }
+    /* The button stays under the thumb however long the form is. */
+    .go {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      margin: 0 calc(var(--gutter) * -1);
+      padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+    }
+    /* Sticks within the form, not only within its own column. */
+    .side {
+      display: contents;
+    }
+    .about {
+      order: -1;
+    }
+  }
+  @media (max-width: 599px) {
+    section {
+      padding: 18px 16px 22px;
+    }
+  }
+</style>
