@@ -89,6 +89,19 @@ The `telegram` format sends a short message through your own bot. Create one wit
 (press Start in the bot first), the negative number of a group the bot is in, or the `@name` of a public
 channel where it may post. The token is stored encrypted and never shown again.
 
+### Imports from another panel
+
+An import also records `user.create`, `server.create` and `template.import` for what it makes.
+
+| Event | When | `data` |
+|---|---|---|
+| `import.create` | a plan was made; nothing has changed yet | `import_id`, `url`, `users`, `servers`: how many were found |
+| `import.run` | it was started, or run again | `import_id`, `url`, `users`, `servers`: how many were chosen |
+| `import.done` | everything chosen is here | `import_id`, `url`, `servers`, `failed` |
+| `import.failed` | it ended and something could not be brought over | `import_id`, `url`, `servers`: how many worked, `failed` |
+| `import.cancel` | someone stopped it | `import_id`, `url` |
+| `import.delete` | removed from the list | `import_id`, `url` |
+
 ## Verifying webhooks
 
 Every delivery in the `json` format carries
