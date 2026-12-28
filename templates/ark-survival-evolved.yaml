@@ -6,6 +6,7 @@ description: The native Linux server of the original ARK. Survival Ascended has 
 website: https://ark.wiki.gg/wiki/Dedicated_server_setup
 version: 1
 color: "#3e8e7e"
+verified: true
 runtime: { steamcmd: true }
 variables:
   - key: MAP
