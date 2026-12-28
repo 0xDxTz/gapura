@@ -16,17 +16,19 @@ Dark is moss-black stone with gold leaf; light is pale andesite. Both are first 
 |---|---|---|---|
 | `--bg` | `#0e1412` | `#edf0ec` | page |
 | `--surface` | `#151d1a` | `#ffffff` | panels |
-| `--raised` | `#1d2723` | `#f5f7f4` | hover, inputs, menus |
+| `--raised` | `#1d2723` | `#f3f6f2` | hover, inputs |
+| `--press` | `#26322d` | `#e6ebe5` | pressed, chosen segment |
 | `--line` | `#2a3631` | `#d3dad4` | 1px separators |
+| `--edge` | `#5d6e66` | `#87958d` | borders of inputs (3:1) |
 | `--ink` | `#eaf0ea` | `#12201a` | text |
 | `--ink-2` | `#a3b2a9` | `#4b5d54` | secondary (≥ 4.5:1) |
-| `--ink-3` | `#77877e` | `#6b7c73` | hints, large or non-essential only |
+| `--ink-3` | `#84958b` | `#5b6c63` | hints (still AA) |
 | `--gold` | `#dcb25a` | `#d9a93f` | primary action fill, with `#1a1408` text |
 | `--gold-ink` | `#e6c274` | `#7a5a10` | links, selected text |
-| `--ok` | `#5fc58c` | `#1d7f4e` | running |
+| `--ok` | `#5fc58c` | `#1a7748` | running |
 | `--warn` | `#ee9a55` | `#a4520c` | starting, stopping, installing |
 | `--bad` | `#ee7566` | `#b3301f` | crashed, destructive |
-| `--idle` | `#7f8f86` | `#6b7c73` | offline |
+| `--idle` | `#84958b` | `#5b6c63` | offline |
 
 Gold means "act here" or "you are here"; nothing decorative is gold except the logo.
 State is never colour alone: always a word or a distinct shape with it.
@@ -40,9 +42,13 @@ everywhere. No all-caps labels. Numbers that change use `tabular-nums`.
 ## Signature: the emblem
 
 Every server carries an emblem: an SVG of batik geometry (kawung, parang, ceplok, truntum, nitik,
-kerton) generated from a hash of its id and tinted with its template's colour. It is how you find a
-server at a glance. Small (32–40px tile) in lists and the switcher; as a wide, quiet band behind the
-title on the server page. Nowhere else. It is the only ornament in the product.
+gringsing) generated from a hash of its id and tinted with its template's colour. It is how you find a
+server at a glance. Small (32–40px tile) in lists and the switcher; as a wide, quiet band on the
+server page. There the title stands on plain stone whose edge steps down over the cloth like the side of
+the gate. Nowhere else. It is the only ornament in the product.
+
+Sign-in and setup are the gate itself: the two halves of a candi bentar in `--surface` with carved
+1px lines, the form standing in the opening.
 
 ## Layout
 

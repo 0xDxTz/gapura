@@ -133,8 +133,8 @@ type CreateAPIKeyRequest struct {
 }
 
 type CreatedAPIKey struct {
-	APIKey
-	Key string `json:"key"` // shown once
+	APIKey `tstype:",extends"`
+	Key    string `json:"key"` // shown once
 }
 
 // ---------- nodes ----------
@@ -230,7 +230,7 @@ type Server struct {
 	TemplateName string          `json:"template_name"`
 	Game         string          `json:"game"`
 	Color        string          `json:"color"`
-	State        ServerState     `json:"state"`
+	State        ServerState     `json:"state" tstype:"State"`
 	Suspended    bool            `json:"suspended"`
 	Address      string          `json:"address"` // host:port of the primary port
 	Ports        []ServerPort    `json:"ports"`
@@ -242,7 +242,7 @@ type Server struct {
 
 // ServerDetail is returned by GET /api/servers/{id}.
 type ServerDetail struct {
-	Server
+	Server       `tstype:",extends"`
 	Start        string            `json:"start"`
 	StartDefault string            `json:"start_default"`
 	Variables    map[string]string `json:"variables"` // secret values are "" without settings.write
@@ -364,8 +364,9 @@ type FileEntry struct {
 }
 
 type FileList struct {
-	Path    string      `json:"path"`
-	Entries []FileEntry `json:"entries"` // directories first, then by name
+	Path      string      `json:"path"`
+	Entries   []FileEntry `json:"entries"`             // directories first, then by name
+	Truncated bool        `json:"truncated,omitempty"` // only the first 10,000 entries are listed
 }
 
 // FileOp is one of: mkdir{path} rename{path,to} copy{path,to} delete{paths}
@@ -471,8 +472,8 @@ type SaveWebhookRequest struct {
 }
 
 type CreatedWebhook struct {
-	Webhook
-	Secret string `json:"secret"` // shown once
+	Webhook `tstype:",extends"`
+	Secret  string `json:"secret"` // shown once
 }
 
 // ---------- templates ----------
@@ -518,7 +519,7 @@ type Frame struct {
 	Type      string        `json:"type"`
 	ServerID  string        `json:"server_id,omitempty"`
 	NodeID    string        `json:"node_id,omitempty"`
-	State     ServerState   `json:"state,omitempty"`
+	State     ServerState   `json:"state,omitempty" tstype:"State"`
 	Stats     *ServerStats  `json:"stats,omitempty"`
 	NodeStats *NodeStats    `json:"node_stats,omitempty"`
 	Online    *bool         `json:"online,omitempty"`

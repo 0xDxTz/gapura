@@ -1,0 +1,44 @@
+import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { copyFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, type Plugin } from 'vitest/config'
+
+const at = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+
+// Static hosts answer deep links with 404.html; serving the app there makes them work.
+const spaFallback: Plugin = {
+  name: 'spa-fallback',
+  closeBundle: () => copyFileSync(at('dist-demo/index.html'), at('dist-demo/404.html')),
+}
+
+export default defineConfig(({ mode, command }) => {
+  const demo = mode === 'demo'
+  return {
+    // The demo lives in a sub-directory of the project page.
+    base: demo && command === 'build' ? (process.env.DEMO_BASE ?? '/game-panel/demo/') : '/',
+    plugins: [svelte(), demo && command === 'build' && spaFallback],
+    resolve: { alias: { $lib: at('src/lib'), $ui: at('src/lib/ui') } },
+    define: {
+      // Compile-time constants, so the mock and the kit page cannot reach a production bundle.
+      __MOCK__: JSON.stringify(demo || mode === 'mock'),
+      __KIT__: JSON.stringify(mode !== 'production'),
+    },
+    server: {
+      port: 5173,
+      proxy: mode === 'mock' ? undefined : { '/api': { target: 'http://127.0.0.1:8420', ws: true } },
+    },
+    build: {
+      outDir: demo ? 'dist-demo' : 'dist',
+      target: ['chrome125', 'firefox128', 'safari18'],
+      // Everything is served from the binary next door; inlining only bloats the entry.
+      assetsInlineLimit: 0,
+      rolldownOptions: {
+        output: {
+          // One file for what every visit needs, instead of a dozen small shared ones.
+          codeSplitting: { groups: [{ name: 'app', tags: ['$initial'], includeDependenciesRecursively: false }] },
+        },
+      },
+    },
+    test: { include: ['test/**/*.test.ts'] },
+  }
+})

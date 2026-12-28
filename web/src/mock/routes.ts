@@ -1,0 +1,532 @@
+/** The panel API of docs/architecture.md, answered from memory. */
+import type * as T from '$lib/api'
+import type { PowerAction } from '$lib/api'
+import * as db from './data'
+import { addActivity, addRunner, broadcast, refresh, Runner, runners } from './engine'
+import { ago, int, newId, nowIso } from './random'
+
+export class Problem {
+  constructor(readonly status: number, readonly code: string, readonly message: string, readonly fields?: Record<string, string>) {}
+}
+const invalid = (fields: Record<string, string>) => new Problem(400, 'invalid', 'Check the highlighted fields.', fields)
+const conflict = (message: string) => new Problem(409, 'conflict', message)
+const missing = (what: string) => new Problem(404, 'not_found', `${what} not found.`)
+
+export interface Request {
+  params: Record<string, string>
+  query: URLSearchParams
+  body: any
+  raw: Blob | string | null
+  headers: Headers
+}
+/** What a handler returns is sent as JSON; `undefined` is 204. A Response goes out as it is. */
+type Handler = (r: Request) => unknown
+
+const query = new URLSearchParams(location.search)
+const stored = (key: string) => sessionStorage.getItem(`gapura.mock.${key}`)
+const store = (key: string, value: string) => sessionStorage.setItem(`gapura.mock.${key}`, value)
+
+/** ?mock=setup | signin | user | empty | many | admin chooses where to begin; it is remembered for the tab. */
+export const scene = query.get('mock') ?? stored('scene') ?? ''
+store('scene', scene)
+if (query.has('mock')) sessionStorage.removeItem('gapura.mock.user') // a chosen scene starts over
+let needsSetup = scene === 'setup' && !stored('user')
+let me: T.User | null = null
+{
+  const id = stored('user') ?? (scene === 'setup' || scene === 'signin' ? '' : scene === 'user' ? 'u-sekar' : scene === 'empty' ? 'u-ayu' : 'u-raka')
+  me = db.users.find((u) => u.id === id) ?? null
+}
+function become(user: T.User | null) {
+  me = user
+  store('user', user?.id ?? '-')
+}
+export const current = () => me
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+const accepted = () => new Response(null, { status: 202 })
+const user = (): T.User => {
+  if (!me) throw new Problem(401, 'unauthorized', 'Sign in to continue.')
+  return me
+}
+const admin = (): T.User => {
+  if (user().role !== 'admin') throw new Problem(403, 'forbidden', 'Only an admin can do this.')
+  return me!
+}
+
+/** The caller's permissions on a server; empty when it is invisible to them. */
+export function rights(r: Runner): string[] {
+  if (!me) return []
+  if (me.role === 'admin' || r.s.detail.owner_id === me.id) return db.PERMISSIONS
+  return r.members.find((m) => m.user_id === me!.id)?.permissions ?? []
+}
+function server(r: Request, perm?: T.Perm): Runner {
+  user()
+  const runner = runners.get(r.params.id!)
+  const have = runner ? rights(runner) : []
+  if (!runner || !have.length) throw missing('Server')
+  if (perm && !have.includes(perm)) throw new Problem(403, 'forbidden', 'You do not have permission to do this on this server.')
+  return runner
+}
+const view = (r: Runner): T.Server => {
+  const { start, start_default, variables, template, auto_start, crash_restart, sftp, install_error, restart_needed, ...rest } = r.s.detail
+  return { ...rest, permissions: rights(r) }
+}
+const detail = (r: Runner): T.ServerDetail => ({ ...r.s.detail, permissions: rights(r) })
+const log = (event: string, data?: Record<string, unknown>, r?: Runner) => addActivity(db.record(event, user().username, 0, r?.s, data))
+const need = (value: unknown, field: string, message: string) => {
+  if (typeof value !== 'string' || !value.trim()) throw invalid({ [field]: message })
+}
+
+function page(list: T.Activity[], r: Request): T.Page<T.Activity> {
+  const limit = Number(r.query.get('limit')) || 50
+  const from = Number(r.query.get('cursor')) || 0
+  // Members see who did what, but only admins see from which address others did it.
+  const items = list.slice(from, from + limit).map((a) => (me!.role === 'admin' || a.actor_id === me!.id ? a : { ...a, ip: undefined }))
+  return { items, next_cursor: from + limit < list.length ? String(from + limit) : undefined }
+}
+
+const POWER: Record<PowerAction, T.State[]> = {
+  start: ['offline', 'crashed'],
+  stop: ['running', 'starting'],
+  restart: ['running', 'starting'],
+  kill: ['running', 'starting', 'stopping'],
+}
+
+function checkSchedule(s: T.SaveScheduleRequest) {
+  const fields: Record<string, string> = {}
+  if (!s.name?.trim()) fields.name = 'Enter a name.'
+  if (s.cron?.trim().split(/\s+/).length !== 5) fields.cron = 'Use five fields: minute, hour, day, month, weekday.'
+  if (!s.steps?.length) fields.steps = 'Add at least one step.'
+  s.steps?.forEach((step, i) => {
+    if (step.action === 'command' && !step.payload.trim()) fields[`steps.${i}.payload`] = 'Enter a command.'
+    if (step.action === 'power' && !(step.payload in POWER)) fields[`steps.${i}.payload`] = 'Choose start, stop, restart or kill.'
+    if (step.action === 'backup' && !/^\d+$/.test(step.payload)) fields[`steps.${i}.payload`] = 'Enter how many backups to keep, 0 for all.'
+  })
+  if (Object.keys(fields).length) throw invalid(fields)
+}
+
+// ---------- files ----------
+
+const clean = (path: string) => '/' + path.split('/').filter((p) => p && p !== '.' && p !== '..').join('/')
+const parent = (path: string) => clean(path.split('/').slice(0, -1).join('/'))
+const inside = (path: string, dir: string) => path !== dir && path.startsWith(dir === '/' ? '/' : `${dir}/`)
+
+function mkdirs(files: Map<string, db.MockFile>, path: string) {
+  if (files.has(path)) return
+  mkdirs(files, parent(path))
+  files.set(path, { type: 'dir', size: 0, mode: '0755', modified: nowIso() })
+}
+function move(files: Map<string, db.MockFile>, from: string, to: string, keep: boolean) {
+  if (!files.has(from)) throw missing(from)
+  if (files.has(to)) throw conflict(`${to} already exists.`)
+  mkdirs(files, parent(to))
+  for (const [path, file] of [...files]) {
+    if (path !== from && !inside(path, from)) continue
+    files.set(to + path.slice(from.length), keep ? { ...file, modified: nowIso() } : file)
+    if (!keep) files.delete(path)
+  }
+}
+function fileOp(files: Map<string, db.MockFile>, op: T.FileOp) {
+  const path = clean(op.path ?? '')
+  const to = clean(op.to ?? '')
+  const total = (paths: string[]) => [...files].filter(([p]) => paths.some((x) => p === x || inside(p, x))).reduce((n, [, f]) => n + f.size, 0)
+  switch (op.op) {
+    case 'mkdir':
+      if (files.has(path)) throw conflict(`${path} already exists.`)
+      return mkdirs(files, path)
+    case 'rename':
+      return move(files, path, to, false)
+    case 'copy':
+      return move(files, path, to, true)
+    case 'delete':
+      for (const target of (op.paths ?? []).map(clean)) for (const p of [...files.keys()]) if (p === target || inside(p, target)) files.delete(p)
+      return
+    case 'compress':
+      files.set(to, { type: 'file', size: Math.round(total((op.paths ?? []).map(clean)) * 0.6) + 512, mode: '0644', modified: nowIso() })
+      return
+    case 'extract': {
+      if (!files.has(path)) throw missing(path)
+      const name = path.split('/').pop()!.replace(/\.(zip|tar\.\w+|tgz|gz)$/, '')
+      mkdirs(files, clean(`${to}/${name}`))
+      files.set(clean(`${to}/${name}/readme.txt`), { type: 'file', content: `Extracted from ${path}\n`, size: 40, mode: '0644', modified: nowIso() })
+      return
+    }
+    case 'chmod': {
+      const file = files.get(path)
+      if (!file) throw missing(path)
+      file.mode = op.mode ?? file.mode
+      return
+    }
+    default:
+      throw invalid({ op: 'Unknown operation.' })
+  }
+}
+
+// ---------- routes ----------
+
+const joinCommand = (token: string) => `curl -fsSL https://panel.gapura.example/install.sh | sh -s -- node --panel https://panel.gapura.example --token ${token}`
+const sessions: T.Session[] = [
+  { id: 's-1', current: true, ip: '103.28.12.7', user_agent: navigator.userAgent, created_at: ago(120), last_seen_at: ago(0), expires_at: ago(-43000) },
+  { id: 's-2', current: false, ip: '36.68.55.120', user_agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 Version/19.1 Mobile/15E148 Safari/604.1', created_at: ago(9000), last_seen_at: ago(190), expires_at: ago(-34000) },
+]
+let keys: T.APIKey[] = [{ id: 'k-1', name: 'Backup script', prefix: 'gpk_7Qm2ax', created_at: ago(80 * 1440), last_used_at: ago(460) }]
+
+export const routes: Record<string, Handler> = {
+  'GET /api/bootstrap': (): T.Bootstrap => ({ name: 'Gapura', version: 'v2.0.0-demo', needs_setup: needsSetup, user: me ?? undefined }),
+  'POST /api/setup': ({ body }) => {
+    const fields: Record<string, string> = {}
+    if (!body.token) fields.token = 'Enter the setup code.'
+    if (!/^[A-Za-z0-9][\w.-]{1,31}$/.test(body.username)) fields.username = 'Use 2 to 32 letters, digits, dots, dashes or underscores, starting with a letter or digit.'
+    if (!/^\S+@\S+$/.test(body.email)) fields.email = 'This is not an email address.'
+    if ((body.password ?? '').length < 10) fields.password = 'Use at least 10 characters.'
+    if (Object.keys(fields).length) throw invalid(fields)
+    Object.assign(db.users[0]!, { username: body.username, email: body.email })
+    needsSetup = false
+    become(db.users[0]!)
+    return me
+  },
+  'POST /api/auth/login': ({ body }) => {
+    const found = db.users.find((u) => u.username === body.login || u.email === body.login)
+    if (!found || !body.password || body.password === 'wrong') throw new Problem(401, 'unauthorized', 'That username and password do not match.')
+    if (found.suspended) throw new Problem(403, 'forbidden', 'This account is suspended. Ask an admin.')
+    if (found.totp_enabled && !body.totp) throw new Problem(401, 'totp_required', 'Enter the code from your authenticator app.')
+    if (found.totp_enabled && body.totp !== '123456' && body.totp.length < 8) throw new Problem(401, 'totp_required', 'That code is wrong or was already used. Wait for the next one.')
+    become(found)
+    return found
+  },
+  'POST /api/auth/logout': () => become(null),
+  'GET /api/overview': (): T.Overview => {
+    user()
+    const seen = [...runners.values()].filter((r) => rights(r).length)
+    const online = db.nodes.filter((n) => n.online)
+    return {
+      servers: seen.length,
+      running: seen.filter((r) => r.s.detail.state === 'running').length,
+      players_online: seen.reduce((n, r) => n + (r.s.detail.state === 'running' ? (r.s.detail.stats?.players?.online ?? 0) : 0), 0),
+      nodes: me!.role === 'admin' ? db.nodes.length : 0,
+      nodes_online: me!.role === 'admin' ? online.length : 0,
+      memory_used_mb: online.reduce((n, x) => n + (x.stats?.memory_used_mb ?? 0), 0),
+      memory_total_mb: online.reduce((n, x) => n + (x.info?.memory_mb ?? 0), 0),
+      recent: db.activity.slice(0, 8),
+    }
+  },
+
+  // account
+  'GET /api/account': () => user(),
+  'PATCH /api/account': ({ body }) => Object.assign(user(), body),
+  'POST /api/account/password': ({ body }) => {
+    if (body.current === 'wrong') throw new Problem(400, 'invalid', 'Your current password is not right.', { current: 'Not your current password.' })
+    if ((body.new ?? '').length < 10) throw invalid({ new: 'Use at least 10 characters.' })
+  },
+  'POST /api/account/totp': (): T.TOTPSetup => ({ secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEH', url: `otpauth://totp/Gapura:${user().username}?secret=JBSWY3DPEHPK3PXPJBSWY3DPEH&issuer=Gapura` }),
+  'POST /api/account/totp/enable': ({ body }): T.RecoveryCodes => {
+    if (body.code !== '123456') throw invalid({ code: 'That code is not right. In this demo it is 123456.' })
+    user().totp_enabled = true
+    return { codes: Array.from({ length: 10 }, () => `${newId().slice(0, 5)}-${newId().slice(0, 5)}`) }
+  },
+  'POST /api/account/totp/disable': ({ body }) => {
+    if (body.password === 'wrong') throw invalid({ password: 'Not your current password.' })
+    user().totp_enabled = false
+  },
+  'GET /api/account/sessions': () => (user(), sessions),
+  'DELETE /api/account/sessions/:sid': ({ params }) => void sessions.splice(sessions.findIndex((s) => s.id === params.sid), 1),
+  'GET /api/account/keys': () => (user(), keys),
+  'POST /api/account/keys': ({ body }): Response => {
+    need(body.name, 'name', 'Enter a name.')
+    const key = `gpk_${newId()}${newId()}`
+    const made: T.CreatedAPIKey = { id: newId(), name: body.name, prefix: key.slice(0, 10), created_at: nowIso(), expires_at: body.expires_in_days ? ago(-body.expires_in_days * 1440) : undefined, key }
+    keys = [{ ...made, key: undefined } as T.APIKey, ...keys]
+    return json(201, made)
+  },
+  'DELETE /api/account/keys/:kid': ({ params }) => void (keys = keys.filter((k) => k.id !== params.kid)),
+
+  // users
+  'GET /api/users': () => (admin(), db.users),
+  'POST /api/users': ({ body }) => {
+    admin()
+    need(body.username, 'username', 'Enter a username.')
+    if (db.users.some((u) => u.username === body.username)) throw invalid({ username: 'This name is taken.' })
+    if ((body.password ?? '').length < 10) throw invalid({ password: 'Use at least 10 characters.' })
+    const { password: _, ...rest } = body
+    const made: T.User = { totp_enabled: false, suspended: false, usage: { servers: 0, memory_mb: 0, cpu_percent: 0, disk_mb: 0 }, ...rest, id: newId(), created_at: nowIso() }
+    db.users.push(made)
+    log('user.create', { user_id: made.id, username: made.username, role: made.role })
+    return json(201, made)
+  },
+  'GET /api/users/:uid': ({ params }) => (admin(), find(db.users, params.uid!, 'User')),
+  'PATCH /api/users/:uid': ({ params, body }) => {
+    admin()
+    const { password: _, ...rest } = body
+    const target = Object.assign(find(db.users, params.uid!, 'User'), rest)
+    log('user.update', { user_id: target.id, username: target.username, changed: Object.keys(body) })
+    return target
+  },
+  'DELETE /api/users/:uid': ({ params }) => {
+    const target = find(db.users, params.uid!, 'User')
+    if (target.id === admin().id) throw conflict('You cannot delete your own account.')
+    if ([...runners.values()].some((r) => r.s.detail.owner_id === target.id)) throw conflict(`${target.username} still owns servers. Delete them or give them to someone else first.`)
+    db.users.splice(db.users.indexOf(target), 1)
+    log('user.delete', { user_id: target.id, username: target.username })
+  },
+
+  // nodes
+  'GET /api/nodes': () => (admin(), refresh(), db.nodes),
+  'POST /api/nodes': ({ body }) => {
+    admin()
+    need(body.name, 'name', 'Enter a name.')
+    if (db.nodes.some((n) => n.name === body.name)) throw invalid({ name: 'This name is taken.' })
+    const made: T.Node = { ...body, id: newId(), local: false, online: false, reserved: { servers: 0, memory_mb: 0, cpu_percent: 0, disk_mb: 0 }, server_count: 0, created_at: nowIso() }
+    db.nodes.push(made)
+    const token = `gpn_${newId()}${newId()}`
+    log('node.create', { node_id: made.id, name: made.name })
+    return json(201, { node: made, token, command: joinCommand(token) } satisfies T.NodeJoin)
+  },
+  'GET /api/nodes/:nid': ({ params }) => (admin(), refresh(), find(db.nodes, params.nid!, 'Node')),
+  'PATCH /api/nodes/:nid': ({ params, body }) => (admin(), Object.assign(find(db.nodes, params.nid!, 'Node'), body)),
+  'DELETE /api/nodes/:nid': ({ params }) => {
+    admin()
+    refresh()
+    const target = find(db.nodes, params.nid!, 'Node')
+    if (target.server_count) throw conflict(`${target.name} still has ${target.server_count} servers. Delete them first.`)
+    db.nodes.splice(db.nodes.indexOf(target), 1)
+  },
+  'POST /api/nodes/:nid/token': ({ params }): T.NodeJoin => {
+    admin()
+    const token = `gpn_${newId()}${newId()}`
+    return { node: find(db.nodes, params.nid!, 'Node'), token, command: joinCommand(token) }
+  },
+  'GET /api/placements': () => (user(), refresh(), db.nodes.map(({ id, name, public_host, online, memory_mb, local, reserved, info }) => ({ id, name, public_host, online, memory_mb: memory_mb || info?.memory_mb || 0, local, reserved, port_start: 0, port_end: 0, disk_mb: 0, server_count: 0, created_at: nowIso() }))),
+
+  // activity, webhooks, templates
+  'GET /api/activity': (r) => (admin(), page(db.activity, r)),
+  'GET /api/webhooks': () => (admin(), db.webhooks),
+  'POST /api/webhooks': ({ body }) => {
+    admin()
+    if (!/^https?:\/\//.test(body.url)) throw invalid({ url: 'Enter an address that starts with https://.' })
+    const made: T.Webhook = { ...body, id: newId(), created_at: nowIso() }
+    db.webhooks.push(made)
+    return json(201, { ...made, secret: `whsec_${newId()}${newId()}` } satisfies T.CreatedWebhook)
+  },
+  'PATCH /api/webhooks/:wid': ({ params, body }) => (admin(), Object.assign(find(db.webhooks, params.wid!, 'Webhook'), body)),
+  'DELETE /api/webhooks/:wid': ({ params }) => (admin(), void db.webhooks.splice(db.webhooks.indexOf(find(db.webhooks, params.wid!, 'Webhook')), 1)),
+  'POST /api/webhooks/:wid/test': ({ params }) => (admin(), Object.assign(find(db.webhooks, params.wid!, 'Webhook'), { last_status: '200 OK', last_sent_at: nowIso() })),
+  'GET /api/templates': () => (user(), db.templates.map((t) => db.summary(t, [...runners.values()].filter((r) => r.s.detail.template_id === t.id).length))),
+  'GET /api/templates/:tid': ({ params }) => (user(), find(db.templates, params.tid!, 'Template')),
+  'POST /api/templates/import': ({ body }): T.ImportTemplateResult => {
+    admin()
+    need(body.content, 'content', 'Paste a template or an egg.')
+    const egg = body.content.trim().startsWith('{')
+    let name = /^name:\s*(.+)$/m.exec(body.content)?.[1] ?? ''
+    if (egg) {
+      try {
+        name = JSON.parse(body.content).name ?? ''
+      } catch {
+        throw invalid({ content: 'This is not valid JSON.' })
+      }
+    }
+    if (!name) throw invalid({ content: 'No name found. Is this a template?' })
+    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    // Only maintainers verify, so an imported template never claims it.
+    const made: T.Template = { ...structuredClone(db.templates.at(-1)!), id, name, game: name, verified: false }
+    if (!body.dry_run) {
+      db.templates.push(made)
+      db.markImported(id)
+    }
+    return { source: egg ? 'pterodactyl' : 'gapura', template: made, yaml: `id: ${id}\nname: ${name}\n`, warnings: egg ? ['The install container image is ignored: scripts run in the server’s own sandbox.'] : [], saved: !body.dry_run }
+  },
+  'DELETE /api/templates/:tid': ({ params }) => (admin(), void db.templates.splice(db.templates.indexOf(find(db.templates, params.tid!, 'Template')), 1)),
+
+  // servers
+  'GET /api/servers': ({ query }) => {
+    const { id, role } = user()
+    const all = query.get('all') === '1' && role === 'admin'
+    return [...runners.values()].filter((r) => all || r.s.detail.owner_id === id || r.members.some((m) => m.user_id === id && role !== 'admin')).map(view)
+  },
+  'POST /api/servers': ({ body }: { body: T.CreateServerRequest }) => {
+    const { id, role, quota } = user()
+    if (role !== 'admin' && !quota.servers) throw new Problem(403, 'quota_exceeded', 'Your account cannot create servers. Ask an admin for a quota.')
+    need(body.name, 'name', 'Enter a name.')
+    const t = find(db.templates, body.template_id, 'Template')
+    const wrong = t.variables.filter((v) => v.required && !(body.variables[v.key] ?? v.default))
+    if (wrong.length) throw invalid(Object.fromEntries(wrong.map((v) => [`variables.${v.key}`, 'This is required.'])))
+    const made = db.makeServer({
+      id: newId(), name: body.name.trim(), template: t.id, node: body.node_id || 'n-jkt', owner: body.owner_id || id, state: 'offline',
+      port: Object.values(body.ports ?? {})[0] ?? int(25600, 27900), mem: body.limits.memory_mb, cpuLimit: body.limits.cpu_percent, disk: body.limits.disk_mb, description: body.description,
+    })
+    made.detail.variables = { ...made.detail.variables, ...body.variables }
+    made.detail.created_at = nowIso()
+    const runner = addRunner(made)
+    Object.assign(runner, { members: [], backups: [], schedules: [], lines: [] })
+    runner.install(body.start_after_install)
+    log('server.create', { template_id: t.id, node_id: made.detail.node_id, owner_id: made.detail.owner_id }, runner)
+    broadcast({ type: 'server_created', server_id: made.detail.id })
+    return json(201, detail(runner))
+  },
+  'GET /api/servers/:id': (r) => detail(server(r)),
+  'PATCH /api/servers/:id': (r) => {
+    const s = server(r, 'settings.write')
+    const { ports, variables, owner_id, start, ...rest } = r.body as T.UpdateServerRequest
+    if (rest.name !== undefined) need(rest.name, 'name', 'Enter a name.')
+    const d = Object.assign(s.s.detail, rest)
+    if (variables) d.variables = { ...d.variables, ...variables }
+    if (start !== undefined) d.start = start
+    if (owner_id) Object.assign(d, { owner_id, owner_name: find(db.users, owner_id, 'User').username })
+    if (ports) {
+      d.ports = d.ports.map((p) => ({ ...p, port: ports[p.name] ?? p.port }))
+      d.address = `${d.address.split(':')[0]}:${d.ports[0]!.port}`
+    }
+    if (d.state === 'running' && (variables || ports || start !== undefined || rest.limits)) d.restart_needed = true
+    log('server.settings', { changed: Object.keys(r.body), variables: Object.keys(variables ?? {}) }, s)
+    return detail(s)
+  },
+  'DELETE /api/servers/:id': (r) => {
+    const s = server(r)
+    if (me!.role !== 'admin' && s.s.detail.owner_id !== me!.id) throw new Problem(403, 'forbidden', 'Only the owner or an admin can delete a server.')
+    log('server.delete', { node_id: s.s.detail.node_id }, s)
+    runners.delete(s.id)
+    broadcast({ type: 'server_deleted', server_id: s.id })
+  },
+  'POST /api/servers/:id/power': (r) => {
+    const s = server(r, 'power')
+    const d = s.s.detail
+    const action = r.body.action as PowerAction
+    if (d.state === 'unknown') throw new Problem(503, 'node_offline', `Node "${d.node_name}" is not connected.`)
+    if (d.suspended) throw conflict('This server is suspended.')
+    if (!POWER[action]?.includes(d.state)) throw conflict(`The server is ${d.state}; it cannot ${action} now.`)
+    log('server.power', { action }, s)
+    setTimeout(() => s.power(action), 150)
+    return accepted()
+  },
+  'POST /api/servers/:id/command': (r) => {
+    const s = server(r, 'console.write')
+    if (!['running', 'starting'].includes(s.s.detail.state)) throw conflict('The server is not running.')
+    s.command(r.body.command, me!.username)
+    return accepted()
+  },
+  'POST /api/servers/:id/reinstall': (r) => {
+    const s = server(r, 'settings.write')
+    if (['running', 'starting', 'stopping'].includes(s.s.detail.state)) throw conflict('Stop the server first.')
+    log('server.reinstall', { wipe: r.body.wipe }, s)
+    s.install(false)
+    return accepted()
+  },
+  'GET /api/servers/:id/activity': (r) => {
+    const s = server(r, 'activity.read')
+    return page(db.activity.filter((a) => a.server_id === s.id), r)
+  },
+
+  'GET /api/servers/:id/members': (r) => server(r, 'members.manage').members,
+  'POST /api/servers/:id/members': (r) => {
+    const s = server(r, 'members.manage')
+    const found = db.users.find((u) => u.username === r.body.login || u.email === r.body.login)
+    if (!found) throw invalid({ login: 'No user with this name or email.' })
+    if (found.id === s.s.detail.owner_id) throw invalid({ login: 'This person owns the server.' })
+    if (s.members.some((m) => m.user_id === found.id)) throw invalid({ login: 'Already a member.' })
+    const made: T.Member = { user_id: found.id, username: found.username, email: found.email, permissions: r.body.permissions, created_at: nowIso() }
+    s.members.push(made)
+    log('member.add', { user_id: found.id, username: found.username, permissions: made.permissions }, s)
+    return json(201, made)
+  },
+  'PATCH /api/servers/:id/members/:uid': (r) => {
+    const target = server(r, 'members.manage').members.find((m) => m.user_id === r.params.uid)
+    if (!target) throw missing('Member')
+    return Object.assign(target, { permissions: r.body.permissions })
+  },
+  'DELETE /api/servers/:id/members/:uid': (r) => {
+    const s = server(r, 'members.manage')
+    s.members = s.members.filter((m) => m.user_id !== r.params.uid)
+  },
+
+  'GET /api/servers/:id/files': (r): T.FileList => {
+    const { files } = server(r, 'files.read')
+    const path = clean(r.query.get('path') ?? '/')
+    if (files.get(path)?.type !== 'dir') throw missing(path)
+    const entries = [...files].filter(([p]) => p !== '/' && parent(p) === path).map(([p, f]) => db.entry(p, f))
+    entries.sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'dir' ? -1 : 1))
+    return { path, entries }
+  },
+  'GET /api/servers/:id/files/content': (r) => {
+    const path = clean(r.query.get('path') ?? '')
+    const file = server(r, 'files.read').files.get(path)
+    if (!file) throw missing(path)
+    return new Response(file.content ?? '(binary file, not part of the demo)\n')
+  },
+  'PUT /api/servers/:id/files/content': async (r) => {
+    const s = server(r, 'files.write')
+    const path = clean(r.query.get('path') ?? '')
+    const old = s.files.get(path)
+    const since = r.headers.get('If-Unmodified-Since-Ms')
+    if (since && old && Date.parse(old.modified) > Number(since)) throw conflict('Someone changed this file after you opened it.')
+    const body = r.raw instanceof Blob ? r.raw : new Blob([r.raw ?? ''])
+    mkdirs(s.files, parent(path))
+    const file: db.MockFile = { type: 'file', size: body.size, mode: old?.mode ?? '0644', modified: nowIso(), content: body.size < 1 << 20 ? await body.text() : undefined }
+    if (file.content?.includes('\0')) file.content = undefined
+    s.files.set(path, file)
+    log('file.write', { path }, s)
+    return db.entry(path, file)
+  },
+  'POST /api/servers/:id/files/ops': (r) => {
+    const s = server(r, 'files.write')
+    fileOp(s.files, r.body)
+    const { op, ...rest } = r.body as T.FileOp
+    log(`file.${op}`, rest, s)
+  },
+
+  'GET /api/servers/:id/backups': (r) => server(r, 'backups.read').backups,
+  'POST /api/servers/:id/backups': (r) => {
+    const s = server(r, 'backups.write')
+    if (s.s.detail.state === 'unknown') throw new Problem(503, 'node_offline', `Node "${s.s.detail.node_name}" is not connected.`)
+    const made = s.backup(r.body.name?.trim() || 'Backup', me!.username)
+    log('backup.create', { backup_id: made.id, name: made.name }, s)
+    return json(201, made)
+  },
+  'PATCH /api/servers/:id/backups/:bid': (r) => Object.assign(find(server(r, 'backups.write').backups, r.params.bid!, 'Backup'), r.body),
+  'DELETE /api/servers/:id/backups/:bid': (r) => {
+    const s = server(r, 'backups.write')
+    const target = find(s.backups, r.params.bid!, 'Backup')
+    if (target.locked) throw conflict('This backup is locked. Unlock it first.')
+    s.backups = s.backups.filter((b) => b !== target)
+    log('backup.delete', { backup_id: target.id, name: target.name }, s)
+  },
+  'GET /api/servers/:id/backups/:bid/download': (r) => (server(r, 'backups.read'), new Response('demo\n')),
+  'POST /api/servers/:id/backups/:bid/restore': (r) => {
+    const s = server(r, 'backups.write')
+    if (!['offline', 'crashed'].includes(s.s.detail.state)) throw conflict('Stop the server before restoring a backup.')
+    const target = find(s.backups, r.params.bid!, 'Backup')
+    log('backup.restore', { backup_id: target.id, name: target.name, wipe: r.body.wipe }, s)
+    setTimeout(() => s.print(`Restored backup “${target.name}”`, 'sys'), 2500)
+    return accepted()
+  },
+
+  'GET /api/servers/:id/schedules': (r) => server(r, 'schedules.read').schedules,
+  'POST /api/servers/:id/schedules': (r) => {
+    const s = server(r, 'schedules.write')
+    checkSchedule(r.body)
+    const made: T.Schedule = { ...r.body, id: newId(), next_run_at: r.body.enabled ? ago(-300) : undefined }
+    s.schedules.push(made)
+    log('schedule.create', { schedule_id: made.id, name: made.name }, s)
+    return json(201, made)
+  },
+  'PUT /api/servers/:id/schedules/:sid': (r) => {
+    const target = find(server(r, 'schedules.write').schedules, r.params.sid!, 'Schedule')
+    checkSchedule(r.body)
+    return Object.assign(target, r.body, { next_run_at: r.body.enabled ? ago(-300) : undefined })
+  },
+  'DELETE /api/servers/:id/schedules/:sid': (r) => {
+    const s = server(r, 'schedules.write')
+    s.schedules = s.schedules.filter((x) => x.id !== r.params.sid)
+  },
+  'POST /api/servers/:id/schedules/:sid/run': (r) => {
+    const s = server(r, 'schedules.write')
+    const target = find(s.schedules, r.params.sid!, 'Schedule')
+    if (s.busySchedules.has(target.id)) throw conflict('This schedule is already running.')
+    s.runSchedule(target)
+    return accepted()
+  },
+}
+
+function find<R extends { id: string }>(list: R[], id: string, what: string): R {
+  const found = list.find((x) => x.id === id)
+  if (!found) throw missing(what)
+  return found
+}

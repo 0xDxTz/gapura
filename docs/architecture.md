@@ -61,7 +61,7 @@ web/                       Svelte UI, web/dist embedded
 panel/gapura.db   panel/instance.key   panel/ssh_host_ed25519
 node/servers/<id>/{spec.json,state.json}     never visible to games
 node/volumes/<id>/                           the server directory (what users see)
-node/run/<id>/{shim.sock,console.log}
+node/run/<id>/{shim.sock,shim.json,exit.json,console.log}   private to node and shim
 node/backups/<server id>/<backup id>.tar.zst
 node/runtimes/{java-21,steamcmd}/            read-only to games
 ```
@@ -69,6 +69,8 @@ node/runtimes/{java-21,steamcmd}/            read-only to games
 ## Panel HTTP API
 
 Auth: cookie `gapura_session` (HttpOnly, SameSite=Lax, Secure on https) or `Authorization: Bearer gpk_…`.
+An API key acts as its user, except that it cannot manage credentials: only GET /api/account works under
+/api/account and /api/auth, and it cannot create or change admin accounts.
 Cookie-authenticated requests other than GET/HEAD, and WebSocket upgrades, must have a same-origin
 `Origin`/`Sec-Fetch-Site`. Errors are `api.Error`. "Page" = `?cursor=&limit=` returning `api.Page`.
 In brackets: required server permission. Lists return bare JSON arrays unless marked Page.
@@ -114,6 +116,7 @@ one server
 GET    /api/servers/{id}                      → ServerDetail       [any]
 PATCH  /api/servers/{id}     UpdateServerRequest → ServerDetail    [settings.write]
 DELETE /api/servers/{id}                      → 204                owner or admin
+          node offline → 503; an admin may add ?force=1 to drop the record and leave the files behind
 POST   /api/servers/{id}/power     PowerRequest     → 202          [power]
 POST   /api/servers/{id}/command   CommandRequest   → 202          [console.write]
 POST   /api/servers/{id}/reinstall ReinstallRequest → 202          [settings.write]
@@ -122,6 +125,7 @@ GET    /api/servers/{id}/activity  Page[Activity]                  [activity.rea
 GET/POST /api/servers/{id}/members []Member / SaveMemberRequest    [members.manage]
 PATCH/DELETE /api/servers/{id}/members/{uid}
    (nobody can grant a permission they do not hold)
+   ServerDetail: start and variables are empty without settings.read; secret values without settings.write
 GET    /api/servers/{id}/files?path=           → FileList          [files.read]
 GET    /api/servers/{id}/files/content?path=   raw bytes; &download=1 for attachment (dir → .tar.gz) [files.read]
 PUT    /api/servers/{id}/files/content?path=   raw body, streamed, creates parents → FileEntry  [files.write]
@@ -147,12 +151,15 @@ GET  /v1/info → nodeapi.Info          GET /v1/events → NDJSON of nodeapi.Eve
 POST /v1/sync SyncRequest → SyncResponse
 PUT  /v1/servers/{id} ServerSpec → ServerStatus      DELETE /v1/servers/{id}  kills, deletes files + backups
 POST /v1/servers/{id}/install InstallRequest → 202
-POST /v1/servers/{id}/power   api.PowerRequest → 202 (409 when it makes no sense in this state)
+POST /v1/servers/{id}/power   api.PowerRequest → 202 (409 when it makes no sense in this state;
+     "kill" also cancels an installation)
 POST /v1/servers/{id}/command api.CommandRequest → 202
 GET  /v1/servers/{id}/console WebSocket of api.Frame (hello, line, install, state)
 GET  /v1/servers/{id}/files · GET|PUT …/files/content · POST …/files/ops      as in the panel API
 POST /v1/servers/{id}/backups BackupRequest → 202 (result arrives as an event)
-GET|DELETE /v1/servers/{id}/backups/{bid}    POST …/{bid}/restore RestoreRequest → 202
+GET|DELETE /v1/servers/{id}/backups/{bid}    POST …/{bid}/restore RestoreRequest → 202 (a "restore" event ends it)
+     HEAD tells how a backup whose event was missed ended: 200 with ETag "<sha256>" and Content-Length,
+     409 while it is being made, 404 when it failed
 GET  /v1/servers/{id}/sftp?read_only=1  WebSocket, binary messages = SFTP byte stream
 ```
 
@@ -165,7 +172,13 @@ A person who can write files or install plugins on a server runs arbitrary code 
   `none`: neither is available; the node says so in `warnings`.
 - Node file code always works through `os.Root`; a symlink made by a game can never lead out.
 - Tokens (session, API key, node) are 256-bit random and stored as SHA-256; passwords are argon2id.
+  Session cookies end after 30 days without use and after 90 days in any case.
   Webhook and TOTP secrets are sealed with `instance.key` (AES-256-GCM).
 - First-run setup needs a one-time code from the log, so a fresh panel on a public IP cannot be claimed
   by a stranger.
+- SFTP takes the account password (with the six digits appended when two-factor is on; every connection
+  needs a fresh code) or, more practical then, an API key.
+- `X-Forwarded-For` and `-Proto` count only from `--trusted-proxy` networks (default: loopback).
+- The UI runs under a CSP without inline scripts. Everything under `/api/` is sent with a `sandbox` CSP, so
+  a file of a game server can never run as a page of the panel.
 - Webhooks refuse loopback, link-local and private targets unless `--webhook-allow-private`.

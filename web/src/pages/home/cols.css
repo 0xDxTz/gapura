@@ -1,0 +1,21 @@
+/* The column grid shared by the list's heading and its rows. */
+.cols {
+  display: grid;
+  grid-template-columns:
+    40px minmax(170px, 1.5fr) 128px 72px minmax(110px, 1fr) minmax(120px, 1fr)
+    var(--control);
+  align-items: center;
+  column-gap: 20px;
+}
+@media (max-width: 1099px) {
+  .cols {
+    grid-template-columns: 40px minmax(150px, 1fr) 128px 72px 56px 64px var(--control);
+    column-gap: 16px;
+  }
+}
+@media (max-width: 719px) {
+  .cols {
+    grid-template-columns: 40px minmax(0, 1fr) var(--control);
+    gap: 4px 12px;
+  }
+}

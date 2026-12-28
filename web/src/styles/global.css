@@ -1,0 +1,161 @@
+@import './tokens.css';
+@import './control.css';
+
+@font-face {
+  font-family: 'Plus Jakarta Sans Variable';
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}
+/* Arial stretched to Jakarta's metrics, so the swap does not move the page. */
+@font-face {
+  font-family: 'Jakarta Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 105%;
+  ascent-override: 98%;
+  descent-override: 21%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-color: var(--edge) transparent;
+  scrollbar-gutter: stable;
+}
+/* Pages that fill the window never scroll. */
+html:has(.fill) {
+  scrollbar-gutter: auto;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+pre,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+body {
+  min-height: 100%;
+  /* Not on html: that would change what a rem is. */
+  font: 400 var(--t-14) / 1.5 var(--sans);
+}
+#app {
+  display: contents;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--gold-ink);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+:disabled {
+  cursor: not-allowed;
+}
+
+/* One focus ring everywhere: drawn outside, so it never shifts layout. */
+:focus-visible {
+  outline: 2px solid var(--gold-ink);
+  outline-offset: 2px;
+}
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--gold) 36%, transparent);
+}
+
+svg {
+  display: block;
+  flex: none;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.93em;
+  font-feature-settings: 'calt' 0;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
