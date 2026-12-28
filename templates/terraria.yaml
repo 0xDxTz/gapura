@@ -43,16 +43,25 @@ variables:
     pattern: '[A-Za-z0-9_][A-Za-z0-9_ -]*'
   - key: WORLD_SIZE
     name: New world size
-    description: 1 is small, 2 medium, 3 large.
+    description: Large worlds need more memory and take longer to create.
     type: select
     options: ["1", "2", "3"]
+    labels:
+      "1": Small
+      "2": Medium
+      "3": Large
     default: "2"
     required: true
   - key: WORLD_DIFFICULTY
     name: New world difficulty
-    description: 0 is classic, 1 expert, 2 master, 3 journey.
+    description: Only used when a world is created. Journey worlds need Journey characters.
     type: select
     options: ["0", "1", "2", "3"]
+    labels:
+      "0": Classic
+      "1": Expert
+      "2": Master
+      "3": Journey
     default: "0"
     required: true
   - key: WORLD_SEED
@@ -62,9 +71,12 @@ variables:
     max: 100
   - key: CHEAT_PROTECTION
     name: Extra cheat protection
-    description: 0 is off, 1 is on.
+    description: Turn off if it kicks players who do not cheat.
     type: select
     options: ["0", "1"]
+    labels:
+      "0": "Off"
+      "1": "On"
     default: "1"
     required: true
 ports:

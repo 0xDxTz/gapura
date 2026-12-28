@@ -12,9 +12,12 @@ notices:
 variables:
   - key: BRANCH
     name: Steam branch
-    description: public is the normal game, experimental gets updates early. Players need the same one.
+    description: Experimental gets updates early. Players need the same one.
     type: select
     options: [public, experimental]
+    labels:
+      public: Normal
+      experimental: Experimental
     default: public
     required: true
     reinstall: true

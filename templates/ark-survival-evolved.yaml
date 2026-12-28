@@ -7,8 +7,6 @@ website: https://ark.wiki.gg/wiki/Dedicated_server_setup
 version: 1
 color: "#3e8e7e"
 runtime: { steamcmd: true }
-notices:
-  - The raw port must be the game port plus one.
 variables:
   - key: MAP
     name: Map
@@ -62,7 +60,7 @@ variables:
     default: "true"
 ports:
   - { name: game, protocol: udp, default: 7777 }
-  - { name: raw, protocol: udp, default: 7778 }
+  - { name: raw, protocol: udp, default: 7778, offset: 1 }
   - { name: query, protocol: udp, default: 27015 }
   - { name: rcon, protocol: tcp, default: 27020 }
 limits: { memory_mb: 10240, disk_mb: 40960 }
@@ -77,10 +75,6 @@ install:
     rm -rf Engine/Binaries/ThirdParty/SteamCMD/Linux
     ln -s "$HOME/.steamcmd" Engine/Binaries/ThirdParty/SteamCMD/Linux
 start: |
-  if [ "$PORT_RAW" -ne $((PORT + 1)) ]; then
-    echo "The raw port must be $((PORT + 1)), one above the game port. Change it in the settings."
-    exit 1
-  fi
   ulimit -n "$(ulimit -Hn)" # it opens tens of thousands of files
   options="?listen?Port=$PORT?QueryPort=$PORT_QUERY?RCONPort=$PORT_RCON"
   [ -z "$MODS" ] || { options="$options?GameModIds=$MODS"; set -- -automanagedmods; }

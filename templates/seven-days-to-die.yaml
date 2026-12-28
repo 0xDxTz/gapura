@@ -7,8 +7,6 @@ website: https://7daystodie.com
 version: 1
 color: "#a11d1d"
 runtime: { steamcmd: true }
-notices:
-  - The game uses its port and the next two, so the ports must be three numbers in a row.
 variables:
   - key: BRANCH
     name: Steam branch
@@ -37,9 +35,13 @@ variables:
     type: secret
   - key: VISIBILITY
     name: Server list
-    description: 2 shows it to everyone, 1 only to friends, 0 to nobody.
+    description: Who sees the server. Everyone else can still join with the address.
     type: select
     options: ["2", "1", "0"]
+    labels:
+      "2": Everyone
+      "1": Friends only
+      "0": Nobody
     default: "2"
     required: true
   - key: GAME_WORLD
@@ -59,9 +61,13 @@ variables:
     max: 64
   - key: WORLD_SIZE
     name: Random world size
-    description: In metres. Only used with RWG; larger ones take long to build.
+    description: Only used with RWG. Larger ones take long to build.
     type: select
     options: ["6144", "8192", "10240"]
+    labels:
+      "6144": 6 km
+      "8192": 8 km
+      "10240": 10 km
     default: "6144"
     required: true
   - key: GAME_NAME
@@ -74,9 +80,16 @@ variables:
     pattern: '[A-Za-z0-9_ -]+'
   - key: DIFFICULTY
     name: Difficulty
-    description: From 0, the easiest, to 5.
+    description: How much damage zombies and players do. Nomad is the normal balance.
     type: select
     options: ["0", "1", "2", "3", "4", "5"]
+    labels:
+      "0": Scavenger (easiest)
+      "1": Adventurer
+      "2": Nomad
+      "3": Warrior
+      "4": Survivalist
+      "5": Insane (hardest)
     default: "1"
     required: true
   - key: EAC
@@ -86,8 +99,8 @@ variables:
     default: "true"
 ports:
   - { name: game, protocol: both, default: 26900 }
-  - { name: game1, protocol: udp, default: 26901 }
-  - { name: game2, protocol: udp, default: 26902 }
+  - { name: game1, protocol: udp, default: 26901, offset: 1 }
+  - { name: game2, protocol: udp, default: 26902, offset: 2 }
   - { name: telnet, protocol: tcp, default: 8081 }
 limits: { memory_mb: 10240, disk_mb: 40960 }
 install:
@@ -99,10 +112,6 @@ install:
     # An update restores serverconfig.xml, so the owner's settings live in a copy.
     [ -e settings.xml ] || cp serverconfig.xml settings.xml
 start: |
-  if [ "$PORT_GAME1" -ne $((PORT + 1)) ] || [ "$PORT_GAME2" -ne $((PORT + 2)) ]; then
-    echo "The ports must be $PORT, $((PORT + 1)) and $((PORT + 2)). Change them in the settings."
-    exit 1
-  fi
   # The game ignores its input and only stops cleanly over telnet, which without
   # a password listens on this machine alone.
   exec 3<&0 # a background job would otherwise read nothing
