@@ -55,7 +55,7 @@ limits: { memory_mb: 1024, disk_mb: 2048 }
 install:
   script: |
     api=https://fill.papermc.io/v3/projects/velocity
-    fetch() { curl -fsSL --retry 3 -A gapura-panel "$@"; }
+    fetch() { curl -fsSL --retry 3 -A 'gapura/1 (https://github.com/0xDxTz/game-panel)' "$@"; }
 
     if [ "$VERSION" = latest ]; then
       # Newest first; previews are left out because they end in -SNAPSHOT.
