@@ -1,0 +1,141 @@
+id: luanti
+name: Luanti
+game: Luanti
+category: sandbox
+description: Free voxel games, formerly Minetest. Runs any game from content.luanti.org, such as Minetest Game or Mineclonia.
+website: https://docs.luanti.org/for-server-hosts/
+version: 1
+color: "#5a9bd4"
+verified: true
+variables:
+  - key: VERSION
+    name: Version
+    description: latest, or a release such as 5.18.1.
+    type: string
+    default: latest
+    required: true
+    pattern: latest|[0-9]+\.[0-9]+\.[0-9]+
+    reinstall: true
+  - key: GAME
+    name: Game
+    description: author/name as in its address on content.luanti.org, for example ryvnf/mineclonia. A world stays with the game it was made for.
+    type: string
+    default: Luanti/minetest_game
+    required: true
+    pattern: '[A-Za-z0-9._-]+/[a-z0-9_]+'
+    reinstall: true
+  - key: WORLD_NAME
+    name: World
+    description: Another name creates or opens another world. The old one is kept.
+    type: string
+    default: world
+    required: true
+    max: 40
+    pattern: '[A-Za-z0-9_-]+'
+  - key: MAP_SEED
+    name: New world seed
+    description: Leave empty for a random world.
+    type: string
+    max: 100
+  - key: ADMIN_NAME
+    name: Admin player
+    description: This player gets every privilege. Join with the name first, before somebody else takes it.
+    type: string
+    max: 20
+    pattern: '[A-Za-z0-9_-]+'
+  - key: SERVER_PASSWORD
+    name: Password for new players
+    description: Players who join for the first time must use it. They can change theirs afterwards.
+    type: secret
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "15"
+    required: true
+    min: 1
+    max: 1000
+  - key: MOTD
+    name: Welcome message
+    description: Shown in the chat to everyone who joins.
+    type: string
+    max: 200
+  - key: CREATIVE
+    name: Creative mode
+    description: Unlimited blocks for everyone.
+    type: bool
+    default: "false"
+  - key: PVP
+    name: Players can hurt each other
+    description: Turn off for a peaceful server.
+    type: bool
+    default: "true"
+  - key: PUBLIC
+    name: Show in the public server list
+    description: Announces the server on servers.luanti.org.
+    type: bool
+    default: "false"
+ports:
+  - { name: game, protocol: udp, default: 30000 }
+limits: { memory_mb: 1024, disk_mb: 4096 }
+install:
+  script: |
+    # The project builds its Linux server only as a container image. An image is a
+    # list of archives named by their checksum, so it can be unpacked without Docker.
+    case $(uname -m) in
+      x86_64) arch=amd64 ;;
+      aarch64) arch=arm64 ;;
+      *) echo "Luanti has no build for $(uname -m)."; exit 1 ;;
+    esac
+    image=luanti-org/luanti
+    token=$(curl -fsSL "https://ghcr.io/token?scope=repository:$image:pull" | sed -E 's/.*"token": *"([^"]+)".*/\1/')
+    get() {
+      curl -fsSL -H "Authorization: Bearer $token" -H "Accept: application/vnd.oci.image.index.v1+json" \
+        -H "Accept: application/vnd.oci.image.manifest.v1+json" "https://ghcr.io/v2/$image/$1"
+    }
+    echo "Downloading Luanti $VERSION."
+    manifest=$(get "manifests/$VERSION" | tr -d ' \t\n' |
+      sed -E "s/.*\"digest\":\"(sha256:[0-9a-f]{64})\",\"size\":[0-9]+,\"platform\":\{\"architecture\":\"$arch\".*/\1/")
+    layers=$(get "manifests/$manifest" | tr -d ' \t\n' | sed 's/.*"layers"://' | grep -oE 'sha256:[0-9a-f]{64}')
+    rm -rf server
+    mkdir server
+    for layer in $layers; do
+      get "blobs/$layer" > layer.tar.gz
+      sha256sum -c --quiet <<< "${layer#sha256:}  layer.tar.gz"
+      tar -xzf layer.tar.gz -C server --exclude='.wh.*'
+    done
+    rm layer.tar.gz
+    # Luanti looks for its data next to the running program, which is the loader.
+    cp server/lib/ld-musl-*.so.1 server/usr/local/bin/ld-musl
+
+    echo "Downloading the game $GAME."
+    curl -fL --no-progress-meter -o game.zip "https://content.luanti.org/packages/$GAME/download/"
+    rm -rf .unpack ".minetest/games/${GAME#*/}"
+    unzip -q game.zip -d .unpack
+    mkdir -p .minetest/games worlds
+    # The archive holds the game directly or in one directory.
+    conf=$(find .unpack -maxdepth 2 -name game.conf | head -n 1)
+    [ -n "$conf" ] || { echo "$GAME is not a game."; exit 1; }
+    mv "$(dirname "$conf")" ".minetest/games/${GAME#*/}"
+    rm -rf .unpack game.zip
+start: >-
+  exec ./server/usr/local/bin/ld-musl
+  --library-path server/usr/local/lib:server/lib:server/usr/lib
+  ./server/usr/local/bin/luantiserver
+  --config luanti.conf --port "$PORT" --gameid "${GAME#*/}" --world "worlds/$WORLD_NAME"
+stop: { signal: SIGINT, timeout_seconds: 60 }
+ready: { regex: 'listening on .*:[0-9]+' }
+files:
+  - path: luanti.conf
+    format: ini
+    create: true
+    set:
+      server_name: "{{SERVER_NAME}}"
+      motd: "{{MOTD}}"
+      name: "{{ADMIN_NAME}}"
+      default_password: "{{SERVER_PASSWORD}}"
+      max_users: "{{MAX_PLAYERS}}"
+      fixed_map_seed: "{{MAP_SEED}}"
+      creative_mode: "{{CREATIVE}}"
+      enable_pvp: "{{PVP}}"
+      server_announce: "{{PUBLIC}}"

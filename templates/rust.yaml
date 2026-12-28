@@ -1,0 +1,104 @@
+id: rust
+name: Rust
+game: Rust
+category: survival
+description: The official server for Facepunch's survival game. The first start builds the map and takes several minutes.
+website: https://wiki.facepunch.com/rust/Creating-a-server
+version: 1
+color: "#cd412b"
+runtime: { steamcmd: true }
+variables:
+  - key: BRANCH
+    name: Steam branch
+    description: public is the normal game. release and staging are for testing.
+    type: string
+    default: public
+    required: true
+    pattern: '[a-z0-9_-]+'
+    reinstall: true
+  - key: DESCRIPTION
+    name: Description
+    description: Shown before a player joins. Write \n for a new line.
+    type: string
+    max: 500
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "50"
+    required: true
+    min: 1
+    max: 1000
+  - key: WORLD_SIZE
+    name: World size
+    description: In metres. Larger maps need more memory. Changing it starts a new map.
+    type: int
+    default: "3000"
+    required: true
+    min: 1000
+    max: 6000
+  - key: MAP_SEED
+    name: Map seed
+    description: Changing it starts a new map. Leave empty for a random one that is chosen once.
+    type: int
+    min: 1
+    max: 2147483647
+  - key: PVE
+    name: Peaceful
+    description: Players who hurt others hurt themselves instead.
+    type: bool
+    default: "false"
+  - key: TAGS
+    name: Server list tags
+    description: Separated by commas, for example monthly,vanilla.
+    type: string
+    max: 200
+    pattern: '[A-Za-z0-9,_-]*'
+  - key: WEBSITE
+    name: Website
+    description: Adds a button with this address to the server page.
+    type: string
+    max: 200
+    pattern: https?://[^ "]+
+  - key: HEADER_IMAGE
+    name: Header image
+    description: Address of a JPG or PNG picture, 1024 by 512 pixels.
+    type: string
+    max: 300
+    pattern: https?://[^ "]+
+  - key: RCON_PASSWORD
+    name: RCON password
+    description: Turns on remote administration for tools that know it. Leave empty to keep it off.
+    type: secret
+    min: 8
+    pattern: '[A-Za-z0-9._-]+'
+ports:
+  - { name: game, protocol: udp, default: 28015 }
+  - { name: query, protocol: udp, default: 28017 }
+  - { name: rcon, protocol: tcp, default: 28016 }
+  - { name: app, protocol: tcp, default: 28082 }
+limits: { memory_mb: 12288, disk_mb: 20480 }
+install:
+  script: |
+    update() { "$STEAMCMD" +force_install_dir "$PWD" +login anonymous +app_update 258550 -beta "$BRANCH" validate +quit; }
+    update || update || update # the first try can fail while SteamCMD updates itself
+    mkdir -p .steam/sdk64
+    cp .steamcmd/linux64/steamclient.so .steam/sdk64/
+    # Without a seed the game always builds the same map.
+    [ -s random-seed.txt ] || shuf -i 1-2147483647 -n 1 > random-seed.txt
+start: |
+  [ -z "$DESCRIPTION" ] || set -- "$@" +server.description "$DESCRIPTION"
+  [ -z "$TAGS" ] || set -- "$@" +server.tags "$TAGS"
+  [ -z "$WEBSITE" ] || set -- "$@" +server.url "$WEBSITE"
+  [ -z "$HEADER_IMAGE" ] || set -- "$@" +server.headerimage "$HEADER_IMAGE"
+  [ -z "$RCON_PASSWORD" ] || set -- "$@" +rcon.web 1 +rcon.port "$PORT_RCON" +rcon.password "$RCON_PASSWORD"
+  exec ./RustDedicated -batchmode +server.identity main +server.port "$PORT" \
+    +server.queryport "$PORT_QUERY" +app.port "$PORT_APP" +server.hostname "$SERVER_NAME" \
+    +server.maxplayers "$MAX_PLAYERS" +server.level "Procedural Map" +server.worldsize "$WORLD_SIZE" \
+    +server.seed "${MAP_SEED:-$(cat random-seed.txt)}" +server.pve "$PVE" "$@"
+env:
+  LD_LIBRARY_PATH: ./RustDedicated_Data/Plugins/x86_64:.
+tty: true
+stop: { command: quit, timeout_seconds: 120 }
+ready: { regex: 'Server startup complete' }
+query: { type: source, port: query }

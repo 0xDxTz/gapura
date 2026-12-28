@@ -1,0 +1,136 @@
+id: seven-days-to-die
+name: 7 Days to Die
+game: 7 Days to Die
+category: survival
+description: The official server. Every other setting is in settings.xml; type help in the console for admin commands.
+website: https://7daystodie.com
+version: 1
+color: "#a11d1d"
+runtime: { steamcmd: true }
+notices:
+  - The game uses its port and the next two, so the ports must be three numbers in a row.
+variables:
+  - key: BRANCH
+    name: Steam branch
+    description: public is the normal game. latest_experimental and old versions such as v2.6 also work. Players need the same one.
+    type: string
+    default: public
+    required: true
+    pattern: '[A-Za-z0-9._-]+'
+    reinstall: true
+  - key: DESCRIPTION
+    name: Description
+    description: Shown in the server list.
+    type: string
+    max: 200
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: The developers advise against more than 8.
+    type: int
+    default: "8"
+    required: true
+    min: 1
+    max: 64
+  - key: SERVER_PASSWORD
+    name: Password
+    description: Leave empty to let everyone in.
+    type: secret
+  - key: VISIBILITY
+    name: Server list
+    description: 2 shows it to everyone, 1 only to friends, 0 to nobody.
+    type: select
+    options: ["2", "1", "0"]
+    default: "2"
+    required: true
+  - key: GAME_WORLD
+    name: World
+    description: Navezgane is the hand-made map. RWG builds a random one from the seed and size below.
+    type: string
+    default: Navezgane
+    required: true
+    max: 64
+    pattern: '[A-Za-z0-9_ -]+'
+  - key: WORLD_SEED
+    name: Random world seed
+    description: Any text. Only used with RWG.
+    type: string
+    default: gapura
+    required: true
+    max: 64
+  - key: WORLD_SIZE
+    name: Random world size
+    description: In metres. Only used with RWG; larger ones take long to build.
+    type: select
+    options: ["6144", "8192", "10240"]
+    default: "6144"
+    required: true
+  - key: GAME_NAME
+    name: Save name
+    description: Another name starts a new game. The old one is kept.
+    type: string
+    default: My Game
+    required: true
+    max: 64
+    pattern: '[A-Za-z0-9_ -]+'
+  - key: DIFFICULTY
+    name: Difficulty
+    description: From 0, the easiest, to 5.
+    type: select
+    options: ["0", "1", "2", "3", "4", "5"]
+    default: "1"
+    required: true
+  - key: EAC
+    name: Easy Anti-Cheat
+    description: Turn off for mods that change game code. Players must then start the game without it too.
+    type: bool
+    default: "true"
+ports:
+  - { name: game, protocol: both, default: 26900 }
+  - { name: game1, protocol: udp, default: 26901 }
+  - { name: game2, protocol: udp, default: 26902 }
+  - { name: telnet, protocol: tcp, default: 8081 }
+limits: { memory_mb: 10240, disk_mb: 40960 }
+install:
+  script: |
+    update() { "$STEAMCMD" +force_install_dir "$PWD" +login anonymous +app_update 294420 -beta "$BRANCH" validate +quit; }
+    update || update || update # the first try can fail while SteamCMD updates itself
+    mkdir -p .steam/sdk64
+    cp .steamcmd/linux64/steamclient.so .steam/sdk64/
+    # An update restores serverconfig.xml, so the owner's settings live in a copy.
+    [ -e settings.xml ] || cp serverconfig.xml settings.xml
+start: |
+  if [ "$PORT_GAME1" -ne $((PORT + 1)) ] || [ "$PORT_GAME2" -ne $((PORT + 2)) ]; then
+    echo "The ports must be $PORT, $((PORT + 1)) and $((PORT + 2)). Change them in the settings."
+    exit 1
+  fi
+  # The game ignores its input and only stops cleanly over telnet, which without
+  # a password listens on this machine alone.
+  exec 3<&0 # a background job would otherwise read nothing
+  bash -c '
+    while read -r line; do
+      if { exec 4<> "/dev/tcp/127.0.0.1/$PORT_TELNET"; } 2> /dev/null; then
+        sleep 0.5
+        printf "%s\r\n" "$line" >&4
+        timeout 2 cat <&4 | tr -d "\r\0" | grep -vE "^(\*\*\*|Server |Game |World: |Difficulty: |Press |[0-9]{4}-[0-9]{2}-[0-9]{2}T)|^$"
+        exec 4>&-
+      elif [ "$line" = shutdown ]; then
+        kill -INT "$1"
+      else
+        echo "The game does not take commands yet."
+      fi
+    done
+  ' console $$ <&3 &
+  # Arguments win over the settings file.
+  exec ./7DaysToDieServer.x86_64 -logfile - -quit -batchmode -nographics -dedicated \
+    -configfile=settings.xml -UserDataFolder="$HOME/data" \
+    -ServerName="$SERVER_NAME" -ServerDescription="$DESCRIPTION" -ServerPassword="$SERVER_PASSWORD" \
+    -ServerPort="$PORT" -ServerVisibility="$VISIBILITY" -ServerMaxPlayerCount="$MAX_PLAYERS" \
+    -GameWorld="$GAME_WORLD" -WorldGenSeed="$WORLD_SEED" -WorldGenSize="$WORLD_SIZE" \
+    -GameName="$GAME_NAME" -GameDifficulty="$DIFFICULTY" -EACEnabled="$EAC" \
+    -TelnetEnabled=true -TelnetPort="$PORT_TELNET" -TelnetPassword= < /dev/null 3<&-
+env:
+  LD_LIBRARY_PATH: .:./7DaysToDieServer_Data/Plugins/x86_64
+  SteamAppId: "251570"
+stop: { command: shutdown, timeout_seconds: 120 }
+ready: { regex: 'INF StartGame done|Logon successful' }
+query: { type: source, port: game }

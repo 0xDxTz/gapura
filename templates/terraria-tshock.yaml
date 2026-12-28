@@ -1,0 +1,118 @@
+id: terraria-tshock
+name: TShock
+game: Terraria
+category: sandbox
+description: Terraria with accounts, permissions, anti-cheat and plugins. On the first start the console shows a /setup code; type it in the game to become the owner.
+website: https://tshock.co
+version: 1
+color: "#3f7fb5"
+verified: true
+variables:
+  - key: VERSION
+    name: TShock version
+    description: latest, or a release such as 6.2.1. Each one fits a single Terraria version.
+    type: string
+    default: latest
+    required: true
+    pattern: latest|[0-9]+(\.[0-9]+)*
+    reinstall: true
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "8"
+    required: true
+    min: 1
+    max: 255
+  - key: SERVER_PASSWORD
+    name: Password
+    description: Leave empty to let everyone in.
+    type: secret
+  - key: WORLD_NAME
+    name: World
+    description: Another name creates or opens another world. The old one is kept.
+    type: string
+    default: World
+    required: true
+    max: 27
+    pattern: '[A-Za-z0-9_][A-Za-z0-9_-]*'
+  - key: WORLD_SIZE
+    name: New world size
+    description: 1 is small, 2 medium, 3 large.
+    type: select
+    options: ["1", "2", "3"]
+    default: "2"
+    required: true
+  - key: WORLD_DIFFICULTY
+    name: New world difficulty
+    description: 0 is classic, 1 expert, 2 master, 3 journey.
+    type: select
+    options: ["0", "1", "2", "3"]
+    default: "0"
+    required: true
+  - key: WORLD_SEED
+    name: New world seed
+    description: Leave empty for a random world.
+    type: string
+    max: 100
+ports:
+  - { name: game, protocol: tcp, default: 7777 }
+limits: { memory_mb: 2048, disk_mb: 3072 }
+install:
+  script: |
+    case $(uname -m) in
+      x86_64) arch=x64 ;;
+      aarch64) arch=arm64 ;;
+      *) echo "TShock has no build for $(uname -m)."; exit 1 ;;
+    esac
+    release=latest
+    [ "$VERSION" = latest ] || release=tags/v$VERSION
+    # Every asset lists its digest before its download address.
+    asset=$(curl -fsSL "https://api.github.com/repos/Pryaxis/TShock/releases/$release" |
+      grep -oE '"(digest|browser_download_url)": *"[^"]+"' | cut -d'"' -f4 | grep -B1 -E "linux-$arch-Release\.zip$")
+    sum=$(sed -n 's/^sha256://p' <<< "$asset")
+    url=$(grep '^https://' <<< "$asset")
+    echo "Downloading ${url##*/}."
+    curl -fL --no-progress-meter -o tshock.zip "$url"
+    sha256sum -c --quiet <<< "$sum  tshock.zip"
+    rm -rf .unpack
+    unzip -q tshock.zip -d .unpack
+    # Overwrites the program and leaves plugins, settings and worlds alone.
+    tar -xf .unpack/*.tar
+    rm -rf .unpack tshock.zip
+
+    net=$(curl -fsSL https://builds.dotnet.microsoft.com/dotnet/Runtime/9.0/latest.version)
+    url=https://builds.dotnet.microsoft.com/dotnet/Runtime/$net/dotnet-runtime-$net-linux-$arch.tar.gz
+    echo "Downloading the .NET runtime $net."
+    curl -fL --no-progress-meter -o dotnet.tar.gz "$url"
+    sum=$(curl -fsSL "$url.sha512" | grep -oE '^[0-9a-fA-F]{128}')
+    sha512sum -c --quiet <<< "$sum  dotnet.tar.gz"
+    rm -rf dotnet
+    mkdir -p dotnet worlds
+    tar -xzf dotnet.tar.gz -C dotnet
+    rm dotnet.tar.gz
+start: exec ./TShock.Server -config serverconfig.txt
+env:
+  DOTNET_ROOT: ./dotnet
+stop: { command: exit, timeout_seconds: 60 }
+ready: { regex: 'Listening on port' }
+files:
+  - path: serverconfig.txt
+    format: ini
+    create: true
+    set:
+      port: "{{PORT}}"
+      maxplayers: "{{MAX_PLAYERS}}"
+      world: "worlds/{{WORLD_NAME}}.wld"
+      autocreate: "{{WORLD_SIZE}}"
+      worldname: "{{WORLD_NAME}}"
+      difficulty: "{{WORLD_DIFFICULTY}}"
+      seed: "{{WORLD_SEED}}"
+      upnp: "0"
+  - path: tshock/config.json
+    format: json
+    create: true
+    set:
+      Settings.ServerPassword: '"{{SERVER_PASSWORD}}"'
+      Settings.ServerPort: "{{PORT}}"
+      Settings.MaxSlots: "{{MAX_PLAYERS}}"

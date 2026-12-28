@@ -1,0 +1,88 @@
+id: valheim
+name: Valheim
+game: Valheim
+category: survival
+description: A persistent Viking world for you and up to nine friends. Worlds and admin lists are in the saves directory.
+website: https://valheimgame.com/support/a-guide-to-dedicated-servers/
+version: 1
+color: "#b5552f"
+runtime: { steamcmd: true }
+notices:
+  - The query port must be the game port plus one. With crossplay on, players join through a relay and the player count is not shown.
+variables:
+  - key: SERVER_PASSWORD
+    name: Password
+    description: The game insists on at least 5 characters that are not part of the server name.
+    type: secret
+    required: true
+    min: 5
+    max: 64
+  - key: WORLD_NAME
+    name: World
+    description: Another name creates or opens another world. The old one is kept.
+    type: string
+    default: Dedicated
+    required: true
+    max: 32
+    pattern: '[A-Za-z0-9_-]+'
+  - key: PUBLIC
+    name: Show in the server list
+    description: Otherwise players join with the address.
+    type: bool
+    default: "true"
+  - key: CROSSPLAY
+    name: Crossplay
+    description: Lets Xbox and Microsoft Store players join. The console shows the join code.
+    type: bool
+    default: "false"
+  - key: PRESET
+    name: Difficulty
+    description: Applied to the world at every start and replaces modifiers you set before.
+    type: select
+    options: [normal, casual, easy, hard, hardcore, immersive, hammer]
+    default: normal
+    required: true
+  - key: SAVE_INTERVAL
+    name: Seconds between saves
+    description: The world is also saved when the server stops.
+    type: int
+    default: "1800"
+    required: true
+    min: 60
+    max: 86400
+  - key: BACKUPS
+    name: Automatic world backups
+    description: How many the game keeps. The newest is about 2 hours old, the others 12 hours apart.
+    type: int
+    default: "4"
+    required: true
+    min: 0
+    max: 100
+ports:
+  - { name: game, protocol: udp, default: 2456 }
+  - { name: query, protocol: udp, default: 2457 }
+limits: { memory_mb: 4096, disk_mb: 8192 }
+install:
+  script: |
+    update() { "$STEAMCMD" +force_install_dir "$PWD" +login anonymous +app_update 896660 validate +quit; }
+    update || update || update # the first try can fail while SteamCMD updates itself
+    mkdir -p .steam/sdk64
+    cp .steamcmd/linux64/steamclient.so .steam/sdk64/
+start: |
+  if [ "$PORT_QUERY" -ne $((PORT + 1)) ]; then
+    echo "The query port must be $((PORT + 1)), one above the game port. Change it in the settings."
+    exit 1
+  fi
+  [ "$CROSSPLAY" = false ] || set -- -crossplay -instanceid "$SERVER_ID"
+  public=0
+  [ "$PUBLIC" = false ] || public=1
+  exec ./valheim_server.x86_64 -nographics -batchmode \
+    -name "$SERVER_NAME" -port "$PORT" -world "$WORLD_NAME" -password "$SERVER_PASSWORD" \
+    -savedir "$HOME/saves" -public "$public" -saveinterval "$SAVE_INTERVAL" -backups "$BACKUPS" \
+    -preset "$PRESET" "$@"
+env:
+  LD_LIBRARY_PATH: ./linux64
+  SteamAppId: "892970"
+stop: { signal: SIGINT, timeout_seconds: 120 }
+ready: { regex: 'Game server connected' }
+query: { type: source, port: query }

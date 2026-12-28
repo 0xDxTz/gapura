@@ -1,0 +1,85 @@
+id: counter-strike-2
+name: Counter-Strike 2
+game: Counter-Strike 2
+category: shooter
+description: The official dedicated server. The download is about 60 GB, because Valve ships it together with the game.
+website: https://developer.valvesoftware.com/wiki/Counter-Strike_2/Dedicated_Servers
+version: 1
+color: "#d9a03c"
+runtime: { steamcmd: true }
+notices:
+  - Players on the internet need a game server login token. Create one for app 730 at https://steamcommunity.com/dev/managegameservers with your own Steam account.
+variables:
+  - key: STEAM_TOKEN
+    name: Game server login token
+    description: Without it only people in your own network can join. Every server needs its own.
+    type: secret
+    pattern: '[0-9A-Fa-f]{32}'
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "12"
+    required: true
+    min: 1
+    max: 64
+  - key: SERVER_PASSWORD
+    name: Password
+    description: Leave empty to let everyone in.
+    type: secret
+  - key: GAME_MODE
+    name: Game mode
+    description: Sets the rules. Your own changes go in game/csgo/cfg.
+    type: select
+    options: [competitive, wingman, casual, deathmatch, armsrace, custom]
+    default: competitive
+    required: true
+  - key: MAP
+    name: First map
+    description: For example de_dust2, de_mirage or cs_office.
+    type: string
+    default: de_dust2
+    required: true
+    max: 64
+    pattern: '[A-Za-z0-9_/-]+'
+  - key: RCON_PASSWORD
+    name: RCON password
+    description: Turns on remote control for tools and players who know it. Leave empty to keep it off.
+    type: secret
+    min: 8
+  - key: VAC
+    name: Valve Anti-Cheat
+    description: Turn off only for private servers with modified game files.
+    type: bool
+    default: "true"
+ports:
+  - { name: game, protocol: both, default: 27015 }
+limits: { memory_mb: 4096, disk_mb: 92160 }
+install:
+  script: |
+    update() { "$STEAMCMD" +force_install_dir "$PWD" +login anonymous +app_update 730 validate +quit; }
+    update || update || update # the first try can fail while SteamCMD updates itself
+    mkdir -p .steam/sdk64
+    cp .steamcmd/linux64/steamclient.so .steam/sdk64/
+start: |
+  # game_type and game_mode, as Valve numbers them
+  case $GAME_MODE in
+    casual) set -- +game_type 0 +game_mode 0 ;;
+    competitive) set -- +game_type 0 +game_mode 1 ;;
+    wingman) set -- +game_type 0 +game_mode 2 ;;
+    armsrace) set -- +game_type 1 +game_mode 0 ;;
+    deathmatch) set -- +game_type 1 +game_mode 2 ;;
+    custom) set -- +game_type 3 +game_mode 0 ;;
+  esac
+  [ "$VAC" = true ] || set -- -insecure "$@"
+  [ -z "$SERVER_PASSWORD" ] || set -- "$@" +sv_password "$SERVER_PASSWORD"
+  [ -z "$RCON_PASSWORD" ] || set -- -usercon "$@" +rcon_password "$RCON_PASSWORD"
+  [ -z "$STEAM_TOKEN" ] || set -- "$@" +sv_setsteamaccount "$STEAM_TOKEN"
+  exec ./game/bin/linuxsteamrt64/cs2 -dedicated -ip 0.0.0.0 -port "$PORT" \
+    -maxplayers "$MAX_PLAYERS" "$@" +hostname "$SERVER_NAME" +map "$MAP"
+env:
+  LD_LIBRARY_PATH: ./game/bin/linuxsteamrt64
+tty: true
+stop: { command: quit, timeout_seconds: 60 }
+ready: { regex: 'Connection to Steam servers successful' }
+query: { type: source, port: game }

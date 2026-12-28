@@ -1,0 +1,140 @@
+id: factorio
+name: Factorio
+game: Factorio
+category: survival
+description: The official headless server. The map is created during installation and saved whenever the server stops.
+website: https://wiki.factorio.com/Multiplayer
+version: 1
+color: "#c9762b"
+verified: true
+variables:
+  - key: VERSION
+    name: Version
+    description: stable, experimental, or a release such as 2.0.76. Players need the same one.
+    type: string
+    default: stable
+    required: true
+    pattern: stable|experimental|[0-9]+\.[0-9]+\.[0-9]+
+    reinstall: true
+  - key: SPACE_AGE
+    name: Space Age expansion
+    description: When on, only players who own Space Age can join. Decide before the first map is created.
+    type: bool
+    default: "false"
+    reinstall: true
+  - key: MAP_SEED
+    name: Map seed
+    description: Used when the first map is created. Leave empty for a random one.
+    type: int
+    min: 0
+    max: 4294967295
+    reinstall: true
+  - key: DESCRIPTION
+    name: Description
+    description: Shown below the name in the server list.
+    type: string
+    max: 200
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: 0 means unlimited.
+    type: int
+    default: "0"
+    required: true
+    min: 0
+    max: 65535
+  - key: GAME_PASSWORD
+    name: Password
+    description: Leave empty to let everyone in.
+    type: secret
+  - key: VERIFY_USERS
+    name: Only verified accounts
+    description: Checks every player's factorio.com account.
+    type: bool
+    default: "true"
+  - key: AUTO_PAUSE
+    name: Pause while nobody is online
+    description: The factory stands still until someone joins.
+    type: bool
+    default: "true"
+  - key: AUTOSAVE_MINUTES
+    name: Minutes between autosaves
+    description: The last five autosaves are kept.
+    type: int
+    default: "10"
+    required: true
+    min: 1
+    max: 1440
+  - key: PUBLIC
+    name: Show in the public server list
+    description: Needs the factorio.com user name and token below.
+    type: bool
+    default: "false"
+  - key: FACTORIO_USERNAME
+    name: factorio.com user name
+    description: Only needed for the public server list.
+    type: string
+    max: 100
+  - key: FACTORIO_TOKEN
+    name: factorio.com token
+    description: Copy it from your profile on factorio.com.
+    type: secret
+ports:
+  - { name: game, protocol: udp, default: 34197 }
+limits: { memory_mb: 2048, disk_mb: 4096 }
+install:
+  script: |
+    case $(uname -m) in
+      x86_64) build=linux64 name=linux ;;
+      aarch64) build=linux-arm64 name=linux-arm64 ;;
+      *) echo "Factorio has no server for $(uname -m)."; exit 1 ;;
+    esac
+    # The address of the archive tells which version "stable" is.
+    file=$(curl -fsSIL -o /dev/null -w '%{url_effective}' "https://factorio.com/get-download/$VERSION/headless/$build")
+    file=${file%%\?*}
+    file=${file##*/}
+    [[ $file =~ ^factorio-headless_${name}_([0-9.]+)\.tar\.xz$ ]] || { echo "There is no server version $VERSION."; exit 1; }
+    version=${BASH_REMATCH[1]}
+    sums=$(curl -fsSL https://www.factorio.com/download/sha256sums/)
+    echo "Downloading Factorio $version."
+    curl -fL --no-progress-meter -o "$file" "https://factorio.com/get-download/$version/headless/$build"
+    grep -E "^[0-9a-f]{64}  $file"$'\r?$' <<< "$sums" | tr -d '\r' | sha256sum -c --quiet
+    rm -rf bin data
+    tar -xJf "$file" --strip-components=1
+    rm "$file"
+
+    mkdir -p mods saves
+    dlc="elevated-rails quality recycler space-age"
+    if [ ! -e mods/mod-list.json ]; then
+      printf '{\n  "mods":\n  [\n' > mods/mod-list.json
+      for mod in $dlc; do
+        [ -d "data/$mod" ] || continue
+        printf '    {\n      "name": "%s",\n      "enabled": false\n    },\n' "$mod"
+      done >> mods/mod-list.json
+      printf '    {\n      "name": "base",\n      "enabled": true\n    }\n  ]\n}\n' >> mods/mod-list.json
+    fi
+    for mod in $dlc; do
+      sed -i -E "/\"name\": *\"$mod\"/{n;s/true|false/$SPACE_AGE/}" mods/mod-list.json
+    done
+    [ -e server-settings.json ] || cp data/server-settings.example.json server-settings.json
+    if [ -z "$(ls saves)" ]; then
+      echo "Creating the map."
+      ./bin/*/factorio --create saves/world.zip ${MAP_SEED:+--map-gen-seed "$MAP_SEED"}
+    fi
+start: exec ./bin/*/factorio --start-server-load-latest --server-settings server-settings.json --port "$PORT"
+stop: { command: /quit, timeout_seconds: 120 }
+ready: { regex: 'changing state from\(CreatingGame\) to\(InGame\)' }
+files:
+  - path: server-settings.json
+    format: json
+    set:
+      name: '"{{SERVER_NAME}}"'
+      description: '"{{DESCRIPTION}}"'
+      max_players: "{{MAX_PLAYERS}}"
+      visibility.public: "{{PUBLIC}}"
+      visibility.lan: "false"
+      username: '"{{FACTORIO_USERNAME}}"'
+      token: '"{{FACTORIO_TOKEN}}"'
+      game_password: '"{{GAME_PASSWORD}}"'
+      require_user_verification: "{{VERIFY_USERS}}"
+      autosave_interval: "{{AUTOSAVE_MINUTES}}"
+      auto_pause: "{{AUTO_PAUSE}}"

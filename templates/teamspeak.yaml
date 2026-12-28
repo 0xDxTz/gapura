@@ -1,0 +1,66 @@
+id: teamspeak
+name: TeamSpeak 3
+game: TeamSpeak
+category: voice
+description: Voice server for up to 32 people without a licence key. The console shows the admin privilege key once, on the first start.
+website: https://support.teamspeak.com
+version: 1
+color: "#2580c3"
+notices:
+  - TeamSpeak is proprietary software. Read its licence at https://www.teamspeak.com/en/features/licensing/ before you accept it.
+variables:
+  - key: LICENSE_ACCEPTED
+    name: I accept the TeamSpeak licence
+    description: The server refuses to start otherwise.
+    type: bool
+    default: "false"
+    required: true
+  - key: VERSION
+    name: Version
+    description: latest, or a release such as 3.13.7. Only the latest one is checked against a checksum.
+    type: string
+    default: latest
+    required: true
+    pattern: latest|3\.[0-9]+\.[0-9]+(\.[0-9]+)?
+    reinstall: true
+  - key: QUERY_PASSWORD
+    name: ServerQuery password
+    description: Sets the password of the serveradmin account. Leave empty to keep the one from the first start.
+    type: secret
+    min: 8
+    pattern: '[^ ]*'
+ports:
+  - { name: voice, protocol: udp, default: 9987 }
+  - { name: files, protocol: tcp, default: 30033 }
+  - { name: query, protocol: tcp, default: 10022 }
+limits: { memory_mb: 512, disk_mb: 2048 }
+install:
+  script: |
+    if [ "$(uname -m)" != x86_64 ]; then
+      echo "TeamSpeak 3 only has a server for x86-64 processors, this machine is $(uname -m)."
+      exit 1
+    fi
+    command -v bzip2 > /dev/null || { echo "This machine needs the package bzip2 to unpack TeamSpeak."; exit 1; }
+    # {"linux": {"x86": {...}, "x86_64": {"version": ..., "checksum": ..., "mirrors": ...}}, ...}
+    linux=$(curl -fsSL https://www.teamspeak.com/versions/server.json | tr -d ' \n' |
+      sed -E 's/.*"linux":.*"x86_64":\{"version":"([0-9.]+)","checksum":"([0-9a-f]{64})".*"freebsd":.*/\1 \2/')
+    read -r version sum <<< "$linux"
+    [ "$VERSION" = latest ] || [ "$VERSION" = "$version" ] || { version=$VERSION; sum=; }
+    echo "Downloading TeamSpeak $version."
+    curl -fL --no-progress-meter -o server.tar.bz2 \
+      "https://files.teamspeak-services.com/releases/server/$version/teamspeak3-server_linux_amd64-$version.tar.bz2"
+    [ -z "$sum" ] || sha256sum -c --quiet <<< "$sum  server.tar.bz2"
+    # The archive has no settings or data in it, so this also updates a server.
+    tar -xjf server.tar.bz2 --strip-components=1
+    rm server.tar.bz2
+start: >-
+  exec ./ts3server
+  license_accepted="$([ "$LICENSE_ACCEPTED" = true ] && echo 1 || echo 0)"
+  default_voice_port="$PORT"
+  filetransfer_port="$PORT_FILES" filetransfer_ip=0.0.0.0,0::0
+  query_protocols=ssh query_ssh_port="$PORT_QUERY" query_ssh_ip=0.0.0.0,0::0
+  ${QUERY_PASSWORD:+"serveradmin_password=$QUERY_PASSWORD"}
+env:
+  LD_LIBRARY_PATH: .
+stop: { signal: SIGTERM, timeout_seconds: 30 }
+ready: { regex: 'listening on .*:[0-9]+' }

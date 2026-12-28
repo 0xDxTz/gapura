@@ -1,0 +1,63 @@
+id: satisfactory
+name: Satisfactory
+game: Satisfactory
+category: survival
+description: The official server. Add it in the game's Server Manager right after the first start to claim it, name it and set passwords.
+website: https://www.satisfactorygame.com
+version: 1
+color: "#e8923a"
+runtime: { steamcmd: true }
+notices:
+  - Until you claim a new server in the game, whoever connects first becomes its admin.
+variables:
+  - key: BRANCH
+    name: Steam branch
+    description: public is the normal game, experimental gets updates early. Players need the same one.
+    type: select
+    options: [public, experimental]
+    default: public
+    required: true
+    reinstall: true
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: The game is made for 4. More works, but needs a faster computer.
+    type: int
+    default: "4"
+    required: true
+    min: 1
+    max: 127
+  - key: AUTOSAVES
+    name: Autosaves to keep
+    description: The oldest one is overwritten.
+    type: int
+    default: "3"
+    required: true
+    min: 1
+    max: 100
+  - key: SEASONAL_EVENTS
+    name: Seasonal events
+    description: FICSMAS and other events during the year.
+    type: bool
+    default: "true"
+ports:
+  - { name: game, protocol: both, default: 7777 }
+  - { name: reliable, protocol: tcp, default: 8888 }
+limits: { memory_mb: 8192, disk_mb: 20480 }
+install:
+  script: |
+    update() { "$STEAMCMD" +force_install_dir "$PWD" +login anonymous +app_update 1690800 -beta "$BRANCH" validate +quit; }
+    update || update || update # the first try can fail while SteamCMD updates itself
+    mkdir -p .steam/sdk64
+    cp .steamcmd/linux64/steamclient.so .steam/sdk64/
+start: |
+  [ "$SEASONAL_EVENTS" = true ] || set -- -DisableSeasonalEvents
+  exec ./Engine/Binaries/Linux/FactoryServer-Linux-Shipping FactoryGame \
+    -Port="$PORT" -ReliablePort="$PORT_RELIABLE" -ExternalReliablePort="$PORT_RELIABLE" \
+    "-ini:Engine:[/Script/FactoryGame.FGSaveSession]:mNumRotatingAutosaves=$AUTOSAVES" \
+    "-ini:Game:[/Script/Engine.GameSession]:MaxPlayers=$MAX_PLAYERS" \
+    -stdout -FullStdOutLogOutput -unattended "$@"
+env:
+  LD_LIBRARY_PATH: ./linux64
+  SteamAppId: "526870"
+stop: { signal: SIGINT, timeout_seconds: 90 }
+ready: { regex: 'Game Engine Initialized|Engine Initialization' }
