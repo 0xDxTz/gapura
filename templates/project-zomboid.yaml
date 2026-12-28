@@ -1,0 +1,101 @@
+id: project-zomboid
+name: Project Zomboid
+game: Project Zomboid
+category: survival
+description: The official server. Settings, sandbox rules and saves are in the Zomboid directory; the console takes admin commands.
+website: https://pzwiki.net/wiki/Dedicated_server
+version: 1
+color: "#8c3b32"
+runtime: { steamcmd: true }
+variables:
+  - key: ADMIN_PASSWORD
+    name: Admin password
+    description: Creates the account admin on the first start. Later changes are made in the game or with setpassword in the console.
+    type: secret
+    required: true
+    min: 5
+    max: 64
+    pattern: '[^ ]+'
+  - key: BRANCH
+    name: Steam branch
+    description: public is the normal game. Other branches are listed under Betas in Steam. Players need the same one.
+    type: string
+    default: public
+    required: true
+    pattern: '[A-Za-z0-9._-]+'
+    reinstall: true
+  - key: DESCRIPTION
+    name: Description
+    description: Shown in the server list.
+    type: string
+    max: 200
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: The developers advise against more than 32.
+    type: int
+    default: "16"
+    required: true
+    min: 1
+    max: 100
+  - key: SERVER_PASSWORD
+    name: Password
+    description: Leave empty to let everyone in.
+    type: secret
+  - key: PUBLIC
+    name: Show in the public server list
+    description: Otherwise players join with the address.
+    type: bool
+    default: "false"
+  - key: PVP
+    name: Players can hurt each other
+    description: Turn off for a cooperative server.
+    type: bool
+    default: "true"
+  - key: PAUSE_EMPTY
+    name: Pause while nobody is online
+    description: Food does not rot and nothing burns down until someone joins.
+    type: bool
+    default: "true"
+  - key: WORKSHOP_ITEMS
+    name: Workshop items
+    description: Numbers from the Steam Workshop, separated by semicolons. The server downloads them.
+    type: string
+    pattern: '[0-9;]*'
+  - key: MODS
+    name: Mod IDs
+    description: The Mod ID shown on each workshop page, separated by semicolons.
+    type: string
+ports:
+  - { name: game, protocol: udp, default: 16261 }
+  - { name: direct, protocol: udp, default: 16262 }
+limits: { memory_mb: 6144, disk_mb: 16384 }
+install:
+  script: |
+    update() { "$STEAMCMD" +force_install_dir "$PWD" +login anonymous +app_update 380870 -beta "$BRANCH" validate +quit; }
+    update || update || update # the first try can fail while SteamCMD updates itself
+    mkdir -p .steam/sdk64
+    cp .steamcmd/linux64/steamclient.so .steam/sdk64/
+start: |
+  # Wins over the fixed heap size in ProjectZomboid64.json. The rest is for the JVM itself.
+  export _JAVA_OPTIONS="-Xmx$((MEMORY_MB * 3 / 4))m"
+  exec bash ./start-server.sh -cachedir="$HOME/Zomboid" -servername server \
+    -port "$PORT" -udpport "$PORT_DIRECT" -adminusername admin -adminpassword "$ADMIN_PASSWORD"
+stop: { command: quit, timeout_seconds: 120 }
+ready: { regex: 'SERVER STARTED' }
+files:
+  - path: Zomboid/Server/server.ini
+    format: ini
+    create: true
+    set:
+      PublicName: "{{SERVER_NAME}}"
+      PublicDescription: "{{DESCRIPTION}}"
+      Public: "{{PUBLIC}}"
+      Password: "{{SERVER_PASSWORD}}"
+      MaxPlayers: "{{MAX_PLAYERS}}"
+      PVP: "{{PVP}}"
+      PauseEmpty: "{{PAUSE_EMPTY}}"
+      WorkshopItems: "{{WORKSHOP_ITEMS}}"
+      Mods: "{{MODS}}"
+      DefaultPort: "{{PORT}}"
+      UDPPort: "{{PORT_DIRECT}}"
+query: { type: source, port: game }

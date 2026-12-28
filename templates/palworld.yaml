@@ -1,0 +1,109 @@
+id: palworld
+name: Palworld
+game: Palworld
+category: survival
+description: The official server for up to 32 players. Type save, players, announce or stop in the console once an admin password is set.
+website: https://docs.palworldgame.com
+version: 1
+color: "#2f9fd0"
+runtime: { steamcmd: true }
+variables:
+  - key: DESCRIPTION
+    name: Description
+    description: Shown in the server list.
+    type: string
+    max: 200
+    pattern: '[^"\\]*'
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "16"
+    required: true
+    min: 1
+    max: 32
+  - key: SERVER_PASSWORD
+    name: Password
+    description: Leave empty to let everyone in.
+    type: secret
+    pattern: '[^"\\]*'
+  - key: ADMIN_PASSWORD
+    name: Admin password
+    description: For /AdminPassword in the game chat. The panel also needs it to save the world before stopping, so set one.
+    type: secret
+    min: 8
+    pattern: '[^"\\]*'
+  - key: PUBLIC
+    name: Show in the community server list
+    description: Otherwise players join with the address.
+    type: bool
+    default: "false"
+  - key: PVP
+    name: Players can hurt each other
+    description: Turns on player versus player combat.
+    type: bool
+    default: "false"
+ports:
+  - { name: game, protocol: udp, default: 8211 }
+  - { name: query, protocol: udp, default: 27015 }
+  - { name: rest, protocol: tcp, default: 8212 }
+limits: { memory_mb: 16384, disk_mb: 20480 }
+install:
+  script: |
+    update() { "$STEAMCMD" +force_install_dir "$PWD" +login anonymous +app_update 2394010 validate +quit; }
+    update || update || update # the first try can fail while SteamCMD updates itself
+    mkdir -p .steam/sdk64
+    cp .steamcmd/linux64/steamclient.so .steam/sdk64/
+    # The game writes an empty file on its first start; the defaults are a better place to begin.
+    if [ ! -s Pal/Saved/Config/LinuxServer/PalWorldSettings.ini ]; then
+      mkdir -p Pal/Saved/Config/LinuxServer
+      cp DefaultPalWorldSettings.ini Pal/Saved/Config/LinuxServer/PalWorldSettings.ini
+    fi
+start: |
+  # All settings share one line: OptionSettings=(Difficulty=None,ServerName="...",...)
+  settings=Pal/Saved/Config/LinuxServer/PalWorldSettings.ini
+  option() {
+    value=$(printf '%s' "$2" | sed 's/[\\&#]/\\&/g')
+    sed -i -E "/^OptionSettings=/s#([(,]$1=)(\"[^\"]*\"|[^,)]*)#\1$value#" "$settings"
+  }
+  flag() { if [ "$1" = true ]; then echo True; else echo False; fi; }
+  option ServerName "\"$(printf '%s' "$SERVER_NAME" | tr -d '"\\')\""
+  option ServerDescription "\"$DESCRIPTION\""
+  option ServerPlayerMaxNum "$MAX_PLAYERS"
+  option ServerPassword "\"$SERVER_PASSWORD\""
+  option AdminPassword "\"$ADMIN_PASSWORD\""
+  option bIsPvP "$(flag "$PVP")"
+  option RESTAPIEnabled "$([ -n "$ADMIN_PASSWORD" ] && echo True || echo False)"
+  option RESTAPIPort "$PORT_REST"
+
+  # The game ignores its input, so pass commands to its REST API.
+  api() {
+    method=$1 path=$2
+    shift 2
+    printf 'user = "admin:%s"' "$ADMIN_PASSWORD" |
+      curl -sS -f -m 30 -K - -X "$method" "$@" "http://127.0.0.1:$PORT_REST/v1/api/$path" && echo
+  }
+  say() { api POST "$1" -H 'Content-Type: application/json' -d "$2"; }
+  console() {
+    while read -r command text; do
+      text=$(printf '%s' "$text" | tr -d '"\\')
+      case $command in
+        save) api POST save -d '' ;;
+        players) api GET players ;;
+        announce) say announce "{\"message\": \"$text\"}" ;;
+        stop) api POST save -d '' && say shutdown '{"waittime": 1, "message": "The server is stopping."}' || kill -INT $$ ;;
+        *) echo "Commands: save, players, announce <text>, stop" ;;
+      esac
+    done
+  }
+  exec 3<&0 # a background job would otherwise read nothing
+  console <&3 &
+
+  [ "$PUBLIC" = false ] || set -- -publiclobby
+  exec ./Pal/Binaries/Linux/PalServer-Linux-Shipping Pal -port="$PORT" -queryport="$PORT_QUERY" \
+    -players="$MAX_PLAYERS" "$@" < /dev/null 3<&-
+env:
+  LD_LIBRARY_PATH: ./linux64
+  SteamAppId: "1623730"
+stop: { command: stop, timeout_seconds: 90 }
+ready: { regex: 'Running Palworld dedicated server on|Setting breakpad minidump AppID = 2394010' }

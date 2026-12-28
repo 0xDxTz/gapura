@@ -1,0 +1,111 @@
+id: ark-survival-evolved
+name: "ARK: Survival Evolved"
+game: "ARK: Survival Evolved"
+category: survival
+description: The native Linux server of the original ARK. Survival Ascended has no server for Linux.
+website: https://ark.wiki.gg/wiki/Dedicated_server_setup
+version: 1
+color: "#3e8e7e"
+runtime: { steamcmd: true }
+notices:
+  - The raw port must be the game port plus one.
+variables:
+  - key: MAP
+    name: Map
+    description: TheIsland, TheCenter, Ragnarok, Valguero_P, CrystalIsles, LostIsland, Fjordur, ScorchedEarth_P, Aberration_P, Extinction, Genesis or Gen2.
+    type: string
+    default: TheIsland
+    required: true
+    max: 64
+    pattern: '[A-Za-z0-9_]+'
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "20"
+    required: true
+    min: 1
+    max: 200
+  - key: SERVER_PASSWORD
+    name: Password
+    description: Leave empty to let everyone in.
+    type: secret
+    pattern: '[^ ?"]*'
+  - key: ADMIN_PASSWORD
+    name: Admin password
+    description: For enablecheats in the game and for RCON tools. Leave empty for no admins.
+    type: secret
+    min: 8
+    pattern: '[^ ?"]*'
+  - key: PVE
+    name: Peaceful
+    description: Players cannot hurt each other.
+    type: bool
+    default: "false"
+  - key: DIFFICULTY
+    name: Highest wild creature level
+    description: Divided by 30. 4 gives level 120, 5 gives level 150.
+    type: int
+    default: "5"
+    required: true
+    min: 1
+    max: 20
+  - key: MODS
+    name: Workshop mods
+    description: Numbers from the Steam Workshop, separated by commas. The server downloads them.
+    type: string
+    pattern: '[0-9,]*'
+  - key: BATTLEYE
+    name: BattlEye anti-cheat
+    description: Turn off for private servers with players who cannot run it.
+    type: bool
+    default: "true"
+ports:
+  - { name: game, protocol: udp, default: 7777 }
+  - { name: raw, protocol: udp, default: 7778 }
+  - { name: query, protocol: udp, default: 27015 }
+  - { name: rcon, protocol: tcp, default: 27020 }
+limits: { memory_mb: 10240, disk_mb: 40960 }
+install:
+  script: |
+    update() { "$STEAMCMD" +force_install_dir "$PWD" +login anonymous +app_update 376030 validate +quit; }
+    update || update || update # the first try can fail while SteamCMD updates itself
+    mkdir -p .steam/sdk64 ShooterGame/Saved/Logs
+    cp .steamcmd/linux64/steamclient.so .steam/sdk64/
+    # Where the game looks for SteamCMD to download mods.
+    mkdir -p Engine/Binaries/ThirdParty/SteamCMD
+    rm -rf Engine/Binaries/ThirdParty/SteamCMD/Linux
+    ln -s "$HOME/.steamcmd" Engine/Binaries/ThirdParty/SteamCMD/Linux
+start: |
+  if [ "$PORT_RAW" -ne $((PORT + 1)) ]; then
+    echo "The raw port must be $((PORT + 1)), one above the game port. Change it in the settings."
+    exit 1
+  fi
+  ulimit -n "$(ulimit -Hn)" # it opens tens of thousands of files
+  options="?listen?Port=$PORT?QueryPort=$PORT_QUERY?RCONPort=$PORT_RCON"
+  [ -z "$MODS" ] || { options="$options?GameModIds=$MODS"; set -- -automanagedmods; }
+  [ "$BATTLEYE" = true ] || set -- "$@" -NoBattlEye
+  # The game only writes to its log file.
+  log=ShooterGame/Saved/Logs/ShooterGame.log
+  mkdir -p "${log%/*}"
+  : > "$log"
+  tail -n 0 -F "$log" --pid=$$ 2> /dev/null &
+  cd ShooterGame/Binaries/Linux
+  exec ./ShooterGameServer "$MAP$options" -server -log "$@"
+stop: { signal: SIGINT, timeout_seconds: 120 }
+ready: { regex: 'Full Startup: |has successfully started!' }
+files:
+  - path: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini
+    format: ini
+    create: true
+    set:
+      SessionSettings.SessionName: "{{SERVER_NAME}}"
+      /Script/Engine.GameSession.MaxPlayers: "{{MAX_PLAYERS}}"
+      ServerSettings.ServerPassword: "{{SERVER_PASSWORD}}"
+      ServerSettings.ServerAdminPassword: "{{ADMIN_PASSWORD}}"
+      ServerSettings.RCONEnabled: "True"
+      ServerSettings.RCONPort: "{{PORT_RCON}}"
+      ServerSettings.ServerPVE: "{{PVE}}"
+      ServerSettings.OverrideOfficialDifficulty: "{{DIFFICULTY}}.0"
+      ServerSettings.DifficultyOffset: "1.0"
+query: { type: source, port: query }

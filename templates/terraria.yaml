@@ -1,0 +1,113 @@
+id: terraria
+name: Terraria
+game: Terraria
+category: sandbox
+description: The official server, without mods. Creates its world on the first start and saves it when it stops.
+website: https://terraria.wiki.gg/wiki/Server
+version: 1
+color: "#4f9e4a"
+verified: true
+variables:
+  - key: VERSION
+    name: Version
+    description: latest, or a release such as 1.4.4.9. Players need the same one.
+    type: string
+    default: latest
+    required: true
+    pattern: latest|[0-9]+(\.[0-9]+)*
+    reinstall: true
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "8"
+    required: true
+    min: 1
+    max: 255
+  - key: SERVER_PASSWORD
+    name: Password
+    description: Leave empty to let everyone in.
+    type: secret
+  - key: MOTD
+    name: Welcome message
+    description: Shown in the chat to everyone who joins.
+    type: string
+    max: 200
+  - key: WORLD_NAME
+    name: World
+    description: Another name creates or opens another world. The old one is kept.
+    type: string
+    default: World
+    required: true
+    max: 27
+    pattern: '[A-Za-z0-9_][A-Za-z0-9_ -]*'
+  - key: WORLD_SIZE
+    name: New world size
+    description: 1 is small, 2 medium, 3 large.
+    type: select
+    options: ["1", "2", "3"]
+    default: "2"
+    required: true
+  - key: WORLD_DIFFICULTY
+    name: New world difficulty
+    description: 0 is classic, 1 expert, 2 master, 3 journey.
+    type: select
+    options: ["0", "1", "2", "3"]
+    default: "0"
+    required: true
+  - key: WORLD_SEED
+    name: New world seed
+    description: Leave empty for a random world.
+    type: string
+    max: 100
+  - key: CHEAT_PROTECTION
+    name: Extra cheat protection
+    description: 0 is off, 1 is on.
+    type: select
+    options: ["0", "1"]
+    default: "1"
+    required: true
+ports:
+  - { name: game, protocol: tcp, default: 7777 }
+limits: { memory_mb: 1536, disk_mb: 2048 }
+install:
+  script: |
+    if [ "$(uname -m)" != x86_64 ]; then
+      echo "Terraria only has a server for x86-64 processors, this machine is $(uname -m)."
+      exit 1
+    fi
+    if [ "$VERSION" = latest ]; then
+      # ["terraria-server-1449.zip", ...], the desktop version first
+      file=$(curl -fsSL https://terraria.org/api/get/dedicated-servers-names | sed -E 's/^\["([^"]+)".*/\1/')
+    else
+      file=terraria-server-${VERSION//./}.zip
+    fi
+    [[ $file =~ ^terraria-server-[0-9]+\.zip$ ]] || { echo "terraria.org did not name a server version."; exit 1; }
+    echo "Downloading $file."
+    curl -fL --no-progress-meter -o server.zip "https://terraria.org/api/download/pc-dedicated-server/$file"
+    rm -rf server .unpack
+    unzip -q server.zip '*/Linux/*' -d .unpack
+    mv .unpack/*/Linux server
+    rm -rf .unpack server.zip
+    chmod +x server/TerrariaServer.bin.x86_64
+    mkdir -p worlds
+# The program changes to its own directory first, so paths are relative to that.
+start: exec ./server/TerrariaServer.bin.x86_64 -config ../serverconfig.txt
+stop: { command: exit, timeout_seconds: 60 }
+ready: { regex: '^(: )?Server started' }
+files:
+  - path: serverconfig.txt
+    format: ini
+    create: true
+    set:
+      port: "{{PORT}}"
+      maxplayers: "{{MAX_PLAYERS}}"
+      password: "{{SERVER_PASSWORD}}"
+      motd: "{{MOTD}}"
+      world: "../worlds/{{WORLD_NAME}}.wld"
+      worldname: "{{WORLD_NAME}}"
+      autocreate: "{{WORLD_SIZE}}"
+      difficulty: "{{WORLD_DIFFICULTY}}"
+      seed: "{{WORLD_SEED}}"
+      secure: "{{CHEAT_PROTECTION}}"
+      upnp: "0"

@@ -1,0 +1,117 @@
+id: mumble
+name: Mumble
+game: Mumble
+category: voice
+description: Free voice chat with low delay and good sound. Set a SuperUser password to manage it from the Mumble client.
+website: https://www.mumble.info/documentation/
+version: 1
+color: "#5e6b78"
+verified: true
+variables:
+  - key: VERSION
+    name: Version
+    description: latest, or a release such as v1.5.939.
+    type: string
+    default: latest
+    required: true
+    pattern: latest|v[0-9]+\.[0-9]+\.[0-9]+
+    reinstall: true
+  - key: SERVER_PASSWORD
+    name: Password
+    description: Leave empty to let everyone in.
+    type: secret
+    pattern: '[^",\\]*'
+  - key: SUPERUSER_PASSWORD
+    name: SuperUser password
+    description: Connect with the user name SuperUser and this password to manage channels and rights.
+    type: secret
+    min: 6
+  - key: MAX_USERS
+    name: User slots
+    description: How many people can be connected at once.
+    type: int
+    default: "100"
+    required: true
+    min: 1
+    max: 10000
+  - key: WELCOME_TEXT
+    name: Welcome message
+    description: Shown to everyone who connects. Simple HTML is allowed, without double quotes.
+    type: string
+    default: Welcome to this server.
+    max: 1000
+    pattern: '[^"\\]*'
+  - key: BANDWIDTH
+    name: Bandwidth per user
+    description: In bits per second. 72000 is good, 558000 is the most the client can use.
+    type: int
+    default: "558000"
+    required: true
+    min: 8000
+    max: 558000
+  - key: CERT_REQUIRED
+    name: Only users with a certificate
+    description: The client makes one by itself. It lets you recognise and ban people reliably.
+    type: bool
+    default: "false"
+ports:
+  - { name: voice, protocol: both, default: 64738 }
+limits: { memory_mb: 512, disk_mb: 2048 }
+install:
+  script: |
+    # The project builds its Linux server only as a container image. An image is a
+    # list of archives named by their checksum, so it can be unpacked without Docker.
+    case $(uname -m) in
+      x86_64) arch=amd64 ;;
+      aarch64) arch=arm64 ;;
+      *) echo "Mumble has no build for $(uname -m)."; exit 1 ;;
+    esac
+    image=mumblevoip/mumble-server
+    token=$(curl -fsSL "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$image:pull" |
+      sed -E 's/.*"token": *"([^"]+)".*/\1/')
+    get() {
+      curl -fsSL -H "Authorization: Bearer $token" -H "Accept: application/vnd.oci.image.index.v1+json" \
+        -H "Accept: application/vnd.oci.image.manifest.v1+json" "https://registry-1.docker.io/v2/$image/$1"
+    }
+    echo "Downloading Mumble server $VERSION."
+    manifest=$(get "manifests/$VERSION" | tr -d ' \t\n' |
+      sed -E "s/.*\"digest\":\"(sha256:[0-9a-f]{64})\",\"size\":[0-9]+,\"platform\":\{\"architecture\":\"$arch\".*/\1/")
+    layers=$(get "manifests/$manifest" | tr -d ' \t\n' | sed 's/.*"layers"://' | grep -oE 'sha256:[0-9a-f]{64}')
+    rm -rf server .unpack
+    mkdir server .unpack
+    for layer in $layers; do
+      get "blobs/$layer" > layer.tar.gz
+      sha256sum -c --quiet <<< "${layer#sha256:}  layer.tar.gz"
+      tar -xzf layer.tar.gz -C .unpack --exclude='.wh.*'
+    done
+    # The rest of the image is a small Linux system that the server does not need.
+    mv .unpack/usr/lib/*-linux-gnu server/lib
+    mv .unpack/usr/bin/mumble-server server/
+    rm -rf .unpack layer.tar.gz
+    # Version 1.6 renamed the options.
+    case $(server/lib/ld-linux-*.so.? --library-path server/lib server/mumble-server --version 2>&1) in
+      *" 1.5."*) echo "INI=-ini FOREGROUND=-fg SET_PASSWORD=-supw" ;;
+      *) echo "INI=--ini FOREGROUND=--foreground SET_PASSWORD=--set-su-pw" ;;
+    esac > server/options
+start: |
+  set -- ./server/lib/ld-linux-*.so.? --library-path server/lib ./server/mumble-server
+  . server/options
+  [ -z "$SUPERUSER_PASSWORD" ] || "$@" $INI mumble-server.ini $SET_PASSWORD "$SUPERUSER_PASSWORD"
+  exec "$@" $FOREGROUND $INI mumble-server.ini
+env:
+  QT_PLUGIN_PATH: server/lib/qt5/plugins:server/lib/qt6/plugins
+stop: { signal: SIGTERM, timeout_seconds: 30 }
+ready: { regex: 'Server listening on' }
+files:
+  - path: mumble-server.ini
+    format: ini
+    create: true
+    set:
+      database: mumble-server.sqlite
+      port: "{{PORT}}"
+      registerName: '"{{SERVER_NAME}}"'
+      serverpassword: '"{{SERVER_PASSWORD}}"'
+      users: "{{MAX_USERS}}"
+      welcometext: '"{{WELCOME_TEXT}}"'
+      bandwidth: "{{BANDWIDTH}}"
+      certrequired: "{{CERT_REQUIRED}}"

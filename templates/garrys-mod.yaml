@@ -1,0 +1,74 @@
+id: garrys-mod
+name: Garry's Mod
+game: Garry's Mod
+category: sandbox
+description: Sandbox, Trouble in Terrorist Town and every other gamemode, with addons from a Steam Workshop collection.
+website: https://wiki.facepunch.com/gmod/Downloading_a_Dedicated_Server
+version: 1
+color: "#1f7ae0"
+runtime: { steamcmd: true }
+variables:
+  - key: GAMEMODE
+    name: Gamemode
+    description: sandbox, terrortown, or the name of one you installed.
+    type: string
+    default: sandbox
+    required: true
+    max: 64
+    pattern: '[a-z0-9_-]+'
+  - key: MAP
+    name: First map
+    description: For example gm_construct or gm_flatgrass.
+    type: string
+    default: gm_construct
+    required: true
+    max: 64
+    pattern: '[A-Za-z0-9_/-]+'
+  - key: MAX_PLAYERS
+    name: Player slots
+    description: How many people can play at once.
+    type: int
+    default: "16"
+    required: true
+    min: 1
+    max: 128
+  - key: SERVER_PASSWORD
+    name: Password
+    description: Leave empty to let everyone in.
+    type: secret
+  - key: WORKSHOP_COLLECTION
+    name: Workshop collection
+    description: The number at the end of its address. The server downloads every addon in it.
+    type: string
+    pattern: '[0-9]{1,20}'
+  - key: STEAM_TOKEN
+    name: Game server login token
+    description: Keeps your place in favourites when the address changes. Create one for app 4000 at steamcommunity.com/dev/managegameservers.
+    type: secret
+    pattern: '[0-9A-Fa-f]{32}'
+  - key: RCON_PASSWORD
+    name: RCON password
+    description: Turns on remote control for tools and players who know it. Leave empty to keep it off.
+    type: secret
+    min: 8
+ports:
+  - { name: game, protocol: both, default: 27015 }
+limits: { memory_mb: 4096, disk_mb: 20480 }
+install:
+  script: |
+    update() { "$STEAMCMD" +force_install_dir "$PWD" +login anonymous +app_update 4020 validate +quit; }
+    update || update || update # the first try can fail while SteamCMD updates itself
+    # The server is a 32-bit program.
+    mkdir -p .steam/sdk32
+    cp .steamcmd/linux32/steamclient.so .steam/sdk32/
+start: |
+  [ -z "$SERVER_PASSWORD" ] || set -- "$@" +sv_password "$SERVER_PASSWORD"
+  [ -z "$RCON_PASSWORD" ] || set -- "$@" +rcon_password "$RCON_PASSWORD"
+  [ -z "$WORKSHOP_COLLECTION" ] || set -- "$@" +host_workshop_collection "$WORKSHOP_COLLECTION"
+  [ -z "$STEAM_TOKEN" ] || set -- "$@" +sv_setsteamaccount "$STEAM_TOKEN"
+  exec ./srcds_run -game garrysmod -console -norestart -port "$PORT" -maxplayers "$MAX_PLAYERS" \
+    +ip 0.0.0.0 +hostname "$SERVER_NAME" "$@" +gamemode "$GAMEMODE" +map "$MAP"
+tty: true
+stop: { command: quit, timeout_seconds: 60 }
+ready: { regex: 'Connection to Steam servers successful|gameserver Steam ID' }
+query: { type: source, port: game }

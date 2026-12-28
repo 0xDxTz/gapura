@@ -56,6 +56,8 @@ type Variable struct {
 	Type        string   `yaml:"type" json:"type"` // string|int|bool|select|secret
 	Default     string   `yaml:"default,omitempty" json:"default"`
 	Options     []string `yaml:"options,omitempty" json:"options,omitempty"` // for select
+	// Labels names options for people, by option value: {"1": "Small"}.
+	Labels map[string]string `yaml:"labels,omitempty" json:"labels,omitempty"`
 	Required    bool     `yaml:"required,omitempty" json:"required"`
 	Pattern     string   `yaml:"pattern,omitempty" json:"pattern,omitempty"` // RE2, whole-string match
 	Min         *int     `yaml:"min,omitempty" json:"min,omitempty"`
@@ -69,6 +71,10 @@ type Port struct {
 	Name     string `yaml:"name" json:"name"`         // "game", "query", "rcon"; first one is primary
 	Protocol string `yaml:"protocol" json:"protocol"` // tcp|udp|both
 	Default  int    `yaml:"default" json:"default"`
+	// Offset ties the port to the primary one: the panel always assigns
+	// primary+Offset. For games that compute further ports themselves.
+	// 0 = independent; not allowed on the primary port.
+	Offset int `yaml:"offset,omitempty" json:"offset,omitempty"`
 }
 
 type Limits struct {
