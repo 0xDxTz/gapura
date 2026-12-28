@@ -14,12 +14,16 @@ import (
 )
 
 // etcFiles is all of /etc a game gets to see: names, time zone, certificates
-// and the dynamic linker. The rest may hold secrets the node's user can read.
+// and the dynamic linker. The rest may hold secrets, such as our own settings
+// in /etc/gapura or whatever an administrator forgot to protect.
 var etcFiles = []string{
 	"alternatives", "ca-certificates", "ca-certificates.conf", "crypto-policies", "fonts", "gai.conf",
 	"group", "host.conf", "hosts", "ld.so.cache", "ld.so.conf", "ld.so.conf.d", "locale.conf", "localtime",
 	"machine-id", "mime.types", "nsswitch.conf", "os-release", "pki", "protocols", "services", "ssl", "timezone",
 }
+
+// suseCertificates is where the links in /etc/ssl of SUSE lead.
+const suseCertificates = "/var/lib/ca-certificates"
 
 // PasswdFile in the run directory becomes the game's /etc/passwd. Programs
 // such as Java take the home directory from there and not from $HOME.
@@ -27,19 +31,17 @@ const PasswdFile = "passwd"
 
 // bwrapArgs builds an empty root and adds the little that games need, so a
 // new secret on the host is invisible by default.
-func (d *Driver) bwrapArgs(u Unit, opt bool) []string {
+func (d *Driver) bwrapArgs(u Unit) []string {
 	args := append([]string{d.bwrap}, d.bwrapOpt...)
-	args = append(args, "--unshare-pid", "--unshare-ipc", "--unshare-cgroup-try", "--die-with-parent")
+	args = append(args, isolation...)
 	args = append(args, systemMounts()...)
-	if d.BaseUID == 0 { // a uid of its own has no host account to hide, nor access to RunDir
-		args = append(args, "--ro-bind-try", filepath.Join(u.RunDir, PasswdFile), "/etc/passwd")
-	}
+	args = append(args, "--ro-bind-try", filepath.Join(u.RunDir, PasswdFile), "/etc/passwd")
 	if d.OwnCgroup() {
 		// Lets the JVM and .NET size themselves by the server's limits
 		// instead of the whole machine.
 		args = append(args, "--ro-bind-try", shim.CgroupArg, "/sys/fs/cgroup")
 	}
-	if opt { // where vendors put Wine
+	if u.Wine { // where vendors put it
 		args = append(args, "--ro-bind-try", "/opt", "/opt")
 	}
 	return append(args,
@@ -52,6 +54,13 @@ func (d *Driver) bwrapArgs(u Unit, opt bool) []string {
 	)
 }
 
+// isolation is what every sandbox starts with. Not in it, on purpose:
+//   - --new-session: the shim already starts each game in a session of its own
+//     and never hands it a terminal of ours;
+//   - --unshare-net: games are there to be reached, see docs/architecture.md;
+//   - --clearenv: bubblewrap gets no environment, see shim.SandboxFiles.
+var isolation = append([]string{"--unshare-pid", "--unshare-ipc", "--unshare-cgroup-try", "--die-with-parent"}, shim.SandboxOptions...)
+
 func systemMounts() []string {
 	args := []string{"--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--symlink", "/tmp", "/var/tmp",
 		"--ro-bind", "/usr", "/usr"}
@@ -62,19 +71,41 @@ func systemMounts() []string {
 			args = append(args, "--ro-bind", dir, dir)
 		}
 	}
-	for _, name := range etcFiles {
-		if path := "/etc/" + name; exists(path) {
-			args = append(args, "--ro-bind", path, path)
-		}
+	for _, path := range etcPaths() {
+		args = append(args, "--ro-bind", path, path)
 	}
 	// resolv.conf is rewritten when the network changes. Behind a symlink, bind
 	// the directory it lives in so that the game sees the new one.
-	if real := resolved("/etc/resolv.conf"); strings.HasPrefix(real, "/run/") {
-		args = append(args, "--ro-bind-try", filepath.Dir(real), filepath.Dir(real), "--symlink", real, "/etc/resolv.conf")
+	real := resolved("/etc/resolv.conf")
+	if dir := resolverDir(real); dir != "" {
+		args = append(args, "--ro-bind-try", dir, dir, "--symlink", real, "/etc/resolv.conf")
 	} else {
 		args = append(args, "--ro-bind-try", real, "/etc/resolv.conf")
 	}
 	return args
+}
+
+// etcPaths lists what exists of etcFiles, and what they link to elsewhere.
+func etcPaths() []string {
+	var out []string
+	for _, name := range etcFiles {
+		if path := "/etc/" + name; exists(path) {
+			out = append(out, path)
+		}
+	}
+	if exists(suseCertificates) {
+		out = append(out, suseCertificates)
+	}
+	return out
+}
+
+// resolverDir is the directory of the service that writes resolv.conf, if one
+// does. Never /run itself, where the sockets of the whole system are.
+func resolverDir(resolvConf string) string {
+	if dir := filepath.Dir(resolvConf); strings.HasPrefix(dir, "/run/") {
+		return dir
+	}
+	return ""
 }
 
 // probeBwrap really runs the sandbox, because having bubblewrap installed says
@@ -86,10 +117,17 @@ func (d *Driver) probeBwrap(ctx context.Context) string {
 		return "bubblewrap is not installed (package \"bubblewrap\")."
 	}
 	try := func(scoped bool, opts ...string) error {
-		args := append(append([]string{}, opts...), "--unshare-pid", "--unshare-ipc", "--unshare-cgroup-try", "--die-with-parent")
+		args := append(append([]string{}, opts...), isolation...)
 		args = append(append(args, systemMounts()...), "--remount-ro", "/", "--", "/bin/sh", "-c", "exit 0")
 		cmd := exec.CommandContext(ctx, path, args...)
-		cmd.Env = []string{"PATH=/usr/bin:/bin"}
+		files, err := shim.SandboxFiles([]string{"PATH=/usr/bin:/bin"})
+		if err != nil {
+			return err
+		}
+		for _, f := range files {
+			defer f.Close()
+		}
+		cmd.Env, cmd.ExtraFiles = []string{}, files
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 		if d.BaseUID != 0 {
 			cmd.SysProcAttr.Credential = &syscall.Credential{Uid: uint32(d.BaseUID), Gid: uint32(d.BaseUID)}

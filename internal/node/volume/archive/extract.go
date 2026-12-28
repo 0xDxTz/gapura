@@ -27,6 +27,10 @@ const maxZipIndex = 32 << 20
 // maxEntries bounds how many files a small archive of empty ones can create.
 const maxEntries = 500_000
 
+// maxKept bounds the names that must be remembered until the end, of links and
+// folders. Compressed, gigabytes of them fit into a small archive.
+const maxKept = 64 << 20
+
 // maxNesting leaves room above an extracted tree within volume.MaxDepth.
 const maxNesting = volume.MaxDepth / 2
 
@@ -43,6 +47,7 @@ type extractor struct {
 	links   []link
 	dirs    []dirMeta
 	entries int
+	kept    int    // bytes in links and dirs
 	last    string // parent directory of the previous entry; it exists
 	buf     []byte
 }
@@ -360,7 +365,7 @@ func (x *extractor) dir(name string, mode fs.FileMode, modified time.Time) error
 		perm = mode.Perm()
 	}
 	x.dirs = append(x.dirs, dirMeta{name, perm, modified})
-	return nil
+	return x.keep(len(name))
 }
 
 func (x *extractor) symlink(name, target string) error {
@@ -372,6 +377,13 @@ func (x *extractor) symlink(name, target string) error {
 		return volume.Invalid("The archive contains an invalid link: %s", strings.ToValidUTF8(name, "?"))
 	}
 	x.links = append(x.links, link{name, target})
+	return x.keep(len(name) + len(target))
+}
+
+func (x *extractor) keep(n int) error {
+	if x.kept += n; x.kept > maxKept && !x.exact {
+		return volume.Invalid("The archive holds too many links and folders. Split it into smaller ones.")
+	}
 	return nil
 }
 

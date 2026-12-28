@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -84,6 +85,11 @@ func New(o Options) (*Node, error) {
 	for name, mode := range map[string]os.FileMode{"servers": 0o700, "run": 0o700, "backups": 0o700, "volumes": 0o711, "runtimes": 0o755} {
 		if err := os.MkdirAll(n.path(name), mode); err != nil {
 			return nil, err
+		}
+		if mode == 0o700 { // also after somebody copied the data here without its modes
+			if err := os.Chmod(n.path(name), mode); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if n.lock, err = lockFile(n.path("lock")); err != nil {
@@ -258,8 +264,8 @@ func (n *Node) put(spec nodeapi.ServerSpec) (*server, error) {
 	if err := spec.Template.Validate(); err != nil {
 		return nil, volume.Invalid("The template is not valid: %s", err)
 	}
-	if len(spec.Ports) == 0 {
-		return nil, volume.Invalid("A server needs at least one port.")
+	if err := checkSpec(spec); err != nil {
+		return nil, err
 	}
 	n.mu.Lock()
 	s := n.servers[spec.ID]
@@ -273,6 +279,37 @@ func (n *Node) put(spec nodeapi.ServerSpec) (*server, error) {
 	}
 	n.mu.Unlock()
 	return s, s.update(spec)
+}
+
+var (
+	variableKey = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
+	portName    = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
+)
+
+// checkSpec looks at what becomes an environment variable, a port to connect
+// to or a limit. The panel checks it too, but a limit that is negative or
+// overflows would mean "unlimited" here.
+func checkSpec(spec nodeapi.ServerSpec) error {
+	if len(spec.Ports) == 0 {
+		return volume.Invalid("A server needs at least one port.")
+	}
+	for _, p := range spec.Ports {
+		if !portName.MatchString(p.Name) || p.Port < 1 || p.Port > 65535 {
+			return volume.Invalid("Port %q with number %d is not valid.", p.Name, p.Port)
+		}
+	}
+	for key := range spec.Variables {
+		if !variableKey.MatchString(key) {
+			return volume.Invalid("%q cannot be the name of a variable.", key)
+		}
+	}
+	const most = 1 << 30 // in MB, a petabyte
+	for _, l := range []int{spec.Limits.MemoryMB, spec.Limits.CPUPercent, spec.Limits.DiskMB} {
+		if l < 0 || l > most {
+			return volume.Invalid("A limit of %d is not valid.", l)
+		}
+	}
+	return nil
 }
 
 func (n *Node) remove(ctx context.Context, id string) error {

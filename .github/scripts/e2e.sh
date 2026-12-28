@@ -87,9 +87,11 @@ echo "uid \$(id -u)"
 echo "home \$(pwd)"
 reads() { if head -c 1 "\$1" >/dev/null 2>&1 || ls "\$1" >/dev/null 2>&1; then echo "OPEN \$1"; else echo "closed \$1"; fi; }
 for p in $data/panel $data/panel/gapura.db $data/panel/instance.key $data/node/servers $data/node/backups \\
-	$data/node/volumes/$b/secret.txt $data/node/run/$b $data/node/run/$a/shim.sock /etc/shadow /etc/gapura/gapura.env /root/. \\
-	/run/docker.sock /run/dbus/system_bus_socket; do reads \$p; done
+	$data/node/volumes/$b/secret.txt $data/node/run/$b $data/node/run/$a/shim.sock /etc/shadow /etc/gapura/gapura.env /etc/fstab /root/. \\
+	/run/docker.sock /run/dbus/system_bus_socket /run/systemd/system /run/gapura/. /var/log/. /var/lib/dpkg/status /boot/grub; do reads \$p; done
 for p in /usr/bin/x /etc/x /home/x /home/runtimes/x $data/x; do if (: >\$p) 2>/dev/null; then echo "OPEN writes \$p"; else echo "closed writes \$p"; fi; done
+echo "account \$(id -un)"
+[ -s /etc/resolv.conf ] && [ -e /etc/ssl/certs ] && : >/var/tmp/x && : >/tmp/x && echo "finds what it needs"
 grep -E '^(CapEff|CapBnd|NoNewPrivs|Seccomp):' /proc/self/status
 for p in /proc/[0-9]*; do tr '\\0' ' ' <\$p/cmdline 2>/dev/null | grep -F $b && echo "OPEN sees \$p of the second server"; done
 echo probed
@@ -116,6 +118,9 @@ wait_for 30 "the first has looked around" said "$a" probed
 get "$a" /out.txt
 if said "$a" OPEN; then fail "the game reaches something it must not"; fi
 is "no capabilities" "$(get "$a" /out.txt | awk '/^CapEff/ {print $2}')" 0000000000000000
+is "system calls are filtered" "$(get "$a" /out.txt | awk '/^Seccomp:/ {print $2}')" 2
+is "its uid has a name" "$(get "$a" /out.txt | awk '/^account/ {print $2}')" game
+said "$a" "finds what it needs" || fail "name servers, certificates or a temporary directory are missing"
 is "no new privileges" "$(get "$a" /out.txt | awk '/^NoNewPrivs/ {print $2}')" 1
 
 step "Look from outside"

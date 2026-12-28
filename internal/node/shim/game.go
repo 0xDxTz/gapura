@@ -61,6 +61,15 @@ func (g *game) start() (<-chan syscall.WaitStatus, error) {
 		return nil, err
 	}
 
+	if g.conf.Bubblewrap {
+		files, err := SandboxFiles(g.conf.Env)
+		if err != nil {
+			return nil, err
+		}
+		cmd.Env, cmd.ExtraFiles = []string{}, files
+		theirs = append(theirs, files...)
+	}
+
 	started := make(chan error)
 	exited := make(chan syscall.WaitStatus, 1)
 	go func() {

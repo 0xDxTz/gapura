@@ -1,11 +1,14 @@
 package driver
 
 import (
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/0xDxTz/game-panel/internal/node/shim"
 )
 
 var unit = Unit{
@@ -22,10 +25,12 @@ func property(args []string, name string) string {
 	return ""
 }
 
+var systemDriver = &Driver{Name: System, Isolation: Strong, BaseUID: baseUID, exe: "/usr/local/bin/gapura",
+	dataDir: "/var/lib/gapura", runtimes: "/var/lib/gapura/node/runtimes"}
+
 // The root driver cannot run in tests; this pins what it asks systemd for.
 func TestSystemArgs(t *testing.T) {
-	d := &Driver{Name: System, Isolation: Strong, BaseUID: baseUID, exe: "/usr/local/bin/gapura",
-		dataDir: "/var/lib/gapura", runtimes: "/var/lib/gapura/node/runtimes"}
+	d := systemDriver
 	args := d.systemArgs(unit)
 	if slices.Contains(args, "--user") {
 		t.Error("asks the user manager")
@@ -40,9 +45,8 @@ func TestSystemArgs(t *testing.T) {
 		"NoNewPrivileges": "yes", "ProtectSystem": "strict", "ProtectHome": "tmpfs", "PrivateTmp": "yes",
 		"PrivateDevices": "yes", "ProtectProc": "invisible", "ProtectKernelTunables": "yes", "ProtectKernelModules": "yes",
 		"ProtectKernelLogs": "yes", "ProtectControlGroups": "yes", "RestrictSUIDSGID": "yes", "RestrictNamespaces": "yes",
-		"TemporaryFileSystem": "/var/lib/gapura:ro /mnt:ro",
-		"BindReadOnlyPaths":   "/usr/local/bin/gapura /var/lib/gapura/node/runtimes:/home/runtimes",
-		"BindPaths":           unit.RunDir + " " + unit.Volume + ":/home/container " + unit.Volume + ":/mnt/server",
+		"LockPersonality": "yes", "SystemCallErrorNumber": "EPERM",
+		"BindPaths": unit.RunDir + " " + unit.Volume + ":/home/container " + unit.Volume + ":/mnt/server",
 	} {
 		if got := property(args, name); got != want {
 			t.Errorf("%s=%s, want %s", name, got, want)
@@ -53,8 +57,88 @@ func TestSystemArgs(t *testing.T) {
 			t.Error("unexpected capability", c)
 		}
 	}
-	if argv := []string{"/bin/sh"}; !slices.Equal(d.Wrap(unit, argv, false), argv) || d.Dir(unit) != "/home/container" {
+	if argv := []string{"/bin/sh"}; !slices.Equal(d.Wrap(unit, argv), argv) || d.Dir(unit) != "/home/container" {
 		t.Error("the unit is the sandbox, nothing else is needed")
+	}
+}
+
+// docs/architecture.md: games see their own directory and the runtimes, and not
+// the settings, data, sockets or other files of the host.
+func TestSystemShowsOnlyWhatIsListed(t *testing.T) {
+	args := systemDriver.systemArgs(unit)
+	hide := strings.Fields(property(args, "TemporaryFileSystem"))
+	for _, dir := range []string{"/etc", "/var", "/run", "/mnt", "/srv", "/opt", "/boot"} {
+		if exists(dir) && !slices.Contains(hide, dir+":ro") {
+			t.Errorf("%s is visible: %q", dir, hide)
+		}
+	}
+	entries, _ := os.ReadDir("/")
+	for _, e := range entries { // whatever else this machine has
+		known := []string{"usr", "bin", "sbin", "lib", "lib32", "lib64", "libx32", "dev", "proc", "sys", "tmp", "home", "root"}
+		if e.IsDir() && plainPath.MatchString("/"+e.Name()) && !slices.Contains(known, e.Name()) && !slices.Contains(hide, "/"+e.Name()+":ro") {
+			t.Errorf("/%s is visible: %q", e.Name(), hide)
+		}
+	}
+	allowed := map[string]bool{"/usr/local/bin/gapura": true, "/home/runtimes": true, "/etc/passwd": true, "/etc/resolv.conf": true, suseCertificates: true}
+	for _, name := range etcFiles {
+		allowed["/etc/"+name] = true
+	}
+	for p := range strings.FieldsSeq(property(args, "BindReadOnlyPaths")) {
+		_, dst, ok := strings.Cut(p, ":")
+		if !ok {
+			dst = strings.TrimPrefix(p, "-")
+		}
+		if !allowed[dst] && dst != resolverDir(resolved("/etc/resolv.conf")) {
+			t.Errorf("shows %s", p)
+		}
+	}
+	wine := unit
+	wine.Wine = true
+	if !strings.Contains(property(systemDriver.systemArgs(wine), "BindReadOnlyPaths"), "-/opt") {
+		t.Error("Wine is out of reach")
+	}
+
+	odd := *systemDriver
+	odd.dataDir = "/usr/local/gapura" // in a directory that stays visible
+	if got := property(odd.systemArgs(unit), "TemporaryFileSystem"); !strings.HasSuffix(got, " /usr/local/gapura:ro") {
+		t.Errorf("the data directory is visible: %s", got)
+	}
+}
+
+// The same promise for bubblewrap: every path of the host it is given.
+func TestBubblewrapShowsOnlyWhatIsListed(t *testing.T) {
+	d := &Driver{Name: User, Isolation: Sandbox, bwrap: "/usr/bin/bwrap", runtimes: "/data/node/runtimes", dataDir: "/data"}
+	allowed := map[string]bool{
+		"/usr": true, "/bin": true, "/sbin": true, "/lib": true, "/lib64": true, "/lib32": true, "/libx32": true,
+		d.runtimes: true, unit.Volume: true, unit.RunDir + "/passwd": true, shim.CgroupArg: true, suseCertificates: true,
+		resolved("/etc/resolv.conf"): true, resolverDir(resolved("/etc/resolv.conf")): true,
+	}
+	for _, name := range etcFiles {
+		allowed["/etc/"+name] = true
+	}
+	args := d.Wrap(unit, []string{"/bin/sh"})
+	for i, a := range args {
+		if strings.Contains(a, "bind") && !allowed[args[i+1]] {
+			t.Errorf("%s %s", a, args[i+1])
+		}
+	}
+	for _, want := range []string{"--unshare-pid", "--unshare-ipc", "--die-with-parent", "--seccomp", "--args", "--remount-ro"} {
+		if !slices.Contains(args, want) {
+			t.Error("missing", want)
+		}
+	}
+}
+
+func TestResolverDirIsNeverAllOfRun(t *testing.T) {
+	for path, want := range map[string]string{
+		"/run/systemd/resolve/stub-resolv.conf": "/run/systemd/resolve",
+		"/run/resolv.conf":                      "",
+		"/etc/resolv.conf":                      "",
+		"/mnt/wsl/resolv.conf":                  "",
+	} {
+		if got := resolverDir(path); got != want {
+			t.Errorf("%s: %q, want %q", path, got, want)
+		}
 	}
 }
 

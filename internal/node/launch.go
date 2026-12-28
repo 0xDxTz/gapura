@@ -69,7 +69,7 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 	}
 	unit := driver.Unit{
 		ID: s.id, Title: spec.Name, RunDir: s.runDir(), Volume: s.volumeDir(),
-		MemoryMB: spec.Limits.MemoryMB, CPUPercent: spec.Limits.CPUPercent, StopTimeout: stop,
+		MemoryMB: spec.Limits.MemoryMB, CPUPercent: spec.Limits.CPUPercent, StopTimeout: stop, Wine: t.Runtime.Wine,
 	}
 	vars := variables(spec)
 
@@ -100,11 +100,17 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 			return fail(fmt.Errorf("a config file could not be updated: %w", err))
 		}
 	}
-	if s.n.drv.BaseUID == 0 {
-		passwd := driver.Passwd(os.Getuid(), os.Getgid(), home)
-		if err := writeFile(filepath.Join(s.runDir(), driver.PasswdFile), []byte(passwd)); err != nil {
-			return fail(err)
-		}
+	owner, group := uid, uid
+	if uid == 0 {
+		owner, group = os.Getuid(), os.Getgid()
+	}
+	passwd := filepath.Join(s.runDir(), driver.PasswdFile)
+	err = writeFile(passwd, []byte(driver.Passwd(owner, group, home)))
+	if err == nil { // the game reads it, under its own uid; the directory stays closed
+		err = os.Chmod(passwd, 0o644)
+	}
+	if err != nil {
+		return fail(err)
 	}
 
 	// Later entries win: a template may override what users set, and neither
@@ -121,7 +127,7 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 
 	conf := shim.Config{
 		Kind: op.Kind, Run: op.Run, TTY: t.TTY, UID: uid, GID: uid, Dir: s.n.drv.Dir(unit),
-		OwnCgroup: s.n.drv.OwnCgroup(), ScopeSockets: s.n.drv.ScopeSockets,
+		OwnCgroup: s.n.drv.OwnCgroup(), ScopeSockets: s.n.drv.ScopeSockets, Bubblewrap: s.n.drv.Bubblewrap(),
 		Stop: t.Stop, Ready: t.Ready.Regex, MemoryMB: unit.MemoryMB,
 	}
 	for _, k := range slices.Sorted(maps.Keys(all)) {
@@ -138,7 +144,7 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 	if len(argv[len(argv)-1]) > maxScriptBytes {
 		return fail(errors.New("the script of the template is too long"))
 	}
-	conf.Argv = s.n.drv.Wrap(unit, argv, t.Runtime.Wine)
+	conf.Argv = s.n.drv.Wrap(unit, argv)
 	return unit, conf, nil
 }
 

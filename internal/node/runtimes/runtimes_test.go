@@ -132,6 +132,22 @@ func TestBadDownloadsLeaveNothing(t *testing.T) {
 	}
 }
 
+// Valve publishes no checksum, so the integrity of SteamCMD rests on TLS.
+func TestRedirectsKeepTLS(t *testing.T) {
+	plain := httptest.NewServer(http.NotFoundHandler())
+	defer plain.Close()
+	secure := httptest.NewTLSServer(http.RedirectHandler(plain.URL, http.StatusFound))
+	defer secure.Close()
+	s, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.client.Transport = secure.Client().Transport
+	if _, err := s.get(t.Context(), secure.URL); err == nil || !strings.Contains(err.Error(), "without TLS") {
+		t.Errorf("followed: %v", err)
+	}
+}
+
 func TestJavaVersionIsChecked(t *testing.T) {
 	s, _ := adoptium(t, nil, "")
 	for _, v := range []string{"", "../x", "21.0.1", "{{JAVA}}"} {

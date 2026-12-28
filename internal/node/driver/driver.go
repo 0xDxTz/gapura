@@ -13,6 +13,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -49,6 +50,7 @@ type Unit struct {
 	MemoryMB    int
 	CPUPercent  int
 	StopTimeout time.Duration
+	Wine        bool // needs /opt, where vendors put it
 }
 
 type Driver struct {
@@ -114,6 +116,7 @@ func Detect(ctx context.Context, o Options) (*Driver, error) {
 			}
 		}
 		d.Isolation = Strong
+		d.ScopeSockets = true // does nothing before Linux 6.12
 		return d, nil
 	}
 
@@ -134,6 +137,9 @@ func Detect(ctx context.Context, o Options) (*Driver, error) {
 }
 
 var plainPath = regexp.MustCompile(`^/[A-Za-z0-9._+@/-]*$`)
+
+// Bubblewrap tells whether Wrap uses it.
+func (d *Driver) Bubblewrap() bool { return d.bwrap != "" }
 
 // OwnCgroup tells whether each shim gets a cgroup to itself.
 func (d *Driver) OwnCgroup() bool { return d.Name != Process }
@@ -157,11 +163,11 @@ func (d *Driver) Paths(u Unit) (home, runtimes string) {
 
 // Wrap puts argv in the per-game sandbox, where the driver uses one. With
 // systemd-system the unit itself is the sandbox.
-func (d *Driver) Wrap(u Unit, argv []string, opt bool) []string {
+func (d *Driver) Wrap(u Unit, argv []string) []string {
 	if d.bwrap == "" {
 		return argv
 	}
-	return append(d.bwrapArgs(u, opt), argv...)
+	return append(d.bwrapArgs(u), argv...)
 }
 
 // Launch starts `gapura shim <run dir>` in a unit or session of its own.
@@ -333,8 +339,37 @@ func (d *Driver) unitArgs(u Unit, args, props []string) []string {
 
 // systemArgs is the strong sandbox. The shim runs as root without most of
 // root's powers and starts the game under the server's own uid; the game
-// shares its view of the system, in which nearly everything is read-only or gone.
+// shares its view of the system: the programs in /usr, the few files in
+// etcFiles and nothing else of the host's file system.
+//
+// Recommended by systemd.exec(5) but not possible with games:
+//   - MemoryDenyWriteExecute=: Java and .NET compile while they run;
+//   - SystemCallArchitectures=native: SteamCMD and many Source servers are
+//     32-bit. The filter below covers both kinds of calls;
+//   - ProcSubset=pid: Java and .NET read /proc/meminfo and /proc/cpuinfo;
+//   - PrivateUsers=: the shim could not switch to the game's uid;
+//   - PrivateNetwork=: games are there to be reached.
 func (d *Driver) systemArgs(u Unit) []string {
+	hide := hidden()
+	if !slices.ContainsFunc(hide, func(dir string) bool { return strings.HasPrefix(d.dataDir+"/", dir+"/") }) {
+		hide = append(hide, d.dataDir)
+	}
+	visible := []string{d.exe, d.runtimes + ":" + sandboxRuntimes, "-" + filepath.Join(u.RunDir, PasswdFile) + ":/etc/passwd"}
+	for _, path := range etcPaths() {
+		visible = append(visible, "-"+path)
+	}
+	// Unlike in bubblewrap this cannot be a link, so a server sees new name
+	// servers of a changed network only after its next start.
+	resolvConf := resolved("/etc/resolv.conf")
+	if plainPath.MatchString(resolvConf) {
+		visible = append(visible, "-"+resolvConf+":/etc/resolv.conf")
+		if dir := resolverDir(resolvConf); dir != "" {
+			visible = append(visible, "-"+dir)
+		}
+	}
+	if u.Wine {
+		visible = append(visible, "-/opt")
+	}
 	props := append(limits(u),
 		"OOMScoreAdjust=-900", // for the shim; it resets the game's to 0
 		"NoNewPrivileges=yes",
@@ -357,14 +392,40 @@ func (d *Driver) systemArgs(u Unit) []string {
 		"RestrictNamespaces=yes",
 		"RestrictRealtime=yes",
 		"RestrictSUIDSGID=yes",
-		"TemporaryFileSystem="+d.dataDir+":ro /mnt:ro",
-		"BindReadOnlyPaths="+d.exe+" "+d.runtimes+":"+sandboxRuntimes,
+		"LockPersonality=yes",
+		// What the game cannot do without capabilities anyway, and what shim
+		// denies in bubblewrap; the reasons are there.
+		"SystemCallFilter=~@keyring @module @mount @obsolete @raw-io @reboot @swap "+
+			"bpf io_uring_enter io_uring_register io_uring_setup perf_event_open userfaultfd",
+		"SystemCallErrorNumber=EPERM",
+		"TemporaryFileSystem="+strings.Join(hide, ":ro ")+":ro",
+		"BindReadOnlyPaths="+strings.Join(visible, " "),
 		// The run directory belongs to root with mode 0700: the shim can use
 		// it, the game cannot.
 		"BindPaths="+u.RunDir+" "+u.Volume+":"+sandboxHome+" "+u.Volume+":"+sandboxInstall,
-		"InaccessiblePaths=-/run/docker.sock -/run/containerd -/run/podman -/run/dbus -/run/systemd/private",
 	)
 	return d.unitArgs(u, nil, props)
+}
+
+// hidden lists the directories of the host that games do not see at all. It is
+// everything but the ones named here, so that /srv, /data or a backup disk
+// mounted somewhere unusual is hidden without anybody thinking of it.
+func hidden() []string {
+	hide := []string{"/mnt"} // must exist for sandboxInstall
+	entries, _ := os.ReadDir("/")
+	for _, e := range entries {
+		switch e.Name() {
+		case "usr", "bin", "sbin", "lib", "lib32", "lib64", "libx32", // programs
+			"dev", "proc", "sys", "tmp", // have properties of their own
+			"home", "root", // ProtectHome
+			"mnt":
+			continue
+		}
+		if path := "/" + e.Name(); e.IsDir() && plainPath.MatchString(path) {
+			hide = append(hide, path)
+		}
+	}
+	return hide
 }
 
 // CheckID accepts only ids that are safe as path element and unit name.
