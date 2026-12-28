@@ -849,6 +849,78 @@ func TestLimitsAndStats(t *testing.T) {
 	h.waitLog(id, "sys: Killed by the system: it needed more than its memory limit of 128 MB.")
 }
 
+func TestCPUPercent(t *testing.T) {
+	onEveryDriver(t, func(t *testing.T, force string) {
+		dir := t.TempDir()
+		h := start(t, dir, force)
+		id := newID("busy")
+		sp := spec(id, `echo "Done ("; while :; do :; done`)
+		sp.Limits.CPUPercent = 50
+		h.create(sp)
+		h.power(id, "start")
+		h.waitState(id, running)
+
+		// counted is the CPU time according to systemd, or to the scheduler
+		// where there is no unit.
+		counted := func() time.Duration {
+			t.Helper()
+			if force == driver.User {
+				out, err := exec.Command("systemctl", "--user", "show", "--value", "-p", "CPUUsageNSec", driver.UnitName(id)).Output()
+				ns, err2 := strconv.ParseInt(strings.TrimSpace(string(out)), 10, 64)
+				if err != nil || err2 != nil {
+					t.Fatal(err, err2)
+				}
+				return time.Duration(ns)
+			}
+			s, _ := h.n.server(id)
+			s.mu.Lock()
+			pid := s.up.PID
+			s.mu.Unlock()
+			var sum time.Duration
+			for _, p := range shim.Descendants(pid) {
+				b, _ := os.ReadFile(fmt.Sprintf("/proc/%d/schedstat", p))
+				ns, _ := strconv.ParseInt(strings.Fields(string(b) + " 0")[0], 10, 64)
+				sum += time.Duration(ns)
+			}
+			return sum
+		}
+		check := func(when string) {
+			t.Helper()
+			events, cancel := h.n.events.subscribe()
+			defer cancel()
+			var got []float64
+			var before time.Duration
+			var began time.Time
+			for e := range events {
+				if e.Type != "stats" {
+					continue
+				}
+				if got = append(got, e.Stats.CPUPercent); len(got) == 1 {
+					before, began = counted(), time.Now()
+				}
+				if len(got) == 3 {
+					break
+				}
+			}
+			want := 100 * float64(counted()-before) / float64(time.Since(began))
+			mean := (got[1] + got[2]) / 2
+			t.Logf("%s: samples %v, counted %.1f", when, got, want)
+			if got[0] < 5 { // an average since the start, not zero
+				t.Errorf("%s: the first sample is %.1f%%", when, got[0])
+			}
+			if want < 5 || mean < want*0.7 || mean > want*1.3 {
+				t.Errorf("%s: %.1f%% reported, %.1f%% counted", when, mean, want)
+			}
+		}
+		check("after the start")
+		h.leave()
+		h = start(t, dir, force)
+		defer h.finish()
+		h.waitState(id, running)
+		check("after a node restart")
+	})
+}
+
 func TestDiskLimitRefusesStart(t *testing.T) {
 	h := start(t, t.TempDir(), "")
 	defer h.finish()

@@ -90,12 +90,17 @@ func (s *server) sample(now time.Time, up *shim.Status, procs *procTable) {
 		return
 	}
 	m := &s.meter
+	if m.at.IsZero() { // the first reading, also after a node restart: average since the start
+		m.at = up.StartedAt
+	}
+	dt := now.Sub(m.at)
+	if dt < statsEvery/4 { // too short to mean anything
+		return
+	}
 	st := &api.ServerStats{
 		MemoryMB: int(u.memory >> 20), Processes: u.processes, DiskMB: int(s.disk.bytes >> 20),
 		UptimeSeconds: int64(now.Sub(up.StartedAt).Seconds()), At: now.UTC(),
-	}
-	if dt := now.Sub(m.at); !m.at.IsZero() && dt > 0 {
-		st.CPUPercent = round1(max(0, 100*float64(u.cpu-m.cpu)/float64(dt)))
+		CPUPercent: round1(max(0, 100*float64(u.cpu-m.cpu)/float64(dt))),
 	}
 	m.cpu, m.at = u.cpu, now
 	if s.saved.State == running {
@@ -215,7 +220,7 @@ func cgroupUsage(dir string) (u usage, ok bool) {
 	if err != nil {
 		return u, false
 	}
-	u.cpu = time.Duration(field(cpu, "byPIDusec")) * time.Microsecond
+	u.cpu = time.Duration(field(cpu, "usage_usec")) * time.Microsecond
 	if b, err := os.ReadFile(dir + "/memory.current"); err == nil {
 		u.memory, _ = strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64)
 		if st, err := os.ReadFile(dir + "/memory.stat"); err == nil {
