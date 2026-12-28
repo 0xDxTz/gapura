@@ -6,7 +6,7 @@ packages:
 
   - path: github.com/0xDxTz/game-panel/internal/api
     output_path: web/src/lib/api/types.gen.ts
-    include_files: [types.go]
+    include_files: [types.go, features.go]
     enum_style: union # Perm* constants become one Perm type
     frontmatter: |
       import type { Limits, Template } from './template'

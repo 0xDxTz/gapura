@@ -23,7 +23,8 @@ type ServerSpec struct {
 	Limits       template.Limits   `json:"limits"`
 	AutoStart    bool              `json:"auto_start"`
 	CrashRestart bool              `json:"crash_restart"`
-	Suspended    bool              `json:"suspended"` // refuse to start
+	Suspended    bool              `json:"suspended"`     // refuse to start
+	SleepMinutes int               `json:"sleep_minutes"` // see api.ServerDetail
 }
 
 type ServerStatus struct {
@@ -58,7 +59,8 @@ type SyncResponse struct {
 }
 
 type BackupRequest struct {
-	BackupID string `json:"backup_id"`
+	BackupID string        `json:"backup_id"`
+	Upload   *UploadTarget `json:"upload,omitempty"` // nil = keep it on the node
 }
 
 type RestoreRequest struct {
@@ -80,9 +82,10 @@ type Event struct {
 }
 
 type BackupResult struct {
-	BackupID  string `json:"backup_id"`
-	OK        bool   `json:"ok"`
-	Error     string `json:"error,omitempty"`
-	SizeBytes int64  `json:"size_bytes"`
-	SHA256    string `json:"sha256"`
+	BackupID  string         `json:"backup_id"`
+	OK        bool           `json:"ok"`
+	Error     string         `json:"error,omitempty"`
+	SizeBytes int64          `json:"size_bytes"`
+	SHA256    string         `json:"sha256"`
+	Parts     []UploadedPart `json:"parts,omitempty"`
 }

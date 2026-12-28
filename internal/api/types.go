@@ -67,6 +67,7 @@ type Quota struct {
 	MemoryMB   int `json:"memory_mb"`
 	CPUPercent int `json:"cpu_percent"`
 	DiskMB     int `json:"disk_mb"`
+	Databases  int `json:"databases"` // unlike the others 0 means none
 }
 
 type CreateUserRequest struct {
@@ -218,6 +219,7 @@ type NodeJoin struct {
 //	installing → offline ⇄ starting → running → stopping → offline
 //	                                      ↘ crashed
 //	install_failed
+//	running → sleeping (nobody was on for a while) → starting (somebody joined, or start)
 type ServerState = string
 
 type Server struct {
@@ -234,7 +236,7 @@ type Server struct {
 	Color        string          `json:"color"`
 	Emblem       string          `json:"emblem"` // seed of the generated picture; the id unless someone chose another
 	State        ServerState     `json:"state" tstype:"State"`
-	Busy         string          `json:"busy"` // what keeps a stopped server from starting: ""|"restore"
+	Busy         string          `json:"busy"` // what keeps a stopped server from starting: ""|"restore"|"transfer"
 	Suspended    bool            `json:"suspended"`
 	Address      string          `json:"address"` // host:port of the primary port
 	Ports        []ServerPort    `json:"ports"`
@@ -259,6 +261,13 @@ type ServerDetail struct {
 	RestartNeeded bool `json:"restart_needed"`
 	// RestartAt is when a crashed server starts again by itself; missing: it does not.
 	RestartAt *time.Time `json:"restart_at,omitempty"`
+	// SleepMinutes without players until the server sleeps, 0 = never. A sleeping
+	// server uses no memory and wakes when somebody joins. SleepSupported says
+	// whether the template can do that.
+	SleepMinutes   int                  `json:"sleep_minutes"`
+	SleepSupported bool                 `json:"sleep_supported"`
+	PublicStatus   PublicStatusSettings `json:"public_status"`
+	Transfer       *Transfer            `json:"transfer,omitempty"`
 }
 
 type SFTPInfo struct {
@@ -304,17 +313,19 @@ type CreateServerRequest struct {
 }
 
 type UpdateServerRequest struct {
-	Name         *string           `json:"name,omitempty"`
-	Description  *string           `json:"description,omitempty"`
-	OwnerID      *string           `json:"owner_id,omitempty"`  // admin only
-	Suspended    *bool             `json:"suspended,omitempty"` // admin only
-	Limits       *template.Limits  `json:"limits,omitempty"`    // within the owner's quota
-	Variables    map[string]string `json:"variables,omitempty"` // merged
-	Ports        map[string]int    `json:"ports,omitempty"`     // merged
-	Start        *string           `json:"start,omitempty"`     // "" resets to the template's
-	AutoStart    *bool             `json:"auto_start,omitempty"`
-	CrashRestart *bool             `json:"crash_restart,omitempty"`
-	Emblem       *string           `json:"emblem,omitempty"`
+	Name         *string               `json:"name,omitempty"`
+	Description  *string               `json:"description,omitempty"`
+	OwnerID      *string               `json:"owner_id,omitempty"`  // admin only
+	Suspended    *bool                 `json:"suspended,omitempty"` // admin only
+	Limits       *template.Limits      `json:"limits,omitempty"`    // within the owner's quota
+	Variables    map[string]string     `json:"variables,omitempty"` // merged
+	Ports        map[string]int        `json:"ports,omitempty"`     // merged
+	Start        *string               `json:"start,omitempty"`     // "" resets to the template's
+	AutoStart    *bool                 `json:"auto_start,omitempty"`
+	CrashRestart *bool                 `json:"crash_restart,omitempty"`
+	Emblem       *string               `json:"emblem,omitempty"`
+	SleepMinutes *int                  `json:"sleep_minutes,omitempty"`
+	PublicStatus *PublicStatusSettings `json:"public_status,omitempty"` // url is ignored
 }
 
 type PowerRequest struct {
@@ -344,6 +355,8 @@ const (
 	PermSettingsWrite  = "settings.write"
 	PermActivityRead   = "activity.read"
 	PermMembersManage  = "members.manage"
+	PermDatabasesRead  = "databases.read"
+	PermDatabasesWrite = "databases.write"
 )
 
 type Member struct {
@@ -397,13 +410,15 @@ type Backup struct {
 	SizeBytes   int64      `json:"size_bytes"`
 	SHA256      string     `json:"sha256,omitempty"`
 	Locked      bool       `json:"locked"`     // never removed by rotation
+	Location    string     `json:"location"`   // node|s3
 	CreatedBy   string     `json:"created_by"` // username or "schedule: <name>"
 	CreatedAt   time.Time  `json:"created_at"`
 	CompletedAt *time.Time `json:"completed_at,omitempty"`
 }
 
 type CreateBackupRequest struct {
-	Name string `json:"name"`
+	Name     string `json:"name"`
+	Location string `json:"location,omitempty"` // node|s3; empty = the default
 }
 
 type UpdateBackupRequest struct {
@@ -463,8 +478,9 @@ type Webhook struct {
 	ID         string     `json:"id"`
 	Name       string     `json:"name"`
 	URL        string     `json:"url"`
-	Format     string     `json:"format"` // json|discord
-	Events     []string   `json:"events"` // event names, "server.*" or "*"
+	Format     string     `json:"format"`            // json|discord|telegram
+	ChatID     string     `json:"chat_id,omitempty"` // telegram; url is empty then
+	Events     []string   `json:"events"`            // event names, "server.*" or "*"
 	Enabled    bool       `json:"enabled"`
 	LastStatus string     `json:"last_status,omitempty"` // "200 OK" or an error
 	LastSentAt *time.Time `json:"last_sent_at,omitempty"`
@@ -477,6 +493,9 @@ type SaveWebhookRequest struct {
 	Format  string   `json:"format"`
 	Events  []string `json:"events"`
 	Enabled bool     `json:"enabled"`
+	// Telegram only. An empty token keeps the saved one.
+	BotToken string `json:"bot_token,omitempty"`
+	ChatID   string `json:"chat_id,omitempty"`
 }
 
 type CreatedWebhook struct {
@@ -521,6 +540,8 @@ type ImportTemplateResult struct {
 //	server ws, down: hello{state,busy,stats,lines} line{lines} state{state,busy} stats{stats}
 //	                 install{lines} backup{backup} backup_deleted{backup} error{message}
 //	                 restore{backup,message}: a restore ended; message says why it failed, empty = it worked
+//	                 transfer{transfer}: progress; without transfer it ended well
+//	                 addons{}: the list of add-ons changed
 //	server ws, up:   command{command}
 //	/api/events:     state{server_id,state,busy} stats{server_id,stats}
 //	                 node{node_id,online,node_stats} server_deleted{server_id} server_created{server_id}
@@ -536,6 +557,7 @@ type Frame struct {
 	Online    *bool         `json:"online,omitempty"`
 	Lines     []ConsoleLine `json:"lines,omitempty"`
 	Backup    *Backup       `json:"backup,omitempty"`
+	Transfer  *Transfer     `json:"transfer,omitempty"`
 	Command   string        `json:"command,omitempty"`
 	Message   string        `json:"message,omitempty"`
 }

@@ -30,13 +30,14 @@ type Template struct {
 	Limits    Limits     `yaml:"limits" json:"limits"` // recommended defaults
 	Install   Install    `yaml:"install" json:"install"`
 
-	Start string            `yaml:"start" json:"start"`                 // interpolated; run by /bin/sh -c in the server directory
-	TTY   bool              `yaml:"tty,omitempty" json:"tty"`           // allocate a PTY instead of pipes
-	Env   map[string]string `yaml:"env,omitempty" json:"env,omitempty"` // interpolated values
-	Stop  Stop              `yaml:"stop" json:"stop"`
-	Ready Ready             `yaml:"ready,omitempty" json:"ready"`
-	Files []ConfigFile      `yaml:"files,omitempty" json:"files"` // patched before every start
-	Query *Query            `yaml:"query,omitempty" json:"query,omitempty"`
+	Start  string            `yaml:"start" json:"start"`                 // interpolated; run by /bin/sh -c in the server directory
+	TTY    bool              `yaml:"tty,omitempty" json:"tty"`           // allocate a PTY instead of pipes
+	Env    map[string]string `yaml:"env,omitempty" json:"env,omitempty"` // interpolated values
+	Stop   Stop              `yaml:"stop" json:"stop"`
+	Ready  Ready             `yaml:"ready,omitempty" json:"ready"`
+	Files  []ConfigFile      `yaml:"files,omitempty" json:"files"` // patched before every start
+	Query  *Query            `yaml:"query,omitempty" json:"query,omitempty"`
+	Addons *Addons           `yaml:"addons,omitempty" json:"addons,omitempty"`
 	// Notices are shown before creation (EULA, needs a licence key, ...).
 	Notices []string `yaml:"notices,omitempty" json:"notices,omitempty"`
 }
@@ -114,4 +115,16 @@ type ConfigFile struct {
 type Query struct {
 	Type string `yaml:"type" json:"type"` // minecraft|bedrock|source
 	Port string `yaml:"port" json:"port"` // port name
+}
+
+// Addons says which plugins or mods fit and where they go, for the installer
+// on the Add-ons tab.
+type Addons struct {
+	Kind    string   `yaml:"kind" json:"kind"`                         // plugin|mod
+	Dir     string   `yaml:"dir" json:"dir"`                           // from the server root: "plugins"
+	Loaders []string `yaml:"loaders" json:"loaders"`                   // as Modrinth names them, best first: [paper, spigot, bukkit]
+	Hangar  string   `yaml:"hangar,omitempty" json:"hangar,omitempty"` // platform there: PAPER|VELOCITY|WATERFALL
+	// VersionFile is written by the install script and holds the real game
+	// version, because the variable may say "latest".
+	VersionFile string `yaml:"version_file,omitempty" json:"version_file,omitempty"`
 }
