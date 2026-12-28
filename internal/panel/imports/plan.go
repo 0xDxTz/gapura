@@ -104,6 +104,7 @@ func (s *Service) plan(ctx context.Context, req api.CreateImportRequest) (api.Im
 	}
 
 	r := newRemote(base, k, s.pace)
+	r.limited, r.budget = true, s.budget
 	defer r.close()
 	users, err := pages[remoteUser](ctx, r, "users")
 	if err != nil {
@@ -137,8 +138,8 @@ func (s *Service) plan(ctx context.Context, req api.CreateImportRequest) (api.Im
 	names, nodeNames := map[int]string{}, map[int]string{}
 	admins := 0
 	for _, u := range users {
-		names[u.ID] = u.Username
-		out := api.ImportUser{SourceID: strconv.Itoa(u.ID), Username: clip(u.Username, 191), Email: u.Email, Admin: u.Admin, State: "new"}
+		names[u.ID] = clip(u.Username, 191)
+		out := api.ImportUser{SourceID: strconv.Itoa(u.ID), Username: clip(u.Username, 191), Email: clip(u.Email, 254), Admin: u.Admin, State: "new"}
 		if u.Admin {
 			admins++
 		}
@@ -150,7 +151,7 @@ func (s *Service) plan(ctx context.Context, req api.CreateImportRequest) (api.Im
 		imp.Users = append(imp.Users, out)
 	}
 	for _, n := range nodes {
-		nodeNames[n.ID] = n.Name
+		nodeNames[n.ID] = clip(n.Name, 100)
 		if n.FQDN != "" {
 			j.Hosts = append(j.Hosts, n.FQDN)
 		}

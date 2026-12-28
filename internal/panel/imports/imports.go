@@ -53,15 +53,16 @@ type Servers interface {
 
 type Service struct {
 	Options
-	ctx  context.Context // ends when the panel stops
-	pace time.Duration   // between two requests to an old panel
+	ctx    context.Context // ends when the panel stops
+	pace   time.Duration   // between two requests to an old panel
+	budget int             // maxPlan; smaller in tests
 
 	mu   sync.Mutex
 	runs map[string]*run // by import id, while they run
 }
 
 func New(ctx context.Context, o Options) *Service {
-	return &Service{Options: o, ctx: ctx, pace: defaultPace, runs: map[string]*run{}}
+	return &Service{Options: o, ctx: ctx, pace: defaultPace, budget: maxPlan, runs: map[string]*run{}}
 }
 
 func (s *Service) Routes(r core.Router) {
@@ -261,7 +262,14 @@ func (s *Service) delete(w http.ResponseWriter, r *http.Request, a core.Actor) e
 		s.record(r.Context(), a, "import.cancel", imp.Import, map[string]any{})
 		return httpx.NoContent(w)
 	}
-	if err := s.Store.DeleteImport(r.Context(), imp.ID); err != nil {
+	s.mu.Lock() // or one that starts right now would go on, seen by nobody
+	if s.runs[imp.ID] != nil {
+		err = httpx.Conflict("This import was just started. Cancel it first.")
+	} else {
+		err = s.Store.DeleteImport(r.Context(), imp.ID)
+	}
+	s.mu.Unlock()
+	if err != nil {
 		return err
 	}
 	s.record(r.Context(), a, "import.delete", imp.Import, map[string]any{})

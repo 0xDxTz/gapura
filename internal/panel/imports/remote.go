@@ -23,7 +23,8 @@ import (
 )
 
 const (
-	maxAnswer  = 32 << 20
+	maxAnswer  = 8 << 20   // a page holds at most 100 things
+	maxPlan    = 128 << 20 // all answers that one plan is made of
 	apiTimeout = 45 * time.Second
 	// The panels allow 256 requests a minute by default, per kind of key, and
 	// their own people and tools need some of those too.
@@ -44,7 +45,10 @@ type remote struct {
 	next      time.Time
 	sent      int
 	trusted   map[string]bool // hosts that may have a private address
-	allowance chan struct{}   // requests at the same time
+	public    bool            // the old panel was reached on a public address
+	budget    int             // bytes of answers still accepted, when limited
+	limited   bool
+	allowance chan struct{} // requests at the same time
 }
 
 type keys struct {
@@ -54,7 +58,6 @@ type keys struct {
 
 func newRemote(base *url.URL, k keys, pace time.Duration) *remote {
 	r := &remote{base: base, keys: k, pace: pace, trusted: map[string]bool{}, allowance: make(chan struct{}, 4)}
-	r.trust(base.Hostname())
 	r.http = &http.Client{
 		Transport: &http.Transport{
 			// No Proxy: through one, the dialer would check the proxy's address.
@@ -73,12 +76,16 @@ func newRemote(base *url.URL, k keys, pace time.Duration) *remote {
 func (r *remote) close() { r.http.CloseIdleConnections() }
 
 // trust lets a host have a private address: many people run the old panel at
-// home or on the same machine.
+// home or on the same machine. For any host but the panel's own that ends once
+// the panel turns out to be on the internet: it names those hosts itself, and
+// must not send this one around in a network that it cannot reach.
 func (r *remote) trust(host string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.trusted[strings.ToLower(host)] = true
 }
+
+var isPrivate = netguard.IsPrivate // replaced in tests, which only have private addresses
 
 var errLinkLocal = errors.New("the address is link-local")
 
@@ -88,7 +95,8 @@ func (r *remote) dial(ctx context.Context, network, address string) (net.Conn, e
 		return nil, err
 	}
 	r.mu.Lock()
-	trusted := r.trusted[strings.ToLower(host)]
+	own := strings.EqualFold(host, r.base.Hostname())
+	trusted := own || r.trusted[strings.ToLower(host)] && !r.public
 	r.mu.Unlock()
 	d := net.Dialer{Timeout: 15 * time.Second, Control: netguard.Control}
 	if trusted {
@@ -100,7 +108,23 @@ func (r *remote) dial(ctx context.Context, network, address string) (net.Conn, e
 			return err
 		}
 	}
-	return d.DialContext(ctx, network, address)
+	conn, err := d.DialContext(ctx, network, address)
+	if err == nil && own {
+		if ap, perr := netip.ParseAddrPort(conn.RemoteAddr().String()); perr != nil || !isPrivate(ap.Addr()) {
+			r.mu.Lock()
+			r.public = true
+			r.mu.Unlock()
+		}
+	}
+	return conn, err
+}
+
+// accept takes n bytes from the budget, if there is one.
+func (r *remote) accept(n int) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.budget -= n
+	return !r.limited || r.budget >= 0
 }
 
 // wait keeps the pace between two requests.
@@ -247,6 +271,9 @@ func (r *remote) once(ctx context.Context, method, kind, path string, body []byt
 	if len(b) > maxAnswer {
 		return nil, 0, &remoteError{res.StatusCode, "The old panel sent an answer that is too large."}
 	}
+	if !r.accept(len(b)) {
+		return nil, 0, &remoteError{res.StatusCode, "The old panel has more to tell than this panel can take in."}
+	}
 	if res.StatusCode >= 200 && res.StatusCode < 300 {
 		return b, 0, nil
 	}
@@ -317,7 +344,7 @@ func unreachable(who string, err error) error {
 	var dns *net.DNSError
 	switch {
 	case errors.Is(err, netguard.ErrPrivate):
-		why += ": its address is private, and neither the address you entered nor a node of the old panel"
+		why += ": its address is private. That is only allowed for the address you entered, and for the nodes of a panel that has a private address too"
 	case errors.Is(err, errLinkLocal):
 		why += ": its address is not one a panel can have"
 	case errors.As(err, &dns):

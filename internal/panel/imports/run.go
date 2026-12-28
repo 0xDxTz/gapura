@@ -90,10 +90,13 @@ func (s *Service) run(w http.ResponseWriter, r *http.Request, a core.Actor) erro
 		x.stop()
 		return httpx.Conflict("This import is running already.")
 	}
+	x.imp.State, x.imp.Error = "running", "" // from here on others look at it
 	s.runs[saved.ID] = x
 	s.mu.Unlock()
-	x.imp.State, x.imp.Error = "running", ""
-	if err := x.save(); err != nil {
+	if err = s.unchanged(r, saved); err == nil {
+		err = x.save()
+	}
+	if err != nil {
 		s.drop(x)
 		return err
 	}
@@ -101,6 +104,16 @@ func (s *Service) run(w http.ResponseWriter, r *http.Request, a core.Actor) erro
 	go x.work()
 	w.WriteHeader(http.StatusAccepted)
 	return nil
+}
+
+// unchanged makes sure that no other run came and went since the import was
+// read, nor a delete. Every run seals the job anew.
+func (s *Service) unchanged(r *http.Request, saved store.Import) error {
+	now, err := s.find(r)
+	if err == nil && now.SealedJob != saved.SealedJob {
+		err = httpx.Conflict("This import was changed meanwhile. Look at it again.")
+	}
+	return err
 }
 
 func (s *Service) drop(x *run) {

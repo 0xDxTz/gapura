@@ -38,6 +38,8 @@ var catalog = []match{
 		rename: map[string]string{"TERRARIA_VERSION": "VERSION", "SERVER_MOTD": "MOTD", "PASSWORD": "SERVER_PASSWORD"}},
 }
 
+const maxValue = 4096 // bytes, as for every variable, see docs/templates.md
+
 var notWord = regexp.MustCompile(`[^a-z0-9]+`)
 
 func matchFor(templateID string) match {
@@ -116,7 +118,7 @@ func settle(t template.Template, names map[string]string, src *source) settled {
 		if !given || !ok || isConsent(v) {
 			continue
 		}
-		if _, bad := t.CheckVariables(map[string]string{v.Key: value}, true); bad[v.Key] == "" || (converted && !strings.ContainsAny(value, "\r\n\x00")) {
+		if _, bad := t.CheckVariables(map[string]string{v.Key: value}, true); bad[v.Key] == "" || (converted && len(value) <= maxValue && !strings.ContainsAny(value, "\r\n\x00")) {
 			values[v.Key] = value // the old panel accepted it, so the game knows it
 		} else {
 			warn("The setting %q does not fit the template and was set to its default.", v.Name)
