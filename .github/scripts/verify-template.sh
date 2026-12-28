@@ -206,13 +206,13 @@ if jq -e .query <<<"$template" >/dev/null; then
 		[ -z "$players" ] || break
 		sleep 3
 	done
-	if [ -n "$players" ]; then
-		pass "player query answers $players"
-	else
-		bad "the player query gets no answer"
-		# What the game says to the same question without the panel in between.
-		for host in 127.0.0.1 "$(hostname -I | cut -d' ' -f1)"; do
-			python3 - "$host" "$(api GET "/servers/$server" | jq '.ports[] | select(.name == "'"$(jq -r .query.port <<<"$template")"'").port')" <<'PY' || true
+	if [ -n "$players" ]; then pass "player query answers $players"; else bad "the player query gets no answer"; fi
+fi
+if [ "$(jq -r '.query.type // empty' <<<"$template")" = source ]; then
+	# The same question without the panel in between; some games ignore it on loopback.
+	port=$(api GET "/servers/$server" | jq --arg n "$(jq -r .query.port <<<"$template")" '.ports[] | select(.name == $n).port')
+	for host in 127.0.0.1 "$(hostname -I | cut -d' ' -f1)"; do
+		python3 - "$host" "$port" <<'PY' || true
 import socket, sys
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 s.settimeout(3)
@@ -228,8 +228,8 @@ for i in range(3):
     if b[4:5] == b"A":
         ask = ask[:25] + b[5:9]
 PY
-		done | tee "$out/query.txt"
-	fi
+	done >"$out/query.txt"
+	if grep -q 'Gapura CI' "$out/query.txt"; then pass "it goes by the name it was given"; else bad "its name is not the one it was given"; fi
 fi
 
 if [ -n "$command" ]; then
