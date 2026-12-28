@@ -103,4 +103,53 @@ export const server: Record<string, string> = {
   'The upload was interrupted.': 'Unggahan terputus.',
   'This path is too long.': 'Path ini terlalu panjang.',
   'The archive is damaged: %v.': 'Arsipnya rusak: {1}.',
+
+  // add-ons
+  '%s is already installed.': '{1} sudah terpasang.',
+  '%s is already installed from the other source. Remove that one first.':
+    '{1} sudah terpasang dari sumber lain. Hapus dulu yang itu.',
+  '%s has no version for %s %s on %s.': '{1} belum punya versi untuk {2} {3} di {4}.',
+  '%s %s has no .jar file for this server.': '{1} {2} tidak punya berkas .jar untuk server ini.',
+  '%s needs more other add-ons than the panel installs at once.':
+    '{1} membutuhkan lebih banyak tambahan lain daripada yang dipasang panel sekaligus.',
+  'A file named %s is already in the %s folder. Delete or rename it first.':
+    'Berkas bernama {1} sudah ada di folder {2}. Hapus atau ganti namanya dulu.',
+  'The file of %s is gone. Update or remove it.': 'Berkas {1} hilang. Perbarui atau hapus.',
+  'The server is being installed. Wait until that is done.': 'Server sedang dipasang. Tunggu sampai selesai.',
+
+  // databases
+  'This server already has a database of this name, or an old one is still being removed.':
+    'Server ini sudah punya basis data dengan nama ini, atau yang lama masih dihapus.',
+  'This database host is full. Choose another one or ask an admin.':
+    'Server basis data ini penuh. Pilih yang lain atau tanya admin.',
+  'This panel has no database host yet. An admin can add one.':
+    'Panel ini belum punya server basis data. Admin bisa menambahkannya.',
+
+  // moving, sleeping, public page
+  'Stop the server before moving it.': 'Hentikan server sebelum memindahkannya.',
+  'A backup of this server is running. Wait until it is done.':
+    'Pencadangan server ini sedang berjalan. Tunggu sampai selesai.',
+  'The server is already on its way to another node.': 'Server sudah dalam perjalanan ke node lain.',
+  'The server has arrived on the other node, so it is too late to cancel.':
+    'Server sudah sampai di node lain, jadi terlambat untuk membatalkan.',
+  'The server is moving to another node. Cancel that first.': 'Server sedang pindah ke node lain. Batalkan itu dulu.',
+  'The server is moving to another node. Its ports can be changed when that is done.':
+    'Server sedang pindah ke node lain. Portnya bisa diubah setelah selesai.',
+  'The server was started meanwhile.': 'Sementara itu server dimulai.',
+  'Node %q is too old to move servers. Update it first.':
+    'Node {1} terlalu lama untuk memindahkan server. Perbarui dulu.',
+  'Must be 0 (never) or between 5 and 1440 minutes.': 'Harus 0 (tidak pernah) atau di antara 5 dan 1440 menit.',
+  'Use 3 to 40 lower-case letters, digits and dashes.': 'Pakai 3 sampai 40 huruf kecil, angka, dan tanda hubung.',
+  'This address is reserved. Choose another one.': 'Alamat ini dicadangkan. Pilih yang lain.',
+
+  // keys and links
+  'API keys cannot manage the account. Sign in to the panel for this.':
+    'Kunci API tidak bisa mengelola akun. Masuk ke panel untuk ini.',
+  'Paste the one line from the .pub file, for example ~/.ssh/id_ed25519.pub.':
+    'Tempel satu baris dari berkas .pub, misalnya ~/.ssh/id_ed25519.pub.',
+  'You already added this key.': 'Kunci ini sudah Anda tambahkan.',
+  'You already have %d SSH keys. Remove one you no longer use.':
+    'Anda sudah punya {1} kunci SSH. Hapus yang tidak lagi dipakai.',
+  'This link was already used or has expired. Ask an admin for a new one.':
+    'Tautan ini sudah dipakai atau kedaluwarsa. Mintalah yang baru ke admin.',
 }

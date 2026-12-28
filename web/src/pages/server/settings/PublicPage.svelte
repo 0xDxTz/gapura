@@ -41,7 +41,7 @@
   {#if on}
     <Field label={t('settings.public.address')} {error}>
       <div class="address">
-        <span class="mono clip" aria-hidden="true">{start.replace(/^https?:\/\//, '')}</span>
+        <span class="mono clip" aria-hidden="true"><i>{new URL(start).host}</i>{new URL(start).pathname}</span>
         <TextInput mono bind:value={() => value.slug, (slug) => (value = { ...value, slug: slug.toLowerCase().replaceAll(' ', '-') })} maxlength={40} autocomplete="off" autocapitalize="off" spellcheck={false} />
       </div>
     </Field>
@@ -85,6 +85,14 @@
     background: var(--press);
     font-size: var(--t-13);
     color: var(--ink-2);
+  }
+  i {
+    font-style: normal;
+  }
+  @media (max-width: 599px) {
+    i {
+      display: none;
+    }
   }
   .address :global(input) {
     flex: 1;

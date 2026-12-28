@@ -497,6 +497,7 @@ export const tabs: TabsMessages = {
   'addons.away': 'Semuanya muncul lagi saat node tersambung kembali. Di mesinnya tidak ada yang berubah.',
   'addons.best': 'Terbaru yang cocok',
   'addons.beta': 'Beta',
+  'addons.betas': 'Dengan versi uji',
   'addons.by': 'oleh {name}',
   'addons.dependency': 'Ikut terpasang bersama yang lain',
   'addons.downloads': 'Unduhan',
@@ -529,6 +530,7 @@ export const tabs: TabsMessages = {
   'addons.off.action': 'Matikan',
   'addons.off.title': 'Matikan {name}?',
   'addons.page': 'Halaman di {source}',
+  'addons.releases': 'Rilis',
   'addons.remove': 'Hapus',
   'addons.remove.body':
     'Berkasnya dihapus. Yang disimpannya di folder sendiri tetap ada, jadi semuanya diingat saat dipasang lagi.',

@@ -112,7 +112,7 @@
       <li>
         <AddonIcon src={project.icon} name={project.name} size={52} />
         <div class="words">
-          <h3><button type="button" onclick={() => onopen(project)}>{project.name}</button><small>{t('addons.by', { name: project.author })}</small></h3>
+          <h2><button type="button" onclick={() => onopen(project)}>{project.name}</button><small>{t('addons.by', { name: project.author })}</small></h2>
           <p>{project.summary}</p>
           <div class="facts num">
             <span title={t('addons.downloads')}><Download size={13} />{fmt.compact(project.downloads)}</span>
@@ -167,28 +167,28 @@
   li + li {
     border-top: 1px solid var(--line);
   }
-  h3 {
+  h2 {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 8px;
   }
-  h3 button {
+  h2 button {
     font-size: var(--t-16);
     font-weight: 600;
     letter-spacing: -0.01em;
     text-align: left;
   }
   /* The whole row opens the project; installing lies above. */
-  h3 button::after {
+  h2 button::after {
     content: '';
     position: absolute;
     inset: 0;
   }
-  h3 button:focus-visible {
+  h2 button:focus-visible {
     outline: none;
   }
-  h3 button:focus-visible::after {
+  h2 button:focus-visible::after {
     outline: 2px solid var(--gold-ink);
     outline-offset: -2px;
     border-radius: 9px;

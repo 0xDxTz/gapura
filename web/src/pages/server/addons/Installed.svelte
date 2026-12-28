@@ -68,7 +68,7 @@
   <article class={{ off: !addon.enabled }}>
     <AddonIcon src={addon.icon} name={addon.name} />
     <div class="name">
-      <h3><button type="button" class="clip" onclick={() => onopen(addon)}>{addon.name}</button></h3>
+      <h2><button type="button" class="clip" onclick={() => onopen(addon)}>{addon.name}</button></h2>
       <p>
         <span class="mono">{addon.version}</span>
         {#if addon.missing}<span class="missing"><TriangleAlert size={13} />{t('addons.missing')}</span>
@@ -132,19 +132,19 @@
   .name {
     min-width: 0;
   }
-  h3 {
+  h2 {
     display: flex;
     font-size: var(--t-16);
     font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1.4;
   }
-  h3 button {
+  h2 button {
     text-align: left;
     border-radius: 4px;
   }
   @media (hover: hover) {
-    h3 button:hover {
+    h2 button:hover {
       text-decoration: underline;
       text-underline-offset: 0.2em;
       text-decoration-thickness: 1px;
@@ -172,7 +172,7 @@
     filter: grayscale(1);
     opacity: 0.55;
   }
-  .off h3 {
+  .off h2 {
     color: var(--ink-2);
   }
   .actions {
@@ -211,15 +211,13 @@
     font-weight: 600;
   }
   @media (max-width: 599px) {
+    /* The new version goes below, where there is room for a finger. */
     article {
+      grid-template-columns: 40px minmax(0, 1fr) auto auto;
       gap: 0 12px;
       padding: 12px 4px 12px 12px;
     }
     .actions {
-      gap: 0;
-    }
-    /* The new version goes below, where there is room for a finger. */
-    .actions:has(> :global(.button.small)) {
       display: contents;
     }
     .actions > :global(.button.small) {
@@ -230,9 +228,6 @@
     }
     .actions > :global(label) {
       margin-left: 0;
-    }
-    article:has(:global(.button.small)) {
-      grid-template-columns: 40px minmax(0, 1fr) auto auto;
     }
   }
 </style>
