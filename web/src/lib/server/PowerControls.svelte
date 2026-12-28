@@ -19,7 +19,13 @@
   const waiting = $derived(server.asked !== null || server.phase === 'stopping')
 </script>
 
-{#if icon}
+{#if server.phase === 'restoring' && server.can('power')}
+  {#if icon}
+    <IconButton icon={Start} label={t('power.start.restoring')} disabled />
+  {:else}
+    <Button icon={Start} title={t('power.start.restoring')} disabled>{t('power.start')}</Button>
+  {/if}
+{:else if icon}
   {#if main === 'start'}
     <IconButton
       icon={Start}

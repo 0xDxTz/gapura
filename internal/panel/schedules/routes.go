@@ -170,9 +170,9 @@ func (s *Service) decode(req *http.Request, a core.Actor, server core.ServerRef)
 		return store.Schedule{}, err
 	}
 	fields := map[string]string{}
-	in.Name = strings.TrimSpace(in.Name)
-	if n := utf8.RuneCountInString(in.Name); n < 1 || n > 100 || strings.ContainsFunc(in.Name, unicode.IsControl) {
-		fields["name"] = "Must have 1 to 100 characters."
+	name, msg := httpx.CleanName(in.Name)
+	if in.Name = name; msg != "" {
+		fields["name"] = msg
 	}
 	in.Cron = strings.Join(strings.Fields(in.Cron), " ")
 	if in.Timezone == "" {

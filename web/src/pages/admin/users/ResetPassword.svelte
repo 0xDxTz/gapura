@@ -26,7 +26,7 @@
   {#if done}
     <Handover username={user.username} {password} />
   {:else}
-    <form {id} onsubmit={save}>
+    <form novalidate {id} onsubmit={save}>
       <p>{t('users.reset.text')}{#if user.totp_enabled}{' '}{t('users.reset.totp')}{/if}</p>
       <PasswordField bind:value={password} error={form.fields.password} />
       <FormError message={form.message} />

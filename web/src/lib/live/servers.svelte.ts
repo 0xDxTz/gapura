@@ -9,6 +9,8 @@ export const HISTORY = 60
 export class LiveServer {
   info = $state.raw({} as Server)
   state = $state<State>('unknown')
+  /** What keeps a stopped server from starting: "restore" or nothing. */
+  busy = $state('')
   stats = $state.raw<ServerStats>()
   /** The last sixty samples, oldest first. */
   #samples = $state.raw<ServerStats[]>([])
@@ -17,7 +19,7 @@ export class LiveServer {
   /** A power action was asked for and its effect has not arrived yet. */
   asked = $state<PowerAction | null>(null)
 
-  readonly phase: Phase = $derived(this.info.suspended ? 'suspended' : this.state)
+  readonly phase: Phase = $derived(this.info.suspended ? 'suspended' : this.busy === 'restore' ? 'restoring' : this.state)
   /** Stats linger after a stop; only show them while a process exists. */
   readonly up = $derived(this.state === 'running' || this.state === 'starting' || this.state === 'stopping')
 
@@ -32,6 +34,7 @@ export class LiveServer {
   update(info: Server) {
     this.info = info
     this.setState(info.state)
+    this.busy = info.busy
     if (info.stats) this.setStats(info.stats)
   }
 
@@ -54,7 +57,10 @@ export class LiveServer {
   }
 
   apply(frame: Frame) {
-    if (frame.state) this.setState(frame.state)
+    if (frame.state) {
+      this.setState(frame.state)
+      this.busy = frame.busy ?? ''
+    }
     if (frame.stats) this.setStats(frame.stats)
   }
 

@@ -320,7 +320,12 @@ func (s *Service) publishNode(nodeID string) {
 }
 
 func (s *Service) publishState(srv store.Server) {
-	s.hub.server(api.Frame{Type: "state", ServerID: srv.ID, State: s.state(srv)})
+	s.hub.server(s.stateFrame(srv))
+}
+
+func (s *Service) stateFrame(srv store.Server) api.Frame {
+	state, _, node := s.view(srv)
+	return api.Frame{Type: "state", ServerID: srv.ID, State: state, Busy: node.Busy}
 }
 
 // Announce implements nodes.Hooks.
@@ -419,10 +424,10 @@ func (s *Service) server(srv store.Server, perms []string) (api.Server, error) {
 	if err := json.Unmarshal(srv.TemplateJSON, &t); err != nil {
 		return api.Server{}, fmt.Errorf("server %s: %w", srv.ID, err)
 	}
-	state, stats, _ := s.view(srv)
+	state, stats, node := s.view(srv)
 	out := api.Server{ID: srv.ID, Name: srv.Name, Description: srv.Description, OwnerID: srv.OwnerID, OwnerName: srv.OwnerName,
 		NodeID: srv.NodeID, NodeName: srv.NodeName, TemplateID: srv.TemplateID, TemplateName: t.Name, Game: t.Game, Color: t.Color, Emblem: srv.Emblem,
-		State: state, Suspended: srv.Suspended, Ports: srv.Ports, Limits: srv.Limits, Stats: stats, Permissions: perms, CreatedAt: srv.CreatedAt}
+		State: state, Busy: node.Busy, Suspended: srv.Suspended, Ports: srv.Ports, Limits: srv.Limits, Stats: stats, Permissions: perms, CreatedAt: srv.CreatedAt}
 	if len(srv.Ports) > 0 {
 		out.Address = nodes.Address(srv.PublicHost, strconv.Itoa(srv.Ports[0].Port))
 	}
@@ -441,7 +446,7 @@ func (s *Service) detail(r *http.Request, a core.Actor, srv store.Server, perms 
 	_, _, node := s.view(srv)
 	d := api.ServerDetail{Server: base, StartDefault: t.Start, Variables: map[string]string{}, Template: t,
 		AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart,
-		InstallError: node.InstallError, RestartNeeded: node.RestartNeeded}
+		InstallError: node.InstallError, RestartNeeded: node.RestartNeeded, RestartAt: node.RestartAt}
 	write := slices.Contains(perms, api.PermSettingsWrite)
 	if write || slices.Contains(perms, api.PermSettingsRead) {
 		if d.Start = srv.Start; d.Start == "" {

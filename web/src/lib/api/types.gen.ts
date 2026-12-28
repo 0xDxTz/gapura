@@ -212,11 +212,12 @@ export interface Server {
   color: string;
   emblem: string; // seed of the generated picture; the id unless someone chose another
   state: State;
+  busy: string; // what keeps a stopped server from starting: ""|"restore"
   suspended: boolean;
   address: string; // host:port of the primary port
   ports: ServerPort[];
   limits: Limits;
-  stats?: ServerStats;
+  stats?: ServerStats; // of a stopped server: only what is on disk
   permissions: string[]; // what the caller may do here
   created_at: string;
 }
@@ -236,6 +237,10 @@ export interface ServerDetail extends Server {
    * RestartNeeded is true when saved settings differ from the running process.
    */
   restart_needed: boolean;
+  /**
+   * RestartAt is when a crashed server starts again by itself; missing: it does not.
+   */
+  restart_at?: string;
 }
 export interface SFTPInfo {
   enabled: boolean;
@@ -457,11 +462,11 @@ export interface ImportTemplateResult {
 /**
  * Frame is one message on GET /api/servers/{id}/ws (both directions) and the
  * data of each SSE message on GET /api/events. Type decides which field is set.
- * 	server ws, down: hello{server_state,stats,lines} line{lines} state{state} stats{stats}
- * 	                 install{lines} backup{backup} error{message}
+ * 	server ws, down: hello{state,busy,stats,lines} line{lines} state{state,busy} stats{stats}
+ * 	                 install{lines} backup{backup} backup_deleted{backup} error{message}
  * 	                 restore{backup,message}: a restore ended; message says why it failed, empty = it worked
  * 	server ws, up:   command{command}
- * 	/api/events:     state{server_id,state} stats{server_id,stats}
+ * 	/api/events:     state{server_id,state,busy} stats{server_id,stats}
  * 	                 node{node_id,online,node_stats} server_deleted{server_id} server_created{server_id}
  * 	                 (server_created also when what the listener may do there has changed)
  */
@@ -470,6 +475,7 @@ export interface Frame {
   server_id?: string;
   node_id?: string;
   state?: State;
+  busy?: string; // as in Server, whenever there is a state
   stats?: ServerStats;
   node_stats?: NodeStats;
   online?: boolean;

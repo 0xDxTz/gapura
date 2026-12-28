@@ -9,7 +9,7 @@ export type State =
   | 'crashed'
   | 'unknown'
 
-/** What a person sees: suspension hides whatever state is underneath. */
-export type Phase = State | 'suspended'
+/** What a person sees: suspension hides whatever state is underneath, and so does work on a stopped server's files. */
+export type Phase = State | 'suspended' | 'restoring'
 
 export type PowerAction = 'start' | 'stop' | 'restart' | 'kill'

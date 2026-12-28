@@ -163,6 +163,15 @@ GET|DELETE /v1/servers/{id}/backups/{bid}    POST …/{bid}/restore RestoreReque
 GET  /v1/servers/{id}/sftp?read_only=1  WebSocket, binary messages = SFTP byte stream
 ```
 
+A server's status also says what a person has to know while it does not run, and all of it survives a restart of
+the panel: `busy` (`"restore"` while a backup is put back; it cannot start then), `restart_at` (the next try after a
+crash; without it there is none) and, in `stats`, how much is on disk as last measured. `busy` travels with every
+state, in `api.Server` and in the `state` and `hello` frames. A backup that rotation or a person deleted is told to
+open pages as `backup_deleted`.
+
+Names of servers, nodes, schedules, backups, webhooks and API keys are one line of at most 64 characters in any script,
+without the invisible characters that reorder text (`httpx.CleanName`).
+
 How a run ends decides what follows. Stopped through the API, or by itself with exit code 0: `offline`,
 and it stays that way. By itself with another code or a signal, or with any code before it was ready:
 `crashed`, and restarted a few times with growing delays when `crash_restart` is set.

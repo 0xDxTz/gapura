@@ -55,6 +55,7 @@ func (n *Node) statsLoop() {
 				up := s.up
 				s.mu.Unlock()
 				if up == nil {
+					s.refreshStoppedDisk(now)
 					continue
 				}
 				if watched {
@@ -152,10 +153,28 @@ func (s *server) queryPlayers(now time.Time, run int64) {
 type diskUsage struct {
 	bytes   int64
 	next    time.Time // when it is worth measuring again
+	stale   bool      // known to have changed: worth a look even while the server is stopped
 	running bool
 }
 
-func (d *diskUsage) expire() { d.next = time.Time{} }
+func (d *diskUsage) expire() { d.next, d.stale = time.Time{}, true }
+
+// atRest is what there is to say about a server that does not run.
+func (s *server) atRest() *api.ServerStats {
+	if s.disk.bytes == 0 {
+		return nil
+	}
+	return &api.ServerStats{DiskMB: int(s.disk.bytes >> 20), At: time.Now().UTC()}
+}
+
+func (s *server) refreshStoppedDisk(now time.Time) {
+	s.mu.Lock()
+	stale := s.disk.stale && s.saved.Op == nil && s.lock == ""
+	s.mu.Unlock()
+	if stale {
+		s.refreshDisk(now)
+	}
+}
 
 // measureDisk walks the volume; only one walk runs on the node at a time.
 func (s *server) measureDisk(ctx context.Context) (int64, error) {
@@ -172,7 +191,8 @@ func (s *server) measureDisk(ctx context.Context) (int64, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.disk.bytes = bytes
+	s.disk.bytes, s.disk.stale = bytes, false
+	s.saved.DiskBytes = bytes // reaches the disk with the next change of state
 	s.disk.next = time.Now().Add(max(diskEvery, diskShare*time.Since(start)))
 	return bytes, nil
 }
@@ -198,6 +218,12 @@ func (s *server) refreshDisk(now time.Time) {
 			s.note(fmt.Sprintf("Disk almost full: %d of %d MB used. At the limit the server cannot be started again.", bytes>>20, limit>>20))
 		}
 		s.meter.warned = full
+		if s.saved.Op == nil && !s.retired {
+			s.save()
+			if s.stats = s.atRest(); s.stats != nil {
+				s.n.events.emit(nodeapi.Event{Type: "stats", ServerID: s.id, Stats: s.stats})
+			}
+		}
 	})
 }
 

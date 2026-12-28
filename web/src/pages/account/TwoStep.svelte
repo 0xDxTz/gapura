@@ -107,7 +107,7 @@
       <Checkbox bind:checked={saved} label={t('account.codes.saved')} />
     </div>
   {:else if setup}
-    <form id="{id}-enable" class="scan" onsubmit={confirm}>
+    <form novalidate id="{id}-enable" class="scan" onsubmit={confirm}>
       <QrCode text={setup.url} />
       <div class="stack">
         <p>{t('account.totp.scan')}</p>
@@ -133,7 +133,7 @@
 </Dialog>
 
 <Dialog bind:open={turningOff} title={t('account.totp.disable.title')} locked={disable.busy}>
-  <form id="{id}-disable" class="stack" onsubmit={stop}>
+  <form novalidate id="{id}-disable" class="stack" onsubmit={stop}>
     <p>{t('account.totp.disable.text')}</p>
     <Field label={t('account.password.current')} error={disable.fields.password}>
       <PasswordInput bind:value={password} autocomplete="current-password" autofocus />

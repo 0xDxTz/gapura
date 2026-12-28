@@ -7,6 +7,7 @@
     starting: 'warn',
     stopping: 'warn',
     installing: 'warn',
+    restoring: 'warn',
     offline: 'idle',
     unknown: 'idle',
     suspended: 'idle',

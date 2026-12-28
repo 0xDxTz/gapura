@@ -4,6 +4,8 @@
 package nodeapi
 
 import (
+	"time"
+
 	"github.com/0xDxTz/game-panel/internal/api"
 	"github.com/0xDxTz/game-panel/internal/template"
 )
@@ -29,7 +31,9 @@ type ServerStatus struct {
 	State         api.ServerState  `json:"state"`
 	InstallError  string           `json:"install_error,omitempty"`
 	RestartNeeded bool             `json:"restart_needed"`
-	Stats         *api.ServerStats `json:"stats,omitempty"`
+	Busy          string           `json:"busy,omitempty"`       // why it may not start now: "restore"
+	RestartAt     *time.Time       `json:"restart_at,omitempty"` // the next try after a crash
+	Stats         *api.ServerStats `json:"stats,omitempty"`      // of a stopped server: only what is on disk
 }
 
 type Info struct {

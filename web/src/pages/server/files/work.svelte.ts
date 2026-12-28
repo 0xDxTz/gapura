@@ -47,6 +47,11 @@ export class Work {
     return this.jobs.some((j) => j.kind === 'upload' && (j.state === 'running' || j.state === 'waiting'))
   }
 
+  /** How much of the uploads has arrived, 0 to 1. */
+  get share() {
+    return this.bytes ? this.sent / this.bytes : 0
+  }
+
   /** Tells which path has just been written. */
   onChange(listener: (path: string) => void): () => void {
     this.#changed.add(listener)

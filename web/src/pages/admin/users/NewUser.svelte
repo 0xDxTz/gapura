@@ -37,7 +37,7 @@
   {#if made}
     <Handover username={made.username} {password} />
   {:else}
-    <form {id} class="stack" onsubmit={create}>
+    <form novalidate {id} class="stack" onsubmit={create}>
       <Field label={t('setup.username')} error={form.fields.username}>
         <TextInput bind:value={username} autofocus autocomplete="off" autocapitalize="off" spellcheck={false} />
       </Field>

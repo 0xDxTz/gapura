@@ -30,7 +30,7 @@
     return () => clearTimeout(timer)
   })
 
-  const share = $derived(work.bytes ? work.sent / work.bytes : 0)
+  const share = $derived(work.share)
   const left = $derived.by(() => {
     void now.at
     const seconds = (Date.now() - work.since) / 1000

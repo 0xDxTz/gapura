@@ -6,6 +6,7 @@
   import PowerControls from '$lib/server/PowerControls.svelte'
   import { toasts } from '$lib/toasts.svelte'
   import type { Perm } from '$lib/api'
+  import { workOf } from '../pages/server/files/work.svelte'
   import Copy from '$ui/Copy.svelte'
   import Emblem from '$ui/Emblem.svelte'
   import EmptyState from '$ui/EmptyState.svelte'
@@ -29,6 +30,7 @@
   )
 
   const live = $derived(server.live)
+  const work = untrack(() => workOf(id))
   const info = $derived(live?.info)
 
   const TABS = [
@@ -49,6 +51,8 @@
       href: href(name, { id }),
       label: t(label),
       current: on(name),
+      // Uploads go on while someone looks elsewhere.
+      badge: name === 'server.files' && work.uploading ? fmt.percent(Math.floor(work.share * 100)) : undefined,
     })),
   )
   const permitted = $derived(

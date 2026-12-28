@@ -20,9 +20,11 @@
     /** What changed, or what saving means; one line. */
     text?: string
     action?: string
+    /** Something above is known to be wrong. */
+    disabled?: boolean
     ondiscard?: () => void
   }
-  let { form, dirty, always = false, text, action, ondiscard }: Props = $props()
+  let { form, dirty, always = false, text, action, disabled = false, ondiscard }: Props = $props()
 
   const leave = () =>
     confirm({ title: t('savebar.ask'), body: t('savebar.ask.body'), action: t('savebar.ask.action'), danger: true })
@@ -46,7 +48,7 @@
       <p>{#if dirty}<b>{t('savebar.unsaved')}</b>{/if}{#if text}<span class="clip" title={text}>{text}</span>{/if}</p>
     {/if}
     {#if ondiscard && dirty}<Button variant="quiet" onclick={ondiscard} disabled={form.busy}>{t('savebar.discard')}</Button>{/if}
-    <Button type="submit" variant="primary" busy={form.busy}>{action ?? t('savebar.save')}</Button>
+    <Button type="submit" variant="primary" busy={form.busy} {disabled}>{action ?? t('savebar.save')}</Button>
   </div>
 {/if}
 

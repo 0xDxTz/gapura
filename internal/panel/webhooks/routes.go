@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/0xDxTz/game-panel/internal/api"
 	"github.com/0xDxTz/game-panel/internal/brand"
@@ -120,9 +119,10 @@ func (s *Service) decode(req *http.Request) (api.SaveWebhookRequest, error) {
 		return in, err
 	}
 	fields := map[string]string{}
-	in.Name, in.URL = strings.TrimSpace(in.Name), strings.TrimSpace(in.URL)
-	if n := utf8.RuneCountInString(in.Name); n < 1 || n > 100 {
-		fields["name"] = "Must have 1 to 100 characters."
+	in.URL = strings.TrimSpace(in.URL)
+	name, msg := httpx.CleanName(in.Name)
+	if in.Name = name; msg != "" {
+		fields["name"] = msg
 	}
 	if problem := s.urlProblem(in.URL); problem != "" {
 		fields["url"] = problem

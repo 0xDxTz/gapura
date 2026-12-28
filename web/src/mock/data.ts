@@ -208,7 +208,7 @@ export function makeServer(seed: Seed): MockServer {
   const server: Server = {
     id: seed.id, emblem: seed.emblem || seed.id, name: seed.name, description: seed.description ?? '', owner_id: seed.owner,
     owner_name: users.find((u) => u.id === seed.owner)!.username, node_id: n.id, node_name: n.name,
-    template_id: t.id, template_name: t.name, game: t.game, color: t.color ?? '', state: seed.state, suspended: false,
+    template_id: t.id, template_name: t.name, game: t.game, color: t.color ?? '', state: seed.state, busy: '', suspended: false,
     address: `${n.public_host}:${seed.port}`, ports: t.ports.map((p, i) => ({ name: p.name, protocol: p.protocol, port: seed.port + i })),
     limits: { memory_mb: seed.mem, cpu_percent: seed.cpuLimit, disk_mb: seed.disk }, permissions: PERMISSIONS, created_at: ago(int(20, 390) * 1440),
   }

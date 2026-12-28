@@ -1,5 +1,5 @@
 import { beforeAll, expect, test, vi } from 'vitest'
-import type { Frame, ServerDetail } from '$lib/api'
+import type { Backup, Frame, ServerDetail } from '$lib/api'
 import { i18n } from '$lib/i18n'
 import { en } from '$lib/i18n/en'
 import { transport } from '$lib/api/transport'
@@ -7,6 +7,7 @@ import { events } from '$lib/live/events.svelte'
 import { OpenServer } from '$lib/live/server.svelte'
 import { servers } from '$lib/live/servers.svelte'
 import { session } from '$lib/live/session.svelte'
+import { allowed } from '$lib/server/power'
 
 class Socket {
   onopen = null
@@ -53,6 +54,32 @@ test('what depends on the state is read again, whichever channel tells of the ch
   all.tell({ type: 'server_created', server_id: 's' })
   await vi.waitFor(() => expect(server.live?.can('console.read')).toBe(false))
   expect(server.status).toBe(events.status)
+})
+
+test('a restore and a deleted backup are known to every page of the server', async () => {
+  const [all, own] = [new Socket(), new Socket()]
+  const detail = { id: 'b', name: 'B', state: 'offline', busy: 'restore', permissions: ['console.read', 'power'] } as unknown as ServerDetail
+  transport.events = () => all as unknown as EventSource
+  transport.socket = () => own as unknown as WebSocket
+  transport.fetch = vi.fn(async () => new Response(JSON.stringify(detail)))
+  events.stop()
+  events.start()
+  const server = new OpenServer('b')
+  server.open()
+  await vi.waitFor(() => expect(server.live?.phase).toBe('restoring')) // straight after a reload
+  expect(allowed(server.live!)).toEqual([])
+
+  all.tell({ type: 'state', server_id: 'b', state: 'offline' })
+  expect(server.live!.phase).toBe('offline')
+  expect(allowed(server.live!)).toEqual(['start'])
+  all.tell({ type: 'state', server_id: 'b', state: 'offline', busy: 'restore' })
+  expect(server.live!.phase).toBe('restoring')
+
+  const seen: [string, boolean][] = []
+  server.onBackup((backup, gone) => seen.push([backup.id, gone]))
+  own.tell({ type: 'backup', backup: { id: 'new' } as Backup })
+  own.tell({ type: 'backup_deleted', backup: { id: 'old' } as Backup })
+  expect(seen).toEqual([['new', false], ['old', true]])
 })
 
 test('a session that ended elsewhere shows the sign-in page, a dead connection does not', async () => {

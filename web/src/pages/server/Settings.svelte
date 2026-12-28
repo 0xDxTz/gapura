@@ -6,7 +6,7 @@
   import { fmt, i18n, t, type Key } from '$lib/i18n'
   import { useServer } from '$lib/live/server.svelte'
   import { session } from '$lib/live/session.svelte'
-  import { freeMemory, quotaRoom, type Room } from '$lib/server/limits'
+  import { freeMemory, limitProblems, quotaRoom, type Room } from '$lib/server/limits'
   import LimitsFields from '$lib/server/LimitsFields.svelte'
   import PortFields from '$lib/server/PortFields.svelte'
   import { power } from '$lib/server/power'
@@ -175,7 +175,7 @@
 
       <Section title={t('settings.resources')} text={t('settings.resources.text')}>
         <fieldset disabled={!mayResize}>
-          <LimitsFields bind:limits={() => now.limits, (limits) => set({ limits })} {room} recommended={template.limits} errors={form.fields} {memoryHint} />
+          <LimitsFields bind:limits={() => now.limits, (limits) => set({ limits })} {room} recommended={template.limits} errors={form.fields} {memoryHint} strict={!!patch.limits} />
         </fieldset>
       </Section>
 
@@ -221,7 +221,7 @@
         </Section>
       {/if}
     </fieldset>
-    <SaveBar {form} {dirty} text={summary} ondiscard={() => ((changes = {}), form.reset())} />
+    <SaveBar {form} {dirty} disabled={!!patch.limits && Object.keys(limitProblems(patch.limits, room)).length > 0} text={summary} ondiscard={() => ((changes = {}), form.reset())} />
   </form>
 
   <Danger {server} onreinstall={() => (reinstalling = true)} />

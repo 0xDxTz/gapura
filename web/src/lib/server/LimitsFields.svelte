@@ -4,7 +4,7 @@
   import Field from '$ui/Field.svelte'
   import NumberInput from '$ui/NumberInput.svelte'
   import Slider from '$ui/Slider.svelte'
-  import { stops, type Room } from './limits'
+  import { limitProblems, stops, type Room } from './limits'
 
   /** Memory, processor and disk of a server: a slider for the usual values, an input for any other. */
   interface Props {
@@ -16,8 +16,10 @@
     errors?: Record<string, string>
     /** Said under memory while there is no error. */
     memoryHint?: string
+    /** Say at once what the panel would refuse. */
+    strict?: boolean
   }
-  let { limits = $bindable(), room, recommended, errors = {}, memoryHint }: Props = $props()
+  let { limits = $bindable(), room, recommended, errors = {}, memoryHint, strict = false }: Props = $props()
 
   /** Stands for "no limit" on a slider: one step past the largest stop. */
   const FREE = Number.MAX_SAFE_INTEGER
@@ -33,13 +35,21 @@
   const set = (change: Partial<Limits>) => (limits = { ...limits, ...change })
   const cores = (percent: number) => (percent === FREE ? t('limits.none') : t('limits.cores.n', { n: fmt.decimal(percent / 100) }))
   const size = (mb: number) => (mb === FREE ? t('limits.none') : fmt.megabytes(mb))
+  const problems = $derived(strict ? limitProblems(limits, room) : {})
+  const problem = (kind: keyof Limits, max: string, text: (n: number) => string) => {
+    const found = problems[`limits.${kind}`]
+    if (!found) return errors[`limits.${kind}`]
+    if (found.why === 'over') return t('limits.over', { max })
+    if (found.why === 'least') return t('limits.least', { min: text(found.least) })
+    return t(found.why === 'spent' ? 'limits.spent' : 'limits.needed')
+  }
   const hint = (max: number, text: string, optional: boolean) =>
     [Number.isFinite(max) && t('limits.up_to', { max: text }), optional && t('limits.empty')].filter(Boolean).join(' ')
 </script>
 
 <div class="limits">
   <div class="row">
-    <Field label={t('stat.memory')} error={errors['limits.memory_mb']} hint={memoryHint ?? (Number.isFinite(room.memory) ? t('limits.up_to', { max: fmt.megabytes(room.memory) }) : undefined)}>
+    <Field label={t('stat.memory')} error={problem('memory_mb', size(room.memory), size)} hint={memoryHint ?? (Number.isFinite(room.memory) ? t('limits.up_to', { max: fmt.megabytes(room.memory) }) : undefined)}>
       <div class="pair">
         <Slider
           label={t('stat.memory')}
@@ -59,7 +69,7 @@
     </Field>
   </div>
   <div class="row">
-    <Field label={t('limits.cpu')} error={errors['limits.cpu_percent']} hint={hint(room.cpu, cores(room.cpu), cpuOptional)}>
+    <Field label={t('limits.cpu')} error={problem('cpu_percent', cores(room.cpu), cores)} hint={hint(room.cpu, cores(room.cpu), cpuOptional)}>
       <div class="pair">
         <Slider
           label={t('limits.cpu')}
@@ -73,14 +83,14 @@
           unit={t('limits.cores')}
           min={0}
           step="any"
-          placeholder={t('limits.none')}
+          placeholder={cpuOptional ? t('limits.none') : undefined}
           bind:value={() => (limits.cpu_percent ? round(limits.cpu_percent / 100) : null), (v) => set({ cpu_percent: Math.round((v ?? 0) * 100) })}
         />
       </div>
     </Field>
   </div>
   <div class="row">
-    <Field label={t('stat.disk')} error={errors['limits.disk_mb']} hint={hint(room.disk, size(room.disk), diskOptional)}>
+    <Field label={t('stat.disk')} error={problem('disk_mb', size(room.disk), size)} hint={hint(room.disk, size(room.disk), diskOptional)}>
       <div class="pair">
         <Slider
           label={t('stat.disk')}
@@ -94,7 +104,7 @@
           unit="GB"
           min={0}
           step="any"
-          placeholder={t('limits.none')}
+          placeholder={diskOptional ? t('limits.none') : undefined}
           bind:value={() => (limits.disk_mb ? round(limits.disk_mb / 1024) : null), (v) => set({ disk_mb: Math.round((v ?? 0) * 1024) })}
         />
       </div>

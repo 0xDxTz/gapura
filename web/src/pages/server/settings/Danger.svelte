@@ -46,7 +46,7 @@
   <h2>{t('settings.danger')}</h2>
   <ul>
     {#if live.can('settings.write')}
-      {@render measure(t('settings.reinstall'), t('settings.reinstall.text'), t('settings.reinstall'), onreinstall, { disabled: away || live.state === 'installing' || live.info.suspended })}
+      {@render measure(t('settings.reinstall'), t('settings.reinstall.text'), t('settings.reinstall'), onreinstall, { disabled: away || !!live.busy || live.state === 'installing' || live.info.suspended })}
     {/if}
     {#if session.admin}
       {#if live.info.suspended}
@@ -56,7 +56,7 @@
       {/if}
     {/if}
     {#if mayDelete}
-      {@render measure(t('settings.delete'), t('settings.delete.text'), t('settings.delete'), remove, { danger: true })}
+      {@render measure(t('settings.delete'), t('settings.delete.text'), t('settings.delete'), remove, { danger: true, disabled: !!live.busy })}
     {/if}
   </ul>
 </section>

@@ -31,7 +31,7 @@
     placeholder={t('create.name')}
     aria-invalid={!!error || undefined}
     aria-describedby={error ? `${id}-error` : undefined}
-    maxlength={100}
+    maxlength={64}
     autocomplete="off"
     spellcheck={false}
     autofocus={focus}

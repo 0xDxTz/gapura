@@ -23,7 +23,7 @@
 </script>
 
 <GatePage title={t('setup.title', { brand: session.brand })} text={t('setup.text')}>
-  <form onsubmit={create}>
+  <form novalidate onsubmit={create}>
     <Field label={t('setup.token')} hint={t('setup.token.hint')} error={form.fields.token}>
       <TextInput bind:value={token} mono autocomplete="off" autocapitalize="off" spellcheck={false} required autofocus={!token} />
     </Field>

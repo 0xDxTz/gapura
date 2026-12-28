@@ -29,6 +29,8 @@
     note?: string
     icon?: Icon
     server?: LiveServer
+    /** Shown with its reason in `note`, but does nothing. */
+    disabled?: boolean
     run: () => void
   }
 
@@ -44,12 +46,14 @@
     const here = router.view.params.id
     // The open server first: its actions are the ones wanted most.
     const ordered = [...list].sort((a, b) => Number(b.id === here) - Number(a.id === here))
-    const actions = ordered.flatMap((server) =>
-      allowed(server).map((action) => ({
-        label: t(`power.${action}.name`, { name: server.info.name }),
-        icon: ICONS[action],
-        run: () => void power(server, action),
-      })),
+    const actions = ordered.flatMap((server): Item[] =>
+      server.phase === 'restoring' && server.can('power')
+        ? [{ label: t('power.start.name', { name: server.info.name }), note: t('power.start.restoring'), icon: Start, disabled: true, run: () => {} }]
+        : allowed(server).map((action) => ({
+            label: t(`power.${action}.name`, { name: server.info.name }),
+            icon: ICONS[action],
+            run: () => void power(server, action),
+          })),
     )
     const tabs = here && servers.get(here)
       ? (['files', 'backups', 'schedules', 'members', 'settings'] as const).map((tab) => ({
@@ -93,7 +97,7 @@
   )
 
   function choose(item: Item | undefined) {
-    if (!item) return
+    if (!item || item.disabled) return
     onclose()
     item.run()
   }
@@ -145,6 +149,7 @@
         role="option"
         tabindex="-1"
         aria-selected={i === active}
+        aria-disabled={item.disabled}
         onpointermove={() => (active = i)}
         onclick={() => choose(item)}
       >
@@ -216,6 +221,10 @@
   }
   [aria-selected='true'] {
     background: var(--raised);
+  }
+  [aria-disabled='true'] {
+    color: var(--ink-3);
+    cursor: default;
   }
   .icon {
     display: grid;

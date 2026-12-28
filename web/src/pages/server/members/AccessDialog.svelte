@@ -44,7 +44,7 @@
 </script>
 
 <Dialog open title={member ? t('members.title', { name: member.username }) : t('members.add')} width={600} locked={form.busy} {onclose}>
-  <form {id} onsubmit={form.submit(async () => { await save(login.trim(), perms); onclose() })}>
+  <form novalidate {id} onsubmit={form.submit(async () => { await save(login.trim(), perms); onclose() })}>
     {#if !member}
       <Field label={t('members.add.login')} hint={t('members.add.login.hint')} error={form.fields.login}>
         <TextInput bind:value={login} autofocus required autocomplete="off" autocapitalize="off" spellcheck={false} />

@@ -37,14 +37,16 @@ func (n *Node) Lock(id, reason string) (release func(), err error) {
 	case s.saved.Op != nil:
 		return nil, volume.Conflict("The server must be stopped first.")
 	case s.lock != "":
-		return nil, volume.Conflict("The server is busy: %s.", s.lock)
+		return nil, s.busy()
 	}
 	s.dropRetry()
 	s.lock = reason
+	s.publish()
 	return func() {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.lock = ""
 		s.disk.expire()
+		s.publish()
 	}, nil
 }

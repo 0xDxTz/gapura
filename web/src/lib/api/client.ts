@@ -1,4 +1,4 @@
-import { t } from '$lib/i18n'
+import { i18n, t } from '$lib/i18n'
 import { transport } from './transport'
 import type { Error as ErrorBody } from './types.gen'
 
@@ -81,7 +81,10 @@ export async function settle(pending: Promise<Response>, path: string): Promise<
 async function toError(res: Response): Promise<ApiError> {
   try {
     const body = (await res.json()) as ErrorBody
-    if (body.code) return new ApiError(res.status, body.code as ErrorCode, body.message, body.fields)
+    if (body.code) {
+      const fields = Object.entries(body.fields ?? {}).map(([name, text]) => [name, i18n.server(text)])
+      return new ApiError(res.status, body.code as ErrorCode, i18n.server(body.message), Object.fromEntries(fields))
+    }
   } catch {
     // Not ours: a proxy in front of the panel answered with its own page.
   }

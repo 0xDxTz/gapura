@@ -120,6 +120,7 @@
     <LogView
       bind:this={log}
       buffer={server.console}
+      heard={server.heard}
       {wrap}
       {times}
       {query}

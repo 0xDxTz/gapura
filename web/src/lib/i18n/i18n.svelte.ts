@@ -1,6 +1,7 @@
 import * as format from '$lib/format'
 import { load, save } from '$lib/storage'
 import type { en } from './en'
+import { translator } from './server'
 
 /** A plain text, or one per plural form, chosen by the variable `n`. */
 export type Text = string | { one: string; other: string }
@@ -19,15 +20,22 @@ type Args<K extends Key> = [VarsOf<(typeof en)[K]>] extends [never]
 /** Keys whose text has no variables: for tables of labels. */
 export type PlainKey = { [K in Key]: [VarsOf<(typeof en)[K]>] extends [never] ? K : never }[Key]
 
+type Translate = (message: string) => string
+
 // Both on demand, so that nobody downloads a language they do not read.
-const loaders: Record<Locale, () => Promise<Messages>> = {
-  en: async () => (await import('./en')).en,
-  id: async () => (await import('./id')).id,
+const loaders: Record<Locale, () => Promise<[Messages, Translate]>> = {
+  en: async () => [(await import('./en')).en, (message) => message],
+  id: async () => {
+    const [{ id }, { server }] = await Promise.all([import('./id'), import('./id.server')])
+    return [id, translator(server)]
+  },
 }
 
 class I18n {
   locale = $state<Locale>('en')
   messages = $state.raw({} as Messages)
+  /** For sentences written by the panel, such as ApiError messages. They come in English. */
+  server: Translate = (message) => message
   #plural = new Intl.PluralRules('en')
 
   /** Loads the stored language, else the browser's. Call before the first render. */
@@ -38,7 +46,7 @@ class I18n {
 
   async set(locale: Locale, remember = true) {
     if (!(locale in loaders)) locale = 'en'
-    this.messages = await loaders[locale]()
+    ;[this.messages, this.server] = await loaders[locale]()
     this.#plural = new Intl.PluralRules(locale)
     this.locale = locale
     document.documentElement.lang = locale

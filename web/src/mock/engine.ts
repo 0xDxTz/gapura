@@ -141,12 +141,26 @@ export class Runner {
   setState(state: State) {
     this.s.detail.state = state
     if (state === 'offline' || state === 'crashed') this.s.detail.restart_needed = false
-    this.#tell({ type: 'state', state })
-    broadcast({ type: 'state', server_id: this.id, state })
+    this.#tellState()
+  }
+
+  setBusy(busy: string) {
+    this.s.detail.busy = busy
+    this.#tellState()
+  }
+
+  #tellState() {
+    const { state, busy } = this.s.detail
+    this.#tell({ type: 'state', state, busy })
+    broadcast({ type: 'state', server_id: this.id, state, busy })
   }
 
   tellBackup(backup: Backup) {
     this.#tell({ type: 'backup', backup: { ...backup } })
+  }
+
+  tellDeleted(backup: Backup) {
+    this.#tell({ type: 'backup_deleted', backup })
   }
 
   tellRestored(backup: Backup) {
@@ -156,7 +170,7 @@ export class Runner {
   connect(command: (text: string) => void): Wire {
     return new Wire(
       this.wires,
-      () => [{ type: 'hello', state: this.s.detail.state, stats: this.s.detail.stats, lines: this.lines }],
+      () => [{ type: 'hello', state: this.s.detail.state, busy: this.s.detail.busy, stats: this.s.detail.stats, lines: this.lines }],
       (frame) => frame.type === 'command' && command(frame.command ?? ''),
     )
   }
@@ -308,7 +322,7 @@ export function addRunner(s: MockServer): Runner {
 /** What /api/events says first: the present, plus recent samples so charts have a past. */
 export function present(visible: (r: Runner) => boolean, admin: boolean): Frame[] {
   const frames = [...runners.values()].filter(visible).flatMap((r): Frame[] => [
-    { type: 'state', server_id: r.id, state: r.s.detail.state },
+    { type: 'state', server_id: r.id, state: r.s.detail.state, busy: r.s.detail.busy },
     ...r.history.map((stats): Frame => ({ type: 'stats', server_id: r.id, stats })),
   ])
   if (admin) frames.push(...nodes.map((n): Frame => ({ type: 'node', node_id: n.id, online: n.online, node_stats: n.stats })))

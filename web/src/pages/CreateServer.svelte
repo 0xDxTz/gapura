@@ -3,7 +3,7 @@
   import { t } from '$lib/i18n'
   import { session } from '$lib/live/session.svelte'
   import { href, router } from '$lib/router/router.svelte'
-  import { canCreateMore } from '$lib/server/limits'
+  import { canCreateMore, quotaSpent } from '$lib/server/limits'
   import Button from '$ui/Button.svelte'
   import EmptyState from '$ui/EmptyState.svelte'
   import ErrorState from '$ui/ErrorState.svelte'
@@ -35,7 +35,7 @@
   void load()
 
   const user = $derived(session.user!)
-  const allowed = $derived(session.admin || (session.canCreate && canCreateMore(user.quota, user.usage)))
+  const allowed = $derived(session.admin || (session.canCreate && canCreateMore(user.quota, user.usage) && !quotaSpent(user)))
 
   $effect(() => {
     void chosen

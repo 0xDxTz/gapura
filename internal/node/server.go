@@ -53,6 +53,7 @@ type saved struct {
 	Boot         string          `json:"boot"`
 	UID          int             `json:"uid,omitempty"`
 	Op           *operation      `json:"op,omitempty"`
+	DiskBytes    int64           `json:"disk_bytes,omitempty"` // as last measured
 }
 
 // operation is one run of the game or of the install script, from its
@@ -81,7 +82,8 @@ type server struct {
 	up      *shim.Status       // last word of the live shim, nil without one
 	cancel  context.CancelFunc // ends the preparation of Op
 	retry   *time.Timer        // pending restart after a crash
-	lock    string             // why it may not start, "" when it may
+	retryAt *time.Time         // when that is
+	lock    string             // what it is busy with and may not start for, or ""
 	retired bool               // being deleted
 	changed chan struct{}      // closed at every change of state or shim, and at notes
 
@@ -103,6 +105,8 @@ func (n *Node) loadServer(id string) (*server, error) {
 		return nil, err
 	}
 	s.print = fingerprint(s.spec)
+	s.disk.bytes = s.saved.DiskBytes
+	s.stats = s.atRest()
 	return s, nil
 }
 
@@ -182,7 +186,7 @@ func (s *server) status() nodeapi.ServerStatus {
 func (s *server) statusLocked() nodeapi.ServerStatus {
 	op := s.saved.Op
 	return nodeapi.ServerStatus{
-		ID: s.id, State: s.saved.State, InstallError: s.saved.InstallError, Stats: s.stats,
+		ID: s.id, State: s.saved.State, InstallError: s.saved.InstallError, Stats: s.stats, Busy: s.lock, RestartAt: s.retryAt,
 		RestartNeeded: op != nil && op.Kind == shim.KindRun && op.Fingerprint != s.print,
 	}
 }
@@ -286,7 +290,7 @@ func (s *server) start() error {
 	case s.spec.Suspended:
 		return volume.Conflict("The server is suspended.")
 	case s.lock != "":
-		return volume.Conflict("The server cannot start now, it is busy: %s.", s.lock)
+		return s.busy()
 	case !s.saved.Installed:
 		return volume.Conflict("The server is not installed. Run the installation first.")
 	}
@@ -305,10 +309,17 @@ func (s *server) install(r nodeapi.InstallRequest) error {
 	case s.saved.Op != nil:
 		return volume.Conflict("Stop the server before installing it again.")
 	case s.lock != "":
-		return volume.Conflict("The server cannot be installed now, it is busy: %s.", s.lock)
+		return s.busy()
 	}
 	s.saved.Wanted, s.saved.Installed, s.saved.InstallError = false, false, ""
 	return s.begin(operation{Kind: shim.KindInstall, Wipe: r.Wipe, Start: r.StartAfter}, installing)
+}
+
+func (s *server) busy() error {
+	if s.lock == "restore" {
+		return volume.Conflict("A backup is being restored. Wait until that is done.")
+	}
+	return volume.Conflict("The server is busy: %s.", s.lock)
 }
 
 func (s *server) command(ctx context.Context, text string) error {
@@ -331,7 +342,7 @@ func (s *server) retire(ctx context.Context) error {
 	s.mu.Lock()
 	if s.lock != "" {
 		defer s.mu.Unlock()
-		return volume.Conflict("The server cannot be deleted now, it is busy: %s.", s.lock)
+		return s.busy()
 	}
 	s.retired = true
 	s.dropRetry()
@@ -417,7 +428,7 @@ func (s *server) relay(how string) {
 func (s *server) stopRetryTimer() {
 	if s.retry != nil {
 		s.retry.Stop()
-		s.retry = nil
+		s.retry, s.retryAt = nil, nil
 	}
 }
 
@@ -436,7 +447,8 @@ func (s *server) dropRetry() {
 // finish ends the current operation and decides what happens next.
 func (s *server) finish(exit shim.Exit) {
 	op := *s.saved.Op
-	s.up, s.cancel, s.stats, s.saved.Op = nil, nil, nil, nil
+	s.up, s.cancel, s.saved.Op = nil, nil, nil
+	s.stats = s.atRest()
 	s.disk.expire() // games and installers change it a lot
 	if op.Asked != "" {
 		exit.Reason = shim.ByStop
@@ -528,12 +540,13 @@ func (s *server) retryIn(wait time.Duration) {
 		}
 		if err := s.start(); err != nil {
 			s.note("Not restarted: " + err.Error())
-			s.saved.Retry = false
+			s.saved.Retry, s.retry, s.retryAt = false, nil, nil
 			s.save()
 			s.publish()
 		}
 	})
-	s.retry = t
+	at := time.Now().Add(wait).UTC()
+	s.retry, s.retryAt = t, &at
 }
 
 func (s *server) save() error {

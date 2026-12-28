@@ -128,10 +128,10 @@
     <h2>{fresh ? t('schedules.new') : fields.name || t('schedules.new')}</h2>
   </header>
   <div class="split">
-    <form onsubmit={save}>
+    <form novalidate onsubmit={save}>
       <div class="name">
         <Field label={t('schedules.name')} error={form.fields.name}>
-          <TextInput bind:value={() => fields!.name, (name) => set({ name })} maxlength={100} autocomplete="off" autofocus={fresh && !fields.name} />
+          <TextInput bind:value={() => fields!.name, (name) => set({ name })} maxlength={64} autocomplete="off" autofocus={fresh && !fields.name} />
         </Field>
       </div>
       <Panel title={t('schedules.when')}>

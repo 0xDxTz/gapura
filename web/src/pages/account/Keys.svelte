@@ -121,7 +121,7 @@
       <p>{t('account.key.sftp')}</p>
     </div>
   {:else}
-    <form {id} class="stack" onsubmit={create}>
+    <form novalidate {id} class="stack" onsubmit={create}>
       <Field label={t('account.key.name')} hint={t('account.key.name.hint')} error={form.fields.name}>
         <TextInput bind:value={name} autofocus autocomplete="off" />
       </Field>

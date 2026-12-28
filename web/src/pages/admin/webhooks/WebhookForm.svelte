@@ -65,7 +65,7 @@
   {#if made}
     <Verify secret={made.secret} />
   {:else}
-    <form {id} class="stack" onsubmit={save}>
+    <form novalidate {id} class="stack" onsubmit={save}>
       <Field label={t('nodes.name')} error={form.fields.name}>
         <TextInput bind:value={name} autofocus={!webhook} autocomplete="off" placeholder={t('webhooks.name.hint')} />
       </Field>
