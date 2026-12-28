@@ -28,7 +28,7 @@ valheim)
 	;;
 project-zomboid)
 	vars='{"ADMIN_PASSWORD": "only-for-this-run"}'
-	memory=5120
+	memory=8192 ready_wait=1200
 	command=players answer='Players connected'
 	save='Zomboid/Saves/Multiplayer/server/*'
 	;;
@@ -37,11 +37,11 @@ palworld)
 	command=players answer='"players"'
 	save='Pal/Saved/SaveGames/0/*/Level.sav'
 	;;
-garrys-mod) command=status answer='hostname' ;;
-counter-strike-2) command=status answer='hostname|Server:' install_wait=2100 ;;
+garrys-mod) command=status answer='hostname: Gapura CI' ;;
+counter-strike-2) command=status answer='Gapura CI' install_wait=2100 ;;
 rust)
 	vars='{"WORLD_SIZE": "1000", "MAP_SEED": "1234", "RCON_PASSWORD": "only-for-this-run"}'
-	command=status answer='hostname'
+	command=status answer='hostname: Gapura CI'
 	save='server/main/*.sav'
 	ready_wait=900
 	;;
@@ -108,7 +108,7 @@ until_state() {
 	local begin=$SECONDS now
 	while :; do
 		# Servers may not swap, but a runner has less memory than the larger games need.
-		[ "$memory" != 32768 ] || systemctl set-property --runtime "gapura-$server.service" MemorySwapMax=infinity 2>/dev/null || true
+		systemctl set-property --runtime "gapura-$server.service" MemorySwapMax=infinity 2>/dev/null || true
 		now=$(state || echo unreachable)
 		case $now in
 		"$2") echo $((SECONDS - begin)) && return ;;
@@ -155,7 +155,7 @@ pass "installed in $took s, $(du -sh "$root" | cut -f1)"
 # ---------- start ----------
 
 # What the game is linked against and this machine does not have.
-find "$root" -name '*.so*' -type f -exec sh -c 'ldd "$1" 2>/dev/null | sed -n "s|^.*\(lib[^ ]*\) => not found|$1 needs \1|p"' _ {} \; |
+find "$root" -name '*.so*' -type f -exec sh -c 'ldd "$1" 2>/dev/null | sed -n "s|^[[:space:]]*\(lib[^ ]*\) => not found|$1 needs \1|p"' _ {} \; |
 	sed "s|$root/||" | grep -v '^\.steamcmd' | while read -r file needs lib; do
 	[ -n "$(find "$root" -name "$lib" -print -quit)" ] || echo "$file $needs $lib"
 done >"$out/missing-libraries.txt" || true

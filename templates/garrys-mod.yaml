@@ -62,13 +62,14 @@ install:
     mkdir -p .steam/sdk32
     cp .steamcmd/linux32/steamclient.so .steam/sdk32/
 start: |
-  [ -z "$SERVER_PASSWORD" ] || set -- "$@" +sv_password "$SERVER_PASSWORD"
-  [ -z "$RCON_PASSWORD" ] || set -- "$@" +rcon_password "$RCON_PASSWORD"
+  # The game glues its arguments together again, so spaces need quotes of their own.
+  quoted() { printf '"%s"' "$(printf '%s' "$1" | tr -d '"')"; }
+  [ -z "$SERVER_PASSWORD" ] || set -- "$@" +sv_password "$(quoted "$SERVER_PASSWORD")"
+  [ -z "$RCON_PASSWORD" ] || set -- "$@" +rcon_password "$(quoted "$RCON_PASSWORD")"
   [ -z "$WORKSHOP_COLLECTION" ] || set -- "$@" +host_workshop_collection "$WORKSHOP_COLLECTION"
   [ -z "$STEAM_TOKEN" ] || set -- "$@" +sv_setsteamaccount "$STEAM_TOKEN"
-  # Not through srcds_run, which breaks values with spaces apart.
   exec ./srcds_linux -game garrysmod -console -nohltv -port "$PORT" -maxplayers "$MAX_PLAYERS" \
-    +ip 0.0.0.0 +hostname "$SERVER_NAME" "$@" +gamemode "$GAMEMODE" +map "$MAP"
+    +ip 0.0.0.0 +hostname "$(quoted "$SERVER_NAME")" "$@" +gamemode "$GAMEMODE" +map "$MAP"
 env:
   LD_LIBRARY_PATH: .:bin
 tty: true
