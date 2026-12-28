@@ -1,9 +1,15 @@
 /bin/
+/data/
+/dist/
+/web/node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
 *.db
 *.db-shm
 *.db-wal
 *.sqlite
-agent/agent-state.json
-agent/data/
+# leftovers of the v1 prototype
+/agent/
+/panel/
 .env
 .DS_Store

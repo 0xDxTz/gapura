@@ -1,0 +1,15 @@
+id: generic
+name: Custom command
+game: Anything
+category: generic
+description: Runs any program you upload. Start here when there is no template for your game.
+version: 1
+color: "#8a9a90"
+ports:
+  - { name: game, protocol: both, default: 27015 }
+limits: { memory_mb: 1024 }
+install:
+  script: |
+    test -f start.sh || printf '#!/bin/sh\necho "Upload your files, then edit start.sh"\nsleep infinity\n' > start.sh
+start: exec sh ./start.sh
+stop: { signal: SIGINT, timeout_seconds: 30 }

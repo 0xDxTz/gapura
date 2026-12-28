@@ -1,0 +1,171 @@
+# Architecture
+
+One Go binary, `gapura`, plays every part:
+
+| Command | Part |
+|---|---|
+| `gapura serve` | Panel **and** a built-in local node. The default; one process, zero configuration. |
+| `gapura serve --no-local-node` | Panel only. |
+| `gapura node --panel URL --token T` | A remote node. Dials **out** to the panel; needs no open port, domain or certificate, so it works behind NAT/CGNAT. |
+| `gapura shim` | Internal. Parent process of one game server. |
+
+```
+browser ──HTTP/SSE/WS──▶ panel ──HTTP over tunnel──▶ node ──unix socket──▶ shim ──pipes/pty──▶ game
+sftp client ──SSH──────▶ panel ──────┘ (local node: in-memory pipe)
+```
+
+## Principles
+
+1. **Games outlive us.** Restarting or upgrading panel or node never stops a game. The shim owns
+   stdin/stdout, keeps recent console lines and performs graceful stop; nodes re-attach to it.
+2. **The node is self-sufficient.** It persists each `nodeapi.ServerSpec`; autostart and crash
+   restart work while the panel is away.
+3. **Docker is not required.** Isolation comes from the kernel through systemd and bubblewrap.
+   What a machine can really offer is reported as `isolation` and shown to the admin, never assumed.
+4. **Everything in the UI is in the API**, with the same permissions.
+5. **Small.** stdlib `net/http`, no ORM, no web framework, no Redis, no queue worker. A new
+   dependency needs a reason in the pull request.
+
+## Packages and dependency direction
+
+```
+cmd/gapura            wiring and CLI only
+internal/api          public JSON types                       (imports template)
+internal/nodeapi      panel ⇄ node types                      (imports api, template)
+internal/template     template format, catalog, egg importer  (imports nothing internal)
+internal/tunnel       yamux over WebSocket                    (imports nothing internal)
+internal/panel/core   interfaces between panel packages       (imports api)
+internal/panel/httpx  handler helpers      internal/panel/store   SQLite
+internal/panel/auth        users, sessions, API keys, TOTP, middleware
+internal/panel/nodes       node registry, tunnel hub, node client, events intake
+internal/panel/servers     servers, members, files/backup proxying, realtime
+internal/panel/activity    audit log       internal/panel/webhooks   delivery
+internal/panel/schedules   cron            internal/panel/templates  template API
+internal/panel/sftpgw      SSH/SFTP gateway
+internal/panel             New(): wires all of the above into one http.Handler
+internal/node              manager, HTTP API, stats, install, query, runtimes
+internal/node/driver       systemd-system, systemd-user, process
+internal/node/shim         shim process and its client
+internal/node/files        file API         internal/node/backup   backups
+internal/node/sftpd        SFTP subsystem on a byte stream
+templates/                 catalog YAML, embedded
+web/                       Svelte UI, web/dist embedded
+```
+`internal/panel/**` and `internal/node/**` never import each other.
+
+## Data directory
+
+`--data` / `GAPURA_DATA`; default `/var/lib/gapura` as root, else `~/.local/share/gapura`.
+
+```
+panel/gapura.db   panel/instance.key   panel/ssh_host_ed25519
+node/servers/<id>/{spec.json,state.json}     never visible to games
+node/volumes/<id>/                           the server directory (what users see)
+node/run/<id>/{shim.sock,console.log}
+node/backups/<server id>/<backup id>.tar.zst
+node/runtimes/{java-21,steamcmd}/            read-only to games
+```
+
+## Panel HTTP API
+
+Auth: cookie `gapura_session` (HttpOnly, SameSite=Lax, Secure on https) or `Authorization: Bearer gpk_…`.
+Cookie-authenticated requests other than GET/HEAD, and WebSocket upgrades, must have a same-origin
+`Origin`/`Sec-Fetch-Site`. Errors are `api.Error`. "Page" = `?cursor=&limit=` returning `api.Page`.
+In brackets: required server permission. Lists return bare JSON arrays unless marked Page.
+
+```
+public
+GET    /healthz
+GET    /api/bootstrap                         → Bootstrap
+POST   /api/setup            SetupRequest     → User (signs in)
+POST   /api/auth/login       LoginRequest     → User; 401 code totp_required
+GET    /api/node/tunnel                       WebSocket, Authorization: Bearer <node token>
+GET    /metrics                               Prometheus; loopback only unless --metrics-token
+
+account
+POST   /api/auth/logout                       → 204
+GET    /api/account                           → User
+PATCH  /api/account          UpdateUserRequest (username, email only) → User
+POST   /api/account/password ChangePasswordRequest → 204, ends other sessions
+POST   /api/account/totp     → TOTPSetup      POST /api/account/totp/enable TOTPEnableRequest → RecoveryCodes
+POST   /api/account/totp/disable TOTPDisableRequest → 204
+GET    /api/account/sessions → []Session      DELETE /api/account/sessions/{sid} → 204
+GET    /api/account/keys     → []APIKey       POST … CreateAPIKeyRequest → CreatedAPIKey   DELETE …/{kid}
+GET    /api/overview         → Overview (only servers the caller can see)
+GET    /api/events           SSE of Frame (only servers the caller can see; node frames: admin)
+
+admin
+GET/POST /api/users          []User / CreateUserRequest → User     GET/PATCH/DELETE /api/users/{uid}
+GET/POST /api/nodes          []Node / CreateNodeRequest → NodeJoin
+GET/PATCH/DELETE /api/nodes/{nid}             DELETE refuses while servers exist
+POST   /api/nodes/{nid}/token → NodeJoin      rotates the token
+GET    /api/activity         Page[Activity]
+GET/POST /api/webhooks       []Webhook / SaveWebhookRequest → CreatedWebhook
+PATCH/DELETE /api/webhooks/{wid}  (PATCH takes SaveWebhookRequest)   POST /api/webhooks/{wid}/test → Webhook
+POST   /api/templates/import ImportTemplateRequest → ImportTemplateResult    DELETE /api/templates/{tid}
+
+any signed-in user
+GET    /api/templates        → []TemplateSummary     GET /api/templates/{tid} → template.Template
+GET    /api/placements       → []Node (id, name, public_host, online, memory only) nodes the caller may create on
+GET    /api/servers          → []Server ("?all=1": admin sees everyone's)
+POST   /api/servers          CreateServerRequest → ServerDetail    admin, or quota.servers > 0
+
+one server
+GET    /api/servers/{id}                      → ServerDetail       [any]
+PATCH  /api/servers/{id}     UpdateServerRequest → ServerDetail    [settings.write]
+DELETE /api/servers/{id}                      → 204                owner or admin
+POST   /api/servers/{id}/power     PowerRequest     → 202          [power]
+POST   /api/servers/{id}/command   CommandRequest   → 202          [console.write]
+POST   /api/servers/{id}/reinstall ReinstallRequest → 202          [settings.write]
+GET    /api/servers/{id}/ws        WebSocket of Frame              [console.read; console.write to send]
+GET    /api/servers/{id}/activity  Page[Activity]                  [activity.read]
+GET/POST /api/servers/{id}/members []Member / SaveMemberRequest    [members.manage]
+PATCH/DELETE /api/servers/{id}/members/{uid}
+   (nobody can grant a permission they do not hold)
+GET    /api/servers/{id}/files?path=           → FileList          [files.read]
+GET    /api/servers/{id}/files/content?path=   raw bytes; &download=1 for attachment (dir → .tar.gz) [files.read]
+PUT    /api/servers/{id}/files/content?path=   raw body, streamed, creates parents → FileEntry  [files.write]
+          If-Unmodified-Since-Ms: <modified ms> → 409 conflict when the file changed meanwhile
+POST   /api/servers/{id}/files/ops FileOp      → 204               [files.write]
+GET/POST /api/servers/{id}/backups []Backup / CreateBackupRequest → Backup   [backups.read / write]
+PATCH/DELETE /api/servers/{id}/backups/{bid}  UpdateBackupRequest            [backups.write]
+GET    /api/servers/{id}/backups/{bid}/download  streamed .tar.zst           [backups.read]
+POST   /api/servers/{id}/backups/{bid}/restore RestoreBackupRequest → 202, server must be offline [backups.write]
+GET/POST /api/servers/{id}/schedules []Schedule / SaveScheduleRequest → Schedule [schedules.read / write]
+PUT/DELETE /api/servers/{id}/schedules/{sid}   POST …/{sid}/run → 202
+   (a schedule step needs the permission of its action from whoever saves it)
+```
+`{sid}` = session or schedule id. Anything else under `/api/` is a JSON 404; every other path serves
+the UI (`index.html` fallback, hashed assets immutable-cached).
+
+## Node HTTP API (over the tunnel)
+
+The tunnel authenticates, so there is no auth header here. Errors are `api.Error`.
+
+```
+GET  /v1/info → nodeapi.Info          GET /v1/events → NDJSON of nodeapi.Event
+POST /v1/sync SyncRequest → SyncResponse
+PUT  /v1/servers/{id} ServerSpec → ServerStatus      DELETE /v1/servers/{id}  kills, deletes files + backups
+POST /v1/servers/{id}/install InstallRequest → 202
+POST /v1/servers/{id}/power   api.PowerRequest → 202 (409 when it makes no sense in this state)
+POST /v1/servers/{id}/command api.CommandRequest → 202
+GET  /v1/servers/{id}/console WebSocket of api.Frame (hello, line, install, state)
+GET  /v1/servers/{id}/files · GET|PUT …/files/content · POST …/files/ops      as in the panel API
+POST /v1/servers/{id}/backups BackupRequest → 202 (result arrives as an event)
+GET|DELETE /v1/servers/{id}/backups/{bid}    POST …/{bid}/restore RestoreRequest → 202
+GET  /v1/servers/{id}/sftp?read_only=1  WebSocket, binary messages = SFTP byte stream
+```
+
+## Security model
+
+A person who can write files or install plugins on a server runs arbitrary code in it. So:
+- Games run sandboxed: they see their own directory read-write and runtimes read-only; not the data
+  directory, other servers, home directories, or the shim socket of other servers. No new privileges.
+  `strong`: root node, one uid per server, systemd sandbox. `sandbox`: unprivileged node, bubblewrap.
+  `none`: neither is available; the node says so in `warnings`.
+- Node file code always works through `os.Root`; a symlink made by a game can never lead out.
+- Tokens (session, API key, node) are 256-bit random and stored as SHA-256; passwords are argon2id.
+  Webhook and TOTP secrets are sealed with `instance.key` (AES-256-GCM).
+- First-run setup needs a one-time code from the log, so a fresh panel on a public IP cannot be claimed
+  by a stranger.
+- Webhooks refuse loopback, link-local and private targets unless `--webhook-allow-private`.
