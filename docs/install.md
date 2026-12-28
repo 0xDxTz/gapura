@@ -8,13 +8,14 @@
 6. [Ports and firewall](#ports-and-firewall)
 7. [Upgrade](#upgrade)
 8. [Backup and restore](#backup-and-restore)
-9. [Lost password, lost phone](#lost-password-lost-phone)
-10. [Uninstall](#uninstall)
-11. [Coming from Pterodactyl or Pelican](#coming-from-pterodactyl-or-pelican)
-12. [When something is wrong](#when-something-is-wrong)
+9. [Databases for servers](#databases-for-servers)
+10. [Lost password, lost phone](#lost-password-lost-phone)
+11. [Uninstall](#uninstall)
+12. [Coming from Pterodactyl or Pelican](#coming-from-pterodactyl-or-pelican)
+13. [When something is wrong](#when-something-is-wrong)
 
-> Gapura is an alpha. Everything here was tried as a normal user on Ubuntu 24.04. The steps for root installations follow from the
-> code and the unit files, but have not been tried on a real machine yet. Please report what does not match.
+> Gapura is an alpha. Everything here was tried as a normal user on Ubuntu 24.04. Installing, upgrading and removing it as root is tested
+> automatically on Ubuntu 24.04 and 26.04; other distributions follow from their documentation only. Please report what does not match.
 
 ## One machine
 
@@ -331,6 +332,31 @@ its time. R2 has this rule from the start, and MinIO cleans up by itself (`stale
 If the bucket keeps **old versions** (Backblaze does by default), deleted backups go on taking up space. Choose *Keep only the last version* there,
 or keep them on purpose as a protection against mistakes.
 
+## Databases for servers
+
+Some plugins want a MySQL database. Gapura does not run a database server, but makes databases on one that you have. Tested are
+MySQL 8.0 and 8.4, and MariaDB 10.11 and 11.8. Add it as an admin under *Settings*, *Databases*. The form shows the two lines of SQL that create the account for the panel; run them there:
+
+```sql
+CREATE USER 'gapura'@'%' IDENTIFIED BY 'a long password';
+GRANT ALL PRIVILEGES ON *.* TO 'gapura'@'%' WITH GRANT OPTION;
+```
+
+The account may do everything on that database server, so better give Gapura one of its own. The panel stores the password encrypted. The panel and all nodes must
+reach the server: many installations listen only on `127.0.0.1` until you change `bind-address`. Then let the firewall admit only your panel and nodes.
+Afterwards, people create databases on the page of their server, as many as their quota allows.
+
+**"Access denied" although the password is right?** An older or self-made MariaDB may have *anonymous users*, accounts with an empty name. For a login
+from the same machine they win over `'gapura'@'%'`, because their host is more exact. The same happens to the databases of games on that machine.
+Look for them and remove them:
+
+```sql
+SELECT User, Host FROM mysql.user WHERE User = '';
+DROP USER ''@'localhost';          -- one line for each host that the first command showed
+```
+
+`mariadb-secure-installation` offers the same as its question about anonymous users.
+
 ## Lost password, lost phone
 
 ```sh
@@ -422,6 +448,7 @@ server still uses cannot be used here at the same time, so stop the old server b
 | Sign-in fails behind a proxy | The proxy must pass on `Host` and `X-Forwarded-Proto` as above |
 | "SteamCMD is a 32-bit program" in the console | Run the command it shows, as an administrator |
 | A node says "the panel does not know this token" | Create a new token on the page of the node and put it into `node.env` |
+| The database server says "Access denied" | Compare the password, then look for [anonymous users](#databases-for-servers) |
 | A server is killed when it gets busy | Its memory limit is too low; the console says so |
 
 Still stuck? Open an [issue](https://github.com/0xDxTz/game-panel/issues) with the version, the log and what the node shows about its isolation.

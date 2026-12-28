@@ -268,7 +268,7 @@ that file the panel looks at the variable `VERSION`; when that is no number eith
 | `author`, `website` | Optional. The website should help people run the server. |
 | `version` | Whole number. Raise it with every change. |
 | `color` | `"#rrggbb"`, in quotes. |
-| `verified` | Only for templates that somebody really installed, started and stopped. |
+| `verified` | Only for templates that were really installed, started and stopped, by a person or by the workflow *Verify templates*. |
 | `runtime.java` | Java major version: `"21"`, or `"{{JAVA_VERSION}}"`. Downloaded when needed. |
 | `runtime.steamcmd` | `true` provides `$STEAMCMD`. |
 | `runtime.wine` | `true` when the server is a Windows program. Wine must be installed on the machine. |
@@ -360,6 +360,11 @@ Before you open the pull request, go through this on a real panel:
 - [ ] The recommended memory is enough for a few players.
 - [ ] The number of players appears, if you set `query`.
 - [ ] Texts are short, plain and free of marketing.
+
+The part of this that a script can do also runs on GitHub's machines: a maintainer starts the workflow
+[*Verify templates*](../.github/workflows/verify-templates.yml), which installs the game for real, starts it, asks it for its players, types a
+command where the game has a console, stops it, checks that the world was saved, and starts it again. Ask for it in the pull request, above all for
+games that are too large for your own machine. Whether people can really join is still best tried by a person.
 
 If all of that is true, set `verified: true` and say in the pull request which version you tested. If you could not test
 everything, leave it out and say so. An honest unverified template is welcome.

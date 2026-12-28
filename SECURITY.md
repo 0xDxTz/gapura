@@ -23,6 +23,7 @@ The [security model](docs/architecture.md#security-model) says what Gapura promi
 Known limits, no need to report them:
 
 - Whoever may edit files of a server can run any program inside its sandbox. That is what a game server is.
+- Plugins and mods run with everything the game may do. The panel checks that a file is the one Modrinth or Hangar published, not that it is harmless.
 - Games share the network of the machine and can reach what listens on `127.0.0.1`.
 - With the isolation `none` there is no protection. The node warns about it.
 - An administrator of the panel can run programs on every node.

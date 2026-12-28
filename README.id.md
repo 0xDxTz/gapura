@@ -30,8 +30,8 @@ tetap jalan, jadi hentikan dulu gamenya lewat panel. Semua data ada di `~/.local
 Cuma ingin lihat-lihat? `cd web && npm ci && npm run dev:mock` menjalankan antarmukanya dengan panel tiruan langsung di
 browser, tanpa server apa pun.
 
-Rilis resmi belum ada. Begitu rilis pertama keluar, satu baris ini cukup. Ganti `sh` dengan `sudo sh` kalau ingin dipasang
-sebagai layanan sistem:
+Begitu ada [rilis](https://github.com/0xDxTz/game-panel/releases), satu baris ini cukup. Ganti `sh` dengan `sudo sh` kalau ingin
+dipasang sebagai layanan sistem:
 
 ```sh
 curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sh
@@ -70,30 +70,38 @@ game ikut mati. Pemain tersambung langsung ke game. Selengkapnya di [docs/archit
 
 ## Status
 
-Yang sudah jalan: memasang dan menjalankan server, konsol langsung, pengelola berkas dengan editor, SFTP dengan kata sandi atau
-kunci SSH, cadangan lokal, jadwal, anggota dengan izin satuan, kuota agar pengguna bisa membuat server sendiri, database di
-server MySQL atau MariaDB yang kamu sediakan, halaman status publik dan lencana untuk tiap server, tautan sekali pakai untuk
-memilih kata sandi, login dua langkah, kunci API, catatan aktivitas, webhook, pesan ke Discord dan Telegram, banyak node,
-bahasa Inggris dan Indonesia, tema terang dan gelap.
+Yang sudah jalan:
 
-Yang belum ada:
+- **Server.** Pasang dan jalankan, konsol langsung, pengelola berkas dengan editor, SFTP dengan kata sandi atau kunci SSH, jadwal, sampai
+  memindahkan server ke node lain. Server Minecraft: Java Edition bisa tidur saat sepi dan bangun sendiri begitu ada yang masuk.
+- **Plugin dan mod** Minecraft: cari, pasang, dan perbarui dari Modrinth dan Hangar.
+- **Cadangan** di node atau di penyimpanan yang kompatibel dengan S3.
+- **Database** untuk server, di server MySQL atau MariaDB yang kamu sediakan.
+- **Orang lain.** Anggota dengan izin satuan, kuota agar pengguna bisa membuat server sendiri, login dua langkah, kunci API, catatan aktivitas.
+- **Kabar ke luar.** Halaman status publik dan lencana untuk tiap server, webhook, pesan ke Discord dan Telegram.
+- **Pindahan.** Ambil pengguna, server, dan berkas dari panel Pterodactyl atau Pelican yang masih menyala.
 
-- **Cadangan ke S3** atau ke tempat lain selain node itu sendiri.
-- **Memindahkan server** dari satu node ke node lain.
-- **Node Windows dan macOS.** Baru Linux, x86-64 atau arm64.
+Antarmukanya berbahasa Indonesia dan Inggris, dengan tema terang dan gelap.
 
-Yang perlu hati-hati:
+Yang tidak ada: ekstensi untuk panel, login dengan passkey atau OAuth, jaringan terpisah untuk tiap game, dan node di Windows atau macOS.
+Node butuh Linux, x86-64 atau arm64.
 
-- **Mode root belum teruji.** Sandbox yang lebih ketat untuk pemasangan lewat `sudo` sudah ditulis dan ditinjau, tetapi
-  belum pernah jalan di mesin sungguhan. Pengujian otomatisnya sudah ada dan menunggu dijalankan pertama kali. Semua
-  pengujian sejauh ini memakai mode pengguna biasa.
-- **Belum semua game terverifikasi.** Ada lebih dari dua puluh templat. Panel menandai mana yang benar-benar sudah dipasang,
-  dijalankan, dan dihentikan orang; sisanya mengikuti petunjuk pembuat game dan mungkin perlu perbaikan.
-- **Bagian terbarunya hampir belum pernah dipakai.** Database sudah dicoba dengan MariaDB 11.8 dan MySQL 8.0; Telegram baru diuji
-  dengan tiruan antarmukanya, belum dengan layanan aslinya.
-- **Kodenya belum pernah diaudit.** Target kami tertulis di [model keamanan](docs/architecture.md#security-model).
+Semuanya masih baru, dan baru dicoba sejauh ini:
 
-Kalau kamu butuh salah satunya sekarang juga, [Pterodactyl](https://pterodactyl.io) dan [Pelican](https://pelican.dev) sudah
+| | Sudah dicoba dengan | Belum |
+|---|---|---|
+| Mode root | pengujian otomatis di Ubuntu 24.04 dan 26.04: isolasi, batas sumber daya, pembaruan saat game berjalan | distribusi lain, pemakaian berbulan-bulan |
+| Game | pemasangan sungguhan; panel menandai templat yang lulus, sekarang sudah sebagian besar | templat tanpa tanda, yang mengikuti petunjuk pembuat game dan mungkin perlu perbaikan |
+| Cadangan di S3 | MinIO | AWS, Cloudflare R2, Backblaze |
+| Database | MariaDB 10.11 dan 11.8, MySQL 8.0 dan 8.4 | |
+| Memindahkan server | dua node di satu mesin, diputus di setiap langkahnya | koneksi antarnode yang lambat atau sering putus |
+| Impor | Pterodactyl 1.15.3 dan 2.0.0, Pelican 1.0.1, dengan tiruan perangkat lunak node-nya | instalasi utuh yang sudah lama dipakai |
+| Server tidur | Minecraft: Java Edition | di belakang proxy seperti Velocity |
+| Telegram | tiruan antarmukanya | layanan aslinya |
+
+**Kodenya belum pernah diaudit.** Target kami tertulis di [model keamanan](docs/architecture.md#security-model).
+
+Kalau kamu butuh yang sudah terbukti, [Pterodactyl](https://pterodactyl.io) dan [Pelican](https://pelican.dev) sudah
 matang dan bagus. Di [perbandingan](docs/comparison.md) kami tulis di mana mereka lebih unggul.
 
 ## Ikut membantu
