@@ -6,8 +6,9 @@ Go 1.26.12+ (older 1.26 releases have an `os.Root` symlink escape) and Node 22+.
 
 ```sh
 make dev     # panel on :8420 with a local node, UI with hot reload on :5173
-make check   # everything CI runs: gofmt, vet, tests, type check, web tests, build
+make check   # gofmt, vet, tests, type check, web tests, build, size of the first page load
 ```
+CI also runs shellcheck, govulncheck and a root node on a real systemd (`.github/scripts/e2e.sh`).
 Working only on Go? `go run ./cmd/gapura serve` is enough; without a built UI the panel serves a note.
 Adding a game? You only need a YAML file, see [docs/templates.md](docs/templates.md).
 

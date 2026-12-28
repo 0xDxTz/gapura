@@ -1,0 +1,350 @@
+# Install and operate
+
+1. [One machine](#one-machine)
+2. [Normal user or root?](#normal-user-or-root)
+3. [Settings](#settings)
+4. [Adding a node](#adding-a-node)
+5. [HTTPS and reverse proxies](#https-and-reverse-proxies)
+6. [Ports and firewall](#ports-and-firewall)
+7. [Upgrade](#upgrade)
+8. [Backup and restore](#backup-and-restore)
+9. [Lost password, lost phone](#lost-password-lost-phone)
+10. [Uninstall](#uninstall)
+11. [Coming from Pterodactyl or Pelican](#coming-from-pterodactyl-or-pelican)
+12. [When something is wrong](#when-something-is-wrong)
+
+> Gapura is an alpha. Everything here was tried as a normal user on Ubuntu 24.04. The steps for root installations follow from the
+> code and the unit files, but have not been tried on a real machine yet. Please report what does not match.
+
+## One machine
+
+You need Linux on x86-64 or arm64 with systemd, `curl`, and for an installation without root the package `bubblewrap`.
+
+**With the installer**, once there is a release:
+
+```sh
+curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sh        # for your user
+curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sudo sh   # for the whole system
+```
+
+It downloads the program, checks its SHA-256, sets up a service and prints the address and the setup code. The script is short; read it
+first if you like, and add `-s -- --dry-run` after `sh` to see what it would do. `-s -- --help` lists the options.
+
+**From source**, with Go 1.26.12 or newer and Node.js 22 or newer:
+
+```sh
+git clone https://github.com/0xDxTz/game-panel gapura && cd gapura
+make build
+./bin/gapura serve
+```
+
+To make a service of it, run `make release-local`, serve the directory `dist/`, and point the installer at it:
+
+```sh
+python3 -m http.server --bind 127.0.0.1 --directory dist 8000 &
+GAPURA_DOWNLOAD_URL=http://127.0.0.1:8000 sh packaging/install.sh
+```
+
+Then open the address and create the first account with the setup code. The code is new at every start until an account exists, and
+always in the log: `journalctl --user -u gapura`, or `sudo journalctl -u gapura` for a system service.
+
+**In a cloud, set the public address.** Most cloud machines only know their private address, so players would be shown the wrong one. Add
+`-s -- --public-host play.example.com` (a name or an IP address) to the installer, or change it later in the panel under *Nodes*.
+
+**Is the download genuine?** The checksum finds broken downloads. Releases also carry a signed statement that they were built from this
+repository. With the [GitHub CLI](https://cli.github.com):
+
+```sh
+gh attestation verify gapura_linux_amd64.tar.gz --repo 0xDxTz/game-panel
+```
+
+## Normal user or root?
+
+| | Normal user | Root |
+|---|---|---|
+| Program | `~/.local/bin/gapura` | `/usr/local/bin/gapura` |
+| Data | `~/.local/share/gapura` | `/var/lib/gapura` |
+| Settings | `~/.config/gapura/gapura.env` | `/etc/gapura/gapura.env` |
+| Service | `systemctl --user … gapura` | `systemctl … gapura` |
+| Isolation | `sandbox`: bubblewrap | `strong`: systemd sandbox |
+| A game sees | its own directory, the programs of the system read-only | the same |
+| A game runs as | you, inside the sandbox | a user id of its own for each server |
+| If the sandbox had a hole | everything your user can read | only this one server |
+| Memory and CPU limits | yes, if systemd passes them on to users; the panel says when not | yes |
+| Ports below 1024 | no | for the panel |
+
+In both cases the panel and a node are one process, and every game runs in its own unit named `gapura-<server id>.service`. Games never get
+root. They share the network of the machine, so a game can reach whatever listens on `127.0.0.1`: put a password on such services. The disk
+limit is checked before a start and while files are uploaded; a running game can exceed it, but then does not start again.
+
+Look at your node under *Nodes*: it shows the isolation it really has. If it says `none`, games can read your files. The page says why.
+Usual reasons:
+
+- `bubblewrap` is not installed: `sudo apt install bubblewrap`, `sudo dnf install bubblewrap`, `sudo pacman -S bubblewrap`.
+- Ubuntu 23.10 and newer restrict what bubblewrap needs. A profile that allows it is in a package:
+
+  ```sh
+  sudo apt install apparmor-profiles
+  sudo ln -s /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/
+  sudo systemctl reload apparmor
+  ```
+
+Restart Gapura afterwards. For a normal user, also make sure that your services survive a logout, or games stop with your session; the
+installer does this: `loginctl enable-linger`.
+
+Do not switch an existing installation between the two by copying the data. Files then belong to the wrong user.
+
+## Settings
+
+Every flag of `gapura serve --help` can be set in the settings file. `--public-url` becomes `GAPURA_PUBLIC_URL`:
+
+```sh
+GAPURA_PUBLIC_URL=https://panel.example.com
+GAPURA_SFTP_LISTEN=:2222
+```
+
+Apply with `systemctl --user restart gapura`, or `sudo systemctl restart gapura`. Games keep running.
+
+The installer replaces the unit file when you upgrade. Put your own changes into a drop-in: `systemctl --user edit gapura`. The system service
+may write only to `/var/lib/gapura`; if you move the data with `GAPURA_DATA`, add `ReadWritePaths=/your/directory` there.
+
+## Adding a node
+
+A node is another machine that runs games for your panel. It connects to the panel, not the other way round, so for this it needs no
+domain, no certificate and no open port. That works behind a home router, and behind carrier-grade NAT.
+
+1. In the panel, open *Nodes*, choose *Add node*, and enter the address players use for that machine. The panel shows a token once.
+2. On the machine:
+
+   ```sh
+   curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sudo sh -s -- --node --panel https://panel.example.com --token TOKEN
+   ```
+
+   Leave out `sudo` to run it as a normal user. From source: `./bin/gapura node --panel https://panel.example.com --token TOKEN`.
+3. The node appears as online. Its settings are in `node.env`, next to where `gapura.env` would be.
+
+**Players still have to reach the game.** Only the management goes through the connection to the panel. On a home network, forward the port
+of the server in the router, or use a VPN or tunnel service for games. The *public host* of the node is what the panel shows to players.
+
+The panel address should be `https`, because the token travels over it. Plain `http` is accepted only for private addresses (also Tailscale's), unless you
+add `--insecure`. If a token leaks, create a new one on the page of the node; the old one stops working at once.
+
+While the panel cannot be reached, a node keeps its games running, restarts crashed ones and starts them after a reboot.
+
+A machine runs either the panel or a node. Do you want a panel that runs no games itself? Set `GAPURA_NO_LOCAL_NODE=true`.
+
+## HTTPS and reverse proxies
+
+Use HTTPS as soon as the panel is reachable from the internet. There are two ways.
+
+**With a certificate you already have:**
+
+```sh
+GAPURA_LISTEN=:443
+GAPURA_TLS_CERT=/etc/gapura/fullchain.pem
+GAPURA_TLS_KEY=/etc/gapura/privkey.pem
+GAPURA_PUBLIC_URL=https://panel.example.com
+```
+
+The panel reads them at the start, so restart it after a renewal. The system service cannot see `/home` and `/root`; keep them elsewhere.
+
+**Behind Caddy or nginx**, let the panel listen on a unix socket:
+
+```sh
+GAPURA_LISTEN=unix:/run/gapura/panel.sock
+GAPURA_PUBLIC_URL=https://panel.example.com
+```
+
+Why not `127.0.0.1`? The panel needs to know who is calling, for limits on sign-in attempts and the activity log. The proxy tells it in
+`X-Forwarded-For`, and the panel must only believe the proxy. But games reach `127.0.0.1` too and could claim to be anyone. A sandboxed game
+cannot open the socket. Over the socket the panel believes the proxy without further settings.
+
+The proxy needs permission to open the socket, which only the user and group of the panel have. For the system service, give the panel the group
+of the proxy (`www-data` for nginx on Debian and Ubuntu, `caddy` for Caddy) with `sudo systemctl edit gapura`:
+
+```ini
+[Service]
+Group=www-data
+```
+
+For a panel that runs as a normal user, create a directory that hands the group down:
+
+```sh
+echo 'd /run/gapura 2750 YOUR_USER www-data' | sudo tee /etc/tmpfiles.d/gapura.conf
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/gapura.conf
+```
+
+**Caddy** gets the certificate by itself. WebSockets, live updates and large uploads need no settings:
+
+```
+panel.example.com {
+	reverse_proxy unix//run/gapura/panel.sock
+}
+```
+
+**nginx:**
+
+```nginx
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      '';
+}
+
+server {
+    listen 443 ssl;
+    server_name panel.example.com;
+    ssl_certificate     /etc/letsencrypt/live/panel.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/panel.example.com/privkey.pem;
+
+    client_max_body_size 0;                 # the panel checks the limits of each server
+
+    location / {
+        proxy_pass http://unix:/run/gapura/panel.sock;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $http_host;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade           $http_upgrade;       # console and nodes use WebSockets
+        proxy_set_header Connection        $connection_upgrade;
+        proxy_request_buffering off;        # uploads go straight through
+        proxy_buffering off;                # so do live updates and downloads
+        proxy_read_timeout 1h;
+    }
+}
+```
+
+**A proxy on another machine** connects over the network. Name its address, and nothing broader: `GAPURA_TRUSTED_PROXY=10.0.0.5`. If you must use
+`127.0.0.1` on the same machine, `GAPURA_TRUSTED_PROXY=127.0.0.1` works too, but then a game can fake the address of a visitor.
+Without this setting everyone behind the proxy counts as one visitor, and the log says so once.
+
+SFTP does not go through the web proxy. It has its own port and its own encryption.
+
+## Ports and firewall
+
+| Port | Where | For |
+|---|---|---|
+| 8420 TCP | panel | web interface, API and nodes; with a proxy, 443 instead and this one closed |
+| 2022 TCP | panel | SFTP to the files of all servers, also those on nodes |
+| 25565–28564 TCP and UDP | every machine with games | default range for new servers; each node can have another one |
+
+A node needs nothing else open. With `ufw`, on a machine with panel and games:
+
+```sh
+sudo ufw allow 443/tcp
+sudo ufw allow 2022/tcp
+sudo ufw allow 25565:28564/tcp
+sudo ufw allow 25565:28564/udp
+```
+
+You can also open only the ports of the servers you have. Gapura never changes the firewall.
+
+## Upgrade
+
+Read the [changelog](../CHANGELOG.md), make a [copy of the database](#backup-and-restore), then run the installer again the same way, on the panel
+first and then on the nodes. It keeps settings and data, and games keep running. The panel shows when a node runs another version.
+
+From source, move the new program into place. Copying over a running one fails with "Text file busy":
+
+```sh
+git pull && make build
+mv bin/gapura ~/.local/bin/gapura && systemctl --user restart gapura
+```
+
+A new version may change the database, and an older one then refuses to open it. To go back, restore the copy and install the old version with
+`--version`.
+
+## Backup and restore
+
+The backups you make in the panel hold the files of one server and stay on its node. Copy them away yourself for now.
+The rest is in the data directory:
+
+| Path | What | If it is lost |
+|---|---|---|
+| `panel/gapura.db` | accounts, servers, schedules, settings | everything about the panel |
+| `panel/instance.key` | unlocks two-factor and webhook secrets in the database | set both up again |
+| `panel/ssh_host_ed25519` | identity of the SFTP server | SFTP programs warn once |
+| `node/servers`, `node/volumes` | what each server is, and its files | the games |
+| `node/backups` | the backups made in the panel | |
+| `node/runtimes`, `node/run` | downloads and temporary files | nothing |
+
+The database can be copied while the panel runs. Do not copy `gapura.db` with `cp` instead; changes may still be in the files next to it.
+
+```sh
+gapura backup-db ~/gapura-$(date +%F).db
+cp ~/.local/share/gapura/panel/instance.key ~/gapura-instance.key
+```
+
+For the system service, run it as root: `sudo gapura backup-db /root/gapura.db`. Keep the key as safe as the database.
+
+**Restore the panel**, also on a new machine, before its first start or while it is stopped:
+
+```sh
+systemctl --user stop gapura
+mkdir -p -m 700 ~/.local/share/gapura/panel
+rm -f ~/.local/share/gapura/panel/gapura.db-wal ~/.local/share/gapura/panel/gapura.db-shm
+cp ~/gapura-2026-12-29.db ~/.local/share/gapura/panel/gapura.db
+cp ~/gapura-instance.key  ~/.local/share/gapura/panel/instance.key
+systemctl --user start gapura
+```
+
+**Move everything** to another machine: stop all servers in the panel, stop Gapura, copy the whole data directory, start it there. With root, use
+`sudo rsync -a --numeric-ids`, because each server has a user id of its own. Then correct the public host under *Nodes*.
+
+## Lost password, lost phone
+
+```sh
+gapura admin reset-password NAME      # prints a new password, ends all sessions
+gapura admin disable-2fa NAME
+gapura admin create --username NAME --email you@example.com
+```
+
+Run them as the user the panel runs as, so with `sudo` for the system service. The panel may keep running. With another data directory, add
+`--data DIRECTORY` before the name.
+
+## Uninstall
+
+```sh
+sh install.sh --uninstall             # with sudo if you installed with it; --dry-run shows what it does
+```
+
+This stops the games properly, then removes the program and the service. Data and settings stay, and it prints where they are.
+
+By hand: `systemctl --user disable --now gapura`, `systemctl --user stop gapura.slice` (this stops all games), delete the unit file
+`~/.config/systemd/user/gapura.service` and the program. For the system service the same without `--user`, in `/etc/systemd/system`.
+
+## Coming from Pterodactyl or Pelican
+
+There is no automatic migration. What you can take along:
+
+- **Eggs.** Export the egg from the old panel, then *Templates → Import* here. The panel shows the result and lists what it could not convert. Many games
+  are already in the catalog; prefer those. Details: [importing eggs](templates.md#importing-pterodactyl-and-pelican-eggs).
+- **Files.** Create the server here with the same version and settings, and stop it. Stop the old one too. Then copy its files from the old node:
+
+  ```sh
+  cd /var/lib/pterodactyl/volumes/SERVER_UUID
+  sftp -P 2022 NAME.SERVER_ID@panel.example.com
+  sftp> put -r * .
+  ```
+
+  The user name is under *Files*, *SFTP* of the new server. The password is that of your account, or an API key, which is the practical
+  choice with two-factor sign-in. For a large world, one archive is faster: upload it in the file manager and extract it there.
+
+What does not come along: accounts and passwords, members, schedules, backups made by the old panel, databases, port assignments, themes and
+extensions, and programs that use the old API. If your server uses a MySQL database from the old panel, you need to run that database yourself.
+
+Try it with one server first, and keep the old panel until you are sure. Both can run on the same machine if their ports differ: SFTP uses 2022 in
+both, so set `GAPURA_SFTP_LISTEN` to another one.
+
+## When something is wrong
+
+| You see | Try |
+|---|---|
+| The service does not start | `journalctl --user -u gapura -n 50`, or `sudo journalctl -u gapura -n 50` |
+| "belongs to user id …" | You ran an `admin` command as a different user than the panel |
+| Players cannot join, the panel says running | Firewall, port forwarding, and the public host under *Nodes* |
+| Sign-in fails behind a proxy | The proxy must pass on `Host` and `X-Forwarded-Proto` as above |
+| "SteamCMD is a 32-bit program" in the console | Run the command it shows, as an administrator |
+| A node says "the panel does not know this token" | Create a new token on the page of the node and put it into `node.env` |
+| A server is killed when it gets busy | Its memory limit is too low; the console says so |
+
+Still stuck? Open an [issue](https://github.com/0xDxTz/game-panel/issues) with the version, the log and what the node shows about its isolation.

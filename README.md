@@ -1,170 +1,112 @@
-# game-panel
+# Gapura
 
-Lightweight, feature-rich game server management panel. Same problem space as
-Pterodactyl/Pelican, aiming to beat them on footprint and ops simplicity.
+**A game server panel in one file.** Run Minecraft, Terraria, Factorio and other servers on your own
+Linux machines, and manage them from a browser: console, files, backups, schedules, and access for friends.
+No Docker, no PHP, no database server, and root only if you want it.
 
-See [`docs/adr/0001-stack-and-differentiators.md`](docs/adr/0001-stack-and-differentiators.md)
-for the full reasoning. TL;DR:
+![The server list of Gapura in the dark theme](docs/images/home-dark.png)
 
-- Go panel + Go agent, both single static binaries.
-- SQLite by default (Postgres for HA), no forced external DB.
-- Node execution via systemd/cgroup v2 by default — Docker is optional, not required.
-- REST+WebSocket JSON for now; gRPC/protobuf planned once the contract stabilizes.
+> **This is a first alpha.** Use it for servers you can afford to lose, and keep your own backups. What is
+> missing or untested is listed under [Status](#status).
 
-## Layout
+[Bahasa Indonesia](README.id.md) · [Install](docs/install.md) · [Compare with Pterodactyl and Pelican](docs/comparison.md) · [Roadmap](docs/roadmap.md)
+
+## Try it
+
+You need Linux, [Go](https://go.dev/dl/) 1.26.12 or newer, [Node.js](https://nodejs.org) 22 or newer, and the package
+`bubblewrap`, which keeps games away from your files.
+
+```sh
+git clone https://github.com/0xDxTz/game-panel gapura && cd gapura
+make build
+./bin/gapura serve
+```
+
+Open the address it prints, type in the setup code, choose a game. `Ctrl+C` ends the panel but not the games, so stop
+those in the panel first. Everything is stored in `~/.local/share/gapura`.
+
+Only want to look around? `cd web && npm ci && npm run dev:mock` runs the interface against a made-up panel in your
+browser, without any server.
+
+There is no release yet. From the first one on, this is all it takes, with `sudo sh` instead of `sh` for a system service:
+
+```sh
+curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sh
+```
+
+## Why it exists
+
+A few friends want a Minecraft server. That should not begin with setting up a web server, a database and a
+container engine, or with giving a daemon root on your machine. Linux already has what a game server needs:
+systemd starts it and limits its memory, namespaces lock it in. Gapura puts a panel on top of that.
+
+- **One program.** Panel, web interface, database and node are a single static binary. Updating means replacing one file.
+- **Works as a normal user.** Root is an option that gives stronger isolation, not a requirement.
+- **Nodes behind a home router.** A node dials out to the panel. It needs no domain, certificate or open port for that.
+- **Restarts do not reach the players.** Games keep running while the panel or a node restarts or updates.
+- **Honest about safety.** Each node reports how well it can isolate games, and what is missing if it cannot.
+- **Your eggs still work, mostly.** Pterodactyl and Pelican eggs can be imported; the panel lists what it could not convert.
+
+![Console of a running server](docs/images/console-dark.png)
+
+## How it works
 
 ```
-panel/   control-plane API (REST/WS), owns the DB, serves the web UI later
-agent/   node daemon — registers with panel, heartbeats, supervises game servers
-docs/    ADRs and design docs
+ browser ──────────▶ ┌─────────┐ ◀── dials out ── node at home ──▶ game, game
+                     │  panel  │
+ SFTP client ──────▶ └────┬────┘ ◀── dials out ── node in a datacenter ──▶ game
+                          │
+                     built-in node ──▶ game, game
 ```
+
+`gapura serve` is the panel with a node built in. `gapura node` turns another machine into a node. Every game runs
+in its own systemd unit and sandbox, next to a small helper process that holds its console, so nothing above it has
+to stay alive. Players connect to the games directly. More in [docs/architecture.md](docs/architecture.md).
 
 ## Status
 
-Working today:
+Works today: installing and running servers, live console, file manager with editor, SFTP, local backups, schedules,
+members with single permissions, quotas so users can create their own servers, two-factor sign-in, API keys, activity
+log, webhooks (also for Discord), several nodes, English and Indonesian, light and dark.
 
-- `panel`: `/health`; auth (`POST /api/v1/auth/register` — bootstrap-only, refuses
-  once one admin exists; `POST /api/v1/auth/login`; `POST /api/v1/auth/logout`);
-  everything under `/api/v1/nodes/*` requires `Authorization: Bearer <session token>`
-  **except** `POST /api/v1/nodes/:id/heartbeat`, which agents authenticate to
-  with their own node token instead. Node management (`POST/GET /api/v1/nodes`)
-  and a servers API (`POST/GET /api/v1/nodes/:id/servers`,
-  `GET/POST .../servers/:serverId[/start|stop|restart]`) that proxies to the
-  node's agent and keeps a catalog record in SQLite.
-- RBAC: three roles (`admin` > `operator` > `viewer`). The bootstrap user is
-  always `admin`. `POST /api/v1/auth/users` (admin-only) invites additional
-  users with any role. All GET routes under `/api/v1/nodes/*` work for any
-  authenticated role; every mutation (register node, create/start/stop/restart
-  server, write/delete/mkdir files) requires `operator` or higher.
-- `agent`: heartbeats to panel, and runs an HTTP API (`AGENT_LISTEN_ADDR`,
-  default `:8081`) that supervises real OS processes as transient
-  `systemd --user` services (no root, no Docker required) — start, stop,
-  restart, status, with an optional per-server memory limit
-  (`MemoryMax` cgroup property). Server specs persist to a local JSON file
-  (`AGENT_STATE_FILE`) so restart survives an agent restart. A WebSocket
-  endpoint (`GET /servers/:id/console`) tails `journalctl --user -u gp-<id> -f`
-  for live console/log output.
-- Console streaming end-to-end: `GET /api/v1/nodes/:id/servers/:serverId/console`
-  on the panel (session token via `?token=` query param, since browsers can't
-  set custom headers on a WS handshake) dials the agent's console WS with the
-  node token and relays messages straight through to the browser.
-- File manager: each server gets a working directory (defaults to
-  `AGENT_DATA_DIR/<server-id>` on the agent if not set explicitly). Panel
-  proxies `GET .../files?path=` (list), `GET/PUT .../files/content?path=`
-  (read/write), `DELETE .../files?path=` (delete), `POST .../files/mkdir?path=`
-  — all scoped to that server's directory via a path-traversal guard
-  (`agent/internal/files.SafeJoin`) that clamps any `../` escape attempt back
-  inside the root instead of erroring loudly, so a crafted path resolves to a
-  harmless location under the workdir rather than real system files.
-- Scheduling: `POST /api/v1/servers` (operator+) creates a server without
-  naming a node — the panel picks the healthiest node with the most free
-  capacity. A node is "healthy" if it heartbeated within the last 60s;
-  "capacity" is `nodes.capacity_mb` (0 = unlimited, always outranks a
-  capacity-bounded node) minus the sum of `memory_mb` reserved by every
-  server already provisioned there. 503s with `no healthy node with
-  available capacity` if nothing qualifies. Response carries an
-  `X-Scheduled-Node-Id` header naming the chosen node.
-- Plugin system: `POST/GET /api/v1/plugins`, `DELETE /api/v1/plugins/:id`
-  (admin-only). A plugin is just an HTTP endpoint in any language — no
-  in-process code, no Go plugin ABI. On `node.registered`, `server.created`,
-  `server.started`, or `server.stopped`, the panel POSTs a JSON envelope
-  (`{event, data, timestamp}`) to every enabled plugin subscribed to that
-  event (or `"*"`), signed with `X-Signature-256: sha256=<hmac>` over the
-  raw body using a per-plugin secret (returned once, at creation time only —
-  list responses omit it). Delivery is fire-and-forget per plugin (a
-  goroutine each) so a slow or dead webhook can't block the request that
-  triggered it, and events only fire after the underlying action actually
-  succeeded (checked via the agent's real response status, not assumed).
+Not there yet:
 
-- Web UI: served by the panel itself at `/` — embedded into the binary via
-  `go:embed` (`panel/internal/web`), so there's no separate build step, no
-  npm/node_modules, and no extra asset directory to deploy. Vanilla HTML/CSS/JS,
-  hash-based client routing (`#/dashboard`, `#/nodes`, `#/servers`,
-  `#/servers/:nodeId/:serverId[/console|files]`, `#/plugins`, `#/users`),
-  talking to the existing REST/WS API with a bearer token kept in
-  `localStorage`. Covers auth (login/logout), dashboard, node registration
-  (shows the node token once, for copy into `AGENT_NODE_TOKEN`), server
-  create/start/stop/restart, live console streaming, a file manager
-  (browse/read/write/delete/mkdir with an in-browser text editor), plugin
-  CRUD, and admin user invites — all role-aware (viewers get read-only
-  views, mutation controls hidden). Two small backend additions support it:
-  `GET /api/v1/auth/me` (who am I, for role-gated nav) and
-  `GET /api/v1/auth/users` (admin-only user list).
+- **Databases per server** (MySQL), and **backups to S3** or anywhere else but the node.
+- **SSH keys for SFTP.** It takes your password or an API key.
+- **Moving a server** from one node to another.
+- **Windows and macOS** nodes. Linux on x86-64 or arm64 only.
 
-Verified end-to-end: admin register/login/logout with session expiry and
-route-gating (401 without/after-logout, 200 with a valid session, heartbeat
-unaffected); panel creates a server on a node, the agent spawns a real
-process under `systemd --user`, panel can query its live PID, stop it
-(process actually exits), and restart it (new PID); a WebSocket client
-connecting through the panel with no token gets a 401 handshake failure,
-and with a valid token receives live log lines from a running process in
-real time; file manager mkdir/write/list/read round-tripped through the
-panel proxy, and both a `../../../../etc/passwd` read and a
-`../../../../tmp/...` write were confirmed clamped inside the server's
-workdir (verified against the real filesystem, not just the API response);
-RBAC verified with a real admin/operator/viewer trio — viewer 403s on both
-mutation and invite, operator 403s on invite but succeeds on mutation, admin
-succeeds on invite; scheduling verified across two real nodes with different
-capacity — 503 with zero nodes, 503 with registered-but-not-yet-heartbeated
-nodes, picks the higher-capacity node first, falls over to the other node
-once the first fills up, and 503s again once both are full. Also caught and
-fixed a real bug this round: two agents heartbeating close together hit
-SQLite "database is locked" (default rollback-journal mode serializes
-writers poorly); fixed by enabling WAL + a busy_timeout + capping the pool
-to one connection in `store.Open`. Plugin webhooks verified with a real
-local HTTP receiver: registered a plugin, triggered `server.created` /
-`server.stopped` / `server.started` through real API calls, confirmed all
-three deliveries arrived and independently recomputed the HMAC-SHA256 over
-each raw body with the plugin's secret to confirm the signature matches
-(not just that a request arrived); confirmed operator role gets 403 on
-plugin creation (admin-only); confirmed deleting a plugin actually stops
-further deliveries (triggered another event post-delete, webhook log
-unchanged).
+Handle with care:
 
-Not built yet: real clustering/autoscale (current scheduling is single-shot
-placement, not live rebalancing).
+- **Root mode is untested.** The stricter sandbox for `sudo` installs was written and reviewed, but has not run on a real
+  machine so far. A CI job for it exists and waits for its first run. Everything tested so far ran as a normal user.
+- **Not every game is verified.** The catalog has more than twenty templates. The panel marks those that somebody really
+  installed, started and stopped; the others follow the vendor's instructions and may need a fix.
+- **Nobody has audited the code.** The [security model](docs/architecture.md#security-model) says what we aim for.
 
-## Running locally
+If you need any of this now, [Pterodactyl](https://pterodactyl.io) and [Pelican](https://pelican.dev) are mature and
+good. The [comparison](docs/comparison.md) says where they are ahead.
 
-```sh
-make run-panel
-# bootstrap the admin user (works once, refuses after):
-curl -s -X POST localhost:8080/api/v1/auth/register \
-  -H 'content-type: application/json' \
-  -d '{"email":"admin@example.com","password":"correcthorse"}'
-TOK=$(curl -s -X POST localhost:8080/api/v1/auth/login \
-  -H 'content-type: application/json' \
-  -d '{"email":"admin@example.com","password":"correcthorse"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+## Documentation
 
-# in another shell, register a node — address is host:agent-port:
-curl -s -X POST localhost:8080/api/v1/nodes \
-  -H "Authorization: Bearer $TOK" -H 'content-type: application/json' \
-  -d '{"name":"node-1","address":"127.0.0.1:8081"}'
-# copy the returned id + token into:
-AGENT_NODE_ID=<id> AGENT_NODE_TOKEN=<token> make run-agent
+| | |
+|---|---|
+| [Install and operate](docs/install.md) | services, nodes, reverse proxy, upgrade, backup, moving from Pterodactyl |
+| [Game templates](docs/templates.md) | add a game with one YAML file |
+| [Architecture](docs/architecture.md) | how the parts fit, and the whole HTTP API |
+| [Events](docs/events.md) | what webhooks and the activity log contain |
+| [Changelog](CHANGELOG.md) | what changed |
 
-# in another shell, create + supervise a real process:
-curl -s -X POST localhost:8080/api/v1/nodes/<id>/servers \
-  -H "Authorization: Bearer $TOK" -H 'content-type: application/json' \
-  -d '{"id":"srv1","name":"test","command":["sleep","300"]}'
-curl -s -X POST localhost:8080/api/v1/nodes/<id>/servers/srv1/stop -H "Authorization: Bearer $TOK"
+## Contributing
 
-# or let the panel pick a node (needs at least one healthy, capacity-having node):
-curl -s -X POST localhost:8080/api/v1/servers \
-  -H "Authorization: Bearer $TOK" -H 'content-type: application/json' \
-  -d '{"id":"srv2","name":"auto","command":["sleep","300"],"memory_mb":64}'
+`make dev` gives you a panel with hot reload; [CONTRIBUTING.md](CONTRIBUTING.md) is one page. A good first
+contribution is testing a template that is not verified yet, which takes no code at all. Please report security problems
+[privately](SECURITY.md).
 
-# register a plugin (admin-only) — webhook_url is any HTTP endpoint you control:
-curl -s -X POST localhost:8080/api/v1/plugins \
-  -H "Authorization: Bearer $TOK" -H 'content-type: application/json' \
-  -d '{"name":"my-plugin","webhook_url":"http://127.0.0.1:9099/hook","events":["server.created","server.stopped"]}'
-# save the returned "secret" — you'll need it to verify X-Signature-256 on incoming deliveries
-```
+## Licence
 
-Or skip the curl walkthrough and just open `http://localhost:8080` in a browser
-after `make run-panel` — the web UI covers the same flows (register, log in,
-register a node, create/start/stop a server, live console, files, plugins).
+[MIT](LICENSE). The binary also contains the work of others, among it the fonts Plus Jakarta Sans and JetBrains Mono (SIL Open
+Font License) and the Lucide icons (ISC). Every release carries their licences in `THIRD_PARTY_NOTICES.txt`;
+`sh packaging/notices.sh` prints them from source.
 
-## Roadmap
-
-1. Real clustering/autoscale (live rebalancing, not just placement).
+The gapura is the gate at the entrance of a Javanese or Balinese compound.
