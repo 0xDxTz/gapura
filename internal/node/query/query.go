@@ -37,12 +37,14 @@ var errMalformed = errors.New("malformed answer")
 type protocol struct {
 	network string
 	ask     func(c net.Conn, deadline time.Time) (*api.Players, error)
+	host    func() (string, error) // an address of this machine; nil = loopback
 }
 
 var protocols = map[string][]protocol{ // in the order they are tried
-	"minecraft": {{"tcp", minecraft}},
-	"bedrock":   {{"tcp", bedrockHTTP}, {"udp", bedrockPing}},
-	"source":    {{"udp", source}},
+	"minecraft": {{network: "tcp", ask: minecraft}},
+	"bedrock":   {{network: "tcp", ask: bedrockHTTP}, {network: "udp", ask: bedrockPing}},
+	// Games on the Source engine itself (Garry's Mod) never answer 127.0.0.1.
+	"source": {{network: "udp", ask: source}, {network: "udp", ask: source, host: ownAddress}},
 }
 
 // Query watches one run of a game. It is not safe for concurrent use.
@@ -86,8 +88,15 @@ func (q *Query) Players(ctx context.Context) (*api.Players, error) {
 func (q *Query) askOne(ctx context.Context, p protocol) (*api.Players, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	host := "127.0.0.1"
+	if p.host != nil {
+		var err error
+		if host, err = p.host(); err != nil {
+			return nil, err
+		}
+	}
 	var d net.Dialer
-	c, err := d.DialContext(ctx, p.network, net.JoinHostPort("127.0.0.1", strconv.Itoa(q.port)))
+	c, err := d.DialContext(ctx, p.network, net.JoinHostPort(host, strconv.Itoa(q.port)))
 	if err != nil {
 		return nil, err
 	}
@@ -95,6 +104,18 @@ func (q *Query) askOne(ctx context.Context, p protocol) (*api.Players, error) {
 	deadline, _ := ctx.Deadline()
 	c.SetDeadline(deadline)
 	return p.ask(c, deadline)
+}
+
+// ownAddress is the address this machine uses towards others. Connecting a UDP
+// socket only looks up the route; nothing is sent to the address, which is
+// reserved for documentation anyway.
+func ownAddress() (string, error) {
+	c, err := net.Dial("udp4", "192.0.2.1:9")
+	if err != nil {
+		return "", fmt.Errorf("this machine has no address besides loopback: %w", err)
+	}
+	defer c.Close()
+	return c.LocalAddr().(*net.UDPAddr).IP.String(), nil
 }
 
 // ---------- Minecraft: Java Edition, status ping ----------
@@ -156,7 +177,7 @@ const (
 func JavaStatus(ctx context.Context, port int) (Status, error) {
 	q := &Query{port: port}
 	var st Status
-	_, err := q.askOne(ctx, protocol{"tcp", func(c net.Conn, _ time.Time) (*api.Players, error) {
+	_, err := q.askOne(ctx, protocol{network: "tcp", ask: func(c net.Conn, _ time.Time) (*api.Players, error) {
 		b, err := minecraftStatus(c)
 		if err == nil {
 			st, err = parseStatus(b)
