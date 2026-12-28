@@ -162,7 +162,7 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	p.imports.Routes(private)
 	tmpl.Routes(private)
 	addons.New(addons.Options{Store: p.st, Servers: p.servers, Recorder: p.activity, Templates: tmpl, Publish: p.servers.Publish,
-		Node: func(id, name string) (addons.Node, error) { return p.nodes.Client(id, name) }}).Routes(private)
+		Node: func(id, name string) (addons.Node, error) { return p.nodes.Client(id, name) }, Started: p.servers.Started}).Routes(private)
 	private.Handle("GET /api/overview", httpx.Handle(p.overview))
 	mux.Handle("/api/", httpx.Handle(func(http.ResponseWriter, *http.Request) error { return httpx.NotFound("This address") }))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) }) //nolint:errcheck

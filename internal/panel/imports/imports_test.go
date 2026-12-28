@@ -701,6 +701,9 @@ func TestCancel(t *testing.T) {
 	if row, _ := e.st.GetImport(t.Context(), imp.ID); row.SealedJob != "" {
 		t.Error("the keys are still there")
 	}
+	if s := srv(e.plan(), "Echo"); s.State != "new" || !slices.ContainsFunc(s.Warnings, func(w string) bool { return strings.Contains(w, "there will be two") }) {
+		t.Errorf("a new plan does not mention what the cancelled one left: %+v", s)
+	}
 }
 
 // The panel stops in the middle and says so at the next start.

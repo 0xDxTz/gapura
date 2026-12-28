@@ -19,8 +19,6 @@ export class OpenServer {
   error = $state.raw<ApiError | null>(null)
   /** The backup being put back, as far as we know. Set it when asking for a restore. */
   restoring = $state<string | null>(null)
-  /** Plugins or mods changed while the game was running; it loads them when it starts. */
-  addonsPending = $state(false)
   readonly console = new ConsoleBuffer()
   /** The console has told what it had: when it is empty now, there is nothing. */
   heard = $state(false)
@@ -87,14 +85,10 @@ export class OpenServer {
     return () => this.#backups.delete(listener)
   }
 
+  /** Plugins or mods were changed, here or by someone else. */
   onAddons(listener: () => void): () => void {
     this.#addons.add(listener)
     return () => this.#addons.delete(listener)
-  }
-
-  /** Call after changing one; others hear it as a frame. */
-  addonsChanged() {
-    if (this.live?.up) this.addonsPending = true
   }
 
   async command(command: string) {
@@ -110,10 +104,7 @@ export class OpenServer {
     if (frame.type === 'backup' || frame.type === 'backup_deleted')
       for (const listener of this.#backups) listener(frame.backup!, frame.type === 'backup_deleted')
     if (frame.type === 'restore') this.#restored(frame)
-    if (frame.type === 'addons') {
-      this.addonsChanged()
-      for (const listener of this.#addons) listener()
-    }
+    if (frame.type === 'addons') for (const listener of this.#addons) listener()
     if (frame.type === 'transfer') this.#moving(frame)
     // A new connection: the end of a restore may have been told while there was none.
     if (frame.type === 'hello') {
@@ -128,7 +119,6 @@ export class OpenServer {
     // A crashed server may give up without any other state in between.
     if (state === this.#state && state !== 'crashed') return
     this.#state = state
-    if (state !== 'running') this.addonsPending = false
     void this.reload()
   }
 

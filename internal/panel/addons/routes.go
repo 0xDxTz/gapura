@@ -98,6 +98,9 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) error {
 		out.Items = append(out.Items, v)
 	}
 	out.Unmanaged = t.unmanaged()
+	if out.RestartNeeded, err = s.restartNeeded(ctx, id); err != nil {
+		return err
+	}
 	return httpx.OK(w, out)
 }
 

@@ -152,6 +152,10 @@ export interface AddonList {
   sources: string[];
   items: Addon[];
   unmanaged: string[]; // files in the folder nobody installed here
+  /**
+   * RestartNeeded: the panel changed what the running game loaded when it started.
+   */
+  restart_needed: boolean;
 }
 export interface AddonProject {
   source: string;

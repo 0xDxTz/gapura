@@ -72,6 +72,7 @@ type operation struct {
 	Start       bool   `json:"start,omitempty"`    // install: start afterwards
 	Sleep       bool   `json:"sleep,omitempty"`    // it is stopped because nobody is on
 	WokenBy     string `json:"woken_by,omitempty"` // address of who it was started for
+	Visitor     string `json:"visitor,omitempty"`  // and the name they gave
 }
 
 // server is one game server. All fields below mu are guarded by it. At most
@@ -193,11 +194,14 @@ func (s *server) status() nodeapi.ServerStatus {
 }
 
 func (s *server) statusLocked() nodeapi.ServerStatus {
-	op := s.saved.Op
-	return nodeapi.ServerStatus{
+	st := nodeapi.ServerStatus{
 		ID: s.id, State: s.saved.State, InstallError: s.saved.InstallError, Stats: s.stats, Busy: s.busyWith(), RestartAt: s.retryAt,
-		RestartNeeded: op != nil && op.Kind == shim.KindRun && op.Fingerprint != s.print,
 	}
+	if op := s.saved.Op; op != nil {
+		st.WokenBy = op.Visitor
+		st.RestartNeeded = op.Kind == shim.KindRun && op.Fingerprint != s.print
+	}
+	return st
 }
 
 func (s *server) update(spec nodeapi.ServerSpec) error {
@@ -310,7 +314,10 @@ func (s *server) power(action string) error {
 	return volume.Invalid("Unknown power action %q.", action)
 }
 
-func (s *server) start() error {
+func (s *server) start() error { return s.startAs(operation{}) }
+
+// startAs starts the game; op may say for whom.
+func (s *server) startAs(op operation) error {
 	switch {
 	case s.saved.Op != nil && s.saved.Op.Kind == shim.KindInstall:
 		return volume.Conflict("The server is being installed.")
@@ -326,7 +333,8 @@ func (s *server) start() error {
 		return volume.Conflict("The server is not installed. Run the installation first.")
 	}
 	s.saved.Wanted = true
-	return s.begin(operation{Kind: shim.KindRun, Fingerprint: s.print}, starting)
+	op.Kind, op.Fingerprint = shim.KindRun, s.print
+	return s.begin(op, starting)
 }
 
 func (s *server) install(r nodeapi.InstallRequest) error {

@@ -151,7 +151,9 @@ func TestSleepsWhenEmptyAndWakesForAPlayer(t *testing.T) {
 		sp := javaSpec(t, id, port)
 		h.must("PUT", "/v1/servers/"+id, sp)
 		h.must("POST", "/v1/servers/"+id+"/install", nodeapi.InstallRequest{StartAfter: true})
-		h.waitState(id, running)
+		if by := h.waitState(id, running).WokenBy; by != "" {
+			t.Errorf("woken by %q", by)
+		}
 		h.say(id, "players 1")
 		time.Sleep(4500 * time.Millisecond)
 		h.waitState(id, running) // somebody is on
@@ -174,7 +176,9 @@ func TestSleepsWhenEmptyAndWakesForAPlayer(t *testing.T) {
 		if got := join(t, port, "dxtz"); got != "Our world was asleep and is starting now. Please join again in about 10 seconds." {
 			t.Errorf("told %q", got)
 		}
-		h.waitState(id, running) // it could bind, or it would have crashed
+		if by := h.waitState(id, running).WokenBy; by != "dxtz" { // it could bind, or it would have crashed
+			t.Errorf("woken by %q", by)
+		}
 		h.waitLog(id, "sys: dxtz wants to join and woke the server (from 127.0.0.1).")
 
 		// Nobody comes after all. The same visitor has to insist next time.

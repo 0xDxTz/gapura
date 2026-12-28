@@ -77,7 +77,8 @@ type Service struct {
 type status struct {
 	nodeID string
 	nodeapi.ServerStatus
-	installing bool // the install is on its way to the node
+	installing bool      // the install is on its way to the node
+	since      time.Time // when the game started, by the panel's clock; zero = not known
 	history    history
 	reports    core.Pace
 }
@@ -299,10 +300,11 @@ func (s *Service) Online(nodeID string, statuses []nodeapi.ServerStatus) {
 	for _, st := range statuses {
 		// Specs named these servers, so they do belong to this node.
 		if have := s.status[st.ID]; have != nil {
-			have.nodeID, have.ServerStatus = nodeID, st
+			have.nodeID, have.ServerStatus, have.since = nodeID, st, time.Time{}
 		} else {
 			s.status[st.ID] = &status{nodeID: nodeID, ServerStatus: st}
 		}
+		s.status[st.ID].started(st.Stats)
 	}
 	s.mu.Unlock()
 	s.publishNode(nodeID)
@@ -371,6 +373,7 @@ func (s *Service) Event(nodeID string, e nodeapi.Event) {
 		if e.Stats != nil && active(st.State) {
 			st.history.add(*e.Stats)
 		}
+		st.started(e.Stats)
 		s.mu.Unlock()
 		s.hub.server(api.Frame{Type: "stats", ServerID: e.ServerID, Stats: e.Stats})
 	case e.Type == "state" && e.Status != nil:
@@ -381,13 +384,34 @@ func (s *Service) Event(nodeID string, e nodeapi.Event) {
 			st.Stats = stats // the event may leave them out; disk use stays true
 		}
 		if !active(st.State) {
-			st.history = history{}
+			st.history, st.since = history{}, time.Time{}
+		} else if st.State == "starting" && old != "starting" {
+			st.since = time.Now()
 		}
 		s.mu.Unlock()
 		s.stateChanged(e.ServerID, old, *e.Status)
 	default:
 		s.mu.Unlock()
 	}
+}
+
+// started works out when the game started from how long it runs. Clocks of
+// panel and node may differ.
+func (st *status) started(stats *api.ServerStats) {
+	if stats != nil && stats.UptimeSeconds > 0 && active(st.State) {
+		st.since = time.Now().Add(-time.Duration(stats.UptimeSeconds) * time.Second)
+	}
+}
+
+// Started tells since when the game of a server runs; zero when it does not,
+// or when nobody said yet.
+func (s *Service) Started(id string) time.Time {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if st := s.status[id]; st != nil && (st.State == "starting" || st.State == "running") {
+		return st.since
+	}
+	return time.Time{}
 }
 
 func active(state string) bool {
@@ -406,11 +430,23 @@ func (s *Service) stateChanged(id, old string, now nodeapi.ServerStatus) {
 	switch {
 	case now.State == "crashed":
 		s.report("server.crash", srv, nil)
+	case now.State == "sleeping" && active(old):
+		s.report("server.sleep", srv, map[string]any{"minutes": srv.SleepMinutes})
+	case old == "sleeping" && now.WokenBy != "": // a start by a person is a server.power already
+		s.report("server.wake", srv, map[string]any{"player": playerName(now.WokenBy)})
 	case now.State == "install_failed" && old == "installing":
 		s.report("server.install_failed", srv, map[string]any{"error": now.InstallError})
 	case old == "installing":
 		s.report("server.install_done", srv, nil)
 	}
+}
+
+// playerName cuts what no game allows as a name; a node may say anything.
+func playerName(s string) string {
+	if r := []rune(s); len(r) > 32 {
+		s = string(r[:32])
+	}
+	return strings.ToValidUTF8(s, "")
 }
 
 // state combines what the panel knows with what the node said last.

@@ -37,6 +37,7 @@ type ServerStatus struct {
 	RestartNeeded bool             `json:"restart_needed"`
 	Busy          string           `json:"busy,omitempty"`       // why it may not start now: "restore"
 	RestartAt     *time.Time       `json:"restart_at,omitempty"` // the next try after a crash
+	WokenBy       string           `json:"woken_by,omitempty"`   // the player this run was started for; only what they called themselves
 	Stats         *api.ServerStats `json:"stats,omitempty"`      // of a stopped server: only what is on disk
 }
 

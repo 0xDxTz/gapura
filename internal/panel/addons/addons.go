@@ -45,7 +45,8 @@ type Options struct {
 		Get(ctx context.Context, id string) (template.Template, error)
 	}
 	Node    func(nodeID, nodeName string) (Node, error)
-	Publish func(api.Frame) // to everybody who has the server open
+	Started func(serverID string) time.Time // zero = not running
+	Publish func(api.Frame)                 // to everybody who has the server open
 }
 
 type Service struct {
@@ -57,11 +58,12 @@ type Service struct {
 	mu    sync.Mutex
 	locks map[string]*sync.Mutex // one change per server at a time
 	sums  map[string]string      // of files by server, name, size and time
+	last  map[string]time.Time   // when the panel last changed what a server loads
 }
 
 func New(o Options) *Service {
 	return &Service{Options: o, modrinth: newModrinth(), hangar: newHangar(), icons: newIcons(),
-		locks: map[string]*sync.Mutex{}, sums: map[string]string{}}
+		locks: map[string]*sync.Mutex{}, sums: map[string]string{}, last: map[string]time.Time{}}
 }
 
 func (s *Service) lock(serverID string) *sync.Mutex {
@@ -396,6 +398,41 @@ func cmp(s, or string) string {
 
 func (s *Service) changed(t *target) {
 	s.Publish(api.Frame{Type: "addons", ServerID: t.srv.ID})
+}
+
+// touched notes that the game would load something else now.
+func (s *Service) touched(serverID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.last[serverID] = time.Now()
+}
+
+// restartNeeded reports whether that happened after the game started. What was
+// changed before the panel started stands in the activity log.
+func (s *Service) restartNeeded(ctx context.Context, serverID string) (bool, error) {
+	started := s.Started(serverID)
+	if started.IsZero() {
+		return false, nil
+	}
+	s.mu.Lock()
+	last, known := s.last[serverID]
+	s.mu.Unlock()
+	if !known {
+		log, err := s.Store.ListActivity(ctx, store.ActivityFilter{ServerID: serverID, Event: "addon.", Limit: 1})
+		if err != nil {
+			return false, err
+		}
+		if len(log) > 0 {
+			last = log[0].At
+		}
+		s.mu.Lock()
+		if now, ok := s.last[serverID]; ok {
+			last = now // changed meanwhile
+		}
+		s.last[serverID] = last
+		s.mu.Unlock()
+	}
+	return last.After(started), nil
 }
 
 // updates finds newer versions: one request for everything from Modrinth, one

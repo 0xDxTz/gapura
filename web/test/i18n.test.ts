@@ -47,6 +47,8 @@ test('what the panel says is translated, and the rest passes through', () => {
   expect(text('Node "ruang-belakang" is not connected.')).toBe('Node "ruang-belakang" tidak tersambung.')
   expect(text('This must be between 1 and 1000.')).toBe('Harus di antara 1 dan 1000.')
   expect(text('Something nobody translated.')).toBe('Something nobody translated.')
+  expect(text('Already in use. Must be at least 64 MB.')).toBe('Sudah dipakai. Paling sedikit 64 MB.')
+  expect(text('Already in use. Something nobody translated.')).toBe('Already in use. Something nobody translated.')
 })
 
 test('every translated sentence still stands in the Go code', () => {

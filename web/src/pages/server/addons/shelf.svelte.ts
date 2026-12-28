@@ -93,7 +93,6 @@ export class Shelf {
 
   async remove(addon: Addon) {
     await api.addons.remove(this.server.id, addon.id)
-    this.server.addonsChanged()
     if (this.list) this.list = { ...this.list, items: this.list.items.filter((a) => a.id !== addon.id) }
     toasts.ok(t('addons.removed', { name: addon.name }))
     void this.load()
@@ -102,7 +101,6 @@ export class Shelf {
   async removeUnused() {
     const unused = this.unused
     for (const addon of unused) await api.addons.remove(this.server.id, addon.id)
-    this.server.addonsChanged()
     toasts.ok(t('addons.unused.removed', { n: unused.length }))
     await this.load()
   }
@@ -128,7 +126,6 @@ export class Shelf {
     this.busy = new Set([...this.busy, key])
     try {
       await run()
-      this.server.addonsChanged()
       return true
     } catch (e) {
       if (!(e instanceof ApiError)) throw e
