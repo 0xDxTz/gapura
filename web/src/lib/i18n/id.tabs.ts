@@ -499,6 +499,7 @@ export const tabs: TabsMessages = {
   'addons.beta': 'Beta',
   'addons.betas': 'Dengan versi uji',
   'addons.by': 'oleh {name}',
+  'addons.changed': 'diperbarui',
   'addons.dependency': 'Ikut terpasang bersama yang lain',
   'addons.downloads': 'Unduhan',
   'addons.empty.mods': 'Belum ada mod. Cari beberapa, yang mereka butuhkan ikut terpasang.',

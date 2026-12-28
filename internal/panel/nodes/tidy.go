@@ -37,6 +37,8 @@ func tidy(v any) {
 		}
 	case *nodeapi.ServerStatus:
 		tidyStatus(v)
+	case *nodeapi.UnpackResult:
+		v.DroppedLinks = cutAll(v.DroppedLinks, maxText)
 	case *nodeapi.Event:
 		if v.Status != nil {
 			tidyStatus(v.Status)

@@ -479,8 +479,8 @@ func (s *Service) detail(r *http.Request, a core.Actor, srv store.Server, perms 
 			return d, err
 		}
 	}
-	if d.BackupStorage, err = s.Storage.Place(r.Context()); err != nil {
-		return d, err
+	if d.BackupStorage, err = s.Storage.Place(r.Context()); err != nil { // no reason to hide the server
+		slog.Error("reading the backup storage failed", "err", err)
 	}
 	write := slices.Contains(perms, api.PermSettingsWrite)
 	if write || slices.Contains(perms, api.PermSettingsRead) {

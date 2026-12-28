@@ -495,6 +495,7 @@ export const tabs = {
   'addons.beta': 'Beta',
   'addons.betas': 'With test versions',
   'addons.by': 'by {name}',
+  'addons.changed': 'updated',
   'addons.dependency': 'Came along with another one',
   'addons.downloads': 'Downloads',
   'addons.empty.mods': 'No mods yet. Find some, and the ones they need come along.',

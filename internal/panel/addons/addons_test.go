@@ -737,3 +737,26 @@ func TestIcons(t *testing.T) {
 		}
 	}
 }
+
+// Answers about popular projects take a megabyte each, and anybody with a
+// server can ask for hundreds of them.
+func TestTheCacheIsLimitedInSize(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintf(w, "%q", strings.Repeat("a", 1<<20))
+	}))
+	defer ts.Close()
+	c := client{base: ts.URL, http: ts.Client()}
+	for i := range 40 {
+		var out string
+		if err := c.call(t.Context(), fmt.Sprint("/", i%30), nil, &out, time.Hour); err != nil {
+			t.Fatal(err)
+		}
+	}
+	size := 0
+	for _, v := range c.cache {
+		size += len(v.body)
+	}
+	if size > maxCachedBytes || size != c.size || len(c.cache) < 10 {
+		t.Errorf("%d answers of %d bytes are kept, counted as %d", len(c.cache), size, c.size)
+	}
+}

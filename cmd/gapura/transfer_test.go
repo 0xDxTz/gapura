@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -58,8 +59,12 @@ func newWorld(t *testing.T) *world {
 	jar, _ := cookiejar.New(nil)
 	w := &world{T: t, dir: t.TempDir(), procs: map[string]*exec.Cmd{}, tokens: map[string]string{}, nodeIDs: map[string]string{}, client: http.Client{Jar: jar, Timeout: time.Minute}}
 	t.Cleanup(func() {
-		for name := range w.procs {
+		for _, name := range []string{"panel", "a", "b"} {
 			w.kill(name)
+			// With -race the processes run with it too, but only their logs tell.
+			if b, _ := os.ReadFile(filepath.Join(w.dir, name+".log")); bytes.Contains(b, []byte("DATA RACE")) || bytes.Contains(b, []byte("panic:")) {
+				t.Errorf("%s:\n%s", name, b)
+			}
 		}
 	})
 	code := w.startPanel()
@@ -387,6 +392,64 @@ func TestTransferAndBackupStorage(t *testing.T) {
 	rand.Read(noise)
 	big.put("noise", noise)
 	noise = nil
+
+	// ---------- the bucket and the panel fail during an upload ----------
+	t.Log("panel dies during an upload")
+	storage.SecretKey = s3test.Secret
+	w.must(200, "PUT", "/api/backup-storage", storage, nil)
+	gate, parts, hiccups := make(chan struct{}), new(atomic.Int32), new(atomic.Int32)
+	hiccups.Store(1)
+	s3.SetFail(func(rw http.ResponseWriter, r *http.Request) bool {
+		q := r.URL.Query()
+		if q.Has("partNumber") && parts.Add(1) == 2 {
+			<-gate
+		}
+		if r.Method == "POST" && q.Has("uploadId") && hiccups.Add(-1) >= 0 { // the panel has to try again
+			rw.WriteHeader(http.StatusServiceUnavailable)
+			return true
+		}
+		return false
+	})
+	var up api.Backup
+	w.must(201, "POST", big.path()+"/backups", api.CreateBackupRequest{Name: "interrupted"}, &up)
+	w.eventually("uploading", func() bool { return parts.Load() == 2 })
+	w.kill("panel")
+	close(gate)
+	w.eventually("the node is done", func() bool {
+		_, err := os.Stat(filepath.Join(w.dir, "a/node/backups", big.id, up.ID+".tar.zst.uploaded"))
+		return err == nil
+	})
+	w.startPanel()
+	w.online("a", true)
+	w.online("b", true)
+	w.eventually("the backup is completed", func() bool {
+		var list []api.Backup
+		w.must(200, "GET", big.path()+"/backups", nil, &list)
+		return len(list) == 1 && list[0].State == "ready"
+	})
+	key = "gapura/" + big.id + "/" + up.ID + ".tar.zst"
+	if n := len(s3.Object(key)); n < 100<<20 || s3.Uploads() != 0 {
+		t.Errorf("the object has %d bytes; %d unfinished uploads", n, s3.Uploads())
+	}
+	w.eventually("the node forgets it", func() bool {
+		entries, _ := os.ReadDir(filepath.Join(w.dir, "a/node/backups", big.id))
+		return len(entries) == 0
+	})
+	s3.Object(key)[50<<20] ^= 1
+	big.put("only-now", []byte("x"))
+	w.must(202, "POST", big.path()+"/backups/"+up.ID+"/restore", api.RestoreBackupRequest{Wipe: true}, nil)
+	w.eventually("restore refused", func() bool {
+		var page api.Page[api.Activity]
+		w.must(200, "GET", big.path()+"/activity", nil, &page)
+		return slices.ContainsFunc(page.Items, func(a api.Activity) bool { return a.Event == "backup.restore_failed" })
+	})
+	big.state("offline")
+	if big.read("only-now") != "x" {
+		t.Error("a damaged backup changed the files")
+	}
+	w.must(204, "DELETE", big.path()+"/backups/"+up.ID, nil, nil)
+	w.eventually("object deleted", func() bool { return len(s3.Keys()) == 0 })
+	w.must(204, "DELETE", "/api/backup-storage", nil, nil)
 
 	t.Log("cancel")
 	big.holdCopy()

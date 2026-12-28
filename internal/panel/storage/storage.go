@@ -36,10 +36,12 @@ type Service struct {
 	rec    core.Recorder
 	kick   chan struct{}
 
-	mu     sync.Mutex // held while the setting is read or changed
+	saving sync.Mutex // one change at a time; it may wait for the storage
+	sweeps sync.Mutex
+
+	mu     sync.Mutex // guards what follows, never held for long
 	loaded bool
 	client *Client // nil = not set up
-	sweeps sync.Mutex
 }
 
 func New(st *store.Store, sealer core.Sealer, rec core.Recorder) *Service {
@@ -75,13 +77,29 @@ func (s *Service) Place(ctx context.Context) (string, error) {
 	return "node", nil
 }
 
+// errUnreadable happens when the database came back from a backup without the
+// instance key that belongs to it.
+var errUnreadable = httpx.Conflict("The saved keys of the backup storage cannot be read on this panel. An admin has to enter them again.")
+
+// saved is current for the settings page, where unreadable keys are no error:
+// entering them again there is what repairs it.
+func (s *Service) saved(ctx context.Context) (*Client, error) {
+	c, err := s.current(ctx)
+	if errors.Is(err, errUnreadable) {
+		return nil, nil
+	}
+	return c, err
+}
+
+func (s *Service) set(c *Client) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.client, s.loaded = c, true
+}
+
 func (s *Service) current(ctx context.Context) (*Client, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.currentLocked(ctx)
-}
-
-func (s *Service) currentLocked(ctx context.Context) (*Client, error) {
 	if s.loaded {
 		return s.client, nil
 	}
@@ -95,7 +113,7 @@ func (s *Service) currentLocked(ctx context.Context) (*Client, error) {
 		return nil, err
 	}
 	if c.SecretKey, err = s.sealer.Open(c.SecretKey); err != nil {
-		return nil, err
+		return nil, errUnreadable
 	}
 	if s.client, err = newClient(c); err != nil {
 		return nil, err
@@ -118,7 +136,7 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request) error {
 	if _, err := core.RequireAdmin(r.Context()); err != nil {
 		return err
 	}
-	c, err := s.current(r.Context())
+	c, err := s.saved(r.Context())
 	if err != nil {
 		return err
 	}
@@ -184,7 +202,7 @@ func (s *Service) test(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.Decode(r, &req); err != nil {
 		return err
 	}
-	saved, err := s.current(r.Context())
+	saved, err := s.saved(r.Context())
 	if err != nil {
 		return err
 	}
@@ -242,9 +260,9 @@ func (s *Service) save(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.Decode(r, &req); err != nil {
 		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	saved, err := s.currentLocked(r.Context())
+	s.saving.Lock()
+	defer s.saving.Unlock()
+	saved, err := s.saved(r.Context())
 	if err != nil {
 		return err
 	}
@@ -255,7 +273,7 @@ func (s *Service) save(w http.ResponseWriter, r *http.Request) error {
 	if err := try(r.Context(), c); err != nil {
 		return err
 	}
-	if saved != nil && (saved.Endpoint != c.Endpoint || saved.Bucket != c.Bucket) {
+	if saved == nil || saved.Endpoint != c.Endpoint || saved.Bucket != c.Bucket {
 		if err := s.checkMove(r.Context(), c); err != nil {
 			return err
 		}
@@ -267,7 +285,7 @@ func (s *Service) save(w http.ResponseWriter, r *http.Request) error {
 	if err := s.st.SetSetting(r.Context(), setting, sealed); err != nil {
 		return err
 	}
-	s.client, s.loaded = c, true
+	s.set(c)
 	s.Sweep()
 	s.rec.Record(r.Context(), a, "backup_storage.save", nil, map[string]any{"endpoint": c.Endpoint, "bucket": c.Bucket, "default": c.Default})
 	return httpx.OK(w, view(c))
@@ -297,9 +315,9 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.sweep(r.Context()) // the last chance to clean up
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	c, err := s.currentLocked(r.Context())
+	s.saving.Lock()
+	defer s.saving.Unlock()
+	c, err := s.current(r.Context())
 	if err != nil {
 		slog.Warn("the saved backup storage cannot be read and is removed", "err", err)
 	} else if c == nil {
@@ -315,7 +333,7 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request) error {
 	if err := s.st.DeleteSetting(r.Context(), setting); err != nil {
 		return err
 	}
-	s.client, s.loaded = nil, true
+	s.set(nil)
 	left, err := s.st.ListTrash(r.Context())
 	if err != nil {
 		return err

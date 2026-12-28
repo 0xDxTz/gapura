@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,8 @@ import (
 
 	"github.com/0xDxTz/game-panel/internal/api"
 	"github.com/0xDxTz/game-panel/internal/nodeapi"
+	"github.com/0xDxTz/game-panel/internal/panel/storage/s3test"
+	"github.com/0xDxTz/game-panel/internal/panel/store"
 )
 
 // Files are served from the panel's own origin. Whatever a node answers, they
@@ -120,10 +123,24 @@ func TestPartsAreFoundOnlyThroughTheirOwner(t *testing.T) {
 	var key api.CreatedAPIKey
 	e.admin.must(201, "POST", "/api/account/keys", api.CreateAPIKeyRequest{Name: "k"}, &key)
 
+	ctx, st := t.Context(), e.p.st
+	addon, err1 := st.SaveAddon(ctx, store.Addon{ServerID: victim.ID, Source: "modrinth", ProjectID: "p", Name: "P", File: "plugins/p.jar"})
+	err2 := st.CreateDatabaseHost(ctx, store.DatabaseHost{DatabaseHost: api.DatabaseHost{ID: "host", Name: "db", Host: "127.0.0.1", Port: 1}})
+	err3 := st.CreateDatabase(ctx, store.Database{ServerID: victim.ID, Database: api.Database{ID: "base", Name: "s_x_y", HostID: "host"}}, true)
+	var sshKey api.SSHKey
+	e.admin.must(201, "POST", "/api/account/ssh-keys", api.CreateSSHKeyRequest{Name: "k",
+		PublicKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"}, &sshKey)
+	if err := errors.Join(err1, err2, err3); err != nil {
+		t.Fatal(err)
+	}
+
 	for _, r := range []struct {
 		method, path string
 		body         any
 	}{
+		{"DELETE", own + "/databases/base", nil},
+		{"POST", own + "/databases/base/password", nil},
+		{"DELETE", "/api/account/ssh-keys/" + sshKey.ID, nil},
 		{"PATCH", own + "/backups/" + backup, api.UpdateBackupRequest{}},
 		{"DELETE", own + "/backups/" + backup, nil},
 		{"GET", own + "/backups/" + backup + "/download", nil},
@@ -139,6 +156,36 @@ func TestPartsAreFoundOnlyThroughTheirOwner(t *testing.T) {
 		ayu.must(404, r.method, r.path, r.body, nil)
 	}
 	e.admin.must(200, "GET", "/api/account", nil, nil)
+	if _, err := st.GetDatabase(ctx, victim.ID, "base"); err != nil {
+		t.Error(err)
+	}
+	ownID := strings.TrimPrefix(own, "/api/servers/")
+	if _, err := st.GetAddon(ctx, ownID, addon); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("an add-on of another server: %v", err)
+	}
+	if err := st.DeleteAddon(ctx, ownID, addon); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("deleted an add-on of another server: %v", err)
+	}
+}
+
+// A node can say that a backup is done. That it is in the bucket is for the
+// bucket to say.
+func TestNodesCannotInventBackupsInTheBucket(t *testing.T) {
+	e := start(t, true)
+	bucket := s3test.New()
+	defer bucket.Close()
+	d := e.server(e.admin, "s")
+	e.admin.must(200, "PUT", "/api/backup-storage", api.SaveBackupStorageRequest{Endpoint: bucket.URL, Region: s3test.Region, Bucket: s3test.Bucket,
+		PathStyle: true, AccessKey: s3test.Access, SecretKey: s3test.Secret}, nil)
+	path := "/api/servers/" + d.ID + "/backups"
+	var b api.Backup
+	e.admin.must(201, "POST", path, api.CreateBackupRequest{Location: "s3"}, &b) // the fake node says "done" without a word about parts
+	e.eventually("the backup failed", func() bool {
+		got, err := e.p.st.GetBackup(t.Context(), d.ID, b.ID)
+		return err == nil && got.State == "failed" && got.Error != ""
+	})
+	e.admin.must(409, "GET", path+"/"+b.ID+"/download", nil, nil)
+	e.eventually("the bucket is clean", func() bool { return bucket.Uploads() == 0 && len(bucket.Keys()) == 0 })
 }
 
 // The admin table of docs/architecture.md.
@@ -150,12 +197,15 @@ func TestAdminRoutes(t *testing.T) {
 		"GET /api/nodes", "POST /api/nodes", "GET /api/nodes/x", "PATCH /api/nodes/x", "DELETE /api/nodes/x", "POST /api/nodes/x/token",
 		"GET /api/activity", "GET /api/webhooks", "POST /api/webhooks", "PATCH /api/webhooks/x", "DELETE /api/webhooks/x", "POST /api/webhooks/x/test",
 		"POST /api/templates/import", "DELETE /api/templates/x",
+		"POST /api/users/x/password-link", "GET /api/backup-storage", "PUT /api/backup-storage", "DELETE /api/backup-storage", "POST /api/backup-storage/test",
+		"GET /api/database-hosts", "POST /api/database-hosts", "PATCH /api/database-hosts/x", "DELETE /api/database-hosts/x",
+		"GET /api/imports", "POST /api/imports", "GET /api/imports/x", "DELETE /api/imports/x", "POST /api/imports/x/run",
 	} {
 		method, path, _ := strings.Cut(route, " ")
 		ayu.must(403, method, path, nil, nil)
 		e.client().must(401, method, path, nil, nil)
 	}
-	for _, path := range []string{"/api/account", "/api/overview", "/api/events", "/api/templates", "/api/templates/generic", "/api/placements", "/api/servers"} {
+	for _, path := range []string{"/api/account", "/api/overview", "/api/events", "/api/templates", "/api/templates/generic", "/api/placements", "/api/servers", "/api/account/ssh-keys", "/api/addon-icons/x"} {
 		e.client().must(401, "GET", path, nil, nil)
 	}
 }

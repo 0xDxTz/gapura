@@ -202,6 +202,10 @@
   .unfit b {
     color: var(--ink-3);
   }
+  /* A button without edges ends where its word does. */
+  .unfit .act:has(:global(.button)) {
+    margin-right: -11px;
+  }
   .channel,
   .best {
     margin-left: 8px;

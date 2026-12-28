@@ -5,15 +5,18 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
+	"html"
 	"io/fs"
 	"mime"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"path"
+	"regexp"
 	"strings"
 	"time"
 
+	"github.com/0xDxTz/game-panel/internal/api"
 	"github.com/0xDxTz/game-panel/internal/brand"
 )
 
@@ -28,12 +31,40 @@ type asset struct {
 	etag        string
 }
 
-// ui serves the build by path. Anything else is a page of the app, except
-// /status/<slug>: that is for strangers and a small build of its own.
+// ui serves the build by path; anything else is a page of the app.
 type ui map[string]asset
 
+type preview func(r *http.Request, slug string) (p api.PublicStatus, text string, ok bool)
+
+// statusPage serves /status/<slug>, a small build of its own for strangers. A
+// chat that shows a preview of the link runs no scripts, so the name and the
+// state are written into the page.
+func (u ui) statusPage(look preview) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		page, ok := u["/status.html"]
+		p, text, known := look(r, r.PathValue("slug"))
+		if !ok || !known {
+			u.serve(w, r, u.page("/status.html"), "no-cache")
+			return
+		}
+		e := html.EscapeString
+		head := "<title>" + e(p.Name) + "</title>\n" +
+			`    <meta property="og:title" content="` + e(p.Name) + "\" />\n" +
+			`    <meta property="og:description" content="` + e(text) + "\" />\n" +
+			`    <meta property="og:site_name" content="` + brand.Name + "\" />\n" +
+			`    <meta name="description" content="` + e(text) + `" />`
+		if colorPattern.MatchString(p.Color) { // the stripe beside the preview
+			head += "\n    <meta name=\"theme-color\" content=\"" + p.Color + "\" />"
+		}
+		body := bytes.Replace(page.body, []byte("<title>Server status</title>"), []byte(head), 1)
+		u.serve(w, r, newAsset("status.html", body), "no-cache")
+	}
+}
+
+var colorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
 // newUI loads the built UI, compressing it once. In dev mode it forwards to Vite.
-func newUI(dist fs.FS, dev bool) (http.Handler, error) {
+func newUI(dist fs.FS, dev bool, look preview) (http.Handler, error) {
 	if dev {
 		vite := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: "localhost:5173"})
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -61,7 +92,10 @@ func newUI(dist fs.FS, dev bool) (http.Handler, error) {
 	if _, ok := u["/index.html"]; !ok {
 		u["/index.html"] = newAsset("index.html", []byte(notBuilt))
 	}
-	return u, err
+	mux := http.NewServeMux()
+	mux.Handle("/", u)
+	mux.Handle("/status/{slug}", u.statusPage(look))
+	return mux, err
 }
 
 func newAsset(name string, body []byte) asset {
@@ -84,27 +118,36 @@ func newAsset(name string, body []byte) asset {
 }
 
 func (u ui) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	a, ok := u[r.URL.Path]
+	cache := "no-cache"
+	if strings.HasPrefix(r.URL.Path, "/assets/") { // names contain a hash
+		if !ok { // from another version; the page must not be mistaken for a script
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+		cache = "public, max-age=31536000, immutable"
+	}
+	if !ok {
+		a = u.page("/index.html")
+	}
+	u.serve(w, r, a, cache)
+}
+
+// page falls back to the app, for a build without that page.
+func (u ui) page(name string) asset {
+	if a, ok := u[name]; ok {
+		return a
+	}
+	return u["/index.html"]
+}
+
+func (u ui) serve(w http.ResponseWriter, r *http.Request, a asset, cache string) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
 	h := w.Header()
-	a, ok := u[r.URL.Path]
-	switch {
-	case ok && strings.HasPrefix(r.URL.Path, "/assets/"): // names contain a hash
-		h.Set("Cache-Control", "public, max-age=31536000, immutable")
-	case strings.HasPrefix(r.URL.Path, "/assets/"): // from another version; the page must not be mistaken for a script
-		http.Error(w, "not found", http.StatusNotFound)
-		return
-	default:
-		h.Set("Cache-Control", "no-cache")
-	}
-	if !ok {
-		a, ok = u["/status.html"]
-		if !ok || !strings.HasPrefix(r.URL.Path, "/status/") {
-			a = u["/index.html"]
-		}
-	}
+	h.Set("Cache-Control", cache)
 	h.Set("Content-Security-Policy", uiPolicy)
 	h.Set("Content-Type", a.contentType)
 	h.Set("ETag", a.etag)

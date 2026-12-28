@@ -199,7 +199,7 @@ export const adminRoutes: Record<string, Handler> = {
     const token = newId() + newId()
     links.set(token, { user: target.id, until: Date.now() + 864e5 })
     log('user.password_link', { user_id: target.id, username: target.username })
-    return { url: `${location.origin}/password?token=${token}`, expires_at: new Date(Date.now() + 864e5).toISOString() }
+    return { url: `${location.origin}${import.meta.env.BASE_URL}password?token=${token}`, expires_at: new Date(Date.now() + 864e5).toISOString() }
   },
   'GET /api/auth/password-link': ({ query }): T.PasswordLinkInfo => ({ username: linkFor(query.get('token') ?? '').username }),
   'POST /api/auth/password-link': ({ body }) => {

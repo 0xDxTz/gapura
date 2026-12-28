@@ -412,6 +412,13 @@ func (x *run) move(c api.ImportServerChoice) error {
 		return httpx.Conflict("The chosen template does not exist any more.")
 	}
 	converted := names != nil
+	if c.Files { // before anything is made here
+		if _, err := listRoot(x.ctx, x.remote, src.UUID); status(err) == http.StatusConflict && src.Suspended {
+			return httpx.Conflict("The old panel hands out no files of a suspended server. Lift the suspension there and run it again; it will still be suspended here.")
+		} else if err != nil {
+			return err
+		}
+	}
 	// The image of an egg holds programs that are not in its files, but the
 	// server itself is complete.
 	prepared := converted && c.Files

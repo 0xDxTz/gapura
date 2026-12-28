@@ -46,6 +46,7 @@ type Panel struct {
 	Survival, Fork     string // uuids
 	Broken, Echo       string
 	Running            map[string]bool
+	Suspended          map[string]bool // Pterodactyl then answers nothing about it, Pelican only its files
 	ClientIsAdmin      bool
 	Unreadable         map[string]bool // resources the application key may not read
 	flavour            string
@@ -62,7 +63,7 @@ type Panel struct {
 }
 
 func New(t testing.TB, flavour string) *Panel {
-	p := &Panel{t: t, flavour: flavour, dir: t.TempDir(), ClientIsAdmin: true, Running: map[string]bool{}, Unreadable: map[string]bool{}, links: map[string]string{},
+	p := &Panel{t: t, flavour: flavour, dir: t.TempDir(), ClientIsAdmin: true, Running: map[string]bool{}, Suspended: map[string]bool{}, Unreadable: map[string]bool{}, links: map[string]string{},
 		ApplicationKey: "ptla_" + strings.Repeat("a", 43), ClientKey: "ptlc_" + strings.Repeat("c", 43)}
 	if flavour == Pelican {
 		p.ApplicationKey, p.ClientKey = "papp_"+strings.Repeat("a", 43), "pacc_"+strings.Repeat("c", 43)
@@ -84,7 +85,7 @@ func New(t testing.TB, flavour string) *Panel {
 	p.nodes[0]["fqdn"] = u.Hostname()
 	uuid := func(i int) string { return p.srvs[i]["uuid"].(string) }
 	p.Survival, p.Fork, p.Broken, p.Echo = uuid(0), uuid(1), uuid(2), uuid(3)
-	p.Running[p.Survival] = true
+	p.Running[p.Survival], p.Suspended[p.Fork] = true, true
 
 	p.Write(p.Survival, "server.jar", "the jar of the old panel")
 	p.Write(p.Survival, "eula.txt", "#By changing the setting below to TRUE you are indicating your agreement to our EULA\n#Tue Jan 06 12:00:00 UTC 2026\neula=true\n")
@@ -393,6 +394,10 @@ func (p *Panel) client(w http.ResponseWriter, r *http.Request, body []byte, path
 		Fail(w, 409, "ServerStateConflictException", "This server has not yet completed its installation process, please try again later.")
 		return
 	}
+	if p.Suspended[uuid] && (p.flavour != Pelican || !strings.HasPrefix(path[2], "files")) {
+		Fail(w, 409, "ServerStateConflictException", "This server is currently suspended and the functionality requested is unavailable.")
+		return
+	}
 	root := filepath.Join(p.dir, uuid)
 	switch r.Method + " " + strings.Join(path[2:], "/") {
 	case "GET resources":
@@ -400,7 +405,7 @@ func (p *Panel) client(w http.ResponseWriter, r *http.Request, body []byte, path
 		if p.Running[uuid] {
 			state = "running"
 		}
-		reply(w, 200, object{"object": "stats", "attributes": object{"current_state": state, "is_suspended": uuid == p.Fork,
+		reply(w, 200, object{"object": "stats", "attributes": object{"current_state": state, "is_suspended": false,
 			"resources": object{"memory_bytes": 1 << 30, "cpu_absolute": 12.5, "disk_bytes": 1 << 20, "network_rx_bytes": 1, "network_tx_bytes": 2, "uptime": 3600000}}})
 	case "GET schedules":
 		data := []object{}

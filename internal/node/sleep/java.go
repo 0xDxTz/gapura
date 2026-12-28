@@ -178,7 +178,7 @@ func appendString[T string | []byte](b []byte, s T) []byte {
 func takeString(b []byte, maxChars int) (string, []byte, error) {
 	r := newCursor(b)
 	n, err := query.ReadVarint(r)
-	if err != nil || int(n) > len(r.rest) {
+	if err != nil || uint64(n) > uint64(len(r.rest)) {
 		return "", nil, errProtocol
 	}
 	s := string(r.rest[:n])

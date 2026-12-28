@@ -21,11 +21,12 @@ npm run build:demo   # static demo with the mock, into dist-demo/ (DEMO_BASE set
 |---|---|
 | `src/routes.ts` | every page: address, file, frame |
 | `src/pages/` | one file per page; parts of a page in a folder of the same name |
+| `src/status/` | the public page of a server, `/status/<slug>`: a build of its own (`status.html`), so it imports nothing of the app but plain helpers |
 | `src/frame/` | what surrounds pages: rail, server header, palette, the gate |
 | `src/lib/ui/` | components (`$ui/Button.svelte`), each with its props documented |
 | `src/lib/api/` | `api.servers.power(…)`: one typed function per route. `*.gen.ts` come from Go: `make types` |
 | `src/lib/live/` | shared live state: `session`, `servers`, `events`, `useServer()` |
-| `src/lib/i18n/` | `en.ts` is the source, `id.ts` must have the same keys. Only the chosen language is downloaded |
+| `src/lib/i18n/` | `en.ts` is the source, `id.ts` must have the same keys. Only the chosen language is downloaded. Text that not every visit needs has its own files (`en.admin.ts`, `en.tabs.ts`, …), named in `parts` and loaded with the routes that use it. `id.server*.ts` translate what the panel says |
 | `src/styles/tokens.css` | colours (light and dark on one line), sizes, motion |
 | `src/mock/` | the fake panel: `data.ts` world, `engine.ts` behaviour, `routes.ts` API |
 

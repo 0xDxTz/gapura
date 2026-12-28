@@ -84,5 +84,6 @@ Plain, short, specific. Buttons are verbs ("Create server", "Restore"), the toas
 
 ## Weight budget
 
-First load ≤ 90 kB of JS+CSS gzip (fonts excluded). Editor and charts load on demand. No UI kit, no
+First load ≤ 90 kB of JS+CSS gzip (fonts excluded); the public status page, which strangers open on a
+phone, ≤ 30 kB. Editor and charts load on demand. No UI kit, no
 CSS framework, no CDN: the panel must work on a LAN without internet.

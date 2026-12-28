@@ -26,6 +26,7 @@ const (
 	requestTimeout = 20 * time.Second
 	maxAnswer      = 24 << 20 // all versions of a popular mod are over 1 MB
 	maxCached      = 300
+	maxCachedBytes = 16 << 20 // of one source
 	searchTTL      = time.Minute
 	projectTTL     = 5 * time.Minute
 )
@@ -66,6 +67,7 @@ type client struct {
 
 	mu      sync.Mutex
 	cache   map[string]cached
+	size    int       // of all bodies in it
 	blocked time.Time // the source asked us to wait until then
 }
 
@@ -150,17 +152,20 @@ func (c *client) call(ctx context.Context, path string, in, out any, ttl time.Du
 	if ttl > 0 && len(body) < 2<<20 {
 		c.mu.Lock()
 		defer c.mu.Unlock()
-		if len(c.cache) >= maxCached {
+		full := func() bool { return len(c.cache) >= maxCached || c.size+len(body) > maxCachedBytes }
+		if full() {
 			now := time.Now()
 			for k, v := range c.cache {
-				if now.After(v.expires) || len(c.cache) >= maxCached { // then any will do
+				if now.After(v.expires) || full() { // then any will do
 					delete(c.cache, k)
+					c.size -= len(v.body)
 				}
 			}
 		}
 		if c.cache == nil {
 			c.cache = map[string]cached{}
 		}
+		c.size += len(body) - len(c.cache[key].body) // somebody else may have asked at the same time
 		c.cache[key] = cached{body, time.Now().Add(ttl)}
 	}
 	return nil

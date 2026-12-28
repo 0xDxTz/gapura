@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -290,6 +291,16 @@ func (s *Service) restoreBackup(w http.ResponseWriter, c call) error {
 // ---------- results from the node ----------
 
 func (s *Service) backupDone(nodeID string, r nodeapi.BackupResult) {
+	if r.OK && len(r.Parts) == 0 {
+		// An older node ignores where a backup should go and keeps it.
+		if b, err := s.Store.RunningBackup(s.ctx, nodeID, r.BackupID); err == nil && b.Location == "s3" {
+			r.OK, r.Error = false, "This node is too old for the backup storage. Update it first."
+			go s.confirm(nodeID, b)
+		}
+	}
+	if len(r.Parts) > 10_000 || slices.ContainsFunc(r.Parts, func(p nodeapi.UploadedPart) bool { return len(p.ETag) > 256 }) {
+		r.OK, r.Error = false, "The node reported something impossible."
+	}
 	if len(r.Parts) > 0 && r.OK {
 		// The parts are in the bucket; joining them takes a moment, during which
 		// the node's other events must go on.
@@ -332,13 +343,19 @@ func (s *Service) completeUpload(nodeID string, r nodeapi.BackupResult) {
 		s.Storage.Sweep()
 		return
 	}
-	// The node may forget the result now.
-	if n, err := s.Nodes.Client(nodeID, ""); err == nil {
-		ctx, cancel := context.WithTimeout(s.ctx, callTimeout)
-		defer cancel()
-		if err := n.Do(ctx, "DELETE", backupPath(b), nil, nil); err != nil && !isNotFound(err) {
-			slog.Debug("confirming a backup failed", "backup", b.ID, "err", err)
-		}
+	s.confirm(nodeID, b)
+}
+
+// confirm lets the node forget a backup that belongs in the bucket.
+func (s *Service) confirm(nodeID string, b store.Backup) {
+	n, err := s.Nodes.Client(nodeID, "")
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(s.ctx, callTimeout)
+	defer cancel()
+	if err := n.Do(ctx, "DELETE", backupPath(b), nil, nil); err != nil && !isNotFound(err) {
+		slog.Debug("confirming a backup failed", "backup", b.ID, "err", err)
 	}
 }
 

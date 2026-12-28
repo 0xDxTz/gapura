@@ -73,6 +73,14 @@
     transform: translateX(16px) scale(1.17);
     background: var(--on-gold);
   }
+  /* One in every row: on is plain to see without a column of solid gold beside the one gold button. */
+  .bare input:checked + i {
+    background: color-mix(in srgb, var(--gold-ink) 16%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--gold-ink);
+  }
+  .bare input:checked + i::after {
+    background: var(--gold-ink);
+  }
   input:focus-visible + i {
     outline: 2px solid var(--gold-ink);
     outline-offset: 2px;

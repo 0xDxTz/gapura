@@ -116,7 +116,7 @@
           <p>{project.summary}</p>
           <div class="facts num">
             <span title={t('addons.downloads')}><Download size={13} />{fmt.compact(project.downloads)}</span>
-            <span><Time at={project.updated_at} /></span>
+            <span>{t('addons.changed')} <Time at={project.updated_at} /></span>
           </div>
         </div>
         <div class="act">

@@ -298,6 +298,9 @@ func (s *Service) carryOut(ctx context.Context, m *move) {
 func (s *Service) undo(m *move) {
 	id := m.srv.ID
 	if srv, err := s.Store.GetServer(s.ctx, id, ""); err == nil {
+		if srv.NodeID == m.to.ID {
+			return // it did move, and only the answer of the database got lost: never delete it there
+		}
 		if err := s.apply(s.ctx, srv, false); err != nil {
 			slog.Warn("a server may stay locked until its node connects again", "server", id, "node", srv.NodeName, "err", err)
 		}

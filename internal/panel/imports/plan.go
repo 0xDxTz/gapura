@@ -158,7 +158,7 @@ func (s *Service) plan(ctx context.Context, req api.CreateImportRequest) (api.Im
 
 	eggs := newEggs(s, r, kind, j)
 	for _, srv := range servers {
-		out, src := describe(srv)
+		out, src := describe(kind, srv)
 		out.Owner, out.Node = names[srv.User], nodeNames[srv.Node]
 		if srv.Relationships.Allocations.Object == "null_resource" {
 			return fail(httpx.Invalid("The application key may not read allocations. Give it read permission for everything and try again.",
@@ -208,7 +208,7 @@ func generalWarnings(base *url.URL, k keys, admins, unseen int) []string {
 		list = append(list, "The old panel is reached without encryption, so its keys can be read on the way. Delete them there when you are done.")
 	}
 	if unseen > 0 {
-		list = append(list, fmt.Sprintf("There was no time to look closely at %d servers: whether they are running, their schedules, and whether the Minecraft EULA was accepted.", unseen))
+		list = append(list, fmt.Sprintf("There was no time to look closely at %s: whether it is running, its schedules, and whether the Minecraft EULA was accepted.", count(unseen, "server", "servers")))
 	}
 	return list
 }
@@ -235,7 +235,7 @@ func addWarnings(list *[]string, more ...string) {
 }
 
 // describe takes over what needs no further question.
-func describe(srv remoteServer) (api.ImportServer, *source) {
+func describe(kind flavour, srv remoteServer) (api.ImportServer, *source) {
 	out := api.ImportServer{SourceID: strconv.Itoa(srv.ID), Name: clip(srv.Name, 64), MemoryMB: srv.Limits.Memory, DiskMB: srv.Limits.Disk,
 		Databases: len(srv.Relationships.Databases.Data), Warnings: []string{}, State: "new", Percent: -1}
 	src := &source{UUID: srv.UUID, Description: clip(srv.Description, 1000), OwnerID: strconv.Itoa(srv.User),
@@ -269,13 +269,17 @@ func describe(srv remoteServer) (api.ImportServer, *source) {
 		out.Warnings = append(out.Warnings, "The old panel is restoring a backup of it. Wait until that is done.")
 	}
 	if src.Suspended {
-		out.Warnings = append(out.Warnings, "It is suspended there and will be suspended here.")
+		w := "It is suspended there and will be suspended here."
+		if kind.Panel == "pterodactyl" { // Pelican lets administrators
+			w += " Pterodactyl hands out no files of a suspended server: to bring them over, lift the suspension there while the import runs."
+		}
+		out.Warnings = append(out.Warnings, w)
 	}
 	if n := out.Databases; n > 0 {
 		out.Warnings = append(out.Warnings, fmt.Sprintf("Its %s and what is inside do not come along. Create new ones here, which needs a database host, and copy the contents with a dump.", count(n, "database", "databases")))
 	}
 	if n := len(srv.Relationships.Subusers.Data); n > 0 {
-		out.Warnings = append(out.Warnings, fmt.Sprintf("%s shared there. Add them here as members again.", count(n, "person has access that was", "people have access that was")))
+		out.Warnings = append(out.Warnings, fmt.Sprintf("%s access to it there. Invite them here as members again.", count(n, "other person has", "other people have")))
 	}
 	return out, src
 }
@@ -502,9 +506,13 @@ func (s *Service) look(ctx context.Context, r *remote, imp *api.Import, j *job) 
 				note, err := ask(i, j.Servers[imp.Servers[i].SourceID])
 				mu.Lock()
 				defer mu.Unlock()
-				if err != nil {
+				switch s := status(err); {
+				case s >= 500:
+					addWarnings(&imp.Servers[i].Warnings, "Its node on the old panel does not answer. Files can only be brought over while it is on.")
+				case s >= 400 && s != http.StatusTooManyRequests: // not in this state, for example while it is installed
+				case err != nil:
 					unseen[i] = true
-				} else if note != nil {
+				default:
 					note(&imp.Servers[i])
 				}
 			})
