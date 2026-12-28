@@ -6,6 +6,7 @@ description: The classic mod loader, for older modpacks (Minecraft 1.12.2 and ne
 website: https://files.minecraftforge.net
 version: 2
 color: "#4a5f86"
+verified: true
 runtime: { java: "{{JAVA_VERSION}}" }
 variables:
   - key: EULA

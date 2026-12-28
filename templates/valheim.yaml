@@ -6,9 +6,11 @@ description: A persistent Viking world for you and up to nine friends. Worlds an
 website: https://valheimgame.com/support/a-guide-to-dedicated-servers/
 version: 1
 color: "#b5552f"
+verified: true
 runtime: { steamcmd: true }
 notices:
-  - With crossplay on, players join through a relay and the player count is not shown.
+  - With crossplay on, players join through a relay and the player count is not shown. It needs the package libpulse0 on the node.
+  - The player count is also not shown when the server is not in the server list.
 variables:
   - key: SERVER_PASSWORD
     name: Password

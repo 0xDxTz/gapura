@@ -9,6 +9,8 @@ on:
       templates:
         description: Template ids, separated by spaces
         required: true
+      settings:
+        description: 'Settings to try, as JSON: {"CROSSPLAY": "true"}'
       accept_minecraft_eula:
         description: I accept the Minecraft EULA (https://aka.ms/MinecraftEULA), for Minecraft templates
         type: boolean
@@ -79,22 +81,24 @@ jobs:
           wait
           sudo docker system prune --all --force > /dev/null || true
           df -h /
-      - name: 32-bit libraries for SteamCMD
+      - name: Libraries for SteamCMD and Unity
         timeout-minutes: 5
         run: |
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "15";\n' | sudo tee /etc/apt/apt.conf.d/99patient > /dev/null
           sudo apt-get update -qq
-          sudo apt-get install -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 > /dev/null
+          sudo apt-get install -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 libpulse0 > /dev/null
       - name: Install, play, stop, start again
         env:
           TEMPLATE: ${{ matrix.template }}
+          SETTINGS: ${{ inputs.settings }}
           ACCEPT_MINECRAFT_EULA: ${{ inputs.accept_minecraft_eula }}
         run: |
           # Larger games than this machine's memory still get through with swap.
           sudo fallocate -l 8G /verify.swap && sudo chmod 600 /verify.swap
           sudo mkswap -q /verify.swap && sudo swapon /verify.swap
           chmod +x gapura
-          sudo OUT="$PWD/out" ACCEPT_MINECRAFT_EULA="$ACCEPT_MINECRAFT_EULA" .github/scripts/verify-template.sh ./gapura "$TEMPLATE"
+          sudo OUT="$PWD/out" SETTINGS="$SETTINGS" \
+            ACCEPT_MINECRAFT_EULA="$ACCEPT_MINECRAFT_EULA" .github/scripts/verify-template.sh ./gapura "$TEMPLATE"
       - name: Result
         if: always()
         run: |

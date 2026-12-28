@@ -45,7 +45,7 @@ rust)
 	save='server/main/*.sav'
 	ready_wait=900
 	;;
-satisfactory) save='.config/Epic/FactoryGame/Saved/SaveGames/*.sav' ;;
+satisfactory) save='.config/Epic/FactoryGame/Saved/SaveGames/server/*.sav' ;;
 seven-days-to-die)
 	vars='{"VISIBILITY": "0"}'
 	command=gettime answer='Day [0-9]+'
@@ -67,6 +67,8 @@ minecraft-*)
 	save='world/level.dat'
 	;;
 esac
+
+[ -z "${SETTINGS:-}" ] || vars=$(jq -cn --argjson a "$vars" --argjson b "$SETTINGS" '$a + $b')
 
 # ---------- helpers ----------
 
@@ -154,7 +156,9 @@ pass "installed in $took s, $(du -sh "$root" | cut -f1)"
 
 # What the game is linked against and this machine does not have.
 find "$root" -name '*.so*' -type f -exec sh -c 'ldd "$1" 2>/dev/null | sed -n "s|^.*\(lib[^ ]*\) => not found|$1 needs \1|p"' _ {} \; |
-	sed "s|$root/||" | grep -v '^\.steamcmd' >"$out/missing-libraries.txt" || true
+	sed "s|$root/||" | grep -v '^\.steamcmd' | while read -r file needs lib; do
+	[ -n "$(find "$root" -name "$lib" -print -quit)" ] || echo "$file $needs $lib"
+done >"$out/missing-libraries.txt" || true
 
 touch "$out/.start"
 power start
@@ -226,6 +230,20 @@ if [ -n "$command" ]; then
 	done
 	if [ -n "$said" ]; then pass "console command \`$command\` answers \`${said:0:80}\`"; else bad "no answer to the console command $command"; fi
 fi
+# Some games have no world until a player has set the server up.
+if [ "$id" = satisfactory ]; then
+	ask() { # FUNCTION JSON [token]
+		curl -sSk --max-time 60 -H 'Content-Type: application/json' ${3:+-H "Authorization: Bearer $3"} \
+			--data "{\"function\": \"$1\", \"data\": $2}" https://127.0.0.1:22500/api/v1
+	}
+	token=$(ask PasswordlessLogin '{"MinimumPrivilegeLevel": "InitialAdmin"}' | jq -r .data.authenticationToken)
+	token=$(ask ClaimServer '{"ServerName": "Gapura CI", "AdminPassword": "only-for-this-run"}' "$token" | jq -r .data.authenticationToken)
+	ask CreateNewGame '{"NewGameData": {"SessionName": "CI", "bSkipOnboarding": true}}' "$token" | tee "$out/new-game.json"
+	sleep 60
+	ask QueryServerState '{}' "$token" >"$out/state.json"
+	note "- claimed it and began a game: $(jq -c '.data.serverGameState | {activeSessionName, isGameRunning, playerLimit, totalGameDuration}' "$out/state.json")"
+fi
+
 memory_peak=$(cat "/sys/fs/cgroup$(systemctl show "gapura-$server.service" --property=ControlGroup --value 2>/dev/null)/memory.peak" 2>/dev/null || echo 0)
 note "- peak memory with file cache $((memory_peak >> 20)) MB, uses $(api GET "/servers/$server" | jq -r '"\(.stats.memory_mb) MB, \(.stats.processes) processes"')"
 

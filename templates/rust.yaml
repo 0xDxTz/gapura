@@ -98,7 +98,6 @@ start: |
     +server.seed "${MAP_SEED:-$(cat random-seed.txt)}" +server.pve "$PVE" "$@"
 env:
   LD_LIBRARY_PATH: ./RustDedicated_Data/Plugins/x86_64:.
-tty: true
 stop: { command: quit, timeout_seconds: 120 }
 ready: { regex: 'Server startup complete' }
 query: { type: source, port: query }
