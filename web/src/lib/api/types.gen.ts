@@ -3,6 +3,272 @@ import type { Limits, Template } from './template'
 import type { State } from './state'
 
 //////////
+// source: features.go
+
+/**
+ * BackupStorage is the S3-compatible bucket for backups away from the node.
+ * Nodes never see its keys: they get presigned addresses.
+ */
+export interface BackupStorage {
+  configured: boolean;
+  endpoint: string; // https://s3.example.com
+  region: string;
+  bucket: string;
+  prefix: string;
+  path_style: boolean;
+  access_key: string;
+  default: boolean; // new backups go here unless asked otherwise
+}
+export interface SaveBackupStorageRequest {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  prefix: string;
+  path_style: boolean;
+  access_key: string;
+  secret_key?: string; // empty keeps the saved one
+  default: boolean;
+}
+export interface TransferRequest {
+  node_id: string;
+  ports?: { [key: string]: number /* int */}; // by port name; missing = automatic
+}
+export interface Transfer {
+  to_node_id: string;
+  to_node_name: string;
+  state: string; // packing|copying|unpacking|failed
+  percent: number /* int */; // of the present state, -1 = unknown
+  error?: string;
+  started_at: string;
+}
+export interface SSHKey {
+  id: string;
+  name: string;
+  type: string; // ssh-ed25519
+  fingerprint: string;
+  created_at: string;
+  last_used_at?: string;
+}
+export interface CreateSSHKeyRequest {
+  name: string; // empty = the comment of the key
+  public_key: string;
+}
+/**
+ * PasswordLink lets one person choose a password once, without the admin
+ * knowing it.
+ */
+export interface PasswordLink {
+  url: string;
+  expires_at: string;
+}
+export interface PasswordLinkInfo {
+  username: string;
+}
+export interface UsePasswordLinkRequest {
+  token: string;
+  password: string;
+}
+export interface DatabaseHost {
+  id: string;
+  name: string;
+  host: string;
+  port: number /* int */;
+  username: string;
+  public_host: string; // what games connect to; empty = host
+  max_databases: number /* int */; // 0 = no limit
+  databases: number /* int */;
+  created_at: string;
+}
+export interface SaveDatabaseHostRequest {
+  name: string;
+  host: string;
+  port: number /* int */;
+  username: string;
+  password?: string; // empty keeps the saved one
+  public_host: string;
+  max_databases: number /* int */;
+}
+export interface Database {
+  id: string;
+  name: string;
+  username: string;
+  password?: string; // only for callers with databases.write
+  host: string;
+  port: number /* int */;
+  host_id: string;
+  host_name: string;
+  created_at: string;
+}
+/**
+ * DatabaseList also says whether another one may be created.
+ */
+export interface DatabaseList {
+  items: Database[];
+  hosts: Named[]; // where the caller could create one
+  remaining: number /* int */; // of the owner's quota, -1 = no limit
+}
+export interface Named {
+  id: string;
+  name: string;
+}
+export interface CreateDatabaseRequest {
+  name: string; // the panel puts s_<server id>_ in front
+  host_id?: string;
+}
+/**
+ * Addon is a plugin or mod the panel installed.
+ */
+export interface Addon {
+  id: string;
+  source: string; // modrinth|hangar
+  project_id: string;
+  slug: string;
+  name: string;
+  icon?: string; // path on the panel
+  url: string; // project page
+  version_id: string;
+  version: string;
+  file: string;
+  enabled: boolean;
+  dependency: boolean; // came along with another one
+  missing: boolean; // its file is gone or was replaced by hand
+  update?: AddonUpdate;
+  installed_at: string;
+}
+export interface AddonUpdate {
+  version_id: string;
+  version: string;
+}
+/**
+ * AddonList is empty with Supported false when the template has no add-ons.
+ */
+export interface AddonList {
+  supported: boolean;
+  kind: string; // plugin|mod
+  game_version: string; // what is searched for; empty = unknown
+  sources: string[];
+  items: Addon[];
+  unmanaged: string[]; // files in the folder nobody installed here
+}
+export interface AddonProject {
+  source: string;
+  id: string;
+  slug: string;
+  name: string;
+  summary: string;
+  author: string;
+  downloads: number /* int */;
+  icon?: string; // path on the panel
+  url: string;
+  categories: string[];
+  updated_at: string;
+  installed_id?: string; // of the Addon
+}
+export interface AddonVersion {
+  id: string;
+  version: string;
+  channel: string; // release|beta|alpha
+  game_versions: string[];
+  compatible: boolean;
+  size_bytes: number /* int64 */;
+  published_at: string;
+}
+export interface AddonProjectDetail {
+  AddonProject: AddonProject;
+  versions: AddonVersion[]; // newest first, at most 50
+}
+export interface InstallAddonRequest {
+  source: string;
+  project_id: string;
+  version_id?: string; // empty = newest compatible release
+}
+export interface UpdateAddonRequest {
+  enabled?: boolean;
+  version_id?: string; // "" = newest compatible release
+}
+/**
+ * AddonChange tells what one install or update did, dependencies included.
+ */
+export interface AddonChange {
+  items: Addon[];
+  warnings: string[];
+}
+export interface PublicStatusSettings {
+  slug: string; // empty = no public page
+  show_players: boolean;
+  url: string; // set by the panel
+}
+/**
+ * PublicStatus is all a stranger may see.
+ */
+export interface PublicStatus {
+  name: string;
+  game: string;
+  color: string;
+  emblem: string;
+  state: State; // online|offline|starting|sleeping, never more detail
+  address: string;
+  players?: Players; // names only when the owner shows them
+  updated_at: string;
+}
+export interface CreateImportRequest {
+  url: string;
+  application_key: string; // ptla_…
+  client_key: string; // ptlc_… of an admin; needed for files
+}
+/**
+ * Import is both the plan people choose from and the progress of running it.
+ */
+export interface Import {
+  id: string;
+  url: string;
+  panel: string; // pterodactyl|pelican
+  state: string; // planned|running|done|failed|cancelled
+  error?: string;
+  users: ImportUser[];
+  servers: ImportServer[];
+  warnings: string[]; // what will not come along
+  created_at: string;
+}
+export interface ImportUser {
+  source_id: string;
+  username: string;
+  email: string;
+  admin: boolean; // there; everyone becomes an ordinary user here
+  user_id?: string; // the existing or created user here
+  state: string; // new|exists|created|failed
+  error?: string;
+}
+export interface ImportServer {
+  source_id: string;
+  name: string;
+  owner: string; // username there
+  egg: string;
+  template_id: string; // proposal: a catalog template or the converted egg
+  template_name: string;
+  node: string; // there
+  memory_mb: number /* int */;
+  disk_mb: number /* int */;
+  databases: number /* int */;
+  running: boolean;
+  warnings: string[];
+  server_id?: string; // once created here
+  state: string; // new|waiting|creating|packing|copying|done|failed|skipped
+  percent: number /* int */; // -1 = unknown
+  error?: string;
+}
+export interface RunImportRequest {
+  users: string[]; // source ids
+  servers: ImportServerChoice[];
+}
+export interface ImportServerChoice {
+  source_id: string;
+  template_id?: string; // empty = the proposal
+  node_id?: string; // empty = automatic
+  files: boolean;
+}
+
+//////////
 // source: types.go
 /*
 Package api holds every JSON type exchanged between the panel and its
@@ -62,6 +328,7 @@ export interface Quota {
   memory_mb: number /* int */;
   cpu_percent: number /* int */;
   disk_mb: number /* int */;
+  databases: number /* int */; // unlike the others 0 means none
 }
 export interface CreateUserRequest {
   username: string;
@@ -196,6 +463,7 @@ export interface NodeJoin {
  * 	installing → offline ⇄ starting → running → stopping → offline
  * 	                                      ↘ crashed
  * 	install_failed
+ * 	running → sleeping (nobody was on for a while) → starting (somebody joined, or start)
  */
 export type ServerState = string;
 export interface Server {
@@ -212,7 +480,7 @@ export interface Server {
   color: string;
   emblem: string; // seed of the generated picture; the id unless someone chose another
   state: State;
-  busy: string; // what keeps a stopped server from starting: ""|"restore"
+  busy: string; // what keeps a stopped server from starting: ""|"restore"|"transfer"
   suspended: boolean;
   address: string; // host:port of the primary port
   ports: ServerPort[];
@@ -241,6 +509,15 @@ export interface ServerDetail extends Server {
    * RestartAt is when a crashed server starts again by itself; missing: it does not.
    */
   restart_at?: string;
+  /**
+   * SleepMinutes without players until the server sleeps, 0 = never. A sleeping
+   * server uses no memory and wakes when somebody joins. SleepSupported says
+   * whether the template can do that.
+   */
+  sleep_minutes: number /* int */;
+  sleep_supported: boolean;
+  public_status: PublicStatusSettings;
+  transfer?: Transfer;
 }
 export interface SFTPInfo {
   enabled: boolean;
@@ -291,6 +568,8 @@ export interface UpdateServerRequest {
   auto_start?: boolean;
   crash_restart?: boolean;
   emblem?: string;
+  sleep_minutes?: number /* int */;
+  public_status?: PublicStatusSettings; // url is ignored
 }
 export interface PowerRequest {
   action: string; // start|stop|restart|kill
@@ -314,10 +593,12 @@ export const PermSettingsRead = "settings.read";
 export const PermSettingsWrite = "settings.write";
 export const PermActivityRead = "activity.read";
 export const PermMembersManage = "members.manage";
+export const PermDatabasesRead = "databases.read";
+export const PermDatabasesWrite = "databases.write";
 /**
  * Permissions a member can be given. Owners and admins have all of them.
  */
-export type Perm = typeof PermConsoleRead | typeof PermConsoleWrite | typeof PermPower | typeof PermFilesRead | typeof PermFilesWrite | typeof PermBackupsRead | typeof PermBackupsWrite | typeof PermSchedulesRead | typeof PermSchedulesWrite | typeof PermSettingsRead | typeof PermSettingsWrite | typeof PermActivityRead | typeof PermMembersManage;
+export type Perm = typeof PermConsoleRead | typeof PermConsoleWrite | typeof PermPower | typeof PermFilesRead | typeof PermFilesWrite | typeof PermBackupsRead | typeof PermBackupsWrite | typeof PermSchedulesRead | typeof PermSchedulesWrite | typeof PermSettingsRead | typeof PermSettingsWrite | typeof PermActivityRead | typeof PermMembersManage | typeof PermDatabasesRead | typeof PermDatabasesWrite;
 export interface Member {
   user_id: string;
   username: string;
@@ -362,12 +643,14 @@ export interface Backup {
   size_bytes: number /* int64 */;
   sha256?: string;
   locked: boolean; // never removed by rotation
+  location: string; // node|s3
   created_by: string; // username or "schedule: <name>"
   created_at: string;
   completed_at?: string;
 }
 export interface CreateBackupRequest {
   name: string;
+  location?: string; // node|s3; empty = the default
 }
 export interface UpdateBackupRequest {
   name?: string;
@@ -416,7 +699,8 @@ export interface Webhook {
   id: string;
   name: string;
   url: string;
-  format: string; // json|discord
+  format: string; // json|discord|telegram
+  chat_id?: string; // telegram; url is empty then
   events: string[]; // event names, "server.*" or "*"
   enabled: boolean;
   last_status?: string; // "200 OK" or an error
@@ -429,6 +713,11 @@ export interface SaveWebhookRequest {
   format: string;
   events: string[];
   enabled: boolean;
+  /**
+   * Telegram only. An empty token keeps the saved one.
+   */
+  bot_token?: string;
+  chat_id?: string;
 }
 export interface CreatedWebhook extends Webhook {
   secret: string; // shown once
@@ -465,6 +754,8 @@ export interface ImportTemplateResult {
  * 	server ws, down: hello{state,busy,stats,lines} line{lines} state{state,busy} stats{stats}
  * 	                 install{lines} backup{backup} backup_deleted{backup} error{message}
  * 	                 restore{backup,message}: a restore ended; message says why it failed, empty = it worked
+ * 	                 transfer{transfer}: progress; without transfer it ended well
+ * 	                 addons{}: the list of add-ons changed
  * 	server ws, up:   command{command}
  * 	/api/events:     state{server_id,state,busy} stats{server_id,stats}
  * 	                 node{node_id,online,node_stats} server_deleted{server_id} server_created{server_id}
@@ -481,6 +772,7 @@ export interface Frame {
   online?: boolean;
   lines?: ConsoleLine[];
   backup?: Backup;
+  transfer?: Transfer;
   command?: string;
   message?: string;
 }

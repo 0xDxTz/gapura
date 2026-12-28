@@ -139,6 +139,34 @@ GET/POST /api/servers/{id}/schedules []Schedule / SaveScheduleRequest → Schedu
 PUT/DELETE /api/servers/{id}/schedules/{sid}   POST …/{sid}/run → 202
    (a schedule step needs the permission of its action from whoever saves it)
 ```
+more, public
+GET    /api/public/status/{slug}              → PublicStatus; …/badge.svg is a small picture of it; cached 10 s, rate limited
+GET    /api/auth/password-link?token=         → PasswordLinkInfo
+POST   /api/auth/password-link UsePasswordLinkRequest → 204, ends all sessions of the account
+
+more, account
+GET/POST /api/account/ssh-keys                []SSHKey / CreateSSHKeyRequest → SSHKey     DELETE …/{kid}   (for SFTP)
+
+more, admin
+POST   /api/users/{uid}/password-link         → PasswordLink (24 h, once)
+GET/PUT/DELETE /api/backup-storage            BackupStorage / SaveBackupStorageRequest → BackupStorage; DELETE refuses while backups are there
+POST   /api/backup-storage/test SaveBackupStorageRequest → 204   writes, reads and deletes a small object
+GET/POST /api/database-hosts                  []DatabaseHost / SaveDatabaseHostRequest → DatabaseHost
+PATCH/DELETE /api/database-hosts/{hid}        (PATCH takes SaveDatabaseHostRequest; both test the login; DELETE refuses while in use)
+POST   /api/servers/{id}/transfer TransferRequest → 202, server must be offline    DELETE cancels or dismisses a failed one
+GET/POST /api/imports                         []Import / CreateImportRequest → Import (planned; nothing is changed yet)
+GET/DELETE /api/imports/{iid}                 DELETE cancels and forgets the credentials    POST …/{iid}/run RunImportRequest → 202
+
+more, one server
+GET/POST /api/servers/{id}/databases          DatabaseList / CreateDatabaseRequest → Database   [databases.read / write]
+DELETE /api/servers/{id}/databases/{did}      POST …/{did}/password → Database (new password)   [databases.write]
+GET    /api/servers/{id}/addons               → AddonList; ?updates=1 also looks for newer versions   [files.read]
+GET    /api/servers/{id}/addons/search?q=&source=&sort=&cursor=  → Page[AddonProject]            [files.read]
+GET    /api/servers/{id}/addons/projects/{source}/{pid} → AddonProjectDetail                    [files.read]
+POST   /api/servers/{id}/addons InstallAddonRequest → AddonChange (with required dependencies)  [files.write]
+PATCH/DELETE /api/servers/{id}/addons/{aid}   UpdateAddonRequest → AddonChange / 204            [files.write]
+GET    /api/addon-icons/{key}                 pictures of projects, fetched and cached by the panel, any signed-in user
+
 `{sid}` = session or schedule id. Anything else under `/api/` is a JSON 404; every other path serves
 the UI (`index.html` fallback, hashed assets immutable-cached).
 
@@ -160,6 +188,8 @@ POST /v1/servers/{id}/backups BackupRequest → 202 (result arrives as an event)
 GET|DELETE /v1/servers/{id}/backups/{bid}    POST …/{bid}/restore RestoreRequest → 202 (a "restore" event ends it)
      HEAD tells how a backup whose event was missed ended: 200 with ETag "<sha256>" and Content-Length,
      409 while it is being made, 404 when it failed
+POST /v1/servers/{id}/files/fetch FetchRequest → api.FileEntry; https only, checked against its hash, never to private addresses
+POST /v1/servers/{id}/restore RestoreFromURLRequest → 202 (ends with a restore event)
 GET  /v1/servers/{id}/sftp?read_only=1  WebSocket, binary messages = SFTP byte stream
 ```
 
@@ -183,6 +213,10 @@ A person who can write files or install plugins on a server runs arbitrary code 
   directory, other servers, home directories, or the shim socket of other servers. No new privileges.
   `strong`: root node, one uid per server, systemd sandbox. `sandbox`: unprivileged node, bubblewrap.
   `none`: neither is available; the node says so in `warnings`.
+- What a game sees of the host is a list of what it needs, not of what is hidden: `/usr`, name service, time zone and
+  certificates from `/etc`, and `/opt` with Wine. So `/etc/gapura`, `/var`, `/srv` and sockets in `/run` do not exist for it.
+  Its environment holds its variables and nothing of the node's. System calls that no game needs and that work without
+  privileges (kernel keyring, bpf, io_uring, user namespaces, ...) are refused.
 - Node file code always works through `os.Root`; a symlink made by a game can never lead out.
 - Tokens (session, API key, node) are 256-bit random and stored as SHA-256; passwords are argon2id.
   Session cookies end after 30 days without use and after 90 days in any case.
@@ -190,7 +224,8 @@ A person who can write files or install plugins on a server runs arbitrary code 
 - First-run setup needs a one-time code from the log, so a fresh panel on a public IP cannot be claimed
   by a stranger.
 - SFTP takes the account password (with the six digits appended when two-factor is on; every connection
-  needs a fresh code) or, more practical then, an API key.
+  needs a fresh code) or, more practical then, an API key. An open connection ends within half a minute when the
+  account, its access, or the password or key it came in with is gone.
 - Games share the machine's network, so any of them can reach the panel on 127.0.0.1. Loopback is therefore
   never trusted: no route has an exemption for it, and `X-Forwarded-For` and `-Proto` count only from
   `--trusted-proxy` networks (default: none) or over `--listen unix:/path`. The socket is the better choice

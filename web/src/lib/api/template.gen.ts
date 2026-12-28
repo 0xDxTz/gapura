@@ -42,6 +42,7 @@ export interface Template {
   ready?: Ready;
   files?: ConfigFile[]; // patched before every start
   query?: Query;
+  addons?: Addons;
   /**
    * Notices are shown before creation (EULA, needs a licence key, ...).
    */
@@ -126,4 +127,19 @@ export interface ConfigFile {
 export interface Query {
   type: string; // minecraft|bedrock|source
   port: string; // port name
+}
+/**
+ * Addons says which plugins or mods fit and where they go, for the installer
+ * on the Add-ons tab.
+ */
+export interface Addons {
+  kind: string; // plugin|mod
+  dir: string; // from the server root: "plugins"
+  loaders: string[]; // as Modrinth names them, best first: [paper, spigot, bukkit]
+  hangar?: string; // platform there: PAPER|VELOCITY|WATERFALL
+  /**
+   * VersionFile is written by the install script and holds the real game
+   * version, because the variable may say "latest".
+   */
+  version_file?: string;
 }
