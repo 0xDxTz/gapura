@@ -228,6 +228,7 @@ func TestValidateFiles(t *testing.T) {
 		{Path: "a", Format: "ini"},
 		{Path: "a", Format: "text", Set: map[string]string{"# port": "port 1"}},
 		{Path: "a", Format: "ini", Set: map[string]string{"a": "{{NOPE}}"}},
+		{Path: "a", Format: "ini", Set: map[string]string{"a": "b"}, Keep: []string{"b"}},
 	} {
 		tpl.Files = []ConfigFile{f}
 		if tpl.Validate() == nil {

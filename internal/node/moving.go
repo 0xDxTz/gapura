@@ -73,6 +73,20 @@ func (s *server) freeze() error {
 	}
 }
 
+// settle writes settings into the files that wait for the next start. The other
+// node cannot know that they were changed; there, what the files say is right.
+func (s *server) settle() {
+	s.mu.Lock()
+	spec, uid, installed := s.spec, s.saved.UID, s.saved.Installed
+	s.mu.Unlock()
+	if !installed {
+		return // it is only about to arrive here
+	}
+	if err := s.applyFiles(spec.Template.Files, variables(spec), uid); err != nil {
+		s.n.log.Warn("the settings of a server could not be written before it moves", "server", s.id, "err", err)
+	}
+}
+
 // fileRoutes is the file API behind useFiles.
 func (n *Node) fileRoutes() http.Handler {
 	mux := http.NewServeMux()
@@ -123,7 +137,7 @@ func (n *Node) MovedIn(id string) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.saved.Installed, s.saved.InstallError, s.saved.State = true, "", offline
+	s.saved.Installed, s.saved.InstallError, s.saved.State, s.saved.Written = true, "", offline, nil
 	s.disk.expire()
 	if err := s.save(); err != nil {
 		return err

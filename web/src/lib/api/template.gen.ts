@@ -123,6 +123,12 @@ export interface ConfigFile {
    * path; text: the key is a line prefix, the whole line is replaced.
    */
   set: { [key: string]: string};
+  /**
+   * Keep names keys of Set that people also change in the game. They are
+   * written when the setting was changed in the panel, and otherwise only
+   * where the file says nothing.
+   */
+  keep?: string[];
 }
 export interface Query {
   type: string; // minecraft|bedrock|source

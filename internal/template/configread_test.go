@@ -38,7 +38,7 @@ func TestReadSettingsReverses(t *testing.T) {
 		for _, value := range []string{"", "plain", "with = and: # \\ things", "ünïcödé 😀", "42", "true"} {
 			root, dir := openRoot(t)
 			f := ConfigFile{Path: "f", Format: format, Create: true, Set: set}
-			if err := ApplyFile(root, f, map[string]string{"A": value}); err != nil {
+			if _, err := ApplyFile(root, f, map[string]string{"A": value}, nil); err != nil {
 				t.Fatal(err)
 			}
 			b, err := os.ReadFile(dir + "/f")

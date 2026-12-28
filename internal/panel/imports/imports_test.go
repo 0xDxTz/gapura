@@ -447,6 +447,9 @@ func TestRun(t *testing.T) {
 			if e.file(s.ID, "server.jar") != "the jar of the old panel" || !strings.HasPrefix(e.file(s.ID, "world/level.dat"), "world ") {
 				t.Error("the files did not come along")
 			}
+			if w := srv(imp, "Survival").Warnings; !has(w, "port 25565, which is outside the range of the node, 22600 to 22699") {
+				t.Errorf("no word about the port: %q", w)
+			}
 			if e.node.scripts[s.ID] == "" {
 				t.Error("a catalog template was not installed")
 			}

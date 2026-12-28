@@ -503,9 +503,29 @@ func (x *run) create(c api.ImportServerChoice, plan api.ImportServer, src source
 			for _, p := range lost {
 				addWarnings(&o.Warnings, fmt.Sprintf("Its %s port %d is taken on the new node, so it got another one.", p, set.ports[p]))
 			}
+			addWarnings(&o.Warnings, x.strayPorts(id)...)
 		})
 	}
 	return id, err
+}
+
+// strayPorts warns about ports that came along although the node keeps to
+// others: its firewall may only let those in.
+func (x *run) strayPorts(id string) (warnings []string) {
+	srv, err := x.s.Store.GetServer(x.ctx, id, "")
+	if err != nil {
+		return nil // deleted meanwhile; the next step says so
+	}
+	n, err := x.s.Store.GetNode(x.ctx, srv.NodeID)
+	if err != nil {
+		return nil
+	}
+	for _, p := range srv.Ports {
+		if p.Port < n.PortStart || p.Port > n.PortEnd {
+			warnings = append(warnings, fmt.Sprintf("It kept its %s port %d, which is outside the range of the node, %d to %d. Make sure the firewall there lets it in.", p.Name, p.Port, n.PortStart, n.PortEnd))
+		}
+	}
+	return warnings
 }
 
 // saveTemplate puts a converted egg among the templates, once.

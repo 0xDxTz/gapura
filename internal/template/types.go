@@ -110,6 +110,10 @@ type ConfigFile struct {
 	// Set maps a key to an interpolated value. ini: "section.key"; json/yaml: dotted
 	// path; text: the key is a line prefix, the whole line is replaced.
 	Set map[string]string `yaml:"set" json:"set"`
+	// Keep names keys of Set that people also change in the game. They are
+	// written when the setting was changed in the panel, and otherwise only
+	// where the file says nothing.
+	Keep []string `yaml:"keep,omitempty" json:"keep,omitempty"`
 }
 
 type Query struct {

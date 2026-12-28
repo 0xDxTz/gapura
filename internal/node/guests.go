@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/0xDxTz/game-panel/internal/node/volume"
-	"github.com/0xDxTz/game-panel/internal/template"
 )
 
 // guests knows whom a sleeping Minecraft server would let in, so that a
@@ -23,7 +22,8 @@ import (
 type guests struct {
 	mu     sync.Mutex
 	vol    volume.Volume
-	forced map[string]string // what the template writes into server.properties at the next start
+	forced map[string]string // what the next start writes into server.properties
+	fill   map[string]string // and what it writes only when the file says nothing
 	seen   [3]stamp
 	names  map[string]bool // nil = everybody
 }
@@ -38,10 +38,10 @@ const (
 	maxGuestList  = 1 << 20
 )
 
-func (g *guests) set(vol volume.Volume, forced map[string]string) {
+func (g *guests) set(vol volume.Volume, forced, fill map[string]string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.vol, g.forced = vol, forced
+	g.vol, g.forced, g.fill = vol, forced, fill
 	g.seen = [3]stamp{} // read again at the next visit
 }
 
@@ -84,7 +84,10 @@ func (g *guests) read(files [3]*os.File) map[string]bool {
 	on := func(key string) bool {
 		value, ok := g.forced[key]
 		if !ok {
-			value = props[key]
+			value, ok = props[key]
+		}
+		if !ok {
+			value = g.fill[key]
 		}
 		return strings.EqualFold(value, "true")
 	}
@@ -115,18 +118,14 @@ func readSmall(f *os.File, limit int64) ([]byte, bool) {
 	return b, err == nil && int64(len(b)) <= limit
 }
 
-// forcedProperties is what a start would write into server.properties. A
-// setting changed while the server sleeps is there before it is in the file.
-// Called with s.mu held.
-func (s *server) forcedProperties() map[string]string {
-	out := map[string]string{}
-	vars := variables(s.spec)
+// nextProperties is what a start would write into server.properties, always
+// and only where nothing is. A setting changed while the server sleeps is
+// there before it is in the file. Called with s.mu held.
+func (s *server) nextProperties() (forced, fill map[string]string) {
 	for _, f := range s.spec.Template.Files {
 		if path.Clean("/"+f.Path) == "/server.properties" {
-			for key, value := range f.Set {
-				out[key] = strings.TrimSpace(template.Expand(value, vars))
-			}
+			forced, fill = f.Pending(variables(s.spec), lastWritten(s.saved.Written, f))
 		}
 	}
-	return out
+	return forced, fill
 }

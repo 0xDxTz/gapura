@@ -29,31 +29,45 @@ type edit struct {
 // atomically and only when something changed. A missing file is skipped unless
 // f.Create is set. Because the game controls the directory, all access goes
 // through root and only regular files are opened.
-func ApplyFile(root *os.Root, f ConfigFile, vars map[string]string) error {
-	if err := applyFile(root, f, vars); err != nil {
-		return fmt.Errorf("%s: %w", f.Path, err)
+//
+// last is what an earlier call returned for this file: the settings behind its
+// kept keys (see ConfigFile.Keep). An empty map means that there was none yet,
+// nil that nobody knows; then what the file says is right.
+func ApplyFile(root *os.Root, f ConfigFile, vars, last map[string]string) (written map[string]string, err error) {
+	if written, err = applyFile(root, f, vars, last); err != nil {
+		return nil, fmt.Errorf("%s: %w", f.Path, err)
 	}
-	return nil
+	return written, nil
 }
 
-func applyFile(root *os.Root, f ConfigFile, vars map[string]string) error {
+func applyFile(root *os.Root, f ConfigFile, vars, last map[string]string) (map[string]string, error) {
 	old, info, err := readConfig(root, f.Path)
 	if errors.Is(err, fs.ErrNotExist) {
 		if !f.Create {
-			return nil
+			return nil, nil
 		}
 		err = nil
 	} else if err != nil {
-		return err
+		return nil, err
 	}
 
-	edits := make([]edit, 0, len(f.Set))
+	edits, written := make([]edit, 0, len(f.Set)), map[string]string{}
+	var find func(key string) (string, bool)
 	for _, key := range slices.Sorted(maps.Keys(f.Set)) {
-		e := edit{key: key, value: f.Set[key]}
-		if n := len(e.value); (f.Format == "json" || f.Format == "yaml") && n >= 2 && e.value[0] == '"' && e.value[n-1] == '"' {
-			e.value, e.forceString = e.value[1:n-1], true
+		e := f.edit(key, vars)
+		if f.kept(key) {
+			written[key] = e.value
+			if f.settled(e, last) {
+				if find == nil {
+					if find = finder(f.Format, old); find == nil {
+						find = func(string) (string, bool) { return "", false } // the patch below says what is wrong
+					}
+				}
+				if _, there := find(key); there {
+					continue
+				}
+			}
 		}
-		e.value = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\x00", "").Replace(Expand(e.value, vars))
 		edits = append(edits, e)
 	}
 
@@ -73,12 +87,48 @@ func applyFile(root *os.Root, f ConfigFile, vars map[string]string) error {
 		err = fmt.Errorf("unknown format %q", f.Format)
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if info != nil && bytes.Equal(old, patched) {
-		return nil
+		return written, nil
 	}
-	return replaceFile(root, f.Path, patched, info)
+	return written, replaceFile(root, f.Path, patched, info)
+}
+
+func (f ConfigFile) edit(key string, vars map[string]string) edit {
+	e := edit{key: key, value: f.Set[key]}
+	if n := len(e.value); (f.Format == "json" || f.Format == "yaml") && n >= 2 && e.value[0] == '"' && e.value[n-1] == '"' {
+		e.value, e.forceString = e.value[1:n-1], true
+	}
+	e.value = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ", "\x00", "").Replace(Expand(e.value, vars))
+	return e
+}
+
+// kept also knows the lists of invited players without being told: servers keep
+// the template they were made from, and in those from before Keep existed a
+// start would still open a server that somebody closed with "whitelist on".
+func (f ConfigFile) kept(key string) bool {
+	return slices.Contains(f.Keep, key) || path.Clean(f.Path) == "server.properties" && slices.Contains([]string{"white-list", "enforce-whitelist", "allow-list"}, key)
+}
+
+// settled reports whether a kept setting is as it was, so that the file wins.
+func (f ConfigFile) settled(e edit, last map[string]string) bool {
+	value, known := last[e.key]
+	return last == nil || known && value == e.value
+}
+
+// Pending tells what ApplyFile would write now: set replaces what the file
+// says, fill is for keys that it does not have.
+func (f ConfigFile) Pending(vars, last map[string]string) (set, fill map[string]string) {
+	set, fill = map[string]string{}, map[string]string{}
+	for key := range f.Set {
+		if e := f.edit(key, vars); f.kept(key) && f.settled(e, last) {
+			fill[key] = e.value
+		} else {
+			set[key] = e.value
+		}
+	}
+	return set, fill
 }
 
 func readConfig(root *os.Root, name string) ([]byte, os.FileInfo, error) {

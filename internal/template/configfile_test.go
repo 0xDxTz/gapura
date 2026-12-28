@@ -2,6 +2,7 @@ package template
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -131,7 +132,7 @@ top: "t"
 			}
 			f := ConfigFile{Path: "f", Format: tt.format, Set: tt.set}
 			for range 2 { // a second start must not change anything
-				if err := ApplyFile(root, f, vars); err != nil {
+				if _, err := ApplyFile(root, f, vars, nil); err != nil {
 					t.Fatal(err)
 				}
 				got, err := os.ReadFile(file)
@@ -163,14 +164,14 @@ func TestApplyFileCreates(t *testing.T) {
 	}
 	for format, content := range want {
 		f := ConfigFile{Path: "deep/er/" + format, Format: format, Set: set}
-		if err := ApplyFile(root, f, nil); err != nil {
+		if _, err := ApplyFile(root, f, nil, nil); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := os.Stat(filepath.Join(dir, f.Path)); err == nil {
 			t.Errorf("%s was created without create: true", format)
 		}
 		f.Create = true
-		if err := ApplyFile(root, f, nil); err != nil {
+		if _, err := ApplyFile(root, f, nil, nil); err != nil {
 			t.Fatal(err)
 		}
 		if got, _ := os.ReadFile(filepath.Join(dir, f.Path)); string(got) != content {
@@ -195,7 +196,7 @@ func TestApplyFileStaysInside(t *testing.T) {
 	}
 	for _, p := range []string{"file", "dir/secret", "dir/new", "../x", "fifo"} {
 		f := ConfigFile{Path: p, Format: "properties", Create: true, Set: map[string]string{"a": "2"}}
-		if err := ApplyFile(root, f, nil); err == nil {
+		if _, err := ApplyFile(root, f, nil, nil); err == nil {
 			t.Errorf("%s: expected an error", p)
 		}
 	}
@@ -222,7 +223,7 @@ func TestApplyFileRefusesBrokenFiles(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "f"), []byte(tt.content), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if err := ApplyFile(root, ConfigFile{Path: "f", Format: tt.format, Set: map[string]string{tt.key: "1"}}, nil); err == nil {
+		if _, err := ApplyFile(root, ConfigFile{Path: "f", Format: tt.format, Set: map[string]string{tt.key: "1"}}, nil, nil); err == nil {
 			t.Errorf("%s %q: expected an error", tt.format, tt.content)
 		}
 		if b, _ := os.ReadFile(filepath.Join(dir, "f")); string(b) != tt.content {
@@ -257,7 +258,7 @@ func FuzzApplyFile(f *testing.F) {
 			if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			if err := ApplyFile(root, cf, nil); err != nil {
+			if _, err := ApplyFile(root, cf, nil, nil); err != nil {
 				if b, _ := os.ReadFile(file); string(b) != content {
 					t.Fatalf("%s: failed (%v) but changed the file", format, err)
 				}
@@ -273,7 +274,7 @@ func FuzzApplyFile(f *testing.F) {
 					t.Fatalf("invalid YAML %q from %q", once, content)
 				}
 			}
-			if err := ApplyFile(root, cf, nil); err != nil {
+			if _, err := ApplyFile(root, cf, nil, nil); err != nil {
 				t.Fatalf("%s: second run: %v\n%q", format, err, once)
 			}
 			if twice, _ := os.ReadFile(file); !reflect.DeepEqual(once, twice) {
@@ -281,4 +282,42 @@ func FuzzApplyFile(f *testing.F) {
 			}
 		}
 	})
+}
+
+func TestApplyFileKeeps(t *testing.T) {
+	for _, tt := range []struct {
+		name, format, old, setting string
+		last                       map[string]string
+		want                       string
+	}{
+		{"nothing changed in the panel", "properties", "k=game\n", "panel", map[string]string{"k": "panel"}, "k=game\n"},
+		{"changed in the panel", "properties", "k=game\n", "new", map[string]string{"k": "panel"}, "k=new\n"},
+		{"never written", "properties", "k=default\n", "panel", map[string]string{}, "k=panel\n"},
+		{"nobody knows", "properties", "k=game\n", "panel", nil, "k=game\n"},
+		{"the key is gone", "properties", "x=1\n", "panel", map[string]string{"k": "panel"}, "x=1\nk=panel\n"},
+		{"the file is gone", "properties", "", "panel", map[string]string{"k": "panel"}, "k=panel\n"},
+		{"nobody knows, the key is gone", "ini", "x=1\n", "panel", nil, "x=1\nk=panel\n"},
+		{"ini", "ini", "k = game\n", "panel", map[string]string{"k": "panel"}, "k = game\n"},
+		{"json", "json", `{"k": 1}`, "2", map[string]string{"k": "2"}, `{"k": 1}`},
+		{"yaml", "yaml", "k: false\n", "true", map[string]string{"k": "true"}, "k: false\n"},
+	} {
+		root, dir := openRoot(t)
+		file := filepath.Join(dir, "f")
+		if tt.old != "" {
+			if err := os.WriteFile(file, []byte(tt.old), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		f := ConfigFile{Path: "f", Format: tt.format, Create: true, Set: map[string]string{"k": "{{V}}"}, Keep: []string{"k"}}
+		written, err := ApplyFile(root, f, map[string]string{"V": tt.setting}, tt.last)
+		if got, _ := os.ReadFile(file); err != nil || string(got) != tt.want || !maps.Equal(written, map[string]string{"k": tt.setting}) {
+			t.Errorf("%s: %q, remembers %v, %v", tt.name, got, written, err)
+		}
+	}
+
+	// Servers whose template knows nothing of this.
+	set, fill := ConfigFile{Path: "./server.properties", Set: map[string]string{"white-list": "a", "allow-list": "b", "enforce-whitelist": "c", "motd": "d"}}.Pending(nil, nil)
+	if len(set) != 1 || set["motd"] != "d" || len(fill) != 3 {
+		t.Errorf("sets %v, fills %v", set, fill)
+	}
 }

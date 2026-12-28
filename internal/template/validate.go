@@ -272,6 +272,11 @@ func (f ConfigFile) check(c *checker, at string, refs func(path, s string)) {
 		}
 		refs(at+".set", f.Set[key])
 	}
+	for _, key := range f.Keep {
+		if _, ok := f.Set[key]; !ok {
+			c.add(at+".keep", "%q is not one of the keys in set", key)
+		}
+	}
 }
 
 func regexMessage(err error) string {
