@@ -531,7 +531,7 @@ func (x *run) owner(sourceID, name string) (id, note string, err error) {
 			return "", "", err
 		}
 	}
-	return x.actor.UserID, fmt.Sprintf("Its owner %s was not brought over, so the server belongs to %s.", name, x.actor.Name), nil
+	return x.actor.UserID, fmt.Sprintf("Its owner %q was not brought over, so the server belongs to %s.", name, x.actor.Name), nil
 }
 
 // installed waits until the node has installed the server.
