@@ -81,12 +81,13 @@ jobs:
           wait
           sudo docker system prune --all --force > /dev/null || true
           df -h /
-      - name: Libraries for SteamCMD and Unity
+      - name: Libraries for SteamCMD and Valheim
         timeout-minutes: 5
         run: |
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "15";\n' | sudo tee /etc/apt/apt.conf.d/99patient > /dev/null
           sudo apt-get update -qq
-          sudo apt-get install -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 libpulse0 > /dev/null
+          sudo apt-get install -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 \
+            libatomic1 libpulse0 libpulse-mainloop-glib0 > /dev/null
       - name: Install, play, stop, start again
         env:
           TEMPLATE: ${{ matrix.template }}

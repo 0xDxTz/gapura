@@ -20,6 +20,7 @@ vars='{}'            # settings that differ from the defaults
 memory=32768         # limit in MB, more than a runner has: it is measured, not enforced
 command='' answer='' # typed into the console, and what must come back
 save=''              # must exist after a stop, relative to the server directory
+retry=no             # whether a start may fail for a reason outside, and the node may try again
 install_wait=1500 ready_wait=600
 case $id in
 valheim)
@@ -50,6 +51,8 @@ seven-days-to-die)
 	vars='{"VISIBILITY": "0"}'
 	command=gettime answer='Day [0-9]+'
 	save='data/Saves/Navezgane/*/main.ttw'
+	# Epic's login refuses addresses that ask too often, and runners share theirs.
+	retry=yes ready_wait=900
 	;;
 ark-survival-evolved)
 	vars='{"ADMIN_PASSWORD": "only-for-this-run", "BATTLEYE": "false"}'
@@ -112,7 +115,8 @@ until_state() {
 		now=$(state || echo unreachable)
 		case $now in
 		"$2") echo $((SECONDS - begin)) && return ;;
-		crashed | install_failed) echo "$now" && return 1 ;;
+		crashed) [ "$retry" = yes ] || { echo "$now" && return 1; } ;;
+		install_failed) echo "$now" && return 1 ;;
 		offline) [ $((SECONDS - begin)) -lt 5 ] || { echo "$now" && return 1; } ;;
 		esac
 		[ $((SECONDS - begin)) -lt "$1" ] || { echo "still $now after $1 s" && return 1; }
