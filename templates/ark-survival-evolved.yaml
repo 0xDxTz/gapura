@@ -79,15 +79,21 @@ start: |
   options="?listen?Port=$PORT?QueryPort=$PORT_QUERY?RCONPort=$PORT_RCON"
   [ -z "$MODS" ] || { options="$options?GameModIds=$MODS"; set -- -automanagedmods; }
   [ "$BATTLEYE" = true ] || set -- "$@" -NoBattlEye
-  # The game only writes to its log file.
+  # The game prints next to nothing: show its log file, and ask it the way
+  # Steam does until it answers.
   log=ShooterGame/Saved/Logs/ShooterGame.log
   mkdir -p "${log%/*}"
   : > "$log"
   tail -n 0 -F "$log" --pid=$$ 2> /dev/null &
+  bash -c '
+    until exec 3<> "/dev/udp/127.0.0.1/$PORT_QUERY" && printf "\xff\xff\xff\xffTSource Engine Query\0" >&3 &&
+      [ "$(timeout 3 head -c 5 <&3 | wc -c)" = 5 ]; do sleep 2; done 2> /dev/null
+    echo "The server answers players."
+  ' &
   cd ShooterGame/Binaries/Linux
   exec ./ShooterGameServer "$MAP$options" -server -log "$@"
 stop: { signal: SIGINT, timeout_seconds: 120 }
-ready: { regex: 'Full Startup: |has successfully started!' }
+ready: { regex: 'The server answers players\.' }
 files:
   - path: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini
     format: ini

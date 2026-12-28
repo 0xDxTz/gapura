@@ -6,6 +6,7 @@ description: The official server. Settings, sandbox rules and saves are in the Z
 website: https://pzwiki.net/wiki/Dedicated_server
 version: 1
 color: "#8c3b32"
+verified: true
 runtime: { steamcmd: true }
 variables:
   - key: ADMIN_PASSWORD

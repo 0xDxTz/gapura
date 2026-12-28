@@ -98,7 +98,12 @@ keep_log() { cp "$work/node/run/$server/console.log" "$out/$1.jsonl" 2>/dev/null
 # shellcheck disable=SC2317,SC2329 # called by the trap below
 finish() {
 	code=$?
-	[ -z "$server" ] || keep_log last || true
+	if [ -n "$server" ]; then
+		keep_log last || true
+		(cd "$work/node/volumes/$server" && find . -type f -newer "$out/.start" | sed -n 1,400p) >"$out/files.txt" 2>/dev/null || true
+		mkdir -p "$out/logs"
+		find "$work/node/volumes/$server" -name '*.log' -newer "$out/.start" -size -4096k -exec cp --backup=numbered {} "$out/logs/" \; || true
+	fi
 	if [ "$code" != 0 ] && [ -n "$server" ]; then console | tail -n 80; fi
 	[ -z "$server" ] || api POST "/servers/$server/power" '{"action": "kill"}' >/dev/null 2>&1 || true
 	[ -z "$panel" ] || kill "$panel" 2>/dev/null || true
@@ -247,7 +252,7 @@ if [ "$id" = satisfactory ]; then
 	for _ in $(seq 8); do
 		ask CreateNewGame "{\"NewGameData\": $game}" "$token" >"$out/new-game.json"
 		# Newer versions insist on more fields; empty ones mean the defaults.
-		field=$(grep -oE 'Missing JSON value named [A-Za-z]+' "$out/new-game.json" | head -n 1 | sed 's/.* //')
+		field=$(grep -oE 'Missing JSON value named [A-Za-z]+' "$out/new-game.json" | head -n 1 | sed 's/.* //' || true)
 		[ -n "$field" ] || break
 		game=$(jq -c --arg f "$field" '. + {($f): {}}' <<<"$game")
 	done
@@ -283,7 +288,6 @@ if [ -n "$save" ]; then
 		bad "there is no $save"
 	fi
 fi
-(cd "$root" && find . -type f -newer "$out/.start" | sed -n 1,400p) >"$out/files.txt"
 
 # ---------- and again ----------
 
