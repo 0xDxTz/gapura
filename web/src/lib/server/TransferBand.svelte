@@ -35,6 +35,7 @@
       title: t('transfer.cancel.title'),
       body: t('transfer.cancel.body', { node: server.live!.info.node_name }),
       action: t('transfer.cancel'),
+      dismiss: t('ui.keep_going'),
       run: async () => {
         await api.servers.cancelTransfer(server.id)
         await server.reload()

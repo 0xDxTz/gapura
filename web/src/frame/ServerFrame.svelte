@@ -254,4 +254,50 @@
       padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
     }
   }
+  /* The stone gets a foot as wide as the screen, so that the address can be read to its end. */
+  @media (max-width: 599px) {
+    .plinth {
+      --foot: 40px;
+      --cloth: 140px;
+      --rise: calc((100% - var(--foot)) / 3);
+      align-items: flex-start;
+      max-width: none;
+      padding-bottom: 4px;
+      padding-right: var(--gutter);
+      clip-path: polygon(
+        0 0,
+        calc(100% - var(--cloth) - 2 * var(--step)) 0,
+        calc(100% - var(--cloth) - 2 * var(--step)) var(--rise),
+        calc(100% - var(--cloth) - var(--step)) var(--rise),
+        calc(100% - var(--cloth) - var(--step)) calc(2 * var(--rise)),
+        calc(100% - var(--cloth)) calc(2 * var(--rise)),
+        calc(100% - var(--cloth)) calc(100% - var(--foot)),
+        100% calc(100% - var(--foot)),
+        100% 100%,
+        0 100%
+      );
+    }
+    .plinth > :global(svg) {
+      margin-top: 5px;
+    }
+    .words {
+      flex: 1;
+    }
+    h1 {
+      max-width: calc(100% - var(--cloth) - 2 * var(--step));
+    }
+    .facts {
+      gap: 0;
+    }
+    .facts > :global(button) {
+      flex-basis: 100%;
+      min-height: 36px;
+    }
+    .power {
+      position: absolute;
+      top: 9px;
+      right: 0;
+      margin-block: 0;
+    }
+  }
 </style>

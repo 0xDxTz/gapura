@@ -601,6 +601,7 @@ export const tabs: TabsMessages = {
   'transfer.to': 'Pindah ke',
 
   'databases.address': 'Host',
+  'databases.connect': 'Sambungkan server basis data',
   'databases.create': 'Buat basis data',
   'databases.created': '{name} dibuat',
   'databases.database': 'Basis data',
@@ -624,7 +625,7 @@ export const tabs: TabsMessages = {
     'Paling banyak 16 huruf kecil, angka, dan garis bawah. Panel menambahkan id server di depannya.',
   'databases.no_host': 'Panel ini belum punya server basis data. Minta admin menyambungkannya.',
   'databases.no_host.admin':
-    'Belum ada server basis data yang tersambung. Tambahkan di Administrasi, lalu server bisa punya basis data.',
+    'Belum ada server basis data yang tersambung. Dengan itu plugin bisa menyimpan pangkat, statistik, atau catatan.',
   'databases.none_allowed': 'Akun Anda belum boleh membuat basis data. Minta kuota ke admin.',
   'databases.on': 'di {host} sejak {date}',
   'databases.password': 'Kata sandi',

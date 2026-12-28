@@ -11,6 +11,7 @@
   import { events } from '$lib/live/events.svelte'
   import { useServer } from '$lib/live/server.svelte'
   import { session } from '$lib/live/session.svelte'
+  import { href } from '$lib/router/router.svelte'
   import { toasts } from '$lib/toasts.svelte'
   import Button from '$ui/Button.svelte'
   import EmptyState from '$ui/EmptyState.svelte'
@@ -100,7 +101,8 @@
   <Skeleton height={64} count={3} gap={1} />
 {:else if !list.items.length}
   <EmptyState icon={DatabaseIcon} text={obstacle || t(write ? 'databases.empty' : 'databases.empty.read')}>
-    {#if may}<Button variant="primary" icon={Plus} onclick={() => (creating = true)}>{t('databases.create')}</Button>{/if}
+    {#if may}<Button variant="primary" icon={Plus} onclick={() => (creating = true)}>{t('databases.create')}</Button>
+    {:else if write && session.admin && !list.hosts.length}<Button href={href('admin.settings.databases')}>{t('databases.connect')}</Button>{/if}
   </EmptyState>
 {:else}
   <header>

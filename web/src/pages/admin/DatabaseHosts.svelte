@@ -74,7 +74,7 @@
           {#if host.max_databases}<small>{t('stat.of', { max: fmt.count(host.max_databases) })}</small>{/if}
         </p>
         <div class="note">
-          {#if host.leftover}<p class="warn">{t('dbhosts.leftover', { n: host.leftover })}{#if host.last_error} {host.last_error}{/if}</p>
+          {#if host.leftover}<p class="warn">{[t('dbhosts.leftover', { n: host.leftover }), host.last_error].filter(Boolean).join(' ')}</p>
           {:else if host.public_host && host.public_host !== host.host}<p>{t('dbhosts.reached', { host: host.public_host })}</p>{/if}
         </div>
         <Menu
