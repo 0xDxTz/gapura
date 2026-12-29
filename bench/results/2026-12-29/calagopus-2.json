@@ -1,0 +1,950 @@
+{
+  "contender": "calagopus",
+  "date": "2026-12-29T03:15:12Z",
+  "machine": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "kernel": "7.0.0-1020-azure",
+    "runner_image": "20261129.29.1",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpus": 2,
+    "memory": 8317911040
+  },
+  "settings": {
+    "settle_s": 120,
+    "window_s": 180,
+    "every_s": 5,
+    "warmup_requests": 20
+  },
+  "product": {
+    "name": "Calagopus",
+    "versions": {
+      "panel": "1.2.11",
+      "wings": "1.2.11",
+      "image": "calagopus/panel@sha256:c9a4afb8d86e42686a29fd6f367c60ced7932cf27ef017988153af862658ad76",
+      "postgres": "postgres (PostgreSQL) 19.0",
+      "postgres_image": "calagopus/pgautoupgrade@sha256:9bfbe98176ba2f332cc62c3be75d8d3a74be059143c13cd768b83cf099cbff47",
+      "valkey": "Valkey server v=9.2.2 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=8061624804e01333",
+      "valkey_image": "calagopus/valkey@sha256:b5c5d65135aa74d5a07c7e1fa9dd12363f80d449de3aaafd7a15b991bce58a7a",
+      "docker": "28.0.4, overlay2"
+    },
+    "setup": "The project's all-in-one Compose file (panel with Wings, PostgreSQL, Valkey)",
+    "login": "http://10.1.0.66:8000/auth/login",
+    "disk_elsewhere": {
+      "/opt/calagopus-panel": 71307264,
+      "/etc/calagopus-wings": 4096,
+      "/var/lib/calagopus-wings": 57344,
+      "/var/log/calagopus-wings": 28672
+    }
+  },
+  "disk": {
+    "added": 829054976,
+    "places": {
+      "/var/lib/docker": 828874752,
+      "/var/lib/containerd": 180224
+    },
+    "file_system_grew_by": 900268032
+  },
+  "page": {
+    "url": "http://10.1.0.66:8000/auth/login",
+    "status": 200,
+    "opened": "http://10.1.0.66:8000/auth/login Calagopus",
+    "has_password_field": false,
+    "has_username_field": true,
+    "browser": "Chrome/158.0.8127.88",
+    "bytes": 812110,
+    "requests": 45,
+    "from_other_hosts": 0,
+    "bytes_from_other_hosts": 0,
+    "list": [
+      {
+        "url": "http://10.1.0.66:8000/auth/login",
+        "type": "Document",
+        "status": 200,
+        "bytes": 2727,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/theme-boot.5b98810d3b0b.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 861,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/api/icons",
+        "type": "Other",
+        "status": 200,
+        "bytes": 208,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/index.BSLubmOc.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 65738,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/rolldown-runtime.XKyaHtl9.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1052,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/react.DPAQiA_b.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 68887,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/mantine.Qtq_7GZ0.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 122285,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/vendor.DsvoTta8.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 26282,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/zod.0vbH2Djx.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 26933,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/collab.DGZT2xFQ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 26780,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/markdown.BPyR9DIJ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 49163,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/TranslationProvider.GYAwzEIG.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 91048,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/motion.tXmdiq75.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 13936,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/is-html-element.CtocdrOo.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 441,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/free-solid-svg-icons_faUser.Bt_Rcosn.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 45870,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/Alert.B8G9S4u6.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1143,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/tanstack.BR2DfkPb.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 11774,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/CurrentWindowProvider.8NPcRSXc.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1117,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/AuthProvider.B3x2oWpU.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 21866,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/copy.BjrI_cj6.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1964,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/queryKeys.D2Tn3wzD.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 4124,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/free-solid-svg-icons_faKey.B1SQxwYo.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1810,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/enums.K-fT_SVs.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 14253,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/pathe.M-eThtNZ.SQOhq1i1.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 2757,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/mantine.FGKPDDpB.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 35938,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/free-solid-svg-icons_faUser.BqKYP2Jy.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 913,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/index.CAd1cGYW.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 14923,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/site.webmanifest",
+        "type": "Manifest",
+        "status": 200,
+        "bytes": 596,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/Helvetica.2kH1vKct.woff2",
+        "type": "Font",
+        "status": 200,
+        "bytes": 104661,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/AuthenticationRouter._YX1Nm_I.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 11871,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/PasswordInput.COZItcPN.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 6314,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/Captcha.aHwQNdn2.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 3447,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/Divider.D8tjDZ4N.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 816,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/register.BcE5reGX.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 903,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/postSecurityKeyChallenge.a28IFfQe.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 963,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/icons.4QvaLrOM.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 877,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/api/settings",
+        "type": "XHR",
+        "status": 200,
+        "bytes": 894,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/favicon-32x32.png",
+        "type": "Other",
+        "status": 200,
+        "bytes": 1828,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/assets/motionFeatures.BPo9F__I.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 19104,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/api/client/account",
+        "type": "XHR",
+        "status": 401,
+        "bytes": 242,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/api/languages",
+        "type": "XHR",
+        "status": 200,
+        "bytes": 312,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/api/announcements",
+        "type": "XHR",
+        "status": 200,
+        "bytes": 216,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/icon.svg",
+        "type": "Other",
+        "status": 200,
+        "bytes": 3750,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/icon.svg",
+        "type": "Image",
+        "status": 200,
+        "bytes": 305,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.66:8000/api/auth/oauth",
+        "type": "XHR",
+        "status": 200,
+        "bytes": 218,
+        "encoding": null,
+        "finished": true
+      }
+    ]
+  },
+  "metrics": {
+    "memory_idle": 289152000,
+    "memory_docker": 158347264,
+    "disk_added": 829054976,
+    "processes": 23,
+    "containers": 4,
+    "cpu_idle": 0.39,
+    "login_page_bytes": 812110,
+    "login_page_requests": 45
+  },
+  "check": {
+    "memory_mean": 292153565,
+    "memory_min": 287663104,
+    "memory_max": 301515776,
+    "memory_first_minute": 301493248,
+    "memory_last_minute": 289160192,
+    "swapped": 0,
+    "cgroup": {
+      "anon": 122781696,
+      "shmem": 34062336,
+      "file": 148271104,
+      "file_mapped": 56721408,
+      "kernel": 14987264,
+      "current": 290156544
+    },
+    "available_fell_by": 321540096,
+    "docker_before": 112333824,
+    "cpu_docker": 0.15,
+    "strays": 0
+  },
+  "samples": [
+    {
+      "t": 0,
+      "pss": 301478912,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 159358976,
+      "available": 7180341248
+    },
+    {
+      "t": 5,
+      "pss": 301478912,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 159399936,
+      "available": 7178539008
+    },
+    {
+      "t": 10,
+      "pss": 301491200,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 159399936,
+      "available": 7175454720
+    },
+    {
+      "t": 15,
+      "pss": 301491200,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 159629312,
+      "available": 7171772416
+    },
+    {
+      "t": 20,
+      "pss": 301495296,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 159629312,
+      "available": 7173660672
+    },
+    {
+      "t": 25,
+      "pss": 301495296,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 159657984,
+      "available": 7173455872
+    },
+    {
+      "t": 30,
+      "pss": 301507584,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 159657984,
+      "available": 7173218304
+    },
+    {
+      "t": 35,
+      "pss": 301507584,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 159666176,
+      "available": 7173615616
+    },
+    {
+      "t": 40,
+      "pss": 301515776,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 159666176,
+      "available": 7172501504
+    },
+    {
+      "t": 45,
+      "pss": 301515776,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158375936,
+      "available": 7172935680
+    },
+    {
+      "t": 50,
+      "pss": 287663104,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158347264,
+      "available": 7184416768
+    },
+    {
+      "t": 55,
+      "pss": 287697920,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158347264,
+      "available": 7183900672
+    },
+    {
+      "t": 60,
+      "pss": 287698944,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158347264,
+      "available": 7183388672
+    },
+    {
+      "t": 65,
+      "pss": 287698944,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158347264,
+      "available": 7183556608
+    },
+    {
+      "t": 70,
+      "pss": 287711232,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158347264,
+      "available": 7183409152
+    },
+    {
+      "t": 75,
+      "pss": 287711232,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158412800,
+      "available": 7177936896
+    },
+    {
+      "t": 80,
+      "pss": 287719424,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158416896,
+      "available": 7181447168
+    },
+    {
+      "t": 85,
+      "pss": 287719424,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158416896,
+      "available": 7181475840
+    },
+    {
+      "t": 90,
+      "pss": 287727616,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158416896,
+      "available": 7180701696
+    },
+    {
+      "t": 95,
+      "pss": 287727616,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158416896,
+      "available": 7180701696
+    },
+    {
+      "t": 100,
+      "pss": 287735808,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158416896,
+      "available": 7180972032
+    },
+    {
+      "t": 105,
+      "pss": 287735808,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158461952,
+      "available": 7182315520
+    },
+    {
+      "t": 110,
+      "pss": 289055744,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 158527488,
+      "available": 7178334208
+    },
+    {
+      "t": 115,
+      "pss": 289121280,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156364800,
+      "available": 7179579392
+    },
+    {
+      "t": 120,
+      "pss": 289123328,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156376064,
+      "available": 7167410176
+    },
+    {
+      "t": 125,
+      "pss": 289123328,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156376064,
+      "available": 7164579840
+    },
+    {
+      "t": 130,
+      "pss": 289135616,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156381184,
+      "available": 7188357120
+    },
+    {
+      "t": 135,
+      "pss": 289135616,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156270592,
+      "available": 7184240640
+    },
+    {
+      "t": 140,
+      "pss": 289152000,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156205056,
+      "available": 7185485824
+    },
+    {
+      "t": 145,
+      "pss": 289152000,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156213248,
+      "available": 7185240064
+    },
+    {
+      "t": 150,
+      "pss": 289160192,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156213248,
+      "available": 7185240064
+    },
+    {
+      "t": 155,
+      "pss": 289160192,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156213248,
+      "available": 7185240064
+    },
+    {
+      "t": 160,
+      "pss": 289164288,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156213248,
+      "available": 7185248256
+    },
+    {
+      "t": 165,
+      "pss": 289164288,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156250112,
+      "available": 7183724544
+    },
+    {
+      "t": 170,
+      "pss": 290762752,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156250112,
+      "available": 7183781888
+    },
+    {
+      "t": 175,
+      "pss": 290874368,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156250112,
+      "available": 7183785984
+    },
+    {
+      "t": 180,
+      "pss": 290872320,
+      "swap": 0,
+      "processes": 23,
+      "docker_pss": 156250112,
+      "available": 7183745024
+    }
+  ],
+  "processes": [
+    {
+      "group": "calagopus-wings-firewall-e5831f1c9922",
+      "command": "cat",
+      "pss": 2021376,
+      "rss": 2469888
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "bash /usr/local/bin/docker-entrypoint.sh postgres",
+      "pss": 1343488,
+      "rss": 1871872
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres",
+      "pss": 27402240,
+      "rss": 45355008
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: io worker 0",
+      "pss": 3549184,
+      "rss": 9998336
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: io worker 1",
+      "pss": 883712,
+      "rss": 6356992
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: checkpointer ",
+      "pss": 1965056,
+      "rss": 12673024
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: background writer ",
+      "pss": 1058816,
+      "rss": 7462912
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: walwriter ",
+      "pss": 2714624,
+      "rss": 10158080
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: autovacuum launcher ",
+      "pss": 1314816,
+      "rss": 9306112
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: logical replication launcher ",
+      "pss": 1195008,
+      "rss": 8093696
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: panel panel 172.18.0.4(39094) idle",
+      "pss": 5134336,
+      "rss": 25743360
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: panel panel 172.18.0.4(39102) idle",
+      "pss": 5761024,
+      "rss": 26292224
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: panel panel 172.18.0.4(39112) idle",
+      "pss": 4840448,
+      "rss": 25473024
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: panel panel 172.18.0.4(39120) idle",
+      "pss": 4843520,
+      "rss": 25313280
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: panel panel 172.18.0.4(39128) idle",
+      "pss": 5558272,
+      "rss": 26439680
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: panel panel 172.18.0.4(39140) idle",
+      "pss": 5147648,
+      "rss": 25731072
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: panel panel 172.18.0.4(39148) idle",
+      "pss": 4807680,
+      "rss": 25305088
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: panel panel 172.18.0.4(39150) idle",
+      "pss": 4816896,
+      "rss": 25313280
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: panel panel 172.18.0.4(39158) idle",
+      "pss": 5181440,
+      "rss": 25419776
+    },
+    {
+      "group": "calagopus-panel-db-1",
+      "command": "postgres: panel panel 172.18.0.4(39170) idle",
+      "pss": 5124096,
+      "rss": 25759744
+    },
+    {
+      "group": "calagopus-panel-web-1",
+      "command": "/usr/bin/panel-rs",
+      "pss": 150102016,
+      "rss": 150110208
+    },
+    {
+      "group": "calagopus-panel-web-1",
+      "command": "/tmp/calagopus/panel_wings_bin_release-1.2.11 --config /wings-config.yml",
+      "pss": 35778560,
+      "rss": 35790848
+    },
+    {
+      "group": "calagopus-panel-cache-1",
+      "command": "/usr/local/bin/valkey-server *:6379                         ",
+      "pss": 10326016,
+      "rss": 10334208
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock",
+      "pss": 79195136,
+      "rss": 82436096
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port 2022 -container-ip 172.18.0.4 -container-port 2022 -use-lis",
+      "pss": 1580032,
+      "rss": 4587520
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip :: -host-port 2022 -container-ip 172.18.0.4 -container-port 2022 -use-listen-f",
+      "pss": 1560576,
+      "rss": 4575232
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port 8000 -container-ip 172.18.0.4 -container-port 8000 -use-lis",
+      "pss": 1580032,
+      "rss": 4587520
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip :: -host-port 8000 -container-ip 172.18.0.4 -container-port 8000 -use-listen-f",
+      "pss": 1724416,
+      "rss": 4730880
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd",
+      "pss": 47352832,
+      "rss": 48852992
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd-shim-runc-v2 -namespace moby -id f44768716c4b2b2f0708804cae9f84d9126f97d2fea14c8f7e07c201585b25ef -a",
+      "pss": 5729280,
+      "rss": 11325440
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd-shim-runc-v2 -namespace moby -id d4c338153b0cc82821968656358027485be7f904426f753d5581d5b12310bbfb -a",
+      "pss": 6053888,
+      "rss": 11653120
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd-shim-runc-v2 -namespace moby -id e5831f1c99221ed4a1ee24208483b7c4a154c51700557c4dbf22a1059078c607 -a",
+      "pss": 5541888,
+      "rss": 11128832
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd-shim-runc-v2 -namespace moby -id 413a8db0c35ac392c35bf475131f1dc41bcdd9af6b823cb831188d00dc6f1829 -a",
+      "pss": 5926912,
+      "rss": 11513856
+    }
+  ],
+  "strays": []
+}
