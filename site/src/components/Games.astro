@@ -1,0 +1,109 @@
+---
+/** Everything in templates/, each with the cloth it has in the panel, sewn together. */
+import { template, templates, type Template } from '../data/templates'
+import { copy, type Lang } from '../i18n'
+import Batik from './Batik.svelte'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).games
+
+const series = (x: Template) => x.game.split(':')[0]!
+const isGame = (x: Template) => x.category !== 'voice' && x.category !== 'generic'
+// Named in the heading, so they have to be there.
+;['minecraft-paper', 'valheim', 'rust', 'factorio'].forEach(template)
+const count = new Set(templates.filter(isGame).map(series)).size
+const order = ['minecraft-paper', 'minecraft-vanilla', 'minecraft-fabric', 'minecraft-forge', 'minecraft-neoforge', 'minecraft-purpur', 'minecraft-velocity', 'minecraft-bedrock']
+const rank = (x: Template) => (order.includes(x.id) ? order.indexOf(x.id) : x.category === 'voice' ? 200 : x.id === 'generic' ? 300 : 100)
+const all = templates.toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+const detail = (x: Template) =>
+  x.id === 'generic' ? t.other.what : x.category === 'voice' ? t.voice : x.name === x.game ? '' : x.game.replace(':', '').replace(' Edition', '')
+---
+
+<section id="games">
+  <div class="wrap head">
+    <h2>{t.title(count)}</h2>
+    <p class="lead">{t.lead}</p>
+  </div>
+  <ul>
+    {all.map((x) => (
+      <li>
+        <Batik items={[x]} />
+        <p>
+          <b>{x.id === 'generic' ? t.other.name : x.name}</b>
+          {detail(x) && <span>{detail(x)}</span>}
+          {!x.verified && <span class="untested">{t.untested}</span>}
+        </p>
+      </li>
+    ))}
+  </ul>
+  <div class="wrap notes">
+    <p>{t.eggs}</p>
+    <p class="fine">{t.marked}</p>
+  </div>
+</section>
+
+<style>
+  section {
+    padding-block: var(--space) calc(var(--space) / 2);
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(var(--across), 1fr);
+    --across: 3;
+  }
+  li {
+    display: grid;
+    align-content: start;
+    min-width: 0;
+  }
+  ul li :global(svg.tile) {
+    width: 100%;
+    height: auto;
+    border-radius: 0;
+  }
+  li p {
+    display: grid;
+    align-content: start;
+    padding: 12px 10px 22px clamp(10px, 1.1vw, 18px);
+    line-height: 1.3;
+  }
+  li b {
+    font-size: clamp(0.875rem, 0.8rem + 0.25vw, 1.0625rem);
+    font-weight: 650;
+    letter-spacing: -0.012em;
+  }
+  li span {
+    font-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.875rem);
+    color: var(--ink-2);
+  }
+  li .untested {
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .notes {
+    display: grid;
+    gap: 12px clamp(40px, 6vw, 96px);
+    align-items: baseline;
+    margin-top: 28px;
+  }
+  .notes p {
+    max-width: 62ch;
+  }
+  @media (min-width: 640px) {
+    ul {
+      --across: 6;
+    }
+  }
+  @media (min-width: 1000px) {
+    ul {
+      --across: 8;
+    }
+    .notes {
+      grid-template-columns: 7fr 5fr;
+    }
+  }
+  @media (min-width: 1800px) {
+    ul {
+      --across: 12;
+    }
+  }
+</style>

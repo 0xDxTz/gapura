@@ -1,4 +1,6 @@
-/** Everything the page does by itself, apart from the emblem: theme, copying, and the demo in place. */
+import './cloth'
+
+/** Everything the page does by itself: theme, copying, the demo in place, and in cloth.ts the emblem. */
 
 type Mock = { prefer(choice: { lang?: string; theme?: string }): void }
 const root = document.documentElement
@@ -78,7 +80,7 @@ function run(open = '/') {
     })
     setTimeout(show, 6000)
     stand.append(frame)
-    view.querySelector('[data-plate]')!.remove()
+    view.querySelector('[data-plate] [data-demo]')!.remove()
   }
   // Where the gate stands open: the end of the hero, or the frame itself when nothing moves.
   const moves = getComputedStyle(hero.firstElementChild!).position === 'sticky'

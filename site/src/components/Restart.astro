@@ -1,0 +1,67 @@
+---
+import { copy, type Lang } from '../i18n'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).restart
+---
+
+<section class="block" id="restart">
+  <div class="wrap text">
+    <h2>{t.title}</h2>
+    <p>{t.text}</p>
+  </div>
+  <div class="lanes" role="img" aria-label={t.alt}>
+    <span>{t.panel}</span>
+    <div class="lane"><i /><em>{t.update}</em><i /></div>
+    <div class="lane game"><i /></div>
+    <span>{t.game}</span>
+  </div>
+</section>
+
+<style>
+  .text {
+    display: grid;
+    gap: 20px clamp(40px, 6vw, 96px);
+    align-items: end;
+  }
+  .text p {
+    max-width: 52ch;
+    color: var(--ink-2);
+  }
+  /* From one edge of the window to the other: the game was there before, and stays. */
+  .lanes {
+    margin-top: clamp(36px, 4vw, 56px);
+    font-weight: 600;
+  }
+  .lanes span {
+    padding-left: var(--margin);
+  }
+  .lane {
+    display: flex;
+    align-items: center;
+    height: clamp(28px, 3vw, 44px);
+    margin-block: 8px;
+  }
+  .lane i {
+    flex: 5;
+    height: 100%;
+    background: var(--cut);
+  }
+  .lane i:last-child {
+    flex: 4;
+  }
+  .lane em {
+    padding-inline: 16px;
+    font-style: normal;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .lane.game i {
+    background: var(--ok);
+  }
+  @media (min-width: 900px) {
+    .text {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

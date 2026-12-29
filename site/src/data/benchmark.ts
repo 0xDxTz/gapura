@@ -12,12 +12,22 @@ interface Benchmark {
 }
 
 export const benchmark = raw as unknown as Benchmark
-export const contenders = ['gapura', 'pelican', 'pterodactyl'].map((id) => {
+export const contenders = ['gapura', 'pterodactyl', 'pelican'].map((id) => {
   const found = benchmark.contenders.find((c) => c.id === id)
   if (!found) throw new Error(`benchmark.json has no "${id}"`)
   return found
 })
+/** "GitHub Actions, ubuntu-24.04: 2 virtual CPUs, 8 GB of memory" in the page's words, or as it is. */
+export function runner(lang: Lang): string {
+  const parts = /^(.+): (\d+) virtual CPUs, (\d+) GB of memory$/.exec(benchmark.runner)
+  return parts ? copy(lang).measured.runner(parts[1]!, parts[2]!, parts[3]!) : benchmark.runner
+}
 /** Rows that at least one contender was measured in. */
+export const metric = (id: string): Metric => {
+  const found = metrics.find((m) => m.id === id)
+  if (!found) throw new Error(`benchmark.json has no "${id}"`)
+  return found
+}
 export const metrics = benchmark.metrics.filter((m) => contenders.some((c) => c.metrics[m.id]))
 
 const rounded = (lang: Lang, value: number, digits: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: digits }).format(value)
@@ -25,7 +35,7 @@ const rounded = (lang: Lang, value: number, digits: number) => new Intl.NumberFo
 export function show(lang: Lang, unit: Metric['unit'], value: number): string {
   const t = copy(lang).measured
   // Decimal units and the same rounding as in docs/benchmarks.md.
-  if (unit === 'bytes') return value >= 1e6 ? `${rounded(lang, value / 1e6, value < 1e8 ? 1 : 0)} MB` : `${rounded(lang, value / 1e3, 0)} kB`
+  if (unit === 'bytes') return value >= 1e6 ? `${rounded(lang, value / 1e6, value < 1e8 ? 1 : 0)}\u00a0MB` : `${rounded(lang, value / 1e3, 0)}\u00a0kB`
   if (unit === 'count') return value === 0 ? t.none : decimal(lang, value)
   return decimal(lang, value) + t.unit[unit]
 }

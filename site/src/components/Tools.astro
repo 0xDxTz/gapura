@@ -1,0 +1,137 @@
+---
+import { demo } from '../data/site'
+import { copy, type Lang } from '../i18n'
+import Shot from './Shot.astro'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).tools
+---
+
+<section class="block" id="tools">
+  <div class="wrap">
+    <h2>{t.title}</h2>
+    <a class="shot" href={demo(lang, '/servers/survival')} data-demo="/servers/survival">
+      <Shot name="console" lang={lang} class="wide" />
+      <Shot name="phone-console" lang={lang} class="narrow" />
+    </a>
+    <dl>
+      {t.list.map(([name, what]) => <div><dt>{name}</dt><dd>{what}</dd></div>)}
+    </dl>
+    <p class="missing">{t.missing}</p>
+    <div class="pictures">
+      <article>
+        <div class="crop"><Shot name="plugins-list" lang={lang} /></div>
+        <h3>{t.plugins.title}</h3>
+        <p>{t.plugins.text}</p>
+      </article>
+      <article>
+        <div class="crop status"><Shot name="status" lang={lang} /></div>
+        <h3>{t.page.title}</h3>
+        <p>{t.page.text}</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  h2 {
+    max-width: 24ch;
+  }
+  .shot {
+    display: block;
+    overflow: clip;
+    margin-top: clamp(36px, 4vw, 56px);
+    border-radius: var(--r-panel);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .shot :global(.narrow) {
+    display: none;
+  }
+  dl {
+    display: grid;
+    gap: 0 clamp(24px, 3vw, 48px);
+    margin-top: clamp(36px, 4vw, 56px);
+  }
+  dl div {
+    padding-block: 13px;
+    border-top: 1px solid var(--line);
+    line-height: 1.4;
+  }
+  dt {
+    font-weight: 650;
+  }
+  dd {
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  .missing {
+    max-width: 80ch;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 1rem;
+  }
+  .pictures {
+    display: grid;
+    gap: 56px clamp(32px, 4vw, 64px);
+    margin-top: clamp(56px, 6vw, 88px);
+  }
+  .crop {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    margin-bottom: 20px;
+    border-radius: var(--r-panel);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .crop :global(picture),
+  .crop :global(.missing) {
+    position: absolute;
+    top: 0;
+  }
+  /* The middle of a wide page. */
+  .status :global(picture),
+  .status :global(.missing) {
+    left: 50%;
+    width: clamp(820px, 70vw, 1010px);
+    translate: -50%;
+  }
+  article p {
+    max-width: 52ch;
+    margin-top: 8px;
+    color: var(--ink-2);
+  }
+  @media (max-width: 559px) {
+    .shot {
+      width: min(100%, 300px);
+      margin-inline: auto;
+      border-radius: 22px;
+    }
+    .shot :global(.wide) {
+      display: none;
+    }
+    .shot :global(.narrow) {
+      display: block;
+    }
+    dl div {
+      display: grid;
+      grid-template-columns: 8.5em 1fr;
+      gap: 12px;
+    }
+  }
+  @media (min-width: 560px) {
+    dl {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 900px) {
+    dl {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .pictures {
+      grid-template-columns: 7fr 5fr;
+    }
+    .crop {
+      aspect-ratio: auto;
+      height: clamp(380px, 38vw, 520px);
+    }
+  }
+</style>

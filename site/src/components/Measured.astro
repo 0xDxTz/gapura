@@ -1,6 +1,9 @@
 ---
-/** Bars from data/benchmark.json. Every sentence here is computed, so it stays true when the numbers change. */
-import { PELICAN_NATIVE_MEMORY, behind, benchmark, cell, contenders, metrics, show, type Metric } from '../data/benchmark'
+/**
+ * What data/benchmark.json says, memory first. Every sentence with a number in
+ * it is computed, so it stays true when the numbers change.
+ */
+import { PELICAN_NATIVE_MEMORY, behind, benchmark, cell, contenders, metric, metrics, runner, show, type Contender, type Metric } from '../data/benchmark'
 import { PUBLIC } from '../data/site'
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
@@ -10,251 +13,344 @@ const t = copy(lang).measured
 if (PUBLIC && benchmark.sample) throw new Error('SITE_PUBLIC=1, but src/data/benchmark.json is still a sample')
 
 const date = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(benchmark.measured_at))
-const value = (m: Metric, c: (typeof contenders)[number]) => cell(lang, m, c)
-// Containers are already counted among the parts above; the table has them too.
-const [first, ...rest] = metrics.filter((m) => m.id !== 'containers')
-const headline =
-  first && contenders.every((c) => c.metrics[first.id])
-    ? t.headline(value(first, contenders[0]!), contenders.slice(1).map((c) => t.other(c.name, value(first, c))).join(t.and))
-    : null
+const [memory, docker, disk] = [metric('memory_idle'), metric('memory_docker'), metric('disk_added')]
+const small = metrics.filter((m) => ![memory, docker, disk].includes(m))
+const of = (m: Metric, c: Contender) => c.metrics[m.id]?.median ?? 0
+const [own, ...others] = contenders
+const list = others.map((c, i) => t.other(c.name, cell(lang, memory, c), i === 0)).join(', ')
+
+const most = Math.max(...contenders.map((c) => of(memory, c) + of(docker, c)))
+const mostDisk = Math.max(...contenders.map((c) => of(disk, c)))
+const share = (value: number, max: number) => (max ? value / max : 0).toFixed(4)
+const lowest = (m: Metric) => Math.min(...contenders.map((c) => c.metrics[m.id]?.median ?? Infinity))
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
-const list = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.better.name} ${value(b.metric, b.better)}`)).join(', ')
-const share = (m: Metric, median: number) => {
-  const max = Math.max(...contenders.map((c) => c.metrics[m.id]?.median ?? 0))
-  return max ? median / max : 0
-}
+const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.better.name} ${cell(lang, b.metric, b.better)}`)).join('; ')
 ---
 
-<section class="block" id="measured">
+<section id="measured">
   <div class="wrap">
-    <div class="head">
-      <h2>{t.title}</h2>
-      {headline && <p class="headline">{headline}</p>}
-      <p class="lead">{t.lead}</p>
-    </div>
+    <h2>{t.title(cell(lang, memory, own!))} <span>{t.others(list)}</span></h2>
+    <p class="lead">{t.lead}</p>
     {benchmark.sample && <p class="sample">{t.sample}</p>}
-    <div class="charts">
-      {[first!, ...rest].map((m, i) => (
-        <figure class:list={[{ large: i === 0 }]}>
-          <figcaption>
-            <h3>{m.label[lang]}</h3>
-            <p>{m.explain[lang]}</p>
-          </figcaption>
-          <dl>
-            {contenders.map((c, n) => {
-              const v = c.metrics[m.id]
-              return (
-                <div class:list={[{ own: n === 0 }]}>
-                  <dt>{c.name}</dt>
-                  <dd style={`--n: ${v ? share(m, v.median).toFixed(4) : 0}`}>
-                    <i aria-hidden="true" />
-                    <span class:list={[{ none: !v }]}>{value(m, c)}</span>
-                  </dd>
-                </div>
-              )
-            })}
-          </dl>
-        </figure>
-      ))}
-    </div>
-    <div class="says">
-      <p>{behind.length ? t.behind(list) : t.ahead}</p>
-      <h3>{t.limitsTitle}</h3>
-      <ul class="limits">
-        {t.limits(show(lang, 'bytes', PELICAN_NATIVE_MEMORY)).map((x) => <li>{x}</li>)}
-      </ul>
-      <p class="fine">{t.method(date, benchmark.runner, benchmark.runs)} <Fragment set:html={rich(t.more)} /></p>
-      <details>
-        <summary>{t.table}</summary>
-        <div class="scroll" tabindex="0" role="region" aria-label={t.table}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{t.metric}</th>
-                {contenders.map((c) => <th scope="col">{c.name} {c.version}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {metrics.map((m) => (
-                <tr>
-                  <th scope="row">{m.label[lang]}</th>
-                  {contenders.map((c) => {
-                    const v = c.metrics[m.id]
-                    return (
-                      <td>
-                        {value(m, c)}
-                        {v && v.min !== v.max && <small>{t.range(show(lang, m.unit, v.min), show(lang, m.unit, v.max))}</small>}
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+    <figure class="memory">
+      <figcaption class="sr">{memory.label[lang]}. {docker.label[lang]}</figcaption>
+      {contenders.map((c, i) => (
+        <div class:list={[{ own: i === 0 }]}>
+          <p>
+            <b>{c.name}</b>
+            <strong>{cell(lang, memory, c)}</strong>
+            {of(docker, c) > 0 && <small>{t.total(show(lang, 'bytes', of(memory, c) + of(docker, c)))}</small>}
+          </p>
+          <div class="bar" aria-hidden="true">
+            <i style={`--n: ${share(of(memory, c), most)}`} />
+            {of(docker, c) > 0 && <i class="docker" style={`--n: ${share(of(docker, c), most)}`}>{t.dockerShort} {cell(lang, docker, c)}</i>}
+          </div>
         </div>
-        <h3 class="setups">{t.setups}</h3>
-        <ul>
-          {contenders.map((c) => <li lang="en"><b>{c.name}</b> {c.setup}</li>)}
-        </ul>
-      </details>
+      ))}
+      <p class="key" aria-hidden="true"><span><i />{t.own}</span><span><i class="docker" />{t.docker}</span></p>
+    </figure>
+
+    <div class="rest">
+      <figure class="disk">
+        <figcaption><h3>{disk.label[lang]}</h3><p>{disk.explain[lang]}</p></figcaption>
+        {contenders.map((c, i) => (
+          <div class:list={[{ own: i === 0 }]}>
+            <p><b>{c.name}</b><strong>{cell(lang, disk, c)}</strong></p>
+            <div class="bar" aria-hidden="true"><i style={`--n: ${share(of(disk, c), mostDisk)}`} /></div>
+          </div>
+        ))}
+      </figure>
+      <div class="small">
+        <table>
+          <caption>{t.small}</caption>
+          <thead><tr><th scope="col"><span class="sr">{t.metric}</span></th>{contenders.map((c) => <th scope="col">{c.name}</th>)}</tr></thead>
+          <tbody>
+            {small.map((m) => (
+              <tr>
+                <th scope="row">{m.label[lang]}</th>
+                {contenders.map((c) => <td class:list={[{ best: c.metrics[m.id]?.median === lowest(m) }]}>{cell(lang, m, c)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>{behind.length ? t.behind(lost) : t.ahead}</p>
+      </div>
     </div>
+
+    <h3 class="limits">{t.limitsTitle}</h3>
+    <ul>{t.limits(show(lang, 'bytes', PELICAN_NATIVE_MEMORY)).map((x) => <li>{x}</li>)}</ul>
+    <p class="fine">{t.method(date, runner(lang), benchmark.runs)} <Fragment set:html={rich(t.more)} /></p>
+    <details>
+      <summary>{t.table}</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label={t.table}>
+        <table class="all">
+          <thead><tr><th scope="col">{t.metric}</th>{contenders.map((c) => <th scope="col">{c.name} {c.version}</th>)}</tr></thead>
+          <tbody>
+            {metrics.map((m) => (
+              <tr>
+                <th scope="row">{m.label[lang]}</th>
+                {contenders.map((c) => {
+                  const v = c.metrics[m.id]
+                  return <td>{cell(lang, m, c)}{v && v.min !== v.max && <small>{t.range(show(lang, m.unit, v.min), show(lang, m.unit, v.max))}</small>}</td>
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3>{t.setups}</h3>
+      {contenders.map((c) => <p lang="en"><b>{c.name}</b> {c.setup}</p>)}
+    </details>
   </div>
 </section>
 
 <style>
+  /* A plinth: the numbers stand on the same stone as the gate, cut in the same steps. */
+  section {
+    --run: clamp(18px, 4vw, 88px);
+    --rise: clamp(14px, 1.8vw, 30px);
+    margin-top: calc(var(--space) / 2);
+    padding-block: calc(3 * var(--rise) + clamp(48px, 5vw, 80px)) var(--space);
+    background: var(--stone);
+    clip-path: polygon(
+      0 calc(3 * var(--rise)), var(--run) calc(3 * var(--rise)), var(--run) calc(2 * var(--rise)), calc(2 * var(--run)) calc(2 * var(--rise)),
+      calc(2 * var(--run)) var(--rise), calc(3 * var(--run)) var(--rise), calc(3 * var(--run)) 0,
+      calc(100% - 3 * var(--run)) 0, calc(100% - 3 * var(--run)) var(--rise), calc(100% - 2 * var(--run)) var(--rise),
+      calc(100% - 2 * var(--run)) calc(2 * var(--rise)), calc(100% - var(--run)) calc(2 * var(--rise)), calc(100% - var(--run)) calc(3 * var(--rise)), 100% calc(3 * var(--rise)),
+      100% 100%, 0 100%
+    );
+  }
+  h2 {
+    font-size: clamp(2.375rem, 1.1rem + 5.2vw, 6rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.042em;
+  }
+  h2 span {
+    display: block;
+    max-width: 30ch;
+    margin-top: 0.35em;
+    font-size: max(0.5em, 1.375rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: var(--ink-2);
+  }
+  .lead {
+    margin-top: 24px;
+  }
   .sample {
-    margin-bottom: 40px;
+    margin-top: 32px;
     padding: 14px 18px;
     border: 1px solid var(--warn);
     border-radius: var(--r-control);
     color: var(--warn);
     font-weight: 600;
   }
-  .charts {
+
+  .memory {
     display: grid;
-    gap: 48px clamp(40px, 6vw, 96px);
+    gap: clamp(20px, 2.4vw, 32px);
+    margin-top: clamp(40px, 4.5vw, 64px);
   }
-  figcaption {
-    display: grid;
-    gap: 2px;
-    margin-bottom: 18px;
-  }
-  h3 {
-    font-size: 1.125rem;
-  }
-  figcaption p {
-    font-size: var(--small);
-    color: var(--ink-2);
-  }
-  dl {
-    display: grid;
-    gap: 10px;
-  }
-  dl div {
-    display: grid;
-    grid-template-columns: 6.4em 1fr;
-    align-items: center;
-    gap: 12px;
-  }
-  dt {
-    font-size: var(--small);
-    color: var(--ink-2);
-  }
-  dd {
-    --label: 6.5em;
+  figure p {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    border-left: 1px solid var(--edge);
-    font-size: var(--small);
-    font-weight: 600;
-    white-space: nowrap;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 8px;
   }
-  /* The longest bar leaves room for its own number, so all of them keep one scale. */
-  i {
-    width: calc((100% - var(--label)) * var(--n));
-    height: 14px;
-    border-radius: 0 4px 4px 0;
+  figure b,
+  figure strong {
+    font-weight: 650;
+  }
+  .memory b,
+  .memory strong {
+    font-size: var(--h3);
+    letter-spacing: -0.02em;
+  }
+  small {
+    margin-left: auto;
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+  }
+  .bar i {
+    width: calc(var(--n) * 100%);
+    height: clamp(40px, 5vw, 72px);
     background: var(--edge);
     forced-color-adjust: none;
   }
-  .own dt,
-  .own dd {
+  .own .bar i {
+    background: var(--ink);
+  }
+  .bar .docker {
+    display: flex;
+    align-items: center;
+    padding-left: 14px;
+    border: 1px solid var(--edge);
+    background: var(--carved);
+    font-size: var(--small);
+    font-style: normal;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--ink-2);
+  }
+  figure .key {
+    flex-wrap: wrap;
+    justify-content: start;
+    gap: 6px 28px;
+    margin: 0;
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .key i {
+    width: 16px;
+    height: 16px;
+    background: var(--edge);
+  }
+  .key .docker {
+    border: 1px solid var(--edge);
+    background: var(--carved);
+  }
+
+  .rest {
+    display: grid;
+    gap: 56px clamp(40px, 6vw, 96px);
+    margin-top: clamp(56px, 6vw, 88px);
+  }
+  .disk {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+  }
+  .disk figcaption p {
+    margin: 4px 0 8px;
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  .disk .bar i {
+    height: 24px;
+  }
+  table {
+    border-collapse: collapse;
+    font-size: var(--small);
+    line-height: 1.4;
+  }
+  .small table {
+    width: 100%;
+  }
+  caption {
+    margin-bottom: 14px;
+    text-align: left;
+    font-size: var(--h3);
+    font-weight: 650;
+    letter-spacing: -0.018em;
+  }
+  th,
+  td {
+    padding: 11px 0 11px 14px;
+    border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    vertical-align: top;
+  }
+  th {
+    font-weight: 500;
+  }
+  th:first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+  td,
+  thead th {
+    color: var(--ink-2);
+  }
+  .best {
     color: var(--ink);
     font-weight: 700;
   }
-  .own i {
-    background: var(--ink);
+  .small p {
+    margin-top: 16px;
+    font-size: var(--small);
+    font-weight: 600;
   }
-  .none {
-    font-weight: 400;
-    color: var(--ink-3);
+
+  .limits {
+    margin: clamp(56px, 6vw, 88px) 0 16px;
   }
-  @media (min-width: 760px) {
-    .charts {
-      grid-template-columns: 1fr 1fr;
-    }
-    .large {
-      grid-column: 1 / -1;
-      padding-bottom: 16px;
-    }
-    .large h3 {
-      font-size: var(--h3);
-    }
-    .large dl {
-      gap: 14px;
-    }
-    .large dl div {
-      grid-template-columns: 7.6em 1fr;
-    }
-    .large dt,
-    .large dd {
-      font-size: 1.125rem;
-    }
-    .large i {
-      height: 24px;
-    }
-  }
-  .says {
+  ul {
     display: grid;
-    gap: 14px;
-    max-width: 68ch;
-    margin-top: clamp(48px, 6vw, 80px);
+    gap: 0 clamp(24px, 3vw, 48px);
   }
-  .says > h3 {
-    margin-top: 28px;
-  }
-  .limits li {
-    padding-block: 12px;
-    border-top: 1px solid var(--line);
+  li {
+    padding-block: 14px;
+    border-top: 1px solid var(--cut);
     font-size: 1rem;
+    line-height: 1.5;
     color: var(--ink-2);
   }
-  .headline {
-    max-width: 40ch;
-    font-size: var(--h3);
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: -0.018em;
+  .fine {
+    margin-top: 20px;
   }
   summary {
     width: fit-content;
-    padding-block: 10px;
+    padding-block: 12px;
     font-weight: 600;
     cursor: pointer;
   }
   .scroll {
     overflow-x: auto;
-    margin-block: 8px 24px;
+    margin-block: 8px 28px;
   }
-  table {
-    min-width: 640px;
-    border-collapse: collapse;
-    font-size: var(--small);
+  .all {
+    min-width: 680px;
   }
-  th,
-  td {
-    padding: 10px 24px 10px 0;
-    border-bottom: 1px solid var(--line);
+  .all :is(th, td) {
+    padding-inline: 0 28px;
     text-align: left;
-    vertical-align: top;
-    font-variant-numeric: tabular-nums;
   }
-  thead th {
-    color: var(--ink-2);
-    font-weight: 500;
-  }
-  small {
+  .all small {
     display: block;
-    color: var(--ink-3);
+    margin: 0;
     white-space: nowrap;
   }
-  details li {
-    margin-top: 10px;
+  details p {
+    margin-top: 8px;
     font-size: var(--small);
     color: var(--ink-2);
   }
-  details b {
-    color: var(--ink);
+  @media (max-width: 559px) {
+    .small :is(th, td) {
+      padding-left: 8px;
+      font-size: 0.8125rem;
+    }
+    .bar .docker {
+      padding-left: 8px;
+      font-size: 0.8125rem;
+    }
+  }
+  @media (min-width: 700px) {
+    ul {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 1000px) {
+    .rest {
+      grid-template-columns: 5fr 7fr;
+    }
+  }
+  @media (min-width: 1160px) {
+    ul {
+      grid-template-columns: repeat(4, 1fr);
+    }
   }
 </style>

@@ -9,7 +9,7 @@ const t = copy(lang).parts
 <section class="block" id="parts">
   <div class="wrap ground">
     <div class="head">
-      <h2>{t.title}</h2>
+      <h2>{t.title(t.stacks[1]!.parts.length, t.stacks[2]!.parts.length)}</h2>
       <p class="lead">{t.lead}</p>
     </div>
     {t.stacks.map((s, i) => (
@@ -61,14 +61,14 @@ const t = copy(lang).parts
     gap: 0 12px;
     margin-right: calc(var(--in) * 2.6%);
     padding: 11px 16px 12px;
-    border: 1px solid light-dark(#c6cfc8, #33413b);
-    background: light-dark(#f5f8f4, #18211d);
+    border: 1px solid var(--cut);
+    background: var(--stone);
     line-height: 1.35;
   }
   /* A cornice under every course, as on the gate. */
   li + li {
     border-top: 0;
-    box-shadow: inset 0 5px 0 -1px light-dark(#e7ece6, #121a17);
+    box-shadow: inset 0 5px 0 -1px var(--carved);
     padding-top: 15px;
   }
   li b {

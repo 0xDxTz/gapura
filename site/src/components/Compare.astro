@@ -12,7 +12,7 @@ const t = copy(lang).compare
       <p class="lead">{t.lead}</p>
     </div>
     <div class="choose">
-      {[t.theirs, t.ours].map((side) => (
+      {[t.ours, t.theirs].map((side) => (
         <div>
           <h3>{side.title}</h3>
           <ul>{side.list.map((x) => <li>{x}</li>)}</ul>
@@ -50,6 +50,11 @@ const t = copy(lang).compare
   th {
     text-align: left;
     font-weight: 600;
+  }
+  /* Sources, for those who check. Gold stays with what we would like you to do. */
+  td :global(a) {
+    color: inherit;
+    text-decoration-color: var(--edge);
   }
   .fine {
     margin-top: 24px;

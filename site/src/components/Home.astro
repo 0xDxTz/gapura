@@ -1,0 +1,135 @@
+---
+import { copy, type Lang } from '../i18n'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).home
+---
+
+<section class="block" id="home-node">
+  <div class="wrap grid">
+    <div>
+      <h2>{t.title}</h2>
+      <p>{t.text}</p>
+      <p class="limit">{t.limit}</p>
+    </div>
+    <figure>
+      <figcaption>{t.figure}</figcaption>
+      <div class="pair">
+        {([['ours', t.ours, t.oursNote, t.oursAlt], ['theirs', t.theirs, t.theirsNote, t.theirsAlt]] as const).map(([kind, name, note, alt]) => (
+          <div>
+            <h4>{name}</h4>
+            <svg viewBox="0 0 360 250" role="img" aria-label={alt}>
+              <defs>
+                <marker id={`tip-${kind}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="tip" d="M0 0 10 5 0 10z" /></marker>
+              </defs>
+              {/* The router's wall around the node; a door in it for every connection that comes in. */}
+              {kind === 'ours'
+                ? <path class="router" d="M92 160H268V244H92z" />
+                : <path class="router" d="M116 160H92V244H268V160H244M144 160H216" />}
+              <text class="small" x="260" y="236" text-anchor="end">{t.router}</text>
+              <g class="wire" marker-end={`url(#tip-${kind})`}>
+                <path d="M126 30H232" marker-end={`url(#tip-${kind})`} />
+                {kind === 'ours' ? <path d="M200 178 272 58" marker-end={`url(#tip-${kind})`} /> : (
+                  <Fragment>
+                    <path d="M280 54 220 174" marker-end={`url(#tip-${kind})`} />
+                    <path d="M80 54 140 174" marker-end={`url(#tip-${kind})`} />
+                  </Fragment>
+                )}
+              </g>
+              <g class="box"><rect x="2" y="8" width="122" height="44" rx="6" /><text x="63" y="35">{t.browser}</text></g>
+              <g class="box"><rect x="236" y="8" width="122" height="44" rx="6" /><text x="297" y="35">{t.panel}</text></g>
+              <g class="box"><rect x="119" y="178" width="122" height="40" rx="6" /><text x="180" y="203">{t.node}</text></g>
+            </svg>
+            <p>{note}</p>
+          </div>
+        ))}
+      </div>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    gap: 40px clamp(40px, 6vw, 96px);
+  }
+  p {
+    max-width: 52ch;
+    color: var(--ink-2);
+  }
+  h2 + p {
+    margin-top: 24px;
+  }
+  .limit {
+    margin-top: 12px;
+    font-size: var(--small);
+  }
+  figcaption {
+    margin-bottom: 18px;
+    font-size: var(--small);
+    color: var(--ink-3);
+  }
+  h4 {
+    margin: 0 0 14px;
+    font-size: 1rem;
+    font-weight: 650;
+  }
+  figure p {
+    font-size: var(--small);
+  }
+  .pair {
+    display: grid;
+    gap: 40px 32px;
+  }
+  svg {
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    margin-bottom: 14px;
+    overflow: visible;
+  }
+  text {
+    font: 500 14px var(--sans);
+    fill: var(--ink-2);
+  }
+  .box rect {
+    fill: var(--stone);
+    stroke: var(--edge);
+  }
+  .box text {
+    text-anchor: middle;
+    font-size: 16px;
+    font-weight: 600;
+    fill: var(--ink);
+  }
+  .small {
+    font-size: 13px;
+    fill: var(--ink-3);
+  }
+  .wire path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+  .tip {
+    fill: var(--ink);
+  }
+  .router {
+    fill: none;
+    stroke: var(--edge);
+    stroke-width: 3;
+  }
+  @media (min-width: 620px) {
+    .pair {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 1000px) {
+    .grid {
+      grid-template-columns: 5fr 7fr;
+      align-items: center;
+    }
+    h2 {
+      font-size: clamp(1.875rem, 1rem + 2vw, 2.875rem);
+    }
+  }
+</style>
