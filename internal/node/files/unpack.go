@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/0xDxTz/game-panel/internal/node/volume"
-	"github.com/0xDxTz/game-panel/internal/node/volume/archive"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/node/volume/archive"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 // dockerHome is where every egg believes to live. Links that a game made there

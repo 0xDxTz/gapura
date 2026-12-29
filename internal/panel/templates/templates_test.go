@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/panel/core"
-	"github.com/0xDxTz/game-panel/internal/panel/store"
-	"github.com/0xDxTz/game-panel/internal/template"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/panel/core"
+	"github.com/0xDxTz/gapura/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 const mine = `id: my-game

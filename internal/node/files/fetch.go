@@ -19,12 +19,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/brand"
-	"github.com/0xDxTz/game-panel/internal/netguard"
-	"github.com/0xDxTz/game-panel/internal/node/volume"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
-	"github.com/0xDxTz/game-panel/internal/version"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/brand"
+	"github.com/0xDxTz/gapura/internal/netguard"
+	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/version"
 )
 
 const (

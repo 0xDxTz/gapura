@@ -22,7 +22,7 @@ export default defineConfig(({ mode, command }) => {
   const status = mode === 'status'
   return {
     // The demo lives in a sub-directory of the project page.
-    base: demo && command === 'build' ? (process.env.DEMO_BASE ?? '/game-panel/demo/') : '/',
+    base: demo && command === 'build' ? (process.env.DEMO_BASE ?? '/gapura/demo/') : '/',
     plugins: [svelte(), demo && command === 'build' && spaFallback()],
     resolve: { alias: { $lib: at('src/lib'), $ui: at('src/lib/ui') } },
     define: {

@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
-	"github.com/0xDxTz/game-panel/internal/panel/storage/s3test"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/panel/storage/s3test"
 )
 
 func must(t *testing.T, err error) {

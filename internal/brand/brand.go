@@ -5,5 +5,5 @@ package brand
 const (
 	Name    = "Gapura"
 	Slug    = "gapura" // binary name, unit prefix, env prefix (GAPURA_*), cookie prefix
-	RepoURL = "https://github.com/0xDxTz/game-panel"
+	RepoURL = "https://github.com/0xDxTz/gapura"
 )

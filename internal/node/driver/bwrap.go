@@ -10,7 +10,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/0xDxTz/game-panel/internal/node/shim"
+	"github.com/0xDxTz/gapura/internal/node/shim"
 )
 
 // etcFiles is all of /etc a game gets to see: names, time zone, certificates

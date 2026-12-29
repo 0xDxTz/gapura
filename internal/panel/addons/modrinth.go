@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/brand"
-	ver "github.com/0xDxTz/game-panel/internal/version"
+	"github.com/0xDxTz/gapura/internal/brand"
+	ver "github.com/0xDxTz/gapura/internal/version"
 )
 
 // modrinth implements source with https://docs.modrinth.com/api/ (v2). The

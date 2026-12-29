@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 // Error is an error the user may see, in the shape of the node HTTP API.

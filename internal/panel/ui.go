@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/brand"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/brand"
 )
 
 // Everything the UI needs comes from the panel. Styles may be inline because

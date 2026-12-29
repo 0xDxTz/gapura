@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/panel/auth"
-	"github.com/0xDxTz/game-panel/internal/panel/core"
-	"github.com/0xDxTz/game-panel/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/panel/auth"
+	"github.com/0xDxTz/gapura/internal/panel/core"
+	"github.com/0xDxTz/gapura/internal/panel/store"
 )
 
 // A browser that stops reading must cost neither memory nor anyone else's updates.

@@ -35,7 +35,7 @@ Colours, the gate and the emblems are not copied: they are imported from `web/sr
 | Variable | |
 |---|---|
 | `SITE_URL` | origin, such as `https://gapura.example`. Without it there is no canonical address, social image or sitemap |
-| `SITE_BASE` | path, if the site is not at the root of the host, such as `/game-panel` |
+| `SITE_BASE` | path, if the site is not at the root of the host, such as `/gapura` |
 | `SITE_PUBLIC=1` | the launch: lets search engines in, and drops the notice that the repository is not public yet. Fails while numbers are a sample, or a screenshot or `docs/benchmarks.md` is missing |
 
 ## Hosting
@@ -50,7 +50,7 @@ sh site/deploy/deploy.sh SSH_HOST             # keeps the last five versions
 `deploy/nginx.conf` is the configuration there. Any other host for static files will do too; copy `site/dist` there. For a project page on GitHub Pages:
 
 ```sh
-SITE_URL=https://0xdxtz.github.io SITE_BASE=/game-panel SITE_PUBLIC=1 make site
+SITE_URL=https://0xdxtz.github.io SITE_BASE=/gapura SITE_PUBLIC=1 make site
 ```
 
 - `404.html` should answer unknown paths. It also forwards deep links into the demo, on hosts that know only one such page.
@@ -60,7 +60,7 @@ SITE_URL=https://0xdxtz.github.io SITE_BASE=/game-panel SITE_PUBLIC=1 make site
 ## Before the launch
 
 - [ ] The repository is public. The install commands, *Source code* and all links to the documentation depend on it.
-- [ ] The newest release is not marked as a pre-release and has `install.sh`: `curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sh -s -- --dry-run` works without signing in.
+- [ ] The newest release is not marked as a pre-release and has `install.sh`: `curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh -s -- --dry-run` works without signing in.
 - [ ] The commands of the page were run once on a fresh machine, as a user and with `sudo`.
 - [ ] `benchmark.json` has `"sample": false`, and `docs/benchmarks.md` is on `main`.
 - [ ] All screenshots exist and show the current interface.

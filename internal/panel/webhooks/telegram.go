@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 const telegramAPI = "https://api.telegram.org"

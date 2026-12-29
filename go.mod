@@ -1,4 +1,4 @@
-module github.com/0xDxTz/game-panel
+module github.com/0xDxTz/gapura
 
 go 1.26.12
 

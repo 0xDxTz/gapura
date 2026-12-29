@@ -24,8 +24,8 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/node/volume"
 )
 
 type server struct {

@@ -9,9 +9,9 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/panel/core"
-	"github.com/0xDxTz/game-panel/internal/panel/sftpgw"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/panel/core"
+	"github.com/0xDxTz/gapura/internal/panel/sftpgw"
 )
 
 type servers struct{ core.Servers }

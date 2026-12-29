@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/crypto/argon2"
 
-	"github.com/0xDxTz/game-panel/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
 )
 
 // OWASP's minimum for argon2id, picked because a panel may share a 1 GB

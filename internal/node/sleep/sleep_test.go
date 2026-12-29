@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/node/query"
+	"github.com/0xDxTz/gapura/internal/node/query"
 )
 
 func testConfig() Config {

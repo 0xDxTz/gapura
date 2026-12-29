@@ -1,8 +1,8 @@
 package servers
 
 import (
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/panel/store"
 )
 
 // Describe adds what the panel knows about a server right now. It checks no

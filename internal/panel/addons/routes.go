@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/brand"
-	"github.com/0xDxTz/game-panel/internal/panel/core"
-	"github.com/0xDxTz/game-panel/internal/panel/httpx"
-	ver "github.com/0xDxTz/game-panel/internal/version"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/brand"
+	"github.com/0xDxTz/gapura/internal/panel/core"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
+	ver "github.com/0xDxTz/gapura/internal/version"
 )
 
 const (

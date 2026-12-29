@@ -20,7 +20,7 @@ import (
 
 	"github.com/pkg/sftp"
 
-	"github.com/0xDxTz/game-panel/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/node/volume"
 )
 
 func must(t testing.TB, err error) {

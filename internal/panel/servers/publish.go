@@ -1,6 +1,6 @@
 package servers
 
-import "github.com/0xDxTz/game-panel/internal/api"
+import "github.com/0xDxTz/gapura/internal/api"
 
 // Publish sends a frame of another package to everybody who has the server
 // that it names open.

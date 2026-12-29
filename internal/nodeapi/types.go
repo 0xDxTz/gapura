@@ -6,8 +6,8 @@ package nodeapi
 import (
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/template"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 // ServerSpec is everything a node needs to run a server without the panel.

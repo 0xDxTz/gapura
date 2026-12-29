@@ -21,9 +21,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/netguard"
-	"github.com/0xDxTz/game-panel/internal/node/volume"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/netguard"
+	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 // Mover is what moving a server between nodes needs from the node on top of

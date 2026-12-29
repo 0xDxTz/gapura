@@ -24,8 +24,8 @@ You need Linux on x86-64 or arm64 with systemd, `curl`, and for an installation 
 **With the installer**, once there is a release:
 
 ```sh
-curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sh        # for your user
-curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sudo sh   # for the whole system
+curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh        # for your user
+curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sudo sh   # for the whole system
 ```
 
 It downloads the program, checks its SHA-256, sets up a service and prints the address and the setup code. The script is short; read it
@@ -34,7 +34,7 @@ first if you like, and add `-s -- --dry-run` after `sh` to see what it would do.
 **From source**, with Go 1.26.12 or newer and Node.js 22 or newer:
 
 ```sh
-git clone https://github.com/0xDxTz/game-panel gapura && cd gapura
+git clone https://github.com/0xDxTz/gapura && cd gapura
 make build
 ./bin/gapura serve
 ```
@@ -56,7 +56,7 @@ always in the log: `journalctl --user -u gapura`, or `sudo journalctl -u gapura`
 repository. With the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify gapura_linux_amd64.tar.gz --repo 0xDxTz/game-panel
+gh attestation verify gapura_linux_amd64.tar.gz --repo 0xDxTz/gapura
 ```
 
 ## Normal user or root?
@@ -118,7 +118,7 @@ domain, no certificate and no open port. That works behind a home router, and be
 2. On the machine:
 
    ```sh
-   curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sudo sh -s -- --node --panel https://panel.example.com --token TOKEN
+   curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sudo sh -s -- --node --panel https://panel.example.com --token TOKEN
    ```
 
    Leave out `sudo` to run it as a normal user. From source: `./bin/gapura node --panel https://panel.example.com --token TOKEN`.
@@ -451,4 +451,4 @@ server still uses cannot be used here at the same time, so stop the old server b
 | The database server says "Access denied" | Compare the password, then look for [anonymous users](#databases-for-servers) |
 | A server is killed when it gets busy | Its memory limit is too low; the console says so |
 
-Still stuck? Open an [issue](https://github.com/0xDxTz/game-panel/issues) with the version, the log and what the node shows about its isolation.
+Still stuck? Open an [issue](https://github.com/0xDxTz/gapura/issues) with the version, the log and what the node shows about its isolation.

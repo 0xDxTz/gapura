@@ -1,5 +1,9 @@
 # Gapura
 
+[![CI](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/0xDxTz/gapura)](https://github.com/0xDxTz/gapura/releases)
+[![MIT](https://img.shields.io/badge/licence-MIT-dcb25a)](LICENSE)
+
 **A game server panel in one file.** Run Minecraft, Terraria, Factorio and other servers on your own
 Linux machines, and manage them from a browser: console, files, backups, schedules, and access for friends.
 No Docker, no PHP, no database server, and root only if you want it.
@@ -9,31 +13,36 @@ No Docker, no PHP, no database server, and root only if you want it.
 > **This is a first alpha.** Use it for servers you can afford to lose, and keep your own backups. What is
 > missing or untested is listed under [Status](#status).
 
-[Bahasa Indonesia](README.id.md) · [Install](docs/install.md) · [Compare with Pterodactyl, Pelican and Calagopus](docs/comparison.md) · [Roadmap](docs/roadmap.md)
+[Website](https://gapura.dxtz.dev) · [Bahasa Indonesia](README.id.md) · [Install](docs/install.md) · [Compare with Pterodactyl, Pelican and Calagopus](docs/comparison.md) · [Roadmap](docs/roadmap.md)
 
 ## Try it
 
-You need Linux, [Go](https://go.dev/dl/) 1.26.12 or newer, [Node.js](https://nodejs.org) 22 or newer, and the package
-`bubblewrap`, which keeps games away from your files.
+**In your browser, without installing anything:** the [live demo](https://gapura.dxtz.dev/demo/) is the real interface with made-up servers.
+
+**On your own machine:** Linux with systemd, on x86-64 or arm64, and the package `bubblewrap`, which keeps games away from your files.
+On Ubuntu 24.04 it also needs [a profile](docs/install.md#normal-user-or-root).
 
 ```sh
-git clone https://github.com/0xDxTz/game-panel gapura && cd gapura
+curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh
+```
+
+With `sudo sh` instead of `sh` it becomes a system service, which isolates games more strongly. Open the address it prints, type in the
+setup code, choose a game. `sh -s -- --dry-run` shows first what it would do.
+
+<details>
+<summary>From source</summary>
+
+You need [Go](https://go.dev/dl/) 1.26.12 and [Node.js](https://nodejs.org) 22, or newer.
+
+```sh
+git clone https://github.com/0xDxTz/gapura && cd gapura
 make build
 ./bin/gapura serve
 ```
 
-Open the address it prints, type in the setup code, choose a game. `Ctrl+C` ends the panel but not the games, so stop
-those in the panel first. Everything is stored in `~/.local/share/gapura`.
+`Ctrl+C` ends the panel but not the games, so stop those in the panel first. Everything is stored in `~/.local/share/gapura`.
 
-Only want to look around? `cd web && npm ci && npm run dev:mock` runs the interface against a made-up panel in your
-browser, without any server.
-
-Once there is a [release](https://github.com/0xDxTz/game-panel/releases), this is all it takes, with `sudo sh` instead of `sh` for
-a system service:
-
-```sh
-curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sh
-```
+</details>
 
 ## Why it exists
 

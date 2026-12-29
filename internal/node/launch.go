@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/node/driver"
-	"github.com/0xDxTz/game-panel/internal/node/runtimes"
-	"github.com/0xDxTz/game-panel/internal/node/shim"
-	"github.com/0xDxTz/game-panel/internal/node/volume"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
-	"github.com/0xDxTz/game-panel/internal/template"
+	"github.com/0xDxTz/gapura/internal/node/driver"
+	"github.com/0xDxTz/gapura/internal/node/runtimes"
+	"github.com/0xDxTz/gapura/internal/node/shim"
+	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 const (

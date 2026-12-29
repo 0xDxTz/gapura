@@ -1,6 +1,6 @@
 [Unit]
 Description=Gapura game server panel
-Documentation=https://github.com/0xDxTz/game-panel
+Documentation=https://github.com/0xDxTz/gapura
 Wants=network-online.target
 After=network-online.target
 Conflicts=gapura-node.service

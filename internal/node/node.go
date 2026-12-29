@@ -19,12 +19,12 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/node/backup"
-	"github.com/0xDxTz/game-panel/internal/node/driver"
-	"github.com/0xDxTz/game-panel/internal/node/runtimes"
-	"github.com/0xDxTz/game-panel/internal/node/volume"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/node/backup"
+	"github.com/0xDxTz/gapura/internal/node/driver"
+	"github.com/0xDxTz/gapura/internal/node/runtimes"
+	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 type Options struct {

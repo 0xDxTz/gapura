@@ -16,7 +16,7 @@ import (
 
 	kflate "github.com/klauspost/compress/flate"
 
-	"github.com/0xDxTz/game-panel/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/node/volume"
 )
 
 // maxRead bounds the apparent size of what goes into one archive. Sparse files

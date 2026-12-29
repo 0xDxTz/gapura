@@ -3,7 +3,7 @@ package node
 import (
 	"sync"
 
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 const (

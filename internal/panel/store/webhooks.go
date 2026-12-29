@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 // Webhook is an api.Webhook plus its signing secret or bot token, sealed with the instance key.

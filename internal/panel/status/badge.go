@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 // The badge brings its own background, so it reads the same on light and dark

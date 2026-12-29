@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/0xDxTz/game-panel/internal/template"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 // match says that an egg is the same software as a template of the catalog,

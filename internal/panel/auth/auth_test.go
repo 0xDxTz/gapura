@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/panel/core"
-	"github.com/0xDxTz/game-panel/internal/panel/httpx"
-	"github.com/0xDxTz/game-panel/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/panel/core"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/panel/store"
 )
 
 // RFC 6238, appendix B, shortened to six digits.

@@ -6,7 +6,7 @@ package api
 import (
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/template"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 // ---------- errors & paging ----------

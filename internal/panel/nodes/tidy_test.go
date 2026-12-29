@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
-	"github.com/0xDxTz/game-panel/internal/tunnel"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/tunnel"
 )
 
 type endless struct{}

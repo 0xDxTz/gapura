@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 type tarEntry struct {

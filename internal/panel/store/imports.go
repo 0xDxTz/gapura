@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 // Import is an api.Import plus what the panel needs to carry it out: keys of

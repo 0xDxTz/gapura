@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 // paper creates a server whose template can sleep.

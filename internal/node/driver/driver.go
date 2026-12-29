@@ -20,8 +20,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/brand"
-	"github.com/0xDxTz/game-panel/internal/node/shim"
+	"github.com/0xDxTz/gapura/internal/brand"
+	"github.com/0xDxTz/gapura/internal/node/shim"
 )
 
 const (

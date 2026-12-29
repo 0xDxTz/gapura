@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/node/volume"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 // bucket takes parts and serves them joined. The panel's own test talks to a

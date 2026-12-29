@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/template"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 // The generated TypeScript says T[] and Record<…>, so a null there breaks the UI.

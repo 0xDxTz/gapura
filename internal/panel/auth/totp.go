@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/brand"
+	"github.com/0xDxTz/gapura/internal/brand"
 )
 
 const totpPeriod = 30

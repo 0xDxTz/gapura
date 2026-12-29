@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/0xDxTz/game-panel/internal/brand"
-	"github.com/0xDxTz/game-panel/internal/node/shim"
-	"github.com/0xDxTz/game-panel/internal/version"
+	"github.com/0xDxTz/gapura/internal/brand"
+	"github.com/0xDxTz/gapura/internal/node/shim"
+	"github.com/0xDxTz/gapura/internal/version"
 )
 
 const usage = `Usage: gapura <command> [flags]

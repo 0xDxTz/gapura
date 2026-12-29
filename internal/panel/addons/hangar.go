@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/brand"
-	ver "github.com/0xDxTz/game-panel/internal/version"
+	"github.com/0xDxTz/gapura/internal/brand"
+	ver "github.com/0xDxTz/gapura/internal/version"
 )
 
 // hangarPage is the most the API gives at once.

@@ -1,6 +1,6 @@
 [Unit]
 Description=Gapura node
-Documentation=https://github.com/0xDxTz/game-panel
+Documentation=https://github.com/0xDxTz/gapura
 Conflicts=gapura.service
 
 [Service]

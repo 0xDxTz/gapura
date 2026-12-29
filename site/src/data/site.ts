@@ -1,5 +1,5 @@
 /** What a build is for. Everything comes from the environment; see README.md. */
-export const REPO = 'https://github.com/0xDxTz/game-panel'
+export const REPO = 'https://github.com/0xDxTz/gapura'
 export const RELEASES = `${REPO}/releases/latest/download`
 
 /** Set for the launch: lets search engines in, and refuses placeholders. */

@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/0xDxTz/game-panel/internal/node/query"
+	"github.com/0xDxTz/gapura/internal/node/query"
 )
 
 // Status is what the server list showed while the server was up.

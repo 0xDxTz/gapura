@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, v2]
+    branches: [main]
   pull_request:
   workflow_call:
   schedule:
@@ -93,7 +93,7 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: '*/package-lock.json' }
       # Under a sub-path, where a forgotten one breaks a link. The build ends with a check of links and size.
       - run: make site
-        env: { SITE_URL: 'https://site.example', SITE_BASE: /game-panel }
+        env: { SITE_URL: 'https://site.example', SITE_BASE: /gapura }
 
   scripts:
     runs-on: ubuntu-24.04

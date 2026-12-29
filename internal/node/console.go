@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/node/shim"
-	"github.com/0xDxTz/game-panel/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/node/shim"
+	"github.com/0xDxTz/gapura/internal/node/volume"
 )
 
 // historyLines is how much of the past a new console viewer gets.

@@ -137,7 +137,7 @@
   </main>
 
   <footer>
-    <a href="https://github.com/0xDxTz/game-panel" rel="noreferrer" target="_blank">
+    <a href="https://github.com/0xDxTz/gapura" rel="noreferrer" target="_blank">
       {words.by}
       <svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true">
         <path d="M14.2 2.5 11.6 6.4V10H8.8v4.7H6.2v5H3.8v4.8H1.5v5h12.7z" /><path d="m17.8 2.5 2.6 3.9V10h2.8v4.7h2.6v5h2.4v4.8h2.3v5H17.8z" />

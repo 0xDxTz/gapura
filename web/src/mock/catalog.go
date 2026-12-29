@@ -11,7 +11,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/0xDxTz/game-panel/internal/template"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 func main() {

@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/panel/core"
-	"github.com/0xDxTz/game-panel/internal/panel/storage/s3test"
-	"github.com/0xDxTz/game-panel/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/panel/core"
+	"github.com/0xDxTz/gapura/internal/panel/storage/s3test"
+	"github.com/0xDxTz/gapura/internal/panel/store"
 )
 
 // keyed seals like an instance key does: another one cannot open it.

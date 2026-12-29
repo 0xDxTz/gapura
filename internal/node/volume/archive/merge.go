@@ -6,7 +6,7 @@ import (
 	"path"
 	"strconv"
 
-	"github.com/0xDxTz/game-panel/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/node/volume"
 )
 
 // ErrUndo means that replaced files could not be moved back. They are still in

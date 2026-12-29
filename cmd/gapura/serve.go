@@ -18,13 +18,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/brand"
-	"github.com/0xDxTz/game-panel/internal/node"
-	"github.com/0xDxTz/game-panel/internal/panel"
-	"github.com/0xDxTz/game-panel/internal/panel/httpx"
-	"github.com/0xDxTz/game-panel/internal/panel/nodes"
-	"github.com/0xDxTz/game-panel/internal/tunnel"
-	"github.com/0xDxTz/game-panel/internal/version"
+	"github.com/0xDxTz/gapura/internal/brand"
+	"github.com/0xDxTz/gapura/internal/node"
+	"github.com/0xDxTz/gapura/internal/panel"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/panel/nodes"
+	"github.com/0xDxTz/gapura/internal/tunnel"
+	"github.com/0xDxTz/gapura/internal/version"
 )
 
 func serve(args []string) error {

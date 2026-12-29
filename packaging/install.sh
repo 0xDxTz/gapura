@@ -2,7 +2,7 @@
 # Installs, upgrades or removes Gapura. Reads nothing from standard input, so
 # it can be piped:
 #
-#   curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh
 #
 # As root it installs to /usr/local/bin with a system service; as anyone else
 # to ~/.local/bin with a user service. Running it again upgrades. Games keep
@@ -10,7 +10,7 @@
 set -eu
 umask 022
 
-repo=https://github.com/0xDxTz/game-panel
+repo=https://github.com/0xDxTz/gapura
 
 usage() {
 	cat <<'EOF'

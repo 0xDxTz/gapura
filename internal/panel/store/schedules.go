@@ -7,7 +7,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 // ErrLimit is returned when a create would exceed the given maximum.

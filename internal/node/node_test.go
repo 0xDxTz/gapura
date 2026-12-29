@@ -24,11 +24,11 @@ import (
 	"github.com/coder/websocket"
 	"github.com/pkg/sftp"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/node/driver"
-	"github.com/0xDxTz/game-panel/internal/node/shim"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
-	"github.com/0xDxTz/game-panel/internal/template"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/node/driver"
+	"github.com/0xDxTz/gapura/internal/node/shim"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 // The node re-executes its own binary as shim; in tests that is this one.

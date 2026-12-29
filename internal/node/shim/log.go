@@ -7,7 +7,7 @@ import (
 	"os"
 	"slices"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 // LogFile is the console history in a server's run directory: one JSON

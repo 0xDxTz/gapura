@@ -1,7 +1,7 @@
 package node
 
 import (
-	"github.com/0xDxTz/game-panel/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/node/volume"
 )
 
 var _ volume.Volumes = (*Node)(nil)

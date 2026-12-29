@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 // portOf turns a listener's address into what New takes.

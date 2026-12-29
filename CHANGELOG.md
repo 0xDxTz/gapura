@@ -38,5 +38,5 @@ change between minor versions. A release needs a section here named like its tag
 - English and Indonesian, light and dark.
 
 **Know before you rely on it.** This is an alpha. How far each part was tried is listed under
-[Status](https://github.com/0xDxTz/game-panel/blob/v0.1.0/README.md#status). There are no extensions, no sign-in with passkeys or OAuth, and
+[Status](https://github.com/0xDxTz/gapura/blob/v0.1.0/README.md#status). There are no extensions, no sign-in with passkeys or OAuth, and
 games share the network of their machine.

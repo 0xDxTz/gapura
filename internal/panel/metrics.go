@@ -8,9 +8,9 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/0xDxTz/game-panel/internal/panel/core"
-	"github.com/0xDxTz/game-panel/internal/panel/httpx"
-	"github.com/0xDxTz/game-panel/internal/version"
+	"github.com/0xDxTz/gapura/internal/panel/core"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/version"
 )
 
 // metrics writes the Prometheus text format, to those with the token only.

@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"slices"
 
-	"github.com/0xDxTz/game-panel/templates"
+	"github.com/0xDxTz/gapura/templates"
 )
 
 // Catalog returns the built-in templates sorted by game, then name, with the

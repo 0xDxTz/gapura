@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/0xDxTz/game-panel/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
 )
 
 // CopyTo streams what one node answers on from as the body of a request to

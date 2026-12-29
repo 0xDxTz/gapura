@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please do not open an issue. Use **[Report a vulnerability](https://github.com/0xDxTz/game-panel/security/advisories/new)**
+Please do not open an issue. Use **[Report a vulnerability](https://github.com/0xDxTz/gapura/security/advisories/new)**
 on GitHub, which only the maintainers can read. Tell us the version (`gapura version`), how the panel or node runs (root or not,
 the isolation shown under Nodes), and the steps.
 

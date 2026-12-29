@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/node/volume"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 // fetchFrom calls the handler with a fetcher that also trusts cdn, which is a

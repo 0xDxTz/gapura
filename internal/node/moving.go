@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/node/backup"
-	"github.com/0xDxTz/game-panel/internal/node/files"
-	"github.com/0xDxTz/game-panel/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/node/backup"
+	"github.com/0xDxTz/gapura/internal/node/files"
+	"github.com/0xDxTz/gapura/internal/node/volume"
 )
 
 // A server that moves to another node (spec.Moving) stands still on both: it

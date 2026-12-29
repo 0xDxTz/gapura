@@ -24,8 +24,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/brand"
-	"github.com/0xDxTz/game-panel/internal/version"
+	"github.com/0xDxTz/gapura/internal/brand"
+	"github.com/0xDxTz/gapura/internal/version"
 )
 
 const (

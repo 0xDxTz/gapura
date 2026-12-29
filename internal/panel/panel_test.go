@@ -25,14 +25,14 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
-	"github.com/0xDxTz/game-panel/internal/panel/core"
-	"github.com/0xDxTz/game-panel/internal/panel/httpx"
-	"github.com/0xDxTz/game-panel/internal/panel/servers"
-	"github.com/0xDxTz/game-panel/internal/panel/store"
-	"github.com/0xDxTz/game-panel/internal/template"
-	"github.com/0xDxTz/game-panel/internal/tunnel"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/panel/core"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/panel/servers"
+	"github.com/0xDxTz/gapura/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/template"
+	"github.com/0xDxTz/gapura/internal/tunnel"
 )
 
 const password = "correct horse"

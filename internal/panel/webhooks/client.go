@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/netguard"
+	"github.com/0xDxTz/gapura/internal/netguard"
 )
 
 var errPrivate = errors.New("Blocked: the address is private. Start the panel with --webhook-allow-private to allow it.") //nolint:staticcheck // shown as a sentence

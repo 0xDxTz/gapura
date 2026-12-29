@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
 )
 
 // filePath forwards only the query parameters the node knows. The node, not

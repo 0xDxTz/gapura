@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/netguard"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/netguard"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 // Config describes a bucket on AWS S3 or anything that speaks its protocol.

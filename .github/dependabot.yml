@@ -7,10 +7,16 @@ updates:
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }
+    # The types follow the oldest Node.js we support, not the newest.
+    ignore: [{ dependency-name: '@types/node', update-types: ['version-update:semver-major'] }]
     groups: { web: { patterns: ['*'], update-types: [minor, patch] } }
   - package-ecosystem: npm
     directory: /site
     schedule: { interval: weekly }
+    # @astrojs/check does not accept TypeScript 7 yet.
+    ignore:
+      - { dependency-name: '@types/node', update-types: ['version-update:semver-major'] }
+      - { dependency-name: typescript, update-types: ['version-update:semver-major'] }
     groups: { site: { patterns: ['*'], update-types: [minor, patch] } }
   - package-ecosystem: github-actions
     directory: /

@@ -1,5 +1,9 @@
 # Gapura
 
+[![CI](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/0xDxTz/gapura)](https://github.com/0xDxTz/gapura/releases)
+[![MIT](https://img.shields.io/badge/licence-MIT-dcb25a)](LICENSE)
+
 **Panel server game dalam satu berkas.** Jalankan server Minecraft, Terraria, Factorio, dan lainnya di mesin Linux
 milik Anda sendiri, lalu urus semuanya dari browser: konsol, berkas, cadangan, jadwal, sampai akses untuk teman.
 Tanpa Docker, tanpa PHP, tanpa server database. Root pun hanya kalau Anda mau.
@@ -9,33 +13,38 @@ Tanpa Docker, tanpa PHP, tanpa server database. Root pun hanya kalau Anda mau.
 > **Ini versi alfa pertama.** Pakai dulu untuk server yang tidak apa-apa kalau hilang, dan simpan cadangan Anda sendiri.
 > Yang belum ada dan belum teruji kami tulis terang-terangan di bagian [Status](#status).
 
-[English](README.md) · [Pemasangan](docs/install.md) · [Perbandingan dengan Pterodactyl, Pelican, dan Calagopus](docs/comparison.md) · [Rencana](docs/roadmap.md)
+[Situs](https://gapura.dxtz.dev/id/) · [English](README.md) · [Pemasangan](docs/install.md) · [Perbandingan dengan Pterodactyl, Pelican, dan Calagopus](docs/comparison.md) · [Rencana](docs/roadmap.md)
 
 Dokumentasi lengkap masih berbahasa Inggris. Antarmuka panelnya sudah tersedia dalam bahasa Indonesia.
 
 ## Coba dulu
 
-Siapkan Linux, [Go](https://go.dev/dl/) 1.26.12 ke atas, [Node.js](https://nodejs.org) 22 ke atas, dan paket
-`bubblewrap` supaya game tidak bisa menyentuh berkas pribadi Anda.
+**Langsung di browser, tanpa memasang apa pun:** [demonya](https://gapura.dxtz.dev/demo/?lang=id) adalah antarmuka aslinya dengan server rekaan.
+
+**Di mesin Anda sendiri:** Linux dengan systemd, x86-64 atau arm64, dan paket `bubblewrap` supaya game tidak bisa menyentuh berkas
+pribadi Anda. Di Ubuntu 24.04, paket itu juga butuh [sebuah profil](docs/install.md#normal-user-or-root).
 
 ```sh
-git clone https://github.com/0xDxTz/game-panel gapura && cd gapura
+curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh
+```
+
+Ganti `sh` dengan `sudo sh` untuk memasangnya sebagai layanan sistem; isolasi gamenya lebih kuat. Buka alamat yang muncul, masukkan
+kode penyiapan (setup code), pilih game. `sh -s -- --dry-run` menunjukkan dulu apa yang akan dilakukannya.
+
+<details>
+<summary>Dari kode sumber</summary>
+
+Siapkan [Go](https://go.dev/dl/) 1.26.12 dan [Node.js](https://nodejs.org) 22, atau yang lebih baru.
+
+```sh
+git clone https://github.com/0xDxTz/gapura && cd gapura
 make build
 ./bin/gapura serve
 ```
 
-Buka alamat yang muncul, masukkan kode penyiapan (setup code), pilih game. `Ctrl+C` menutup panelnya saja, game
-tetap jalan, jadi hentikan dulu gamenya lewat panel. Semua data ada di `~/.local/share/gapura`.
+`Ctrl+C` menutup panelnya saja, game tetap jalan, jadi hentikan dulu gamenya lewat panel. Semua data ada di `~/.local/share/gapura`.
 
-Cuma ingin lihat-lihat? `cd web && npm ci && npm run dev:mock` menjalankan antarmukanya dengan panel tiruan langsung di
-browser, tanpa server apa pun.
-
-Begitu ada [rilis](https://github.com/0xDxTz/game-panel/releases), satu baris ini cukup. Ganti `sh` dengan `sudo sh` kalau ingin
-dipasang sebagai layanan sistem:
-
-```sh
-curl -fsSL https://github.com/0xDxTz/game-panel/releases/latest/download/install.sh | sh
-```
+</details>
 
 ## Kenapa dibuat
 

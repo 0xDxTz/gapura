@@ -6,10 +6,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/node/query"
-	"github.com/0xDxTz/game-panel/internal/node/shim"
-	"github.com/0xDxTz/game-panel/internal/node/sleep"
-	"github.com/0xDxTz/game-panel/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/node/query"
+	"github.com/0xDxTz/gapura/internal/node/shim"
+	"github.com/0xDxTz/gapura/internal/node/sleep"
+	"github.com/0xDxTz/gapura/internal/node/volume"
 )
 
 // A sleeping server is a stopped one whose port is held by a sleep.Listener.

@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 type APIKey struct {

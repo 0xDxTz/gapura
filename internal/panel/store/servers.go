@@ -9,8 +9,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/template"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 // ErrNoRoom means no candidate node has enough memory or disk left.

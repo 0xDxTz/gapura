@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/nodeapi"
-	"github.com/0xDxTz/game-panel/internal/panel/storage/s3test"
-	"github.com/0xDxTz/game-panel/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/panel/storage/s3test"
+	"github.com/0xDxTz/gapura/internal/panel/store"
 )
 
 // Files are served from the panel's own origin. Whatever a node answers, they

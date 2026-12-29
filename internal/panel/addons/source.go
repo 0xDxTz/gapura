@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/template"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 // fit is what an add-on has to match on one server.

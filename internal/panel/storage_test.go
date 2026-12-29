@@ -3,7 +3,7 @@ package panel
 import (
 	"testing"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 // Owning a server is not enough to move it or to see where backups go.

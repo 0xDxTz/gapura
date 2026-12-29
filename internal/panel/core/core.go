@@ -8,8 +8,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/0xDxTz/game-panel/internal/api"
-	"github.com/0xDxTz/game-panel/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
 )
 
 // Actor is who performs an action. System actors have an empty UserID and act

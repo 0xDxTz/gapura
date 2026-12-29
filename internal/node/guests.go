@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/node/volume"
 )
 
 // guests knows whom a sleeping Minecraft server would let in, so that a

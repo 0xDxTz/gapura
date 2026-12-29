@@ -7,7 +7,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/0xDxTz/game-panel/internal/api"
+	"github.com/0xDxTz/gapura/internal/api"
 )
 
 var ErrNodeInUse = errors.New("the node still has servers")
