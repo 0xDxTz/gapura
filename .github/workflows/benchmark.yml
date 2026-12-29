@@ -1,0 +1,59 @@
+name: Benchmark
+
+# What Gapura, Pterodactyl and Pelican cost a machine. docs/benchmarks.md
+# explains it; every run gets a machine of its own.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs of each, as a JSON list
+        default: '[1, 2, 3]'
+  push:
+    branches: [resource-benchmark]
+    paths: ['.github/workflows/benchmark.yml', 'bench/*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        contender: [gapura, pterodactyl, pelican]
+        run: ${{ fromJSON(inputs.runs || '[0]') }}
+    name: ${{ matrix.contender }} ${{ matrix.run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.run == 0 && 6 || 14 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: The release of Gapura
+        if: matrix.contender == 'gapura'
+        run: gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --dir dist && cd dist && sha256sum --check checksums.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Install and measure
+        env:
+          CONTENDER: ${{ matrix.contender }}
+          RUN: ${{ matrix.run }}
+        run: |
+          mkdir -p out
+          quick=()
+          [ "$RUN" != 0 ] || quick=(SETTLE=20 WINDOW=30)
+          sudo "ImageVersion=$ImageVersion" "${quick[@]}" bench/run.sh "$CONTENDER" "out/$CONTENDER-$RUN.json"
+      - name: What went wrong
+        if: failure()
+        run: |
+          systemctl status wings gapura docker --no-pager | tail -n 60 || true
+          sudo journalctl -u wings -n 40 --no-pager -o cat || true
+          sudo docker ps -a || true
+          for c in $(sudo docker ps -aq); do sudo docker logs --tail 30 "$c" 2>&1 || true; done
+          ls -la /var/tmp/gapura-bench || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "${{ matrix.contender }}-${{ matrix.run }}", path: out, retention-days: 14 }
