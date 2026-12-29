@@ -1,0 +1,205 @@
+@import '../../../web/src/styles/tokens.css';
+
+@font-face {
+  font-family: 'Plus Jakarta Sans Variable';
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../generated/plus-jakarta-sans.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../generated/jetbrains-mono.woff2') format('woff2');
+}
+/* Arial stretched to Jakarta's metrics, so the swap does not move the page. Same as in web/. */
+@font-face {
+  font-family: 'Jakarta Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 105%;
+  ascent-override: 98%;
+  descent-override: 21%;
+}
+
+:root {
+  /* The panel is dense; the page around it is not. */
+  --body: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+  --h2: clamp(1.875rem, 1.3rem + 2.3vw, 3.5rem);
+  --h3: clamp(1.25rem, 1.12rem + 0.55vw, 1.625rem);
+  --small: 0.9375rem;
+  --side: clamp(20px, 5vw, 80px);
+  --wide: 1240px;
+  --space: clamp(88px, 10vw, 160px);
+  /* From the edge of the window to the edge of .wrap. */
+  --margin: max(var(--side), (100vw - var(--wide)) / 2);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--edge) transparent;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+figure,
+pre,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+body {
+  font: 400 var(--body) / 1.6 var(--sans);
+  overflow-x: clip;
+}
+ul {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+h2 {
+  font-size: var(--h2);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+}
+h3 {
+  font-size: var(--h3);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.018em;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+a {
+  color: var(--gold-ink);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+code,
+pre {
+  font-family: var(--mono);
+}
+:not(pre) > code {
+  font-size: 0.9em;
+}
+img,
+svg {
+  display: block;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--gold-ink);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--side), var(--wide));
+  margin-inline: auto;
+}
+.block {
+  padding-block: calc(var(--space) / 2);
+}
+.head {
+  display: grid;
+  gap: 20px;
+  margin-bottom: clamp(36px, 4.5vw, 64px);
+}
+.head h2 {
+  max-width: 18ch;
+}
+.lead {
+  max-width: 58ch;
+  color: var(--ink-2);
+}
+.fine {
+  max-width: 68ch;
+  font-size: var(--small);
+  color: var(--ink-3);
+}
+.lead strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-control);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--quick);
+}
+.button:hover {
+  background: var(--raised);
+}
+.button.gold {
+  border-color: transparent;
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.button.gold:hover {
+  background: var(--gold-hover);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  z-index: 20;
+  left: var(--side);
+  top: 12px;
+  padding: 10px 16px;
+  border-radius: var(--r-control);
+  background: var(--ink);
+  color: var(--bg);
+}
+.skip:not(:focus) {
+  transform: translateY(-80px);
+}
+/* Controls that do nothing without JavaScript. */
+html:not(.js) .needs-js {
+  display: none !important;
+}

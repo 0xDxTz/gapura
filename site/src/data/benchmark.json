@@ -1,0 +1,33 @@
+{
+  "sample": true,
+  "measured_at": "2026-12-29",
+  "runner": "a made-up machine",
+  "runs": 3,
+  "method_url": "docs/benchmarks.md",
+  "contenders": [
+    { "id": "gapura", "name": "Gapura", "version": "0.1.0", "setup": "Placeholder", "notes": [], "metrics": {
+      "memory_idle": { "median": 30000000, "min": 29000000, "max": 31000000 }, "memory_docker": null,
+      "disk_added": { "median": 30000000, "min": 30000000, "max": 30000000 }, "processes": { "median": 1, "min": 1, "max": 1 },
+      "containers": { "median": 0, "min": 0, "max": 0 }, "cpu_idle": { "median": 0.1, "min": 0.1, "max": 0.2 },
+      "login_page_bytes": { "median": 80000, "min": 80000, "max": 80000 } } },
+    { "id": "pterodactyl", "name": "Pterodactyl", "version": "2.0.0", "setup": "Placeholder", "notes": [], "metrics": {
+      "memory_idle": { "median": 300000000, "min": 290000000, "max": 310000000 }, "memory_docker": { "median": 90000000, "min": 88000000, "max": 92000000 },
+      "disk_added": { "median": 900000000, "min": 900000000, "max": 900000000 }, "processes": { "median": 20, "min": 20, "max": 20 },
+      "containers": { "median": 3, "min": 3, "max": 3 }, "cpu_idle": { "median": 0.5, "min": 0.4, "max": 0.6 },
+      "login_page_bytes": { "median": 70000, "min": 70000, "max": 70000 } } },
+    { "id": "pelican", "name": "Pelican", "version": "1.0.1", "setup": "Placeholder", "notes": [], "metrics": {
+      "memory_idle": { "median": 200000000, "min": 190000000, "max": 210000000 }, "memory_docker": { "median": 90000000, "min": 88000000, "max": 92000000 },
+      "disk_added": { "median": 800000000, "min": 800000000, "max": 800000000 }, "processes": { "median": 15, "min": 15, "max": 15 },
+      "containers": { "median": 2, "min": 2, "max": 2 }, "cpu_idle": { "median": 0.4, "min": 0.3, "max": 0.5 },
+      "login_page_bytes": { "median": 200000, "min": 200000, "max": 200000 } } }
+  ],
+  "metrics": [
+    { "id": "memory_idle", "unit": "bytes", "lower_is_better": true, "label": { "en": "Memory, idle", "id": "Memori saat menganggur" }, "explain": { "en": "Panel and node together", "id": "Panel dan node bersama" } },
+    { "id": "memory_docker", "unit": "bytes", "lower_is_better": true, "label": { "en": "Memory of the Docker engine", "id": "Memori mesin Docker" }, "explain": { "en": "Listed apart, because it may already be running", "id": "Dipisah, karena mungkin memang sudah berjalan" } },
+    { "id": "disk_added", "unit": "bytes", "lower_is_better": true, "label": { "en": "Disk added", "id": "Tambahan disk" }, "explain": { "en": "After installation", "id": "Setelah pemasangan" } },
+    { "id": "processes", "unit": "count", "lower_is_better": true, "label": { "en": "Processes", "id": "Proses" }, "explain": { "en": "Running while idle", "id": "Yang berjalan saat menganggur" } },
+    { "id": "containers", "unit": "count", "lower_is_better": true, "label": { "en": "Containers", "id": "Kontainer" }, "explain": { "en": "Running while idle", "id": "Yang berjalan saat menganggur" } },
+    { "id": "cpu_idle", "unit": "percent", "lower_is_better": true, "label": { "en": "Processor, idle", "id": "Prosesor saat menganggur" }, "explain": { "en": "Of one core", "id": "Dari satu inti" } },
+    { "id": "login_page_bytes", "unit": "bytes", "lower_is_better": true, "label": { "en": "Sign-in page", "id": "Halaman masuk" }, "explain": { "en": "Downloaded on the first visit", "id": "Yang diunduh saat pertama dibuka" } }
+  ]
+}

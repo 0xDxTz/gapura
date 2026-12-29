@@ -1,0 +1,19 @@
+---
+import { template } from '../data/templates'
+import { copy, type Lang } from '../i18n'
+import Cloth from './Cloth.svelte'
+const { lang } = Astro.props as { lang: Lang }
+const games = ['valheim', 'minecraft-paper', 'terraria', 'factorio', 'rust', 'luanti', 'garrys-mod', 'minecraft-purpur'].map(template).map(({ id, name, color }) => ({ id, name, color }))
+---
+
+<section id="emblem">
+  <Cloth t={copy(lang).emblem} games={games} client:visible={{ rootMargin: '300px' }} />
+</section>
+
+<style>
+  section {
+    position: relative;
+    overflow: clip;
+    margin-block: calc(var(--space) / 2);
+  }
+</style>

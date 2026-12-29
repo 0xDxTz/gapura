@@ -1,0 +1,248 @@
+---
+/** Bars from data/benchmark.json. Every sentence here is computed, so it stays true when the numbers change. */
+import { behind, benchmark, contenders, metrics, show, type Metric } from '../data/benchmark'
+import { PUBLIC } from '../data/site'
+import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).measured
+
+if (PUBLIC && benchmark.sample) throw new Error('SITE_PUBLIC=1, but src/data/benchmark.json is still a sample')
+
+const date = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(benchmark.measured_at))
+const value = (m: Metric, c: (typeof contenders)[number]) => {
+  const v = c.metrics[m.id]
+  return v ? show(lang, m.unit, v.median) : t.missing
+}
+const [first, ...rest] = metrics
+const headline =
+  first && contenders.every((c) => c.metrics[first.id])
+    ? t.headline(value(first, contenders[0]!), contenders.slice(1).map((c) => t.other(c.name, value(first, c))).join(t.and))
+    : null
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
+const list = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.better.name} ${value(b.metric, b.better)}`)).join(', ')
+const share = (m: Metric, median: number) => {
+  const max = Math.max(...contenders.map((c) => c.metrics[m.id]?.median ?? 0))
+  return max ? median / max : 0
+}
+---
+
+<section class="block" id="measured">
+  <div class="wrap">
+    <div class="head">
+      <h2>{t.title}</h2>
+      {headline && <p class="headline">{headline}</p>}
+      <p class="lead">{t.lead}</p>
+    </div>
+    {benchmark.sample && <p class="sample">{t.sample}</p>}
+    <div class="charts">
+      {[first!, ...rest].map((m, i) => (
+        <figure class:list={[{ large: i === 0 }]}>
+          <figcaption>
+            <h3>{m.label[lang]}</h3>
+            <p>{m.explain[lang]}</p>
+          </figcaption>
+          <dl>
+            {contenders.map((c, n) => {
+              const v = c.metrics[m.id]
+              return (
+                <div class:list={[{ own: n === 0 }]}>
+                  <dt>{c.name}</dt>
+                  <dd style={`--n: ${v ? share(m, v.median).toFixed(4) : 0}`}>
+                    <i aria-hidden="true" />
+                    <span class:list={[{ none: !v }]}>{value(m, c)}</span>
+                  </dd>
+                </div>
+              )
+            })}
+          </dl>
+        </figure>
+      ))}
+    </div>
+    <div class="says">
+      <p>{behind.length ? t.behind(list) : t.ahead}</p>
+      <p class="fine">{t.method(date, benchmark.runner, benchmark.runs)} <Fragment set:html={rich(t.more)} /></p>
+      <details>
+        <summary>{t.table}</summary>
+        <div class="scroll" tabindex="0" role="region" aria-label={t.table}>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{t.metric}</th>
+                {contenders.map((c) => <th scope="col">{c.name} {c.version}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {metrics.map((m) => (
+                <tr>
+                  <th scope="row">{m.label[lang]}</th>
+                  {contenders.map((c) => {
+                    const v = c.metrics[m.id]
+                    return (
+                      <td>
+                        {value(m, c)}
+                        {v && v.min !== v.max && <small>{t.range(show(lang, m.unit, v.min), show(lang, m.unit, v.max))}</small>}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <h3 class="setups">{t.setups}</h3>
+        <ul>
+          {contenders.map((c) => <li lang="en"><b>{c.name}</b> {[c.setup, ...c.notes].join('. ').replace(/\.\./g, '.')}</li>)}
+        </ul>
+      </details>
+    </div>
+  </div>
+</section>
+
+<style>
+  .sample {
+    margin-bottom: 40px;
+    padding: 14px 18px;
+    border: 1px solid var(--warn);
+    border-radius: var(--r-control);
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .charts {
+    display: grid;
+    gap: 48px clamp(40px, 6vw, 96px);
+  }
+  figcaption {
+    display: grid;
+    gap: 2px;
+    margin-bottom: 18px;
+  }
+  h3 {
+    font-size: 1.125rem;
+  }
+  figcaption p {
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  dl {
+    display: grid;
+    gap: 10px;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 6.4em 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  dt {
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  dd {
+    --label: 6.5em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-left: 1px solid var(--edge);
+    font-size: var(--small);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  /* The longest bar leaves room for its own number, so all of them keep one scale. */
+  i {
+    width: calc((100% - var(--label)) * var(--n));
+    height: 14px;
+    border-radius: 0 4px 4px 0;
+    background: var(--edge);
+  }
+  .own dt,
+  .own dd {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .own i {
+    background: var(--ink);
+  }
+  .none {
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+  @media (min-width: 760px) {
+    .charts {
+      grid-template-columns: 1fr 1fr;
+    }
+    .large {
+      grid-column: 1 / -1;
+      padding-bottom: 16px;
+    }
+    .large h3 {
+      font-size: var(--h3);
+    }
+    .large dl {
+      gap: 14px;
+    }
+    .large dl div {
+      grid-template-columns: 7.6em 1fr;
+    }
+    .large dt,
+    .large dd {
+      font-size: 1.125rem;
+    }
+    .large i {
+      height: 24px;
+    }
+  }
+  .says {
+    display: grid;
+    gap: 14px;
+    max-width: 68ch;
+    margin-top: clamp(48px, 6vw, 80px);
+  }
+  .headline {
+    max-width: 40ch;
+    font-size: var(--h3);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.018em;
+  }
+  summary {
+    width: fit-content;
+    padding-block: 10px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .scroll {
+    overflow-x: auto;
+    margin-block: 8px 24px;
+  }
+  table {
+    min-width: 640px;
+    border-collapse: collapse;
+    font-size: var(--small);
+  }
+  th,
+  td {
+    padding: 10px 24px 10px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+  }
+  thead th {
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+  small {
+    display: block;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  details li {
+    margin-top: 10px;
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  details b {
+    color: var(--ink);
+  }
+</style>

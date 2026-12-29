@@ -1,0 +1,126 @@
+---
+/** The parts of each stack as courses of stone: as high as there are parts to look after. */
+import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).parts
+---
+
+<section class="block" id="parts">
+  <div class="wrap ground">
+    <div class="head">
+      <h2>{t.title}</h2>
+      <p class="lead">{t.lead}</p>
+    </div>
+    {t.stacks.map((s, i) => (
+      <div class:list={['stack', { own: i === 0, tower: i === 2 }]}>
+        <div class="courses">
+          <h3>{s.name} <span>{t.count(s.parts.length)}</span></h3>
+          <ul>
+            {s.parts.map((p, n) => (
+              <li style={`--in: ${s.parts.length - 1 - n}`}>
+                <b>{p.name}</b> <span>{p.what}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p class="note" set:html={rich(s.note)} />
+      </div>
+    ))}
+  </div>
+  <div class="wrap">
+    <p class="after">{t.after}</p>
+    <p class="fine">{t.source}</p>
+  </div>
+</section>
+
+<style>
+  .ground {
+    display: grid;
+    gap: 56px;
+  }
+  .head {
+    margin: 0;
+  }
+  h3 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+  h3 span {
+    font-size: var(--small);
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+    margin-right: calc(var(--in) * 2.6%);
+    padding: 11px 16px 12px;
+    border: 1px solid light-dark(#c6cfc8, #33413b);
+    background: light-dark(#f5f8f4, #18211d);
+    line-height: 1.35;
+  }
+  /* A cornice under every course, as on the gate. */
+  li + li {
+    border-top: 0;
+    box-shadow: inset 0 5px 0 -1px light-dark(#e7ece6, #121a17);
+    padding-top: 15px;
+  }
+  li b {
+    font-weight: 650;
+  }
+  li span {
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  .own b {
+    font-family: var(--mono);
+    font-weight: 600;
+  }
+  .note {
+    margin-top: 18px;
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  .after {
+    max-width: 40ch;
+    margin-top: clamp(40px, 5vw, 72px);
+    font-size: var(--h3);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+  }
+  .fine {
+    margin-top: 20px;
+  }
+  /* All stacks stand on the same ground. The highest one rises beside the heading. */
+  @media (min-width: 900px) {
+    .ground {
+      grid-template-columns: 1.05fr 1fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      gap: 0 clamp(24px, 3vw, 48px);
+    }
+    .head {
+      grid-area: 1 / 1 / 2 / 3;
+      margin-bottom: 56px;
+    }
+    .stack {
+      display: grid;
+      grid-row: 2 / 4;
+      grid-template-rows: subgrid;
+    }
+    .tower {
+      grid-row: 1 / 4;
+    }
+    .courses {
+      grid-row: 1 / -2;
+      align-self: end;
+    }
+  }
+</style>

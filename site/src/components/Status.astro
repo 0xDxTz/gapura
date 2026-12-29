@@ -1,0 +1,110 @@
+---
+import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).status
+---
+
+<section class="block" id="status">
+  <div class="wrap grid">
+    <div class="intro">
+      <h2>{t.title}</h2>
+      <p class="lead" set:html={rich(t.lead)} />
+      <p class="more">{t.missing}</p>
+      <p class="more" set:html={rich(t.model)} />
+    </div>
+    <table>
+      <thead><tr>{t.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+      <tbody>
+        {t.rows.map(([part, tried, not]) => (
+          <tr>
+            <th scope="row">{part}</th>
+            <td><span class="who" aria-hidden="true">{t.head[1]}</span>{tried}</td>
+            <td class:list={[{ empty: !not }]}>{not && <span class="who" aria-hidden="true">{t.head[2]}</span>}{not}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    gap: 48px clamp(40px, 6vw, 96px);
+  }
+  .intro {
+    display: grid;
+    align-content: start;
+    gap: 20px;
+  }
+  .more {
+    max-width: 58ch;
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  table {
+    border-collapse: collapse;
+    font-size: var(--small);
+    line-height: 1.5;
+  }
+  th,
+  td {
+    padding: 14px 24px 14px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  thead th {
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  tbody th {
+    min-width: 8.5em;
+    font-weight: 600;
+  }
+  td {
+    color: var(--ink-2);
+  }
+  .who {
+    display: none;
+  }
+  @media (min-width: 1040px) {
+    .grid {
+      grid-template-columns: 4fr 7fr;
+    }
+  }
+  @media (max-width: 639px) {
+    thead {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    table,
+    tbody,
+    tr,
+    tbody th,
+    td {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+    tr {
+      padding-block: 16px;
+      border-top: 1px solid var(--line);
+    }
+    tbody th {
+      margin-bottom: 6px;
+      font-size: 1rem;
+    }
+    td + td {
+      margin-top: 6px;
+    }
+    .who {
+      display: block;
+      color: var(--ink-3);
+    }
+    .empty {
+      display: none;
+    }
+  }
+</style>

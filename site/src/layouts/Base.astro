@@ -1,0 +1,73 @@
+---
+import '../styles/site.css'
+import sans from '../generated/plus-jakarta-sans.woff2?url'
+import favicon from '../../../web/public/favicon.svg?url'
+import { LANGS, copy, type Lang } from '../i18n'
+import { PUBLIC, REPO, at, page } from '../data/site'
+
+interface Props { lang: Lang; title?: string; plain?: boolean }
+const { lang, title, plain = false } = Astro.props
+const t = copy(lang)
+const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href : null)
+const canonical = plain ? null : absolute(page(lang))
+const social = absolute(at(`social-${lang}.png`))
+const app = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Gapura',
+  description: t.meta.description,
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Linux',
+  license: 'https://spdx.org/licenses/MIT.html',
+  downloadUrl: `${REPO}/releases`,
+  sameAs: REPO,
+  inLanguage: [...LANGS],
+  offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+  ...(canonical && { url: canonical }),
+}
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ?? t.meta.title}</title>
+    <meta name="description" content={t.meta.description} />
+    {(!PUBLIC || plain) && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#edf0ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1412" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href={favicon} type="image/svg+xml" />
+    <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {!plain && LANGS.map((l) => <link rel="alternate" hreflang={l} href={absolute(page(l)) ?? page(l)} />)}
+    {!plain && <link rel="alternate" hreflang="x-default" href={absolute(page('en')) ?? page('en')} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title ?? t.meta.title} />
+    <meta property="og:description" content={t.meta.description} />
+    <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'id_ID'} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {social && (
+      <Fragment>
+        <meta property="og:image" content={social} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={t.meta.social.join(' ')} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </Fragment>
+    )}
+    <script is:inline>
+      // Before the first paint, so a chosen theme never flashes.
+      document.documentElement.classList.add('js')
+      try {
+        var t = localStorage.getItem('site.theme')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
+    {!plain && <script is:inline type="application/ld+json" set:html={JSON.stringify(app).replace(/</g, '\\u003c')} />}
+  </head>
+  <body>
+    <a class="skip" href="#content">{t.skip}</a>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,120 @@
+---
+import { REPO, page, repo } from '../data/site'
+import { copy, LANGS, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
+import Logo from './Logo.astro'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).footer
+---
+
+<footer>
+  <div class="wrap">
+    <div class="top">
+      <div class="who">
+        <Logo />
+        <p>{t.meaning}</p>
+      </div>
+      <nav aria-label={t.label}>
+        <a href={REPO}>{copy(lang).nav.source}</a>
+        <a href={repo('README.md#documentation')}>{t.docs}</a>
+        <a href={repo('CHANGELOG.md')}>{t.changelog}</a>
+        <a href={repo('SECURITY.md')}>{t.security}</a>
+      </nav>
+      <div class="choices">
+        <p>
+          <span id="language">{t.language}</span>
+          {LANGS.map((l) => <a href={page(l)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined}>{copy(l).name}</a>)}
+        </p>
+        <fieldset class="needs-js" data-themes>
+          <legend>{t.theme}</legend>
+          {(['system', 'light', 'dark'] as const).map((x) => (
+            <label><input type="radio" name="theme" value={x} checked={x === 'system'} />{t.themes[x]}</label>
+          ))}
+        </fieldset>
+      </div>
+    </div>
+    <p class="legal"><span set:html={rich(t.licence)} />. {t.trademark}</p>
+  </div>
+</footer>
+
+<style>
+  footer {
+    padding-block: 64px 48px;
+    border-top: 1px solid var(--line);
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  .top {
+    display: grid;
+    gap: 40px clamp(32px, 6vw, 96px);
+  }
+  .who p {
+    max-width: 32ch;
+    margin-top: 14px;
+  }
+  nav {
+    display: grid;
+    justify-items: start;
+  }
+  footer a {
+    color: var(--ink);
+  }
+  nav a {
+    padding-block: 6px;
+    text-decoration: none;
+  }
+  nav a:hover {
+    text-decoration: underline;
+  }
+  .choices {
+    display: grid;
+    align-content: start;
+    gap: 20px;
+  }
+  .choices p,
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+  }
+  .choices span,
+  legend {
+    flex-basis: 100%;
+    color: var(--ink-3);
+  }
+  legend {
+    padding: 0;
+    margin-bottom: 4px;
+  }
+  .choices a,
+  label {
+    padding-block: 6px;
+  }
+  [aria-current] {
+    font-weight: 650;
+    text-decoration: none;
+  }
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+  .legal {
+    max-width: 78ch;
+    margin-top: 48px;
+    color: var(--ink-3);
+  }
+  @media (min-width: 820px) {
+    .top {
+      grid-template-columns: 5fr 4fr 4fr;
+    }
+  }
+</style>

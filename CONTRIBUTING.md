@@ -10,6 +10,7 @@ make check   # gofmt, vet, tests, type check, web tests, build, size of the firs
 ```
 CI also runs shellcheck, govulncheck and a root node on a real systemd (`.github/scripts/e2e.sh`).
 Working only on Go? `go run ./cmd/gapura serve` is enough; without a built UI the panel serves a note.
+The landing page is a project of its own: `make site-dev`, and [site/README.md](site/README.md).
 Adding a game? You only need a YAML file, see [docs/templates.md](docs/templates.md).
 
 ## Where things go
