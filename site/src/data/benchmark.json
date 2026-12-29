@@ -158,6 +158,60 @@
         "Without containers for the panel, its other documented way, it used 241 MB of memory at rest (one run) and less disk.",
         "Four PHP workers wait for visitors at all times; that is its default."
       ]
+    },
+    {
+      "id": "calagopus",
+      "name": "Calagopus",
+      "version": "1.2.11 (Panel and Wings)",
+      "setup": "The project's own all-in-one Compose file: one container with panel and Wings, one with PostgreSQL, one with Valkey. Wings starts a small fourth one for the firewall.",
+      "metrics": {
+        "memory_idle": {
+          "median": 295329792,
+          "min": 289152000,
+          "max": 305410048
+        },
+        "memory_docker": {
+          "median": 156491776,
+          "min": 155961344,
+          "max": 158347264
+        },
+        "disk_added": {
+          "median": 900444160,
+          "min": 900435968,
+          "max": 900452352
+        },
+        "processes": {
+          "median": 23,
+          "min": 23,
+          "max": 23
+        },
+        "containers": {
+          "median": 4,
+          "min": 4,
+          "max": 4
+        },
+        "cpu_idle": {
+          "median": 0.39,
+          "min": 0.34,
+          "max": 0.39
+        },
+        "login_page_bytes": {
+          "median": 812110,
+          "min": 812109,
+          "max": 812111
+        },
+        "login_page_requests": {
+          "median": 45,
+          "min": 45,
+          "max": 45
+        }
+      },
+      "notes": [
+        "The setup its documentation recommends for a single machine. The larger \"heavy\" images are only needed for extensions.",
+        "The panel supports PostgreSQL only, so the database server cannot be left out.",
+        "Its login page asks for the user name first and for the password on a second step, without loading the page again.",
+        "Without containers for the panel, its other documented way, it used 282 MB of memory at rest (one run) and about half the disk space."
+      ]
     }
   ],
   "metrics": [

@@ -23,7 +23,12 @@ def about:
 		pelican: {version: "Panel 1.0.1, Wings 1.0.0", setup: "The Compose file of its documentation: one container with SQLite, and Wings as a system service.",
 			notes: ["The leanest of the documented Docker setups. The one-command script adds Docker Swarm and Traefik.",
 				"Without containers for the panel, its other documented way, it used 241 MB of memory at rest (one run) and less disk.",
-				"Four PHP workers wait for visitors at all times; that is its default."]}
+				"Four PHP workers wait for visitors at all times; that is its default."]},
+		calagopus: {version: "1.2.11 (Panel and Wings)", setup: "The project\u0027s own all-in-one Compose file: one container with panel and Wings, one with PostgreSQL, one with Valkey. Wings starts a small fourth one for the firewall.",
+			notes: ["The setup its documentation recommends for a single machine. The larger \"heavy\" images are only needed for extensions.",
+				"The panel supports PostgreSQL only, so the database server cannot be left out.",
+				"Its login page asks for the user name first and for the password on a second step, without loading the page again.",
+				"Without containers for the panel, its other documented way, it used 282 MB of memory at rest (one run) and about half the disk space."]}
 	};
 def metric($id; $unit; $en; $id_; $explain_en; $explain_id):
 	{id: $id, unit: $unit, lower_is_better: true, label: {en: $en, id: $id_}, explain: {en: $explain_en, id: $explain_id}};
@@ -32,13 +37,16 @@ def metric($id; $unit; $en; $id_; $explain_en; $explain_id):
 # the panel itself sends is compared. The runs have both.
 def own_page: .metrics.login_page_bytes = .page.bytes - (.page.bytes_from_other_hosts // 0)
 	| .metrics.login_page_requests = .page.requests - .page.from_other_hosts;
-map(select(.contender | IN("gapura", "pterodactyl", "pelican")) | own_page) as $runs | {
+# measure.sh does not know the directories of Calagopus. Its installation script
+# measured them in the same way at the same moment; the runs have both.
+def all_places: .metrics.disk_added += (.product.disk_elsewhere // {} | add // 0);
+map(select(.contender | IN("gapura", "pterodactyl", "pelican", "calagopus")) | own_page | all_places) as $runs | {
 	sample: false,
 	measured_at: ($runs | map(.date[:10]) | max),
 	runner: "\($runner): \($runs[0].machine.cpus) virtual CPUs, \($runs[0].machine.memory / 1073741824 | round) GB of memory",
 	runs: ($runs | group_by(.contender) | map(length) | min),
 	method_url: "docs/benchmarks.md",
-	contenders: [("gapura", "pterodactyl", "pelican") as $c | ($runs | map(select(.contender == $c))) | select(length > 0) | . as $r | {
+	contenders: [("gapura", "pterodactyl", "pelican", "calagopus") as $c | ($runs | map(select(.contender == $c))) | select(length > 0) | . as $r | {
 		id: $c, name: $r[0].product.name, version: about[$c].version, setup: about[$c].setup,
 		metrics: ($r[0].metrics | with_entries(.key as $k | .value = ($r | map(.metrics[$k]) | range_of))),
 		notes: about[$c].notes

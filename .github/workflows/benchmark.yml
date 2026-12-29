@@ -1,13 +1,13 @@
 name: Benchmark
 
-# What Gapura, Pterodactyl and Pelican cost a machine. docs/benchmarks.md
-# explains it; every run gets a machine of its own.
+# What Gapura, Pterodactyl, Pelican and Calagopus cost a machine.
+# docs/benchmarks.md explains it; every run gets a machine of its own.
 on:
   workflow_dispatch:
     inputs:
       contenders:
         description: Which ones, as a JSON list
-        default: '["gapura", "pterodactyl", "pelican"]'
+        default: '["gapura", "pterodactyl", "pelican", "calagopus"]'
       runs:
         description: Runs of each, as a JSON list; [0] is a quick trial
         default: '[1, 2, 3]'
