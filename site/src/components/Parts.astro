@@ -29,7 +29,6 @@ const t = copy(lang).parts
     ))}
   </div>
   <div class="wrap">
-    <p class="after">{t.after}</p>
     <p class="fine">{t.source}</p>
   </div>
 </section>
@@ -88,16 +87,8 @@ const t = copy(lang).parts
     font-size: var(--small);
     color: var(--ink-2);
   }
-  .after {
-    max-width: 40ch;
-    margin-top: clamp(40px, 5vw, 72px);
-    font-size: var(--h3);
-    font-weight: 500;
-    line-height: 1.4;
-    letter-spacing: -0.015em;
-  }
   .fine {
-    margin-top: 20px;
+    margin-top: 40px;
   }
   /* All stacks stand on the same ground. The highest one rises beside the heading. */
   @media (min-width: 900px) {

@@ -164,6 +164,11 @@ const t = copy(lang).daily
     display: grid;
     gap: 40px;
   }
+  @media (min-width: 620px) {
+    .pair {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
   .pair svg {
     max-width: 420px;
     margin-bottom: 14px;
@@ -198,13 +203,14 @@ const t = copy(lang).daily
 
   .restart {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
     margin-top: clamp(72px, 9vw, 128px);
   }
   /* From one edge of the window to the other: the game was there before, and stays. */
   .lanes {
     width: 100vw;
-    margin-left: calc(50% - 50vw);
+    margin-left: calc(-1 * var(--margin));
     font-size: var(--small);
     font-weight: 600;
   }
@@ -309,9 +315,6 @@ const t = copy(lang).daily
     .home {
       grid-template-columns: 4fr 8fr;
       gap: clamp(40px, 5vw, 80px);
-    }
-    .pair {
-      grid-template-columns: 1fr 1fr;
     }
     .restart .text {
       display: grid;

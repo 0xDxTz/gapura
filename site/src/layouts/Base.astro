@@ -40,8 +40,8 @@ const app = {
     <link rel="icon" href={favicon} type="image/svg+xml" />
     <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
     {canonical && <link rel="canonical" href={canonical} />}
-    {!plain && LANGS.map((l) => <link rel="alternate" hreflang={l} href={absolute(page(l)) ?? page(l)} />)}
-    {!plain && <link rel="alternate" hreflang="x-default" href={absolute(page('en')) ?? page('en')} />}
+    {canonical && LANGS.map((l) => <link rel="alternate" hreflang={l} href={absolute(page(l))} />)}
+    {canonical && <link rel="alternate" hreflang="x-default" href={absolute(page('en'))} />}
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title ?? t.meta.title} />
     <meta property="og:description" content={t.meta.description} />

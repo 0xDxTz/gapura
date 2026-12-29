@@ -75,7 +75,6 @@ export const id: Copy = {
       },
     ],
     source: 'Menurut dokumentasi Pterodactyl 2.0.0 dan Pelican 1.0.1, dibaca pada 29 Desember 2026.',
-    after: 'Makin sedikit bagiannya, makin sedikit juga yang harus diperbarui. Memperbarui Gapura berarti mengganti satu file itu, dan game tetap berjalan.',
   },
 
   measured: {
@@ -113,7 +112,7 @@ export const id: Copy = {
       panel: 'Panel',
       node: 'Node',
       oursNote: 'Hanya panel yang butuh alamat.',
-      theirsNote: 'Node butuh domain dan port terbuka, juga sertifikat kalau panelnya memakai HTTPS.',
+      theirsNote: 'Node butuh alamat dan port terbuka, juga domain dan sertifikat kalau panelnya memakai HTTPS.',
       oursAlt: 'Browser terhubung ke panel. Node juga menghubungi panel, dari balik router.',
       theirsAlt: 'Browser terhubung ke panel dan ke node. Panel terhubung ke node.',
       router: 'router rumah',
@@ -148,7 +147,7 @@ export const id: Copy = {
     },
     moving: {
       title: 'Pindah dari Pterodactyl atau Pelican',
-      text: 'Gapura membaca panel lama yang masih menyala dan menyusun rencana dulu sebelum menyalin apa pun. Panel lama tetap seperti semula, jadi Anda bisa mencoba dengan satu server.',
+      text: 'Gapura membaca panel lama yang masih menyala dan menyusun rencana dulu sebelum menyalin apa pun. Panel lama hanya dibaca, kecuali satu arsip sementara untuk tiap server, jadi Anda bisa mencoba dengan satu dulu.',
       comes: 'Ikut pindah',
       comesList: ['Pengguna', 'Server beserta file-nya', 'Egg, sebagian besar; yang tidak bisa dikonversi disebutkan'],
       stays: 'Tidak ikut',

@@ -100,6 +100,8 @@ a:hover {
 code,
 pre {
   font-family: var(--mono);
+  /* Two hyphens in a command must look like two. */
+  font-variant-ligatures: none;
 }
 :not(pre) > code {
   font-size: 0.9em;
