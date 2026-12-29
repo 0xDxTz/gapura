@@ -1,5 +1,5 @@
 ---
-import { RELEASES, REPO, repo } from '../data/site'
+import { PUBLIC, RELEASES, REPO, repo } from '../data/site'
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
 import Command from './Command.astro'
@@ -14,6 +14,7 @@ const source = `git clone ${REPO} gapura && cd gapura\nmake build\n./bin/gapura 
     <div class="head">
       <h2>{t.title}</h2>
       <p class="lead" set:html={rich(t.needs)} />
+      {!PUBLIC && <p class="soon">{t.soon}</p>}
       <p class="warning">{t.warning}</p>
     </div>
     {[{ ...t.user, code: `${get} | sh` }, { ...t.system, code: `${get} | sudo sh` }].map((way) => (
@@ -50,6 +51,13 @@ const source = `git clone ${REPO} gapura && cd gapura\nmake build\n./bin/gapura 
   .warning {
     max-width: 52ch;
     font-weight: 600;
+  }
+  .soon {
+    max-width: 62ch;
+    padding: 14px 18px;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-panel);
+    font-size: 1rem;
   }
   .way {
     display: grid;

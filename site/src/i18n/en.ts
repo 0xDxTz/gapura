@@ -21,6 +21,7 @@ export const en = {
     demo: 'Try the live demo',
     install: 'Install',
     note: 'Open source under the MIT licence. This is a first alpha.',
+    noteSoon: 'Preview of the first alpha. The source opens soon under the MIT licence.',
   },
 
   demo: {
@@ -270,6 +271,7 @@ export const en = {
   },
 
   install: {
+    soon: 'The repository is not public yet. Until it is, these commands and all links to the source and the documentation lead nowhere. The demo works.',
     title: 'One command installs it',
     warning: 'Use this alpha for servers you can afford to lose, and keep your own backups.',
     user: { title: 'For your own account, without root', text: 'Needs the package `bubblewrap`, which keeps games away from your files. Ubuntu 24.04 also needs [a profile for it](repo:docs/install.md#normal-user-or-root).' },

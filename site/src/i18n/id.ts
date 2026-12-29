@@ -19,6 +19,7 @@ export const id: Copy = {
     demo: 'Coba demonya',
     install: 'Pasang',
     note: 'Sumber terbuka dengan lisensi MIT. Ini versi alfa pertama.',
+    noteSoon: 'Pratinjau versi alfa pertama. Kodenya segera dibuka dengan lisensi MIT.',
   },
 
   demo: {
@@ -268,6 +269,7 @@ export const id: Copy = {
   },
 
   install: {
+    soon: 'Repositorinya belum dibuka untuk umum. Sampai saat itu, perintah ini serta semua tautan ke kode dan dokumentasi belum berfungsi. Demonya sudah bisa dicoba.',
     title: 'Cukup satu perintah untuk memasang',
     warning: 'Pakai versi alfa ini untuk server yang tidak apa-apa kalau hilang, dan simpan cadangan Anda sendiri.',
     user: { title: 'Untuk akun Linux Anda, tanpa root', text: 'Butuh paket `bubblewrap`, supaya game tidak bisa menyentuh berkas pribadi Anda. Di Ubuntu 24.04 perlu juga [profil untuknya](repo:docs/install.md#normal-user-or-root).' },

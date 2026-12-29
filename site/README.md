@@ -36,7 +36,7 @@ Colours, the gate and the emblems are not copied: they are imported from `web/sr
 |---|---|
 | `SITE_URL` | origin, such as `https://gapura.example`. Without it there is no canonical address, social image or sitemap |
 | `SITE_BASE` | path, if the site is not at the root of the host, such as `/game-panel` |
-| `SITE_PUBLIC=1` | lets search engines in. Fails while numbers are a sample, or a screenshot or `docs/benchmarks.md` is missing |
+| `SITE_PUBLIC=1` | the launch: lets search engines in, and drops the notice that the repository is not public yet. Fails while numbers are a sample, or a screenshot or `docs/benchmarks.md` is missing |
 
 ## Hosting
 
