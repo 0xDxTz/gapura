@@ -1,5 +1,6 @@
 ---
 import { copy, other, type Lang } from '../i18n'
+import { shot } from '../data/shots'
 import { REPO, at, demo, page } from '../data/site'
 import Gate from './Gate.svelte'
 import Logo from './Logo.astro'
@@ -7,6 +8,7 @@ import Shot from './Shot.astro'
 
 const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang)
+const home = shot('home', lang)
 ---
 
 <header>
@@ -20,7 +22,7 @@ const t = copy(lang)
 </header>
 
 <main id="content">
-  <section class="hero" data-hero>
+  <section class="hero" data-hero style={`--ratio: ${home ? home.width / home.height : 1.6}`}>
     <div class="stage">
       <div class="words">
         <h1>{t.hero.title[0]} <br />{t.hero.title[1]}</h1>
@@ -110,6 +112,7 @@ const t = copy(lang)
   }
   .say {
     color: var(--ink-2);
+    text-wrap: balance;
   }
   .acts {
     display: flex;
@@ -260,8 +263,8 @@ const t = copy(lang)
     }
     .hero {
       --ajar: clamp(372px, 29.5vw, 600px);
-      --shot: min(100vw - 176px, (100svh - 88px) * 1.6, 1520px);
-      --high: calc(var(--shot) / 1.6);
+      --shot: min(100vw - 176px, (100svh - 88px) * var(--ratio), 1520px);
+      --high: calc(var(--shot) / var(--ratio));
       --peek: 80svh;
       --open: var(--ajar);
       --wall: calc(100% - 76px);
@@ -296,7 +299,6 @@ const t = copy(lang)
       max-width: 34em;
       font-size: clamp(1.0625rem, 1.35vw, 1.3125rem);
       line-height: 1.5;
-      text-wrap: balance;
     }
     .cloth {
       position: absolute;
