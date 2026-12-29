@@ -24,7 +24,7 @@ Colours, the gate and the emblems are not copied: they are imported from `web/sr
 [docs/design.md](../docs/design.md) applies here too, only with more room.
 
 **Rules.** Every claim needs a source in `README.md` or `docs/`, with the same limits. Numbers about resources come only from
-`benchmark.json`. Facts about other projects carry a link and the date they were checked, first in `docs/comparison.md`, then here.
+`benchmark.json`; the one exception stands in `benchmark.ts` with its source. Facts about other projects carry a link and the date they were checked, first in `docs/comparison.md`, then here.
 
 **New numbers.** Run the benchmark (`docs/benchmarks.md`) and replace `benchmark.json`. If Gapura does not win a row, the page says so by itself.
 

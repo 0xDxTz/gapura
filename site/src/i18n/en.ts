@@ -83,8 +83,13 @@ export const en = {
     behind: (items: string) => `Gapura is not the lowest in every row: ${items}.`,
     behindItem: (metric: string, name: string) => `${metric} (${name})`,
     ahead: 'Gapura has the lowest value in every row here.',
-    limits:
-      'These are panels at rest; speed and load were not measured. A game needs the same memory under all three. On a machine that only runs a node, the difference is small. Installed without containers for the panel, both others take much less disk space, and Pelican less memory.',
+    limitsTitle: 'What this does not say',
+    limits: (pelican: string) => [
+      'These are panels at rest, without a single game. We did not measure speed or load, and a game needs the same memory under all three.',
+      'Docker has a row of its own because it may already be running on your machine. Then most of its memory is not extra.',
+      'On a machine that only runs a node, there is little to gain: Wings alone is about as light as all of Gapura.',
+      `Without containers for the panel, both others take less disk space, and Pelican needs ${pelican} of memory. We tried that once each.`,
+    ],
     missing: 'not measured',
     unused: 'not used',
     none: 'none',

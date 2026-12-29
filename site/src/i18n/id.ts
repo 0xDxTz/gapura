@@ -81,8 +81,13 @@ export const id: Copy = {
     behind: (items: string) => `Gapura tidak selalu yang paling rendah: ${items}.`,
     behindItem: (metric: string, name: string) => `${metric} (${name})`,
     ahead: 'Di semua baris ini Gapura yang paling rendah.',
-    limits:
-      'Ini panel yang sedang menganggur; kecepatan dan beban tidak kami ukur. Game butuh memori yang sama di ketiganya. Di mesin yang hanya menjadi node, selisihnya kecil. Kalau dipasang tanpa kontainer untuk panelnya, keduanya memakai disk jauh lebih sedikit, dan Pelican juga lebih hemat memori.',
+    limitsTitle: 'Yang tidak bisa disimpulkan dari sini',
+    limits: (pelican: string) => [
+      'Ini panel yang sedang menganggur, tanpa satu game pun. Kecepatan dan beban tidak kami ukur, dan game butuh memori yang sama di ketiganya.',
+      'Docker punya baris sendiri karena mungkin memang sudah berjalan di mesin Anda. Kalau begitu, sebagian besar memorinya bukan tambahan.',
+      'Di mesin yang hanya menjadi node, untungnya kecil: Wings saja kira-kira seringan seluruh Gapura.',
+      `Tanpa kontainer untuk panelnya, keduanya memakai disk lebih sedikit, dan Pelican butuh memori ${pelican}. Itu kami coba masing-masing sekali.`,
+    ],
     missing: 'tidak diukur',
     unused: 'tidak dipakai',
     none: 'tidak ada',
