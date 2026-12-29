@@ -68,7 +68,7 @@ curl -fsSL -o /dev/null "$login"
 
 step "Result"
 jq -n --arg contender "$contender" --arg date "$(date -u +%FT%TZ)" --arg kernel "$(uname -r)" \
-	--arg os "$(. /etc/os-release && echo "$PRETTY_NAME")" --arg image "${ImageVersion:-}" \
+	--arg os "$(sed -n 's/^PRETTY_NAME="\(.*\)"$/\1/p' /etc/os-release)" --arg image "${ImageVersion:-}" \
 	--arg cpu "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -n 1)" --argjson cpus "$(nproc)" \
 	--argjson memory "$(awk '/^MemTotal/{print $2 * 1024}' /proc/meminfo)" \
 	--argjson settle "$SETTLE" --argjson window "$WINDOW" --argjson every "$EVERY" --argjson warmup "$WARMUP" \
