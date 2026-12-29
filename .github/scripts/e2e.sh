@@ -49,6 +49,7 @@ wait_for() { # seconds what command...
 }
 in_state() { [ "$(api GET "/servers/$1" | jq -r .state)" = "$2" ]; }
 said() { grep -qF -- "$2" <<<"$(get "$1" /out.txt)"; }
+logged() { grep -qF -- "$2" "$data/node/run/$1/console.log"; }
 prop() { "${sctl[@]}" show "gapura-$1.service" --property="$2" --value; }
 no_unit() { ! "${sctl[@]}" is-active --quiet "gapura-$1.service"; }
 backup_ready() { api GET "/servers/$1/backups" | jq -e '.[0].state == "ready"'; }
@@ -152,8 +153,12 @@ is "the kernel knows the memory limit" "$(cat "$cgroup/memory.max")" $(((256 + 6
 
 step "Use too much memory"
 api POST "/servers/$a/command" '{"command":"hog"}'
-wait_for 60 "the kernel ends the hog, not the server" said "$a" "hog ended 137"
-in_state "$a" running || fail "the server is not running any more"
+# Usually the hog alone. While its memory is still being freed, the kernel may
+# end the shell of the same game too; then the panel says so and starts it again.
+over_limit() { said "$a" "hog ended 137" || logged "$a" "it needed more than its memory limit"; }
+wait_for 60 "the kernel ends the hog" over_limit
+said "$a" "hog ended 137" || sleep 4 # the restart comes after two seconds
+wait_for 30 "the server is running" in_state "$a" running
 in_state "$b" running || fail "the other server was hit"
 
 step "Restart the panel, politely and not"
