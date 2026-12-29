@@ -5,6 +5,9 @@ name: Benchmark
 on:
   workflow_dispatch:
     inputs:
+      contenders:
+        description: Which ones, as a JSON list
+        default: '["gapura", "pterodactyl", "pelican"]'
       runs:
         description: Runs of each, as a JSON list; [0] is a quick trial
         default: '[1, 2, 3]'
@@ -24,11 +27,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        contender: [gapura, pterodactyl, pelican]
-        run: ${{ fromJSON(inputs.runs || '[1, 2, 3]') }}
+        contender: ${{ fromJSON(inputs.contenders || '["pterodactyl-native", "pelican-native"]') }}
+        run: ${{ fromJSON(inputs.runs || '[1]') }}
     name: ${{ matrix.contender }} ${{ matrix.run }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.run == 0 && 6 || 11 }}
+    timeout-minutes: ${{ matrix.run == 0 && 6 || 7 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -45,6 +48,7 @@ jobs:
           mkdir -p out
           quick=()
           [ "$RUN" != 0 ] || quick=(SETTLE=20 WINDOW=30)
+          [ "$GITHUB_EVENT_NAME" != push ] || quick=(SETTLE=60 WINDOW=120)
           sudo "ImageVersion=$ImageVersion" "${quick[@]}" bench/run.sh "$CONTENDER" "out/$CONTENDER-$RUN.json"
       - name: What went wrong
         if: failure()
@@ -60,6 +64,7 @@ jobs:
 
   merge:
     needs: measure
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:

@@ -1,0 +1,658 @@
+{
+  "contender": "gapura",
+  "date": "2026-12-29T01:31:13Z",
+  "machine": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "kernel": "7.0.0-1018-aws",
+    "runner_image": "20261129.29.1",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpus": 2,
+    "memory": 8153985024
+  },
+  "settings": {
+    "settle_s": 120,
+    "window_s": 180,
+    "every_s": 5,
+    "warmup_requests": 20
+  },
+  "product": {
+    "name": "Gapura",
+    "versions": {
+      "gapura": "Gapura v0.1.0 (4040b12)"
+    },
+    "setup": "System service from the release, installed by install.sh: panel, web interface, SQLite and node in one process",
+    "login": "http://10.0.137.172:8420/"
+  },
+  "disk": {
+    "added": 21671936,
+    "places": {
+      "/usr/local/bin/gapura": 21180416,
+      "/etc/gapura": 8192,
+      "/var/lib/gapura": 479232,
+      "/etc/systemd/system/gapura.service": 4096
+    },
+    "file_system_grew_by": 21696512
+  },
+  "page": {
+    "url": "http://10.0.137.172:8420/",
+    "status": 200,
+    "opened": "http://10.0.137.172:8420/ Gapura",
+    "has_password_field": true,
+    "browser": "Chrome/158.0.8127.88",
+    "bytes": 134750,
+    "requests": 34,
+    "from_other_hosts": 0,
+    "bytes_from_other_hosts": 0,
+    "list": [
+      {
+        "url": "http://10.0.137.172:8420/",
+        "type": "Document",
+        "status": 200,
+        "bytes": 1089,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/theme.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 928,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/index-DKx9P_mQ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 56368,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/index-yEPitHZC.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 6929,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/en-DnmgbF21.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 5665,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/favicon.svg",
+        "type": "Other",
+        "status": 200,
+        "bytes": 816,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/api/bootstrap",
+        "type": "Fetch",
+        "status": 200,
+        "bytes": 453,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Home-CX0_rWWP.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 3739,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/plus-CLEoC_zJ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 946,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/sliders-horizontal-BZjRwXz7.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 998,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/PageHeader-ClF6f0hW.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1246,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/chevron-left-CZucri0g.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 944,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/PageHeader-D4vIlo10.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 1094,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Rows-Bjd3uDap.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 987,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Rows-DOU7Z7q3.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 912,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Segmented-DKhnRxL9.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1359,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Segmented-mWB0SdKg.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 1134,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Select-CEkkKff6.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1265,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Select-iIJaXQkB.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 980,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Skeleton-U1Ay1ZWG.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1050,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Skeleton-DVYpurKB.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 855,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/cols-CSK2yBPK.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1903,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Sparkline-Bx147Usm.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1320,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Sparkline-UZVyHilp.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 886,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/cols-DxJ86gxP.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 1588,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/Home-B-ayEcdu.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 1321,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/SignIn-CZjA87vE.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 2008,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/PasswordInput-DIKqciBq.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1287,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/eye-off-0UIpH1TD.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1145,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/PasswordInput-FoIHZP16.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 907,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/GatePage-DiXNcG_f.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1966,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/GatePage-Ct69DkYI.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 1394,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/SignIn-gPejJVEf.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 925,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.137.172:8420/assets/plus-jakarta-sans-latin-wght-normal-Bt7XTwU7.woff2",
+        "type": "Font",
+        "status": 200,
+        "bytes": 28343,
+        "encoding": null,
+        "finished": true
+      }
+    ]
+  },
+  "metrics": {
+    "memory_idle": 29995008,
+    "memory_docker": null,
+    "disk_added": 21671936,
+    "processes": 1,
+    "containers": 0,
+    "cpu_idle": 0.01,
+    "login_page_bytes": 134750,
+    "login_page_requests": 34
+  },
+  "check": {
+    "memory_mean": 30022352,
+    "memory_min": 29900800,
+    "memory_max": 30203904,
+    "memory_first_minute": 30029824,
+    "memory_last_minute": 29921280,
+    "swapped": 0,
+    "cgroup": {
+      "anon": 11161600,
+      "shmem": 0,
+      "file": 688128,
+      "file_mapped": 32768,
+      "kernel": 724992,
+      "current": 12832768
+    },
+    "available_fell_by": 33792000,
+    "docker_before": 0,
+    "cpu_docker": null,
+    "strays": 0
+  },
+  "samples": [
+    {
+      "t": 0,
+      "pss": 29954048,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7306477568
+    },
+    {
+      "t": 5,
+      "pss": 29954048,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7306264576
+    },
+    {
+      "t": 10,
+      "pss": 29970432,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7306457088
+    },
+    {
+      "t": 15,
+      "pss": 29995008,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7306711040
+    },
+    {
+      "t": 20,
+      "pss": 30007296,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7306682368
+    },
+    {
+      "t": 25,
+      "pss": 30023680,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7305936896
+    },
+    {
+      "t": 30,
+      "pss": 30035968,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7307706368
+    },
+    {
+      "t": 35,
+      "pss": 30035968,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7307689984
+    },
+    {
+      "t": 40,
+      "pss": 30056448,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7308038144
+    },
+    {
+      "t": 45,
+      "pss": 30072832,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7307448320
+    },
+    {
+      "t": 50,
+      "pss": 30089216,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7307186176
+    },
+    {
+      "t": 55,
+      "pss": 30109696,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7307730944
+    },
+    {
+      "t": 60,
+      "pss": 30121984,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7307468800
+    },
+    {
+      "t": 65,
+      "pss": 30121984,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7305773056
+    },
+    {
+      "t": 70,
+      "pss": 30134272,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7305654272
+    },
+    {
+      "t": 75,
+      "pss": 30162944,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7304544256
+    },
+    {
+      "t": 80,
+      "pss": 30175232,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7304626176
+    },
+    {
+      "t": 85,
+      "pss": 30175232,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7304368128
+    },
+    {
+      "t": 90,
+      "pss": 30175232,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7304228864
+    },
+    {
+      "t": 95,
+      "pss": 30175232,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7305551872
+    },
+    {
+      "t": 100,
+      "pss": 30191616,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7305125888
+    },
+    {
+      "t": 105,
+      "pss": 30203904,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7305363456
+    },
+    {
+      "t": 110,
+      "pss": 29900800,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7305433088
+    },
+    {
+      "t": 115,
+      "pss": 29908992,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7305195520
+    },
+    {
+      "t": 120,
+      "pss": 29917184,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7304318976
+    },
+    {
+      "t": 125,
+      "pss": 29917184,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7302193152
+    },
+    {
+      "t": 130,
+      "pss": 29921280,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7302889472
+    },
+    {
+      "t": 135,
+      "pss": 29921280,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7303016448
+    },
+    {
+      "t": 140,
+      "pss": 29921280,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7302955008
+    },
+    {
+      "t": 145,
+      "pss": 29921280,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7302676480
+    },
+    {
+      "t": 150,
+      "pss": 29921280,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7303131136
+    },
+    {
+      "t": 155,
+      "pss": 29921280,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7302156288
+    },
+    {
+      "t": 160,
+      "pss": 29941760,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7302762496
+    },
+    {
+      "t": 165,
+      "pss": 29941760,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7302787072
+    },
+    {
+      "t": 170,
+      "pss": 29941760,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7302647808
+    },
+    {
+      "t": 175,
+      "pss": 29941760,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7302565888
+    },
+    {
+      "t": 180,
+      "pss": 29945856,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 7303254016
+    }
+  ],
+  "processes": [
+    {
+      "group": "gapura.service",
+      "command": "/usr/local/bin/gapura serve",
+      "pss": 29945856,
+      "rss": 29954048
+    }
+  ],
+  "strays": []
+}

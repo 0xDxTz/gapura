@@ -18,6 +18,9 @@ product_groups() {
 	for g in "$cg"/system.slice/docker-*.scope "$cg"/system.slice/{wings,gapura}.service "$cg"/gapura.slice; do
 		[ ! -d "$g" ] || echo "$g"
 	done
+	# Only an installation without containers has more: its web server, PHP, database and so on.
+	# shellcheck disable=SC2013 # words, not lines
+	[ ! -f "$state/units" ] || for g in $(cat "$state/units"); do echo "$cg/system.slice/$g.service"; done
 }
 docker_groups() {
 	local g
@@ -66,6 +69,7 @@ places=(
 	/opt/pelican /etc/pelican /var/lib/pelican /var/log/pelican
 	/usr/local/bin/gapura /etc/gapura /var/lib/gapura
 	/etc/systemd/system/wings.service /etc/systemd/system/gapura.service
+	/var/www /var/lib/mysql /var/lib/redis /root/.cache/composer
 )
 disk() {
 	local place
