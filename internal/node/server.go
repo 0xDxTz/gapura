@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -582,6 +584,11 @@ func (s *server) crash(op operation, exit shim.Exit) {
 	switch {
 	case !op.Launched:
 		return // it could not even be prepared; a retry would fail the same way
+	case s.wrongProcessor(exit):
+		s.note(fmt.Sprintf("The game's program is made for another kind of processor, this machine has %s. It probably came from another node. "+
+			"Reinstall the server to get the right one; keep its files.", runtime.GOARCH))
+		s.saved.Crashes = 0
+		return // the same again
 	case !s.spec.CrashRestart || s.spec.Suspended || s.retired:
 		return
 	case s.saved.Crashes > len(delays):
@@ -593,6 +600,17 @@ func (s *server) crash(op operation, exit shim.Exit) {
 	s.note(fmt.Sprintf("Restarting in %s (attempt %d of %d).", wait, s.saved.Crashes, len(delays)))
 	s.saved.Retry = true
 	s.retryIn(wait)
+}
+
+// wrongProcessor recognises what the shell says about a program that the kernel
+// cannot run at all.
+func (s *server) wrongProcessor(exit shim.Exit) bool {
+	if exit.Code != 126 {
+		return false
+	}
+	return slices.ContainsFunc(shim.Tail(s.logFile(), shim.Cursor{Run: exit.Run}, 5), func(l api.ConsoleLine) bool {
+		return l.Stream != "sys" && strings.Contains(l.Text, "Exec format error")
+	})
 }
 
 func (s *server) retryIn(wait time.Duration) {

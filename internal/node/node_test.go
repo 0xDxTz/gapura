@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -483,6 +484,23 @@ func TestCrashRestart(t *testing.T) {
 	h.power(id, "stop")
 	if at := h.waitState(id, offline).RestartAt; at != nil {
 		t.Errorf("restart at %v", at)
+	}
+}
+
+// A server that moved here from a machine with another processor.
+func TestWrongProcessorIsNotTriedAgain(t *testing.T) {
+	h := start(t, t.TempDir(), "")
+	defer h.finish()
+	id := newID("arch")
+	sp := spec(id, "exec ./game") // an ELF file for a machine that does not exist
+	sp.Template.Install.Script = `{ printf '\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\2\0\376\376\1\0\0\0'; head -c 200 /dev/zero; } > game; chmod +x game`
+	sp.CrashRestart = true
+	h.create(sp)
+	h.power(id, "start")
+	h.waitLog(id, "sys: The game's program is made for another kind of processor, this machine has "+runtime.GOARCH+
+		". It probably came from another node. Reinstall the server to get the right one; keep its files.")
+	if st := h.waitState(id, crashed); st.RestartAt != nil {
+		t.Errorf("restart at %v", st.RestartAt)
 	}
 }
 
