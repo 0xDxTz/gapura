@@ -50,7 +50,6 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
       ))}
       <p class="key" aria-hidden="true"><span><i />{t.own}</span><span><i class="docker" />{t.docker}</span></p>
     </figure>
-    <p class="load" set:html={rich(t.load)} />
 
     <div class="rest">
       <figure class="disk">
@@ -80,7 +79,7 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
     </div>
 
     <h3 class="limits">{t.limitsTitle}</h3>
-    <ul>{t.limits(show(lang, 'bytes', PELICAN_NATIVE_MEMORY)).map((x) => <li>{x}</li>)}</ul>
+    <ul>{t.limits(show(lang, 'bytes', PELICAN_NATIVE_MEMORY)).map((x) => <li set:html={rich(x)} />)}</ul>
     <p class="fine">{t.method(date, runner(lang), benchmark.runs)} <Fragment set:html={rich(t.more)} /></p>
     <details>
       <summary>{t.table}</summary>
@@ -102,7 +101,7 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
         </table>
       </div>
       <h3>{t.setups}</h3>
-      {contenders.map((c) => <p lang="en"><b>{c.name}</b> {c.setup}</p>)}
+      {contenders.map((c) => <p><b>{c.name}</b> {t.setup[c.id] ?? c.setup}</p>)}
     </details>
   </div>
 </section>
@@ -225,11 +224,6 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
     background: var(--carved);
   }
 
-  .load {
-    max-width: 68ch;
-    margin-top: 20px;
-    font-weight: 600;
-  }
 
   .rest {
     display: grid;
