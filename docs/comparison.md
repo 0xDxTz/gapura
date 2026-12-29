@@ -10,7 +10,7 @@ less around it: one program, no containers, no root. If you host for paying cust
 |---|---|---|---|
 | Maturity | first alpha | [public since 2015](https://github.com/pterodactyl/panel), 2.0 stable | [based on Pterodactyl](https://pelican.dev/docs/guides/migrating-from-pterodactyl), [1.0 stable](https://github.com/pelican/panel/releases/tag/v1.0.0) |
 | Licence | MIT | MIT | AGPL-3.0 (panel), MIT (Wings) |
-| The panel needs | nothing else; SQLite is built in | [PHP, MariaDB or MySQL, Redis, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements); its Docker image contains all but the database and Redis | [Docker, with SQLite in the small profile](https://pelican.dev/docs/panel/install), or PHP and a web server |
+| The panel needs | nothing else; SQLite is built in | [PHP, MariaDB or MySQL, Redis, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements); its Docker image contains all but the database and Redis | [Docker, with SQLite in the small profile](https://pelican.dev/docs/panel/install), or PHP, a web server, a queue worker and cron; [Podman](https://pelican.dev/docs/panel/advanced/podman) is described too |
 | Installation | one command | [step by step](https://docs.pterodactyl.io/v2/panel/getting-started), or Docker | [one command](https://pelican.dev/docs/panel/install), HTTPS included |
 | A node needs | systemd; bubblewrap when not root | [Docker](https://docs.pterodactyl.io/v2/wings/installing) | [Docker](https://pelican.dev/docs/wings/install) |
 | Runs without root | yes | the documented setup is a root service | [Wings runs as root](https://pelican.dev/docs/wings/optional-config) |
@@ -18,13 +18,13 @@ less around it: one program, no containers, no root. If you host for paying cust
 | Isolation of games | systemd sandbox and one uid per server (root), or bubblewrap (user) | Docker container | Docker container |
 | Network of a game | shared with the machine | container network with published ports | container network with published ports |
 | Software a game needs | from the machine; Java and SteamCMD are fetched | [any Docker image](https://docs.pterodactyl.io/v2/guides/egg-creation/egg-docker-images) | any Docker image |
-| Ready-made games | more than twenty, most of them verified; imports eggs, with limits | [hundreds of eggs](https://eggs.pterodactyl.io/) | [hundreds of eggs](https://pelican.dev/eggs/) |
+| Ready-made games | 24 templates for 13 games and two voice servers, most of them verified; imports eggs, with limits | [hundreds of eggs](https://eggs.pterodactyl.io/) | [hundreds of eggs](https://pelican.dev/eggs/) |
 | Databases per server | yes, on a MySQL or MariaDB server you provide | [yes](https://docs.pterodactyl.io/v2/guides/tutorials/mysql-setup) | [yes](https://pelican.dev/docs/guides/database-hosts) |
 | Backups off the node | S3, tried with MinIO only | [S3](https://docs.pterodactyl.io/v2/panel/additional-configuration) | [S3](https://github.com/pelican/panel/releases/tag/v1.0.0) |
 | SSH keys for SFTP | yes | [yes](https://docs.pterodactyl.io/v2/panel/requirements) | [yes](https://pelican.dev/docs/wings/optional-config) |
 | Moving servers between nodes | yes, while the server is stopped | [yes](https://docs.pterodactyl.io/v2/wings/configuration) | [yes](https://pelican.dev/docs/wings/optional-config) |
-| Plugins and mods for Minecraft | built in, from Modrinth and Hangar | not built in | [with a plugin](https://github.com/pelican-dev/plugins), from Modrinth |
-| Extensions for the panel | no | [versioned SDK](https://docs.pterodactyl.io/v2/extensions) and a [marketplace](https://pterodactyl.io/marketplace) | [plugins](https://pelican.dev/docs/panel/advanced/plugins) |
+| Plugins and mods for Minecraft | built in, from Modrinth and Hangar | not built in | [with a plugin](https://github.com/pelican/plugins), from Modrinth |
+| Extensions for the panel | no | [versioned SDK](https://docs.pterodactyl.io/v2/extensions/building) and a [marketplace](https://pterodactyl.io/marketplace) | [plugins](https://pelican.dev/docs/panel/advanced/plugins) |
 | Sign-in | password, two-factor | password, two-factor | also passkeys and OAuth |
 | Languages of the interface | English, Indonesian | [English](https://github.com/pterodactyl/panel/tree/2.0-develop/resources/lang) is shipped | [more than 30](https://github.com/pelican/panel/releases/tag/v1.0.0) |
 
@@ -34,7 +34,7 @@ less around it: one program, no containers, no root. If you host for paying cust
 - **Isolation by containers.** A container has its own network and file system image, and Docker is widely understood. Games in
   Gapura share the network of the machine: a malicious one can reach services that listen on `127.0.0.1`.
 - **Any software.** An egg can choose an image with exactly the libraries it wants. Here the machine has to have them.
-- **Extensions.** Pterodactyl has a marketplace, and [Pelican's collection](https://github.com/pelican-dev/plugins) offers themes, support tickets,
+- **Extensions.** Pterodactyl has a marketplace, and [Pelican's collection](https://github.com/pelican/plugins) offers themes, support tickets,
   subdomains and more. Gapura cannot be extended.
 - **Sign-in and languages.** Pelican has passkeys, OAuth and more than thirty languages. Gapura has passwords with two-factor, and two languages.
 - **Proof.** Gapura has most of the same features on paper now, but its remote backups, transfers and databases are new.
@@ -50,7 +50,8 @@ less around it: one program, no containers, no root. If you host for paying cust
   (one laptop, December 2026); we have not measured what a server adds in the others.
 - **No root, no containers.** It also fits where Docker does not run or you are not allowed to install it.
 - **Nodes at home.** Management needs no port forwarding. Players still need a way to the game's own port.
-- **Servers that sleep.** A Minecraft: Java Edition server can stop when nobody plays and start when somebody joins. Asleep, it needs no memory
+- **Servers that sleep.** A Minecraft: Java Edition server can stop when nobody plays and start when somebody joins. That first player is asked to come back
+  in a moment. Asleep, it needs no memory
   of its own; the node spends about 21 KB on it.
 - **A page for the players.** Each server can have a public status page and a badge for other websites.
 - **Light pages.** The first visit loads about 78 kB of scripts and styles (compressed, without fonts), the status page about 27 kB.

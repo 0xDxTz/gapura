@@ -3,6 +3,12 @@
 Notable changes for people who run Gapura. Versions follow [Semantic Versioning](https://semver.org); before 1.0 anything may
 change between minor versions. A release needs a section here named like its tag, without the `v`.
 
+## Unreleased
+
+- The installer says so when bubblewrap is installed but cannot work, as on a fresh Ubuntu 24.04. Until now only the panel did, and
+  games ran without being isolated from your files.
+- Interface: emblems are no longer cropped on phones, long consoles open at the end, and settings of some games no longer start as unsaved.
+
 ## 0.1.0 – first alpha
 
 29 December 2026. Everything is new. This is a complete rewrite of the first prototype, and data of the prototype cannot be carried over.
@@ -12,9 +18,9 @@ change between minor versions. A release needs a section here named like its tag
 - Panel, web interface and node in one static binary; remote nodes that dial out to the panel.
 - Games run in systemd units of their own, confined by systemd (root) or by bubblewrap (user), with memory and CPU limits. They keep
   running while the panel or node restarts.
-- Templates in YAML for more than twenty games, most of them really installed and started, and an importer for Pterodactyl and Pelican eggs.
+- 24 templates in YAML for 13 games and two voice servers, most of them really installed and started, and an importer for Pterodactyl and Pelican eggs.
 - Plugins and mods from Modrinth and Hangar: search, install with what they need, update, remove.
-- Minecraft: Java Edition servers can sleep while nobody plays, and wake up when somebody joins.
+- Minecraft: Java Edition servers can sleep while nobody plays, and wake up when somebody joins (who then has to join again).
 
 **Files and data**
 

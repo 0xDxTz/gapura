@@ -36,4 +36,4 @@ We like these but have not decided. Tell us if you need one:
 
 - **Windows and macOS nodes.** The isolation is built from Linux features. A panel without nodes might be possible.
 - **A Docker requirement.** Docker could become one more driver if somebody needs it and maintains it.
-- **Billing.** The API can do everything the interface does, so such a system can live outside.
+- **Billing.** Such a system can live outside: an API key can create users and servers, only not admins.

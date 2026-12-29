@@ -257,6 +257,16 @@ start() {
 	fi
 }
 
+# Without root, bubblewrap keeps games away from the files of the user. It can
+# be missing, and Ubuntu 24.04 does not let it work without a profile.
+check_isolation() {
+	if ! command -v bwrap >/dev/null 2>&1; then
+		warn "bubblewrap is not installed, so games are NOT isolated from your files. Install the package bubblewrap, then run: $sys restart $service"
+	elif ! bwrap --unshare-user --unshare-pid --ro-bind / / true >/dev/null 2>&1; then
+		warn "bubblewrap does not work on this machine, so games are NOT isolated from your files. Do not run games you do not trust until it does. What to do, on Ubuntu for example: $repo/blob/main/docs/install.md#normal-user-or-root"
+	fi
+}
+
 install_gapura() {
 	detect_arch
 	if [ -f "$units/$other.service" ]; then
@@ -274,8 +284,7 @@ install_gapura() {
 	replace "${tmp:-}/systemd/$unit" "$units/$service.service" 644
 	keep_running_after_logout
 	start
-	[ "$root" = 1 ] || command -v bwrap >/dev/null 2>&1 ||
-		warn "bubblewrap is not installed, so games are not isolated from your files. Install the package bubblewrap, then run: $sys restart $service"
+	[ "$root" = 1 ] || check_isolation
 	say
 	if [ "$dry" = 0 ]; then say "Installed: $("$bin" version)"; fi
 	say "  settings   $env"
