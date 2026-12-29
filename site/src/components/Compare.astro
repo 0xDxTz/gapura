@@ -51,7 +51,7 @@ if (t.rows.length !== 12) throw new Error('The rows of the comparison changed: c
         var set = function () { fold.open = wide.matches }
         set()
         wide.addEventListener('change', set)
-      })(document.querySelector('[data-fold]'), matchMedia('(min-width: 820px)'))
+      })(document.querySelector('[data-fold]'), matchMedia('(min-width: 1000px)'))
     </script>
   </div>
 </section>
@@ -93,7 +93,7 @@ if (t.rows.length !== 12) throw new Error('The rows of the comparison changed: c
     font-weight: 600;
     cursor: pointer;
   }
-  @media (max-width: 819px) {
+  @media (max-width: 999px) {
     thead {
       position: absolute;
       clip-path: inset(50%);
@@ -131,6 +131,11 @@ if (t.rows.length !== 12) throw new Error('The rows of the comparison changed: c
     }
   }
   @media (min-width: 820px) {
+    .choose {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 1000px) {
     summary {
       display: none;
     }
@@ -139,13 +144,13 @@ if (t.rows.length !== 12) throw new Error('The rows of the comparison changed: c
     }
     th,
     td {
-      width: 27%;
-      padding: 16px 28px 16px 0;
+      width: 21.5%;
+      padding: 16px 24px 16px 0;
       border-bottom: 1px solid var(--line);
       vertical-align: top;
     }
     th:first-child {
-      width: 19%;
+      width: 14%;
     }
     thead th {
       font-size: var(--h3);
@@ -160,12 +165,12 @@ if (t.rows.length !== 12) throw new Error('The rows of the comparison changed: c
     td {
       color: var(--ink-2);
     }
+    td:last-child {
+      padding-right: 0;
+    }
     td:nth-of-type(1) {
       color: var(--ink);
       font-weight: 600;
-    }
-    .choose {
-      grid-template-columns: 1fr 1fr;
     }
   }
 </style>

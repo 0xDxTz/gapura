@@ -50,6 +50,7 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
       ))}
       <p class="key" aria-hidden="true"><span><i />{t.own}</span><span><i class="docker" />{t.docker}</span></p>
     </figure>
+    <p class="load" set:html={rich(t.load)} />
 
     <div class="rest">
       <figure class="disk">
@@ -92,7 +93,8 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
                 <th scope="row">{m.label[lang]}</th>
                 {contenders.map((c) => {
                   const v = c.metrics[m.id]
-                  return <td>{cell(lang, m, c)}{v && v.min !== v.max && <small>{t.range(show(lang, m.unit, v.min), show(lang, m.unit, v.max))}</small>}</td>
+                  const [min, max] = v ? [show(lang, m.unit, v.min), show(lang, m.unit, v.max)] : ['', '']
+                  return <td>{cell(lang, m, c)}{min !== max && <small>{t.range(min, max)}</small>}</td>
                 })}
               </tr>
             ))}
@@ -223,6 +225,12 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
     background: var(--carved);
   }
 
+  .load {
+    max-width: 68ch;
+    margin-top: 20px;
+    font-weight: 600;
+  }
+
   .rest {
     display: grid;
     gap: 56px clamp(40px, 6vw, 96px);
@@ -313,7 +321,7 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
     margin-block: 8px 28px;
   }
   .all {
-    min-width: 680px;
+    min-width: 880px;
   }
   .all :is(th, td) {
     padding-inline: 0 28px;
@@ -337,14 +345,40 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
     .memory small {
       font-size: 0.8125rem;
     }
+    /* Four numbers need the whole width: what was measured stands above them. */
+    .small tr {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--line);
+    }
     .small :is(th, td) {
-      padding-left: 8px;
+      padding: 0 0 10px;
+      border: 0;
       font-size: 0.8125rem;
+      text-align: left;
+    }
+    .small th:first-child {
+      grid-column: 1 / -1;
+      padding-block: 10px 2px;
+    }
+    .small thead th:first-child {
+      padding: 0;
     }
     .bar .docker {
       padding-left: 7px;
       font-size: 0.75rem;
       white-space: nowrap;
+    }
+  }
+  @media (max-width: 359px) {
+    .bar .docker {
+      padding-left: 4px;
+      font-size: 0.6875rem;
+      letter-spacing: -0.02em;
+    }
+    .small thead th {
+      font-size: 0.75rem;
+      letter-spacing: -0.02em;
     }
   }
   @media (min-width: 700px) {

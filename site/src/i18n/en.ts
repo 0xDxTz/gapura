@@ -42,8 +42,8 @@ export const en = {
   },
 
   parts: {
-    title: (pelican: number, pterodactyl: number) => `One program to run. Pelican runs ${pelican} parts, Pterodactyl ${pterodactyl}.`,
-    lead: 'What has to run on one machine that is both panel and node. For the other two, this is the setup with Docker from their documentation.',
+    title: (least: number, most: number) => `One program to run. The others here run ${least === most ? least : `${least} to ${most}`} parts.`,
+    lead: 'What has to run on one machine that is both panel and node. For the other three, this is a setup with Docker from their documentation.',
     count: (n: number) => (n === 1 ? 'One part' : `${n} parts`),
     stacks: [
       {
@@ -71,8 +71,19 @@ export const en = {
         ],
         note: 'Without a container for the panel, [PHP, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements) take its place.',
       },
+      {
+        name: 'Calagopus',
+        parts: [
+          { name: 'Panel', what: 'a container' },
+          { name: 'Valkey', what: 'cache, sign-in, limits' },
+          { name: 'PostgreSQL', what: 'the database' },
+          { name: 'Wings', what: 'the node' },
+          { name: 'Docker', what: 'for the panel and every game' },
+        ],
+        note: 'In the [all-in-one setup](https://calagopus.com/docs/panel/installation/docker) it recommends for one machine, panel and Wings share a container. Panel and database can also be [installed from packages](https://calagopus.com/docs/panel/installation/pkgmanager); the games still need Docker.',
+      },
     ],
-    source: 'Read in the documentation of Pterodactyl 2.0.0 and Pelican 1.0.1 on 29 December 2026.',
+    source: 'Read in the documentation of Pterodactyl 2.0.0, Pelican 1.0.1 and Calagopus 1.2.11 on 29 December 2026.',
   },
 
   measured: {
@@ -83,16 +94,17 @@ export const en = {
     own: 'Panel, node, database and web server',
     docker: 'Docker, unless you run it anyway',
     dockerShort: 'Docker',
+    load: 'This is rest, not load. We did not measure load, which is what Calagopus is built for: it publishes [its own measurements](https://calagopus.com/docs/about/benchmarks), which we have not checked.',
     total: (value: string) => `${value} with Docker`,
     behind: (items: string) => `Gapura does not win every row: ${items}.`,
     behindItem: (metric: string, name: string) => `${metric}, ${name}`,
     ahead: 'Gapura has the lowest value in every row here.',
     limitsTitle: 'What this does not say',
     limits: (pelican: string) => [
-      'Nothing about speed, load, or what a panel adds per running game: we did not measure that. The game itself needs the same memory under all three.',
+      'Nothing about speed, or what a panel adds per running game: we did not measure that either. The game itself needs the same memory under all four.',
       'Docker is extra only if you do not run it already.',
       'On a machine that is only a node, little is gained: Wings alone is about as light as Gapura.',
-      `Without containers for the panel, the others take less disk, and Pelican ${pelican} of memory. Tried once each.`,
+      `Without containers for the panel, the other three take much less disk, and Pelican ${pelican} of memory. For Pterodactyl and Calagopus memory hardly changes. Tried once each.`,
     ],
     missing: 'not measured',
     unused: 'not used',
@@ -121,7 +133,7 @@ export const en = {
 
   restart: {
     title: 'Update the panel while people play',
-    text: 'Every game runs in its own systemd unit, next to a small helper that holds its console. The panel and the node can go away and come back without the players noticing. Pterodactyl and Pelican do this too, with Docker holding the games.',
+    text: 'Every game runs in its own systemd unit, next to a small helper that holds its console. The panel and the node can go away and come back without the players noticing. Pterodactyl, Pelican and Calagopus do this too, with Docker holding the games.',
     panel: 'Panel and node',
     game: 'Game',
     update: 'restart',
@@ -140,6 +152,7 @@ export const en = {
     node: 'Node',
     oursNote: 'Only the panel needs an address.',
     theirsNote: 'The node needs an address and an open port, with a domain and a certificate if the panel uses HTTPS.',
+    relay: 'Calagopus connects like this too. Its panel can also [pass on what the browser sends](https://calagopus.com/docs/wings/next-steps/configure-node); then only the panel has to reach the node, except for SFTP.',
     oursAlt: 'The browser connects to the panel. The node connects to the panel as well, from behind the router.',
     theirsAlt: 'The browser connects to the panel and to the node. The panel and the node connect to each other.',
     router: 'home router',
@@ -222,29 +235,29 @@ export const en = {
 
   compare: {
     title: 'The others can do more. Gapura asks for less.',
-    lead: 'Pterodactyl and Pelican are proven and have large communities. Gapura is an alpha that needs far less around it.',
-    caption: 'Gapura, Pterodactyl and Pelican compared',
+    lead: 'Pterodactyl and Pelican are proven and have large communities. Calagopus is younger, written in Rust and built for many users at once. Gapura is an alpha that needs far less around it.',
+    caption: 'Gapura, Pterodactyl, Pelican and Calagopus compared',
     fold: (rows: number, theirs: number) => `The table: ${rows} points, and the others lead in ${theirs} of them`,
     aspect: 'Aspect',
-    columns: ['Gapura', 'Pterodactyl', 'Pelican'],
+    columns: ['Gapura', 'Pterodactyl', 'Pelican', 'Calagopus'],
     rows: [
-      ['Maturity', 'first alpha', '[public since 2015](https://github.com/pterodactyl/panel), 2.0 stable', '[1.0 stable](https://github.com/pelican/panel/releases/tag/v1.0.0), based on Pterodactyl'],
-      ['The panel needs', 'nothing else, SQLite is built in', '[PHP, MariaDB or MySQL, Redis, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements)', '[Docker](https://pelican.dev/docs/panel/install), or [PHP, a web server, a queue worker and cron](https://pelican.dev/docs/panel/standalone/getting-started)'],
-      ['A node needs', 'systemd; bubblewrap without root', '[Docker](https://docs.pterodactyl.io/v2/wings/installing)', '[Docker](https://pelican.dev/docs/wings/install) or [Podman](https://pelican.dev/docs/wings/optional-config)'],
-      ['Runs without root', 'yes', '[the documented setup is a root service](https://docs.pterodactyl.io/v2/wings/installing)', '[the documented setup is a root service](https://pelican.dev/docs/wings/install)'],
-      ['Connection to nodes', 'the node calls the panel', '[panel and browsers connect to the node](https://docs.pterodactyl.io/v2/project/how-it-works)', '[panel and browsers connect to the node](https://pelican.dev/docs/panel/first-server)'],
-      ['Isolation of games', 'systemd sandbox or bubblewrap; the network is shared with the machine', 'Docker container with a network of its own', 'Docker container with a network of its own'],
-      ['Ready-made games', '{games} games, {tried} of them tried, and {voice} voice servers; imports eggs, with limits', '[hundreds of eggs](https://eggs.pterodactyl.io/)', '[hundreds of eggs](https://pelican.dev/eggs/)'],
-      ['Minecraft plugins and mods', 'built in, from Modrinth and Hangar', 'not built in; add-ons from others exist', '[with a plugin](https://github.com/pelican/plugins), from Modrinth'],
-      ['Extensions for the panel', 'no', '[SDK](https://docs.pterodactyl.io/v2/extensions/building) and [marketplace](https://pterodactyl.io/marketplace)', '[plugins](https://pelican.dev/docs/panel/advanced/plugins)'],
-      ['Sign-in', 'password, two-factor', 'password, two-factor', 'also passkeys and OAuth'],
-      ['Languages', 'English, Indonesian', 'English', '[more than 30](https://github.com/pelican/panel/releases/tag/v1.0.0)'],
-      ['Licence', 'MIT', 'MIT', 'AGPL-3.0 (panel), MIT (Wings)'],
+      ['Maturity', 'first alpha', '[public since 2015](https://github.com/pterodactyl/panel), 2.0 stable', '[1.0 stable](https://github.com/pelican/panel/releases/tag/v1.0.0), based on Pterodactyl', '[1.2 stable, 1.0 in March 2026](https://github.com/calagopus/panel/releases), written from scratch'],
+      ['The panel needs', 'nothing else, SQLite is built in', '[PHP, MariaDB or MySQL, Redis, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements)', '[Docker](https://pelican.dev/docs/panel/install), or [PHP, a web server, a queue worker and cron](https://pelican.dev/docs/panel/standalone/getting-started)', '[PostgreSQL and Valkey or Redis](https://calagopus.com/docs/about/architecture), in Docker or [from packages](https://calagopus.com/docs/panel/installation/pkgmanager)'],
+      ['A node needs', 'systemd; bubblewrap without root', '[Docker](https://docs.pterodactyl.io/v2/wings/installing)', '[Docker](https://pelican.dev/docs/wings/install) or [Podman](https://pelican.dev/docs/wings/optional-config)', '[Docker](https://calagopus.com/docs/wings/overview) or [Podman](https://calagopus.com/docs/wings/advanced/running-wings-with-podman)'],
+      ['Runs without root', 'yes', '[the documented setup is a root service](https://docs.pterodactyl.io/v2/wings/installing)', '[the documented setup is a root service](https://pelican.dev/docs/wings/install)', '[usually root](https://calagopus.com/docs/about/security), possible with [rootless Podman](https://calagopus.com/docs/wings/advanced/running-wings-with-podman)'],
+      ['Connection to nodes', 'the node calls the panel', '[panel and browsers connect to the node](https://docs.pterodactyl.io/v2/project/how-it-works)', '[panel and browsers connect to the node](https://pelican.dev/docs/panel/first-server)', '[panel and browsers connect to the node](https://calagopus.com/docs/wings/next-steps/configure-node); the panel can relay the browsers'],
+      ['Isolation of games', 'systemd sandbox or bubblewrap; the network is shared with the machine', 'Docker container with a network of its own', 'Docker container with a network of its own', 'Docker container with a network of its own'],
+      ['Ready-made games', '{games} games, {tried} of them tried, and {voice} voice servers; imports eggs, with limits', '[hundreds of eggs](https://eggs.pterodactyl.io/)', '[hundreds of eggs](https://pelican.dev/eggs/)', '[reads the eggs of both](https://calagopus.com/compare/calagopus-vs-pelican), from [Git repositories](https://calagopus.com/docs/panel/features/admin/egg-repositories) too'],
+      ['Minecraft plugins and mods', 'built in, from Modrinth and Hangar', 'not built in; add-ons from others exist', '[with a plugin](https://github.com/pelican/plugins), from Modrinth', 'not built in'],
+      ['Extensions for the panel', 'no', '[SDK](https://docs.pterodactyl.io/v2/extensions/building) and [marketplace](https://pterodactyl.io/marketplace)', '[plugins](https://pelican.dev/docs/panel/advanced/plugins)', '[yes](https://calagopus.com/docs/panel/extensions/), with a larger Docker image'],
+      ['Sign-in', 'password, two-factor', 'password, two-factor', 'also passkeys and OAuth', 'also [passkeys](https://calagopus.com/docs/panel/features/dashboard/security-keys) and [OAuth or OpenID Connect](https://calagopus.com/docs/panel/features/admin/oauth-providers)'],
+      ['Languages', 'English, Indonesian', 'English', '[more than 30](https://github.com/pelican/panel/releases/tag/v1.0.0)', '[20](https://calagopus.com/docs/about/features), some only in part'],
+      ['Licence', 'MIT', 'MIT', 'AGPL-3.0 (panel), MIT (Wings)', 'MIT; Wings also contains the [UnRAR library](https://calagopus.com/docs/about/licenses), which is not free software'],
     ],
-    source: 'Checked on 29 December 2026 against Pterodactyl 2.0.0 and Pelican 1.0.1. [The full comparison](repo:docs/comparison.md) has every row and source. Tell us if something is wrong.',
+    source: 'Checked on 29 December 2026 against Pterodactyl 2.0.0, Pelican 1.0.1 and Calagopus 1.2.11, whose documentation already describes the coming 1.3.0. [The full comparison](repo:docs/comparison.md) has every row and source. Tell us if something is wrong.',
     theirs: {
-      title: 'Choose Pterodactyl or Pelican if',
-      list: ['you host for paying customers', 'you want games in containers with a network of their own', 'you need extensions, passkeys or a game that only exists as a Docker image', 'you want help from people who have had your problem before'],
+      title: 'Choose one of the others if',
+      list: ['you host for paying customers; Calagopus is built for many users at once', 'you want games in containers with a network of their own', 'you need extensions, a game that only exists as a Docker image, or passkeys, which Pelican and Calagopus have', 'you want help from people who have had your problem before, as in the large communities of Pterodactyl and Pelican'],
     },
     ours: {
       title: 'Choose Gapura if',
@@ -254,7 +267,7 @@ export const en = {
 
   status: {
     title: 'A first alpha: what was tried, and what was not yet',
-    lead: 'All of it is new, and **nobody has audited the code.** If you need something proven, take one of the other two today.',
+    lead: 'All of it is new, and **nobody has audited the code.** If you need something proven, take Pterodactyl or Pelican today.',
     head: ['Part', 'Tried with', 'Not yet'],
     rows: [
       ['Without root', 'by hand on Ubuntu 24.04, with the profile for bubblewrap', 'other distributions, months of use'],
@@ -306,7 +319,7 @@ export const en = {
     docs: 'Documentation',
     changelog: 'Changelog',
     security: 'Report a security problem',
-    trademark: 'Pterodactyl is a registered trademark of its owner. Gapura is not affiliated with Pterodactyl, Pelican or the makers of any game.',
+    trademark: 'Pterodactyl is a registered trademark of its owner. Gapura is not affiliated with Pterodactyl, Pelican, Calagopus or the makers of any game.',
     theme: 'Theme',
     themes: { system: 'System', light: 'Light', dark: 'Dark' },
     language: 'Language',

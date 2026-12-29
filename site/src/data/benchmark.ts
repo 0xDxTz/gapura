@@ -12,11 +12,9 @@ interface Benchmark {
 }
 
 export const benchmark = raw as unknown as Benchmark
-export const contenders = ['gapura', 'pterodactyl', 'pelican'].map((id) => {
-  const found = benchmark.contenders.find((c) => c.id === id)
-  if (!found) throw new Error(`benchmark.json has no "${id}"`)
-  return found
-})
+/** In the order of the file, Gapura first: the page compares the others with it. */
+export const contenders = benchmark.contenders
+if (contenders[0]?.id !== 'gapura') throw new Error('benchmark.json does not begin with "gapura"')
 /** "GitHub Actions, ubuntu-24.04: 2 virtual CPUs, 8 GB of memory" in the page's words, or as it is. */
 export function runner(lang: Lang): string {
   const parts = /^(.+): (\d+) virtual CPUs, (\d+) GB of memory$/.exec(benchmark.runner)

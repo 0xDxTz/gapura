@@ -1,5 +1,6 @@
 ---
 import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
 const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang).home
 ---
@@ -14,7 +15,7 @@ const t = copy(lang).home
     <figure>
       <figcaption>{t.figure}</figcaption>
       <div class="pair">
-        {([['ours', t.ours, t.oursNote, t.oursAlt], ['theirs', t.theirs, t.theirsNote, t.theirsAlt]] as const).map(([kind, name, note, alt]) => (
+        {([['ours', t.ours, t.oursNote, t.oursAlt, ''], ['theirs', t.theirs, t.theirsNote, t.theirsAlt, t.relay]] as const).map(([kind, name, note, alt, more]) => (
           <div>
             <h3>{name}</h3>
             <svg viewBox="0 0 360 250" role="img" aria-label={alt}>
@@ -40,6 +41,7 @@ const t = copy(lang).home
               <g class="box"><rect x="119" y="178" width="122" height="40" rx="6" /><text x="180" y="203">{t.node}</text></g>
             </svg>
             <p>{note}</p>
+            {more && <p set:html={rich(more)} />}
           </div>
         ))}
       </div>
@@ -75,6 +77,9 @@ const t = copy(lang).home
   }
   figure p {
     font-size: var(--small);
+  }
+  figure p + p {
+    margin-top: 8px;
   }
   .pair {
     display: grid;

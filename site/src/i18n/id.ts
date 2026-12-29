@@ -40,8 +40,8 @@ export const id: Copy = {
   },
 
   parts: {
-    title: (pelican, pterodactyl) => `Cukup satu program yang berjalan. Pelican butuh ${pelican} bagian, Pterodactyl ${pterodactyl}.`,
-    lead: 'Yang harus berjalan di satu mesin yang menjadi panel sekaligus node. Untuk dua panel lainnya, ini cara dengan Docker menurut dokumentasinya.',
+    title: (least, most) => `Cukup satu program yang berjalan. Panel lain di sini butuh ${least === most ? least : `${least} sampai ${most}`} bagian.`,
+    lead: 'Yang harus berjalan di satu mesin yang menjadi panel sekaligus node. Untuk tiga panel lainnya, ini salah satu cara dengan Docker menurut dokumentasinya.',
     count: (n) => (n === 1 ? 'Satu bagian' : `${n} bagian`),
     stacks: [
       {
@@ -69,8 +69,19 @@ export const id: Copy = {
         ],
         note: 'Tanpa kontainer untuk panelnya, tempatnya diisi oleh [PHP, web server, queue worker, dan cron](https://docs.pterodactyl.io/v2/panel/requirements).',
       },
+      {
+        name: 'Calagopus',
+        parts: [
+          { name: 'Panel', what: 'satu kontainer' },
+          { name: 'Valkey', what: 'cache, login, batas' },
+          { name: 'PostgreSQL', what: 'databasenya' },
+          { name: 'Wings', what: 'node-nya' },
+          { name: 'Docker', what: 'untuk panel dan tiap game' },
+        ],
+        note: 'Dengan [cara all-in-one](https://calagopus.com/docs/panel/installation/docker), yang disarankannya untuk satu mesin, panel dan Wings berbagi satu kontainer. Panel dan databasenya bisa juga [dipasang dari paket](https://calagopus.com/docs/panel/installation/pkgmanager); gamenya tetap butuh Docker.',
+      },
     ],
-    source: 'Menurut dokumentasi Pterodactyl 2.0.0 dan Pelican 1.0.1, dibaca pada 29 Desember 2026.',
+    source: 'Menurut dokumentasi Pterodactyl 2.0.0, Pelican 1.0.1, dan Calagopus 1.2.11, dibaca pada 29 Desember 2026.',
   },
 
   measured: {
@@ -81,16 +92,17 @@ export const id: Copy = {
     own: 'Panel, node, database, dan web server',
     docker: 'Docker, kecuali memang sudah Anda pakai',
     dockerShort: 'Docker',
+    load: 'Ini kondisi menganggur, bukan saat sibuk. Beban tinggi tidak kami ukur, padahal untuk itulah Calagopus dibuat: ia menerbitkan [hasil ukurnya sendiri](https://calagopus.com/docs/about/benchmarks), yang belum kami periksa.',
     total: (value) => `${value} dengan Docker`,
     behind: (items) => `Gapura tidak menang di semua baris: ${items}.`,
     behindItem: (metric, name) => `${metric}, ${name}`,
     ahead: 'Di semua baris ini Gapura yang paling rendah.',
     limitsTitle: 'Yang tidak bisa disimpulkan dari sini',
     limits: (pelican) => [
-      'Kecepatan, beban, dan tambahan memori tiap panel per game yang berjalan tidak kami ukur. Gamenya sendiri butuh memori yang sama di ketiganya.',
+      'Kecepatan dan tambahan memori tiap panel per game yang berjalan juga tidak kami ukur. Gamenya sendiri butuh memori yang sama di keempatnya.',
       'Docker baru jadi tambahan kalau belum berjalan di mesin Anda.',
       'Di mesin yang hanya menjadi node, untungnya kecil: Wings saja kira-kira seringan Gapura.',
-      `Tanpa kontainer untuk panelnya, keduanya lebih hemat disk, dan memori Pelican ${pelican}. Dicoba masing-masing sekali.`,
+      `Tanpa kontainer untuk panelnya, tiga panel lainnya jauh lebih hemat disk, dan memori Pelican ${pelican}. Memori Pterodactyl dan Calagopus hampir tidak berubah. Dicoba masing-masing sekali.`,
     ],
     missing: 'tidak diukur',
     unused: 'tidak dipakai',
@@ -119,7 +131,7 @@ export const id: Copy = {
 
   restart: {
     title: 'Perbarui panel selagi orang bermain',
-    text: 'Tiap game punya unit systemd sendiri, ditemani proses kecil yang memegang konsolnya. Panel dan node boleh mati lalu menyala lagi tanpa terasa oleh pemain. Pterodactyl dan Pelican juga begitu, dengan Docker yang memegang gamenya.',
+    text: 'Tiap game punya unit systemd sendiri, ditemani proses kecil yang memegang konsolnya. Panel dan node boleh mati lalu menyala lagi tanpa terasa oleh pemain. Pterodactyl, Pelican, dan Calagopus juga begitu, dengan Docker yang memegang gamenya.',
     panel: 'Panel dan node',
     game: 'Game',
     update: 'mulai ulang',
@@ -138,6 +150,7 @@ export const id: Copy = {
     node: 'Node',
     oursNote: 'Hanya panel yang butuh alamat.',
     theirsNote: 'Node butuh alamat dan port terbuka, juga domain dan sertifikat kalau panelnya memakai HTTPS.',
+    relay: 'Calagopus juga terhubung seperti ini. Panelnya bisa juga [meneruskan lalu lintas browser](https://calagopus.com/docs/wings/next-steps/configure-node); kalau begitu, selain untuk SFTP, cukup panel yang harus bisa mencapai node.',
     oursAlt: 'Browser terhubung ke panel. Node juga menghubungi panel, dari balik router.',
     theirsAlt: 'Browser terhubung ke panel dan ke node. Panel dan node saling menghubungi.',
     router: 'router rumah',
@@ -220,29 +233,29 @@ export const id: Copy = {
 
   compare: {
     title: 'Yang lain bisa lebih banyak hal. Gapura butuh lebih sedikit.',
-    lead: 'Pterodactyl dan Pelican sudah terbukti dan komunitasnya besar. Gapura masih alfa, tetapi butuh jauh lebih sedikit di sekitarnya.',
-    caption: 'Perbandingan Gapura, Pterodactyl, dan Pelican',
+    lead: 'Pterodactyl dan Pelican sudah terbukti dan komunitasnya besar. Calagopus lebih muda, ditulis dengan Rust, dan dibuat untuk banyak pengguna sekaligus. Gapura masih alfa, tetapi butuh jauh lebih sedikit di sekitarnya.',
+    caption: 'Perbandingan Gapura, Pterodactyl, Pelican, dan Calagopus',
     fold: (rows, theirs) => `Tabelnya: ${rows} hal, dan panel lain unggul di ${theirs} di antaranya`,
     aspect: 'Hal',
-    columns: ['Gapura', 'Pterodactyl', 'Pelican'],
+    columns: ['Gapura', 'Pterodactyl', 'Pelican', 'Calagopus'],
     rows: [
-      ['Kematangan', 'alfa pertama', '[publik sejak 2015](https://github.com/pterodactyl/panel), 2.0 stabil', '[1.0 stabil](https://github.com/pelican/panel/releases/tag/v1.0.0), berbasis Pterodactyl'],
-      ['Panel butuh', 'tidak ada, SQLite sudah di dalamnya', '[PHP, MariaDB atau MySQL, Redis, web server, queue worker, dan cron](https://docs.pterodactyl.io/v2/panel/requirements)', '[Docker](https://pelican.dev/docs/panel/install), atau [PHP, web server, queue worker, dan cron](https://pelican.dev/docs/panel/standalone/getting-started)'],
-      ['Node butuh', 'systemd; bubblewrap bila tanpa root', '[Docker](https://docs.pterodactyl.io/v2/wings/installing)', '[Docker](https://pelican.dev/docs/wings/install) atau [Podman](https://pelican.dev/docs/wings/optional-config)'],
-      ['Berjalan tanpa root', 'ya', '[cara resminya sebagai layanan root](https://docs.pterodactyl.io/v2/wings/installing)', '[cara resminya sebagai layanan root](https://pelican.dev/docs/wings/install)'],
-      ['Koneksi ke node', 'node yang menghubungi panel', '[panel dan browser menghubungi node](https://docs.pterodactyl.io/v2/project/how-it-works)', '[panel dan browser menghubungi node](https://pelican.dev/docs/panel/first-server)'],
-      ['Isolasi game', 'sandbox systemd atau bubblewrap; jaringannya sama dengan mesin', 'kontainer Docker dengan jaringan sendiri', 'kontainer Docker dengan jaringan sendiri'],
-      ['Game siap pakai', '{games} game, {tried} di antaranya sudah dicoba, dan {voice} server suara; bisa mengimpor egg, dengan batasan', '[ratusan egg](https://eggs.pterodactyl.io/)', '[ratusan egg](https://pelican.dev/eggs/)'],
-      ['Plugin dan mod Minecraft', 'bawaan, dari Modrinth dan Hangar', 'bukan bawaan; ada add-on dari pihak lain', '[lewat plugin](https://github.com/pelican/plugins), dari Modrinth'],
-      ['Ekstensi untuk panel', 'tidak ada', '[SDK](https://docs.pterodactyl.io/v2/extensions/building) dan [marketplace](https://pterodactyl.io/marketplace)', '[plugin](https://pelican.dev/docs/panel/advanced/plugins)'],
-      ['Cara masuk', 'kata sandi, dua langkah', 'kata sandi, dua langkah', 'juga passkey dan OAuth'],
-      ['Bahasa', 'Inggris, Indonesia', 'Inggris', '[lebih dari 30](https://github.com/pelican/panel/releases/tag/v1.0.0)'],
-      ['Lisensi', 'MIT', 'MIT', 'AGPL-3.0 (panel), MIT (Wings)'],
+      ['Kematangan', 'alfa pertama', '[publik sejak 2015](https://github.com/pterodactyl/panel), 2.0 stabil', '[1.0 stabil](https://github.com/pelican/panel/releases/tag/v1.0.0), berbasis Pterodactyl', '[1.2 stabil, 1.0 pada Maret 2026](https://github.com/calagopus/panel/releases), ditulis dari nol'],
+      ['Panel butuh', 'tidak ada, SQLite sudah di dalamnya', '[PHP, MariaDB atau MySQL, Redis, web server, queue worker, dan cron](https://docs.pterodactyl.io/v2/panel/requirements)', '[Docker](https://pelican.dev/docs/panel/install), atau [PHP, web server, queue worker, dan cron](https://pelican.dev/docs/panel/standalone/getting-started)', '[PostgreSQL dan Valkey atau Redis](https://calagopus.com/docs/about/architecture), di Docker atau [dari paket](https://calagopus.com/docs/panel/installation/pkgmanager)'],
+      ['Node butuh', 'systemd; bubblewrap bila tanpa root', '[Docker](https://docs.pterodactyl.io/v2/wings/installing)', '[Docker](https://pelican.dev/docs/wings/install) atau [Podman](https://pelican.dev/docs/wings/optional-config)', '[Docker](https://calagopus.com/docs/wings/overview) atau [Podman](https://calagopus.com/docs/wings/advanced/running-wings-with-podman)'],
+      ['Berjalan tanpa root', 'ya', '[cara resminya sebagai layanan root](https://docs.pterodactyl.io/v2/wings/installing)', '[cara resminya sebagai layanan root](https://pelican.dev/docs/wings/install)', '[biasanya root](https://calagopus.com/docs/about/security), bisa tanpa root dengan [Podman](https://calagopus.com/docs/wings/advanced/running-wings-with-podman)'],
+      ['Koneksi ke node', 'node yang menghubungi panel', '[panel dan browser menghubungi node](https://docs.pterodactyl.io/v2/project/how-it-works)', '[panel dan browser menghubungi node](https://pelican.dev/docs/panel/first-server)', '[panel dan browser menghubungi node](https://calagopus.com/docs/wings/next-steps/configure-node); lalu lintas browser bisa diteruskan panel'],
+      ['Isolasi game', 'sandbox systemd atau bubblewrap; jaringannya sama dengan mesin', 'kontainer Docker dengan jaringan sendiri', 'kontainer Docker dengan jaringan sendiri', 'kontainer Docker dengan jaringan sendiri'],
+      ['Game siap pakai', '{games} game, {tried} di antaranya sudah dicoba, dan {voice} server suara; bisa mengimpor egg, dengan batasan', '[ratusan egg](https://eggs.pterodactyl.io/)', '[ratusan egg](https://pelican.dev/eggs/)', '[membaca egg keduanya](https://calagopus.com/compare/calagopus-vs-pelican), juga dari [repositori Git](https://calagopus.com/docs/panel/features/admin/egg-repositories)'],
+      ['Plugin dan mod Minecraft', 'bawaan, dari Modrinth dan Hangar', 'bukan bawaan; ada add-on dari pihak lain', '[lewat plugin](https://github.com/pelican/plugins), dari Modrinth', 'bukan bawaan'],
+      ['Ekstensi untuk panel', 'tidak ada', '[SDK](https://docs.pterodactyl.io/v2/extensions/building) dan [marketplace](https://pterodactyl.io/marketplace)', '[plugin](https://pelican.dev/docs/panel/advanced/plugins)', '[ada](https://calagopus.com/docs/panel/extensions/), dengan image Docker yang lebih besar'],
+      ['Cara masuk', 'kata sandi, dua langkah', 'kata sandi, dua langkah', 'juga passkey dan OAuth', 'juga [passkey](https://calagopus.com/docs/panel/features/dashboard/security-keys) dan [OAuth atau OpenID Connect](https://calagopus.com/docs/panel/features/admin/oauth-providers)'],
+      ['Bahasa', 'Inggris, Indonesia', 'Inggris', '[lebih dari 30](https://github.com/pelican/panel/releases/tag/v1.0.0)', '[20](https://calagopus.com/docs/about/features), sebagian belum lengkap'],
+      ['Lisensi', 'MIT', 'MIT', 'AGPL-3.0 (panel), MIT (Wings)', 'MIT; Wings juga memuat [pustaka UnRAR](https://calagopus.com/docs/about/licenses), yang bukan perangkat lunak bebas'],
     ],
-    source: 'Diperiksa pada 29 Desember 2026 terhadap Pterodactyl 2.0.0 dan Pelican 1.0.1. [Perbandingan lengkapnya](repo:docs/comparison.md) memuat semua baris dan sumber, dalam bahasa Inggris. Beri tahu kami kalau ada yang keliru.',
+    source: 'Diperiksa pada 29 Desember 2026 terhadap Pterodactyl 2.0.0, Pelican 1.0.1, dan Calagopus 1.2.11, yang dokumentasinya sudah membahas versi 1.3.0 yang akan datang. [Perbandingan lengkapnya](repo:docs/comparison.md) memuat semua baris dan sumber, dalam bahasa Inggris. Beri tahu kami kalau ada yang keliru.',
     theirs: {
-      title: 'Pilih Pterodactyl atau Pelican kalau',
-      list: ['Anda melayani pelanggan yang membayar', 'Anda ingin game berada di kontainer dengan jaringan sendiri', 'Anda butuh ekstensi, passkey, atau game yang hanya tersedia sebagai image Docker', 'Anda ingin dibantu orang yang pernah mengalami masalah yang sama'],
+      title: 'Pilih salah satu dari yang lain kalau',
+      list: ['Anda melayani pelanggan yang membayar; Calagopus dibuat untuk banyak pengguna sekaligus', 'Anda ingin game berada di kontainer dengan jaringan sendiri', 'Anda butuh ekstensi, game yang hanya tersedia sebagai image Docker, atau passkey, yang ada di Pelican dan Calagopus', 'Anda ingin dibantu orang yang pernah mengalami masalah yang sama, seperti di komunitas besar Pterodactyl dan Pelican'],
     },
     ours: {
       title: 'Pilih Gapura kalau',
@@ -252,7 +265,7 @@ export const id: Copy = {
 
   status: {
     title: 'Alfa pertama: yang sudah dicoba, dan yang belum',
-    lead: 'Semuanya masih baru, dan **kodenya belum pernah diaudit.** Kalau Anda butuh yang sudah terbukti, pilih salah satu dari dua yang lain untuk saat ini.',
+    lead: 'Semuanya masih baru, dan **kodenya belum pernah diaudit.** Kalau Anda butuh yang sudah terbukti, untuk saat ini pilih Pterodactyl atau Pelican.',
     head: ['Bagian', 'Sudah dicoba dengan', 'Belum'],
     rows: [
       ['Tanpa root', 'dicoba langsung di Ubuntu 24.04, dengan profil bubblewrap', 'distribusi lain, pemakaian berbulan-bulan'],
@@ -303,7 +316,7 @@ export const id: Copy = {
     docs: 'Dokumentasi',
     changelog: 'Catatan perubahan',
     security: 'Laporkan celah keamanan',
-    trademark: 'Pterodactyl adalah merek dagang terdaftar milik pemegangnya. Gapura tidak terafiliasi dengan Pterodactyl, Pelican, maupun pembuat game mana pun.',
+    trademark: 'Pterodactyl adalah merek dagang terdaftar milik pemegangnya. Gapura tidak terafiliasi dengan Pterodactyl, Pelican, Calagopus, maupun pembuat game mana pun.',
     theme: 'Tema',
     themes: { system: 'Sistem', light: 'Terang', dark: 'Gelap' },
     language: 'Bahasa',
