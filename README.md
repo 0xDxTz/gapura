@@ -102,10 +102,11 @@ All of it is new, and has been tried only this far:
 |---|---|---|
 | Root mode | an automatic test on Ubuntu 24.04 and 26.04: isolation, limits, upgrade while a game runs | other distributions, months of use |
 | Without root | by hand on Ubuntu 24.04, with the profile for bubblewrap that [Ubuntu needs](docs/install.md) | other distributions |
+| arm64 | a node on a rented Ubuntu 24.04 server, without root, with Minecraft (Paper) and Luanti | isolation of games and root mode there |
 | Games | real installations; the panel marks each template that passed, by now most of them | the unmarked ones, which follow the vendor's instructions and may need a fix |
 | Backups in S3 | MinIO | AWS, Cloudflare R2, Backblaze |
 | Databases | MariaDB 10.11 and 11.8, MySQL 8.0 and 8.4 | |
-| Moving a server | two nodes on one machine, interrupted at every step | slow or unreliable lines between nodes |
+| Moving a server | two nodes on one machine, interrupted at every step; a laptop and a rented server, x86-64 and arm64, over an unreliable line. An interrupted move starts again from the beginning | servers of many gigabytes over such a line |
 | Import | Pterodactyl 1.15.3 and 2.0.0, Pelican 1.0.1, with a stand-in for their node software | a complete installation that has been in use |
 | Sleeping servers | Minecraft: Java Edition | behind a proxy such as Velocity |
 | Telegram | an imitation of its interface | the real service |

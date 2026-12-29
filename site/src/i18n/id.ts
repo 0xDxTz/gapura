@@ -275,10 +275,11 @@ export const id: Copy = {
     rows: [
       ['Tanpa root', 'dicoba langsung di Ubuntu 24.04, dengan profil bubblewrap', 'distribusi lain, pemakaian berbulan-bulan'],
       ['Mode root', 'pengujian otomatis di Ubuntu 24.04 dan 26.04: isolasi, batas sumber daya, pembaruan saat game berjalan', 'distribusi lain, pemakaian berbulan-bulan'],
+      ['arm64', 'node di server sewaan dengan Ubuntu 24.04, tanpa root, menjalankan Minecraft (Paper) dan Luanti', 'isolasi game dan mode root di sana'],
       ['Game', 'pemasangan sungguhan; panel menandai templat yang lulus', 'templat tanpa tanda, yang mungkin perlu perbaikan'],
       ['Cadangan di S3', 'MinIO', 'AWS, Cloudflare R2, Backblaze'],
       ['Database', 'MariaDB 10.11 dan 11.8, MySQL 8.0 dan 8.4', ''],
-      ['Memindahkan server', 'dua node di satu mesin, diputus di setiap langkahnya', 'koneksi antarnode yang lambat atau sering putus'],
+      ['Memindahkan server', 'dua node di satu mesin, diputus di setiap langkahnya; laptop dan server sewaan, x86-64 dan arm64, lewat koneksi yang sering tersendat', 'server berukuran puluhan GB lewat koneksi seperti itu'],
       ['Impor', 'Pterodactyl 1.15.3 dan 2.0.0, Pelican 1.0.1, dengan tiruan perangkat lunak node-nya', 'instalasi utuh yang sudah lama dipakai'],
       ['Server tidur', 'Minecraft: Java Edition', 'di belakang proxy seperti Velocity'],
       ['Telegram', 'tiruan antarmukanya', 'layanan aslinya'],

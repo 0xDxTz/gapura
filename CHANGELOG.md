@@ -3,11 +3,26 @@
 Notable changes for people who run Gapura. Versions follow [Semantic Versioning](https://semver.org); before 1.0 anything may
 change between minor versions. A release needs a section here named like its tag, without the `v`.
 
-## Unreleased
+## 0.1.1 – 29 December 2026
+
+Update by running the installer again; games keep running.
+
+**Security**
 
 - The installer says so when bubblewrap is installed but cannot work, as on a fresh Ubuntu 24.04. Until now only the panel did, and
-  games ran without being isolated from your files.
-- Interface: emblems are no longer cropped on phones, long consoles open at the end, and settings of some games no longer start as unsaved.
+  games ran without being isolated from your files. If you installed 0.1.0 without root, look at the page of your node: it says whether games
+  are isolated. [How to fix it](https://github.com/0xDxTz/gapura/blob/main/docs/install.md#normal-user-or-root).
+
+**Fixed**, most of it found by running a node on an arm64 server far away
+
+- A restore that a restart of the node interrupts is reported as failed, and what it had unpacked is removed. Nobody was told before.
+- A game that was moved between x86-64 and arm64 says that it needs to be reinstalled, instead of failing four times with "Exec format error".
+- A node is given up after 60 seconds of silence instead of 30, so a move over a bad line is less likely to fail.
+- The page of a node names the processor on arm64 too.
+- A node that is started again at once no longer finds its own data directory in use.
+- Emblems are no longer cropped on phones, long consoles open at the end, and the settings of some games no longer start as unsaved.
+
+The repository is now called `gapura`; old links lead to it.
 
 ## 0.1.0 – first alpha
 
