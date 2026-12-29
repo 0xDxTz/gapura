@@ -59,6 +59,7 @@ const share = (m: Metric, median: number) => {
     </div>
     <div class="says">
       <p>{behind.length ? t.behind(list) : t.ahead}</p>
+      <p>{t.limits}</p>
       <p class="fine">{t.method(date, benchmark.runner, benchmark.runs)} <Fragment set:html={rich(t.more)} /></p>
       <details>
         <summary>{t.table}</summary>
@@ -90,7 +91,7 @@ const share = (m: Metric, median: number) => {
         </div>
         <h3 class="setups">{t.setups}</h3>
         <ul>
-          {contenders.map((c) => <li lang="en"><b>{c.name}</b> {[c.setup, ...c.notes].join('. ').replace(/\.\./g, '.')}</li>)}
+          {contenders.map((c) => <li lang="en"><b>{c.name}</b> {c.setup}</li>)}
         </ul>
       </details>
     </div>
@@ -196,6 +197,9 @@ const share = (m: Metric, median: number) => {
     gap: 14px;
     max-width: 68ch;
     margin-top: clamp(48px, 6vw, 80px);
+  }
+  .says > p:not(.fine) {
+    color: var(--ink-2);
   }
   .headline {
     max-width: 40ch;

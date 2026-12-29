@@ -81,6 +81,8 @@ export const id: Copy = {
     behind: (items: string) => `Gapura tidak selalu yang paling rendah: ${items}.`,
     behindItem: (metric: string, name: string) => `${metric} (${name})`,
     ahead: 'Di semua baris ini Gapura yang paling rendah.',
+    limits:
+      'Ini panel yang sedang menganggur; kecepatan dan beban tidak kami ukur. Game butuh memori yang sama di ketiganya. Di mesin yang hanya menjadi node, selisihnya kecil. Kalau dipasang tanpa kontainer untuk panelnya, keduanya memakai disk jauh lebih sedikit, dan Pelican juga lebih hemat memori.',
     missing: 'tidak diukur',
     unused: 'tidak dipakai',
     none: 'tidak ada',

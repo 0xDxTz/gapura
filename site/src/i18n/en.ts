@@ -83,6 +83,8 @@ export const en = {
     behind: (items: string) => `Gapura is not the lowest in every row: ${items}.`,
     behindItem: (metric: string, name: string) => `${metric} (${name})`,
     ahead: 'Gapura has the lowest value in every row here.',
+    limits:
+      'These are panels at rest; speed and load were not measured. A game needs the same memory under all three. On a machine that only runs a node, the difference is small. Installed without containers for the panel, both others take much less disk space, and Pelican less memory.',
     missing: 'not measured',
     unused: 'not used',
     none: 'none',
