@@ -16,7 +16,7 @@ const t = copy(lang).home
       <div class="pair">
         {([['ours', t.ours, t.oursNote, t.oursAlt], ['theirs', t.theirs, t.theirsNote, t.theirsAlt]] as const).map(([kind, name, note, alt]) => (
           <div>
-            <h4>{name}</h4>
+            <h3>{name}</h3>
             <svg viewBox="0 0 360 250" role="img" aria-label={alt}>
               <defs>
                 <marker id={`tip-${kind}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="tip" d="M0 0 10 5 0 10z" /></marker>
@@ -68,7 +68,7 @@ const t = copy(lang).home
     font-size: var(--small);
     color: var(--ink-3);
   }
-  h4 {
+  h3 {
     margin: 0 0 14px;
     font-size: 1rem;
     font-weight: 650;
