@@ -17,9 +17,12 @@ def about:
 			notes: ["memory_docker does not apply: Gapura does not use Docker."]},
 		pterodactyl: {version: "Panel 2.0.0, Wings 1.13.6", setup: "The project\u0027s own example Compose file (panel, MariaDB, Redis), with Wings as a system service.",
 			notes: ["2.0 supports MariaDB and MySQL only, so the database server cannot be left out.",
-				"PHP workers start on demand here, so none are left when nobody uses the panel."]},
+				"PHP workers start on demand here, so none are left when nobody uses the panel.",
+				"Its login page also loads Google reCAPTCHA by default. That is not counted.",
+				"Without containers for the panel, its other documented way, it used 293 MB of memory at rest (one run)."]},
 		pelican: {version: "Panel 1.0.1, Wings 1.0.0", setup: "The Compose file of its documentation: one container with SQLite, and Wings as a system service.",
 			notes: ["The leanest of the documented Docker setups. The one-command script adds Docker Swarm and Traefik.",
+				"Without containers for the panel, its other documented way, it used 241 MB of memory at rest (one run) and less disk.",
 				"Four PHP workers wait for visitors at all times; that is its default."]}
 	};
 def metric($id; $unit; $en; $id_; $explain_en; $explain_id):

@@ -11,9 +11,6 @@ on:
       runs:
         description: Runs of each, as a JSON list; [0] is a quick trial
         default: '[1, 2, 3]'
-  push:
-    branches: [resource-benchmark]
-    paths: ['.github/workflows/benchmark.yml', 'bench/*']
 
 permissions:
   contents: read
@@ -27,11 +24,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        contender: ${{ fromJSON(inputs.contenders || '["pterodactyl-native", "pelican-native"]') }}
-        run: ${{ fromJSON(inputs.runs || '[1]') }}
+        contender: ${{ fromJSON(inputs.contenders) }}
+        run: ${{ fromJSON(inputs.runs) }}
     name: ${{ matrix.contender }} ${{ matrix.run }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.run == 0 && 6 || 7 }}
+    timeout-minutes: ${{ matrix.run == 0 && 6 || 11 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -48,7 +45,6 @@ jobs:
           mkdir -p out
           quick=()
           [ "$RUN" != 0 ] || quick=(SETTLE=20 WINDOW=30)
-          [ "$GITHUB_EVENT_NAME" != push ] || quick=(SETTLE=60 WINDOW=120)
           sudo "ImageVersion=$ImageVersion" "${quick[@]}" bench/run.sh "$CONTENDER" "out/$CONTENDER-$RUN.json"
       - name: What went wrong
         if: failure()
@@ -60,11 +56,11 @@ jobs:
           mkdir -p out && sudo cp -r /var/tmp/gapura-bench out/state && sudo rm -f out/state/product.json && sudo chmod -R a+rX out || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: "${{ matrix.contender }}-${{ matrix.run }}", path: out, retention-days: 14 }
+        # A repeated job must not leave two of the same name behind.
+        with: { name: "${{ matrix.contender }}-${{ matrix.run }}-attempt-${{ github.run_attempt }}", path: out, retention-days: 14 }
 
   merge:
     needs: measure
-    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:

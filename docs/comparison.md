@@ -43,9 +43,11 @@ less around it: one program, no containers, no root. If you host for paying cust
 
 ## Where Gapura differs
 
-- **Less to run and to update.** Panel, interface and node in one process used about 30 MB of memory when idle, plus about
-  3.5 MB for the helper process of each server. (Resident and private memory from `/proc`, one idle server, x86-64, December 2026,
-  one laptop. We have not measured the others, so this is not a comparison.)
+- **Less to run and to update.** With nobody using it and no game running, Gapura used 30 MB of memory in one process,
+  Pterodactyl 282 MB and Pelican 342 MB in ten processes each, without counting Docker. On disk it was 22 MB against 1045 MB and 755 MB. That
+  is one kind of machine at rest, not under load. Without containers for the panel, both take less disk space, and Pelican less memory.
+  [How we measured](benchmarks.md), with the scripts and every run. Gapura adds about 3.5 MB for the helper process of each server
+  (one laptop, December 2026); we have not measured what a server adds in the others.
 - **No root, no containers.** It also fits where Docker does not run or you are not allowed to install it.
 - **Nodes at home.** Management needs no port forwarding. Players still need a way to the game's own port.
 - **Servers that sleep.** A Minecraft: Java Edition server can stop when nobody plays and start when somebody joins. Asleep, it needs no memory
