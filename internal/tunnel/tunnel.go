@@ -20,8 +20,9 @@ import (
 // Variables only so that TestMain can shorten them.
 var (
 	pingInterval = 10 * time.Second
-	// A peer that sent nothing for this long, not even a pong, is dead.
-	deadAfter = 30 * time.Second
+	// A peer that sent nothing for this long, not even a pong, is dead. On a bad
+	// home line, silences of 25 seconds were seen on connections that recovered.
+	deadAfter = 60 * time.Second
 )
 
 // ErrClosed is returned by Dial once the tunnel is gone.
