@@ -100,7 +100,7 @@ func New(o Options) (*Node, error) {
 	ok := false
 	defer func() {
 		if !ok {
-			n.lock.Close()
+			unlockFile(n.lock)
 		}
 	}()
 
@@ -146,6 +146,12 @@ func lockFile(path string) (*os.File, error) {
 		return nil, fmt.Errorf("another gapura process already uses %s", filepath.Dir(path))
 	}
 	return f, nil
+}
+
+// unlockFile gives the lock up at once. Closing alone would leave it to a child
+// that was forked a moment ago and holds a copy of the file until it runs its program.
+func unlockFile(f *os.File) error {
+	return errors.Join(unix.Flock(int(f.Fd()), unix.LOCK_UN), f.Close())
 }
 
 func (n *Node) load() error {
@@ -239,7 +245,7 @@ func (n *Node) settle() {
 // running.
 func (n *Node) Close() error {
 	n.settle()
-	return n.lock.Close()
+	return unlockFile(n.lock)
 }
 
 func (n *Node) list() []*server {
