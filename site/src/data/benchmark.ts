@@ -1,6 +1,6 @@
 import raw from './benchmark.json'
 import { copy, type Lang } from '../i18n'
-import { bytes, decimal } from '$lib/format'
+import { decimal } from '$lib/format'
 
 type Local = Record<Lang, string>
 export interface Value { median: number; min: number; max: number }
@@ -20,11 +20,22 @@ export const contenders = ['gapura', 'pelican', 'pterodactyl'].map((id) => {
 /** Rows that at least one contender was measured in. */
 export const metrics = benchmark.metrics.filter((m) => contenders.some((c) => c.metrics[m.id]))
 
+const rounded = (lang: Lang, value: number, digits: number) => new Intl.NumberFormat(lang, { maximumFractionDigits: digits }).format(value)
+
 export function show(lang: Lang, unit: Metric['unit'], value: number): string {
   const t = copy(lang).measured
-  if (unit === 'bytes') return bytes(lang, value)
+  // Decimal units and the same rounding as in docs/benchmarks.md.
+  if (unit === 'bytes') return value >= 1e6 ? `${rounded(lang, value / 1e6, value < 1e8 ? 1 : 0)} MB` : `${rounded(lang, value / 1e3, 0)} kB`
   if (unit === 'count') return value === 0 ? t.none : decimal(lang, value)
   return decimal(lang, value) + t.unit[unit]
+}
+
+/** A null for Docker means that there is none, elsewhere that nobody measured. */
+export const cell = (lang: Lang, metric: Metric, contender: Contender): string => {
+  const value = contender.metrics[metric.id]
+  if (value) return show(lang, metric.unit, value.median)
+  const t = copy(lang).measured
+  return metric.id === 'memory_docker' ? t.unused : t.missing
 }
 
 /** Where Gapura is beaten, with the best of the others: said on the page, whatever the numbers become. */

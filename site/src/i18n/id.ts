@@ -40,7 +40,7 @@ export const id: Copy = {
 
   parts: {
     title: 'Yang tidak perlu Anda pasang',
-    lead: 'Semua bagian yang harus berjalan di satu mesin yang menjadi panel sekaligus node.',
+    lead: 'Yang harus berjalan di satu mesin yang menjadi panel sekaligus node. Untuk dua panel lainnya, ini cara dengan Docker menurut dokumentasinya.',
     count: (n: number) => (n === 1 ? 'Satu bagian' : `${n} bagian`),
     stacks: [
       {
@@ -51,27 +51,22 @@ export const id: Copy = {
       {
         name: 'Pelican',
         parts: [
-          { name: 'Panel', what: 'aplikasinya, dengan SQLite' },
-          { name: 'Traefik', what: 'web server dan sertifikat' },
+          { name: 'Panel', what: 'satu kontainer, dengan SQLite' },
           { name: 'Wings', what: 'node-nya' },
           { name: 'Docker', what: 'untuk panel dan tiap game' },
         ],
-        note: 'Dengan profil Docker bawaannya, yang terpasang lewat [satu perintah](https://pelican.dev/docs/panel/install), sudah termasuk HTTPS untuk domain Anda.',
+        note: '[Pemasang satu perintahnya](https://pelican.dev/docs/panel/install) menyiapkan ini untuk Anda dan menambahkan Traefik, yang mengurus HTTPS.',
       },
       {
         name: 'Pterodactyl',
         parts: [
-          { name: 'Panel', what: 'aplikasinya' },
-          { name: 'Queue worker', what: 'pekerjaan di latar belakang' },
-          { name: 'cron', what: 'jadwal' },
-          { name: 'Web server', what: 'nginx, Apache, atau Caddy' },
-          { name: 'PHP', what: 'beserta ekstensinya' },
-          { name: 'Redis', what: 'cache, sesi, dan antrean' },
-          { name: 'MariaDB atau MySQL', what: 'databasenya' },
+          { name: 'Panel', what: 'satu kontainer' },
+          { name: 'Redis', what: 'cache, sesi, antrean' },
+          { name: 'MariaDB', what: 'atau MySQL, databasenya' },
           { name: 'Wings', what: 'node-nya' },
-          { name: 'Docker', what: 'untuk tiap game' },
+          { name: 'Docker', what: 'untuk panel dan tiap game' },
         ],
-        note: 'Dipasang [langkah demi langkah](https://docs.pterodactyl.io/v2/panel/requirements). Image Docker-nya sudah memuat seluruh panel, kecuali database dan Redis.',
+        note: 'Tanpa kontainer untuk panelnya, tempatnya diisi oleh [PHP, web server, queue worker, dan cron](https://docs.pterodactyl.io/v2/panel/requirements).',
       },
     ],
     source: 'Menurut dokumentasi Pterodactyl 2.0.0 dan Pelican 1.0.1, dibaca pada 29 Desember 2026.',
@@ -79,7 +74,7 @@ export const id: Copy = {
 
   measured: {
     title: 'Yang dipakai panelnya sendiri',
-    lead: 'Ketiganya dipasang dengan cara yang sama di mesin yang sejenis, masing-masing satu panel dan satu node, lalu dibiarkan menganggur.',
+    lead: 'Masing-masing dipasang menurut dokumentasinya sendiri, di mesin baru yang sejenis, satu panel dan satu node, lalu dibiarkan menganggur.',
     headline: (gapura: string, others: string) => `Saat menganggur, Gapura memakai memori ${gapura}, ${others}.`,
     other: (name: string, value: string) => `${name} ${value}`,
     and: ' dan ',
@@ -87,6 +82,7 @@ export const id: Copy = {
     behindItem: (metric: string, name: string) => `${metric} (${name})`,
     ahead: 'Di semua baris ini Gapura yang paling rendah.',
     missing: 'tidak diukur',
+    unused: 'tidak dipakai',
     none: 'tidak ada',
     method: (date: string, runner: string, runs: number) =>
       `Median dari ${runs} kali pengukuran di ${runner}, ${date}. Makin rendah makin baik, dan semua skala mulai dari nol.`,

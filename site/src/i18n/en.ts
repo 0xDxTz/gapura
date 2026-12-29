@@ -42,7 +42,7 @@ export const en = {
 
   parts: {
     title: 'What you do not have to install',
-    lead: 'All the parts that have to run on one machine that is both panel and node.',
+    lead: 'What has to run on one machine that is both panel and node. For the other two, this is the setup with Docker from their documentation.',
     count: (n: number) => (n === 1 ? 'One part' : `${n} parts`),
     stacks: [
       {
@@ -53,27 +53,22 @@ export const en = {
       {
         name: 'Pelican',
         parts: [
-          { name: 'Panel', what: 'the application, with SQLite' },
-          { name: 'Traefik', what: 'web server and certificates' },
+          { name: 'Panel', what: 'a container, with SQLite' },
           { name: 'Wings', what: 'the node' },
           { name: 'Docker', what: 'for the panel and every game' },
         ],
-        note: 'With its default Docker profile, which [one command](https://pelican.dev/docs/panel/install) sets up, HTTPS for your domain included.',
+        note: 'Its [one-command installer](https://pelican.dev/docs/panel/install) sets this up for you and adds Traefik, which takes care of HTTPS.',
       },
       {
         name: 'Pterodactyl',
         parts: [
-          { name: 'Panel', what: 'the application' },
-          { name: 'Queue worker', what: 'jobs in the background' },
-          { name: 'cron', what: 'schedules' },
-          { name: 'Web server', what: 'nginx, Apache or Caddy' },
-          { name: 'PHP', what: 'with its extensions' },
-          { name: 'Redis', what: 'cache, sessions and queue' },
-          { name: 'MariaDB or MySQL', what: 'the database' },
+          { name: 'Panel', what: 'a container' },
+          { name: 'Redis', what: 'cache, sessions, queue' },
+          { name: 'MariaDB', what: 'or MySQL, the database' },
           { name: 'Wings', what: 'the node' },
-          { name: 'Docker', what: 'for every game' },
+          { name: 'Docker', what: 'for the panel and every game' },
         ],
-        note: 'Installed [step by step](https://docs.pterodactyl.io/v2/panel/requirements). Its Docker image contains all of the panel except the database and Redis.',
+        note: 'Without a container for the panel, [PHP, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements) take its place.',
       },
     ],
     source: 'Read in the documentation of Pterodactyl 2.0.0 and Pelican 1.0.1 on 29 December 2026.',
@@ -81,7 +76,7 @@ export const en = {
 
   measured: {
     title: 'What the panel takes for itself',
-    lead: 'All three were installed the same way on the same kind of machine, with one panel and one node, and then left alone.',
+    lead: 'Each was installed as its own documentation describes, on a fresh machine of the same kind, with one panel and one node, and then left alone.',
     headline: (gapura: string, others: string) => `Idle, Gapura uses ${gapura} of memory, ${others}.`,
     other: (name: string, value: string) => `${name} ${value}`,
     and: ' and ',
@@ -89,6 +84,7 @@ export const en = {
     behindItem: (metric: string, name: string) => `${metric} (${name})`,
     ahead: 'Gapura has the lowest value in every row here.',
     missing: 'not measured',
+    unused: 'not used',
     none: 'none',
     method: (date: string, runner: string, runs: number) =>
       `Median of ${runs} runs on ${runner}, ${date}. Lower is better, and every scale starts at zero.`,

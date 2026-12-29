@@ -1,6 +1,6 @@
 ---
 /** Bars from data/benchmark.json. Every sentence here is computed, so it stays true when the numbers change. */
-import { behind, benchmark, contenders, metrics, show, type Metric } from '../data/benchmark'
+import { behind, benchmark, cell, contenders, metrics, show, type Metric } from '../data/benchmark'
 import { PUBLIC } from '../data/site'
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
@@ -10,11 +10,9 @@ const t = copy(lang).measured
 if (PUBLIC && benchmark.sample) throw new Error('SITE_PUBLIC=1, but src/data/benchmark.json is still a sample')
 
 const date = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(benchmark.measured_at))
-const value = (m: Metric, c: (typeof contenders)[number]) => {
-  const v = c.metrics[m.id]
-  return v ? show(lang, m.unit, v.median) : t.missing
-}
-const [first, ...rest] = metrics
+const value = (m: Metric, c: (typeof contenders)[number]) => cell(lang, m, c)
+// Containers are already counted among the parts above; the table has them too.
+const [first, ...rest] = metrics.filter((m) => m.id !== 'containers')
 const headline =
   first && contenders.every((c) => c.metrics[first.id])
     ? t.headline(value(first, contenders[0]!), contenders.slice(1).map((c) => t.other(c.name, value(first, c))).join(t.and))
