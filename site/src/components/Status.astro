@@ -7,10 +7,9 @@ const t = copy(lang).status
 
 <section class="block" id="status">
   <div class="wrap grid">
+    <h2>{t.title}</h2>
     <div class="intro">
-      <h2>{t.title}</h2>
       <p class="lead" set:html={rich(t.lead)} />
-      <p class="more">{t.missing}</p>
       <p class="more" set:html={rich(t.model)} />
     </div>
     <table>
@@ -31,7 +30,11 @@ const t = copy(lang).status
 <style>
   .grid {
     display: grid;
-    gap: 48px clamp(40px, 6vw, 96px);
+    gap: clamp(32px, 4vw, 56px) clamp(40px, 6vw, 96px);
+  }
+  h2 {
+    grid-column: 1 / -1;
+    max-width: 24ch;
   }
   .intro {
     display: grid;
@@ -100,8 +103,11 @@ const t = copy(lang).status
       margin-top: 6px;
     }
     .who {
-      display: block;
+      display: inline;
       color: var(--ink-3);
+    }
+    .who::after {
+      content: ': ';
     }
     .empty {
       display: none;

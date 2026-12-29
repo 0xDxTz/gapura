@@ -41,8 +41,10 @@ const home = shot('home', lang)
             <Shot name="phone-home" lang={lang} class="phone-shot" />
           </div>
           <div class="plate" data-plate>
-            <h2>{t.demo.title}</h2>
-            <p>{t.demo.text}</p>
+            <div>
+              <h2>{t.demo.title}</h2>
+              <p>{t.demo.text}</p>
+            </div>
             <a class="button gold here" href={demo(lang)} data-demo>{t.demo.use}</a>
             <a class="button gold full" href={demo(lang)}>{t.demo.full}</a>
           </div>
@@ -65,9 +67,10 @@ const home = shot('home', lang)
     z-index: 5;
     inset: 0 0 auto;
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     height: 76px;
+    padding-top: 21px;
     padding-inline: var(--side);
   }
   header a {
@@ -166,14 +169,14 @@ const home = shot('home', lang)
   }
   /* On a page this quiet the stone may stand out more than behind a form. */
   .walls :global(path) {
-    stroke: light-dark(#c6cfc8, #33413b);
+    stroke: var(--cut);
   }
   .walls :global(.wall) {
-    fill: light-dark(#f5f8f4, #18211d);
+    fill: var(--stone);
   }
   /* The panels that are cut into the lower tiers. */
   .walls :global(.course) {
-    fill: light-dark(#e7ece6, #121a17);
+    fill: var(--carved);
   }
 
   .places {
@@ -250,6 +253,7 @@ const home = shot('home', lang)
       background: var(--bg);
     }
     .plate p {
+      margin-top: 10px;
       max-width: 52ch;
       color: var(--ink-2);
     }
@@ -263,8 +267,9 @@ const home = shot('home', lang)
     }
     .hero {
       --ajar: clamp(372px, 29.5vw, 600px);
-      --shot: min(100vw - 176px, (100svh - 88px) * var(--ratio), 1520px);
-      --high: calc(var(--shot) / var(--ratio));
+      --bar: 92px;
+      --shot: min(100vw - 176px, (100svh - 64px - var(--bar)) * var(--ratio), 1520px);
+      --high: calc(var(--shot) / var(--ratio) + var(--bar));
       --peek: 80svh;
       --open: var(--ajar);
       --wall: calc(100% - 76px);
@@ -320,25 +325,19 @@ const home = shot('home', lang)
       margin-inline: auto;
     }
     .frame {
-      height: var(--high);
+      height: calc(var(--high) - var(--bar));
     }
+    /* The threshold of the gate. */
     .plate {
-      position: absolute;
-      left: 50%;
-      bottom: 0;
-      display: grid;
-      justify-items: center;
-      gap: 10px;
-      width: 640px;
-      padding: 30px 64px 32px;
-      translate: -50%;
-      background: var(--bg);
-      clip-path: polygon(48px 0, calc(100% - 48px) 0, calc(100% - 48px) 28px, calc(100% - 24px) 28px, calc(100% - 24px) 56px, 100% 56px, 100% 100%, 0 100%, 0 56px, 24px 56px, 24px 28px, 48px 28px);
-      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      height: var(--bar);
+      padding-top: 16px;
     }
     .plate p {
-      margin-bottom: 8px;
-      font-size: 1rem;
+      font-size: var(--small);
       color: var(--ink-2);
     }
   }

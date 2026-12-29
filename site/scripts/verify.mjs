@@ -15,7 +15,7 @@ const size = (file) => gzipSync(readFileSync(file), { level: 9 }).length
 const file = (url) => join(dist, url.slice(base.length))
 
 const REPO = 'https://github.com/0xDxTz/game-panel'
-const BUDGET = { page: 45_000, script: 25_000, font: 45_000 }
+const BUDGET = { page: 45_000, script: 8_000, font: 45_000 }
 
 /** Follows the static imports of a script, so shared pieces are counted once. */
 function scripts(url, seen) {

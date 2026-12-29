@@ -7,7 +7,7 @@ const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang).contribute
 const untested = templates.filter((x) => !x.verified && x.id !== 'generic').map((x) => x.name)
 const names = untested.length > 1 ? untested.slice(0, -1).join(', ') + t.and + untested.at(-1)! : untested[0]
-const code = excerpt('terraria', [['name', 0], ['color', 0], ['variables', 8, 'MAX_PLAYERS'], ['start', 0], ['stop', 0], ['ready', 0], ['files', 4]])
+const code = excerpt('terraria', [['name', 0], ['color', 0], ['variables', 6, 'MAX_PLAYERS'], ['start', 0], ['stop', 0], ['ready', 0], ['files', 3]])
 ---
 
 <section class="block" id="contribute">
@@ -30,7 +30,7 @@ const code = excerpt('terraria', [['name', 0], ['color', 0], ['variables', 8, 'M
 
 <style>
   .block {
-    padding-block: var(--space);
+    padding-block: calc(var(--space) * 0.8);
   }
   .grid {
     display: grid;
@@ -50,7 +50,7 @@ const code = excerpt('terraria', [['name', 0], ['color', 0], ['variables', 8, 'M
     min-width: 0;
   }
   pre {
-    padding: 24px 28px;
+    padding: 20px 26px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     border: 1px solid var(--line);

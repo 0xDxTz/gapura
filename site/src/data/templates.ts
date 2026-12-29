@@ -4,7 +4,7 @@ import { parse } from 'yaml'
 // `astro` always runs in site/, also from make and CI.
 const dir = '../templates'
 
-export interface Template { id: string; name: string; color: string; verified?: boolean }
+export interface Template { id: string; name: string; game: string; category: string; color: string; verified?: boolean }
 export const templates = readdirSync(dir)
   .filter((f) => f.endsWith('.yaml'))
   .map((f) => parse(readFileSync(`${dir}/${f}`, 'utf8')) as Template)

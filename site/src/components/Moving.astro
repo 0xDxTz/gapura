@@ -1,0 +1,66 @@
+---
+import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).moving
+---
+
+<section class="block" id="moving">
+  <div class="wrap grid">
+    <div>
+      <h2>{t.title}</h2>
+      <p>{t.text}</p>
+    </div>
+    <div>
+      <div class="lists">
+        <div>
+          <h3>{t.comes}</h3>
+          <ul>{t.comesList.map((x) => <li>{x}</li>)}</ul>
+        </div>
+        <div class="stays">
+          <h3>{t.stays}</h3>
+          <ul>{t.staysList.map((x) => <li>{x}</li>)}</ul>
+        </div>
+      </div>
+      <p class="limit" set:html={rich(t.limit)} />
+    </div>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    gap: 40px clamp(40px, 6vw, 96px);
+  }
+  p {
+    max-width: 54ch;
+    margin-top: 24px;
+    color: var(--ink-2);
+  }
+  .limit {
+    margin-top: 16px;
+    font-size: var(--small);
+  }
+  .lists {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(24px, 3vw, 48px);
+  }
+  h3 {
+    margin-bottom: 14px;
+    font-size: 1.125rem;
+  }
+  li {
+    padding-block: 11px;
+    border-top: 1px solid var(--line);
+    line-height: 1.4;
+  }
+  .stays li {
+    color: var(--ink-2);
+  }
+  @media (min-width: 900px) {
+    .grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

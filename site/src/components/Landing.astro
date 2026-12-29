@@ -3,14 +3,19 @@ import type { Lang } from '../i18n'
 import Base from '../layouts/Base.astro'
 import Compare from './Compare.astro'
 import Contribute from './Contribute.astro'
-import Daily from './Daily.astro'
 import Emblems from './Emblems.astro'
 import Footer from './Footer.astro'
+import Games from './Games.astro'
 import Hero from './Hero.astro'
+import Home from './Home.astro'
 import Install from './Install.astro'
 import Measured from './Measured.astro'
+import Moving from './Moving.astro'
 import Parts from './Parts.astro'
+import Restart from './Restart.astro'
+import RootSleep from './RootSleep.astro'
 import Status from './Status.astro'
+import Tools from './Tools.astro'
 const { lang } = Astro.props as { lang: Lang }
 ---
 
@@ -18,7 +23,12 @@ const { lang } = Astro.props as { lang: Lang }
   <Hero lang={lang}>
     <Parts lang={lang} />
     <Measured lang={lang} />
-    <Daily lang={lang} />
+    <Games lang={lang} />
+    <Restart lang={lang} />
+    <Home lang={lang} />
+    <RootSleep lang={lang} />
+    <Tools lang={lang} />
+    <Moving lang={lang} />
     <Emblems lang={lang} />
     <Compare lang={lang} />
     <Status lang={lang} />

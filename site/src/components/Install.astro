@@ -35,7 +35,7 @@ const source = `git clone ${REPO} gapura && cd gapura\nmake build\n./bin/gapura 
           <p>{t.sourceText}</p>
           <Command code={source} lang={lang} />
         </details>
-        <a class="button" href={repo('docs/install.md')}>{t.docs}</a>
+        <p class="docs"><a class="button" href={repo('docs/install.md')}>{t.docs}</a> <span>{t.docsNote}</span></p>
       </div>
     </div>
   </div>
@@ -44,9 +44,8 @@ const source = `git clone ${REPO} gapura && cd gapura\nmake build\n./bin/gapura 
 <style>
   section {
     margin-top: calc(var(--space) / 2);
-    padding-block: var(--space);
-    border-block: 1px solid var(--line);
-    background: light-dark(#f5f8f4, #131b18);
+    padding-block: calc(var(--space) * 0.8);
+    background: var(--stone);
   }
   .warning {
     max-width: 52ch;
@@ -56,8 +55,8 @@ const source = `git clone ${REPO} gapura && cd gapura\nmake build\n./bin/gapura 
     display: grid;
     gap: 20px clamp(32px, 4vw, 64px);
     align-items: start;
-    padding-block: 32px;
-    border-top: 1px solid var(--line);
+    padding-block: 28px;
+    border-top: 1px solid var(--cut);
   }
   .way > * {
     min-width: 0;
@@ -73,6 +72,12 @@ const source = `git clone ${REPO} gapura && cd gapura\nmake build\n./bin/gapura 
   }
   .way p + :global(.command) {
     margin-top: 12px;
+  }
+  .docs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
   }
   details {
     margin-block: 20px 28px;

@@ -15,7 +15,7 @@ cd site && npm run preview
 |---|---|
 | `src/i18n/en.ts`, `id.ts` | every word. Both files have the same keys, or `npm run check` fails |
 | `src/components/` | one file for each section, in the order of `Landing.astro` |
-| `src/lib/page.ts` | theme, copy buttons, and the demo inside the page |
+| `src/lib/` | the only JavaScript: theme, copy buttons, the demo inside the page, and the emblem one can type |
 | `src/data/benchmark.json` | measured numbers; the text around the charts is computed from them |
 | `src/data/shots.json`, `public/shots/` | screenshots `<name>-<dark or light>-<en or id>.avif` and `.webp` |
 | `scripts/` | cuts the fonts, draws the social image, adds the demo, checks links and size |
