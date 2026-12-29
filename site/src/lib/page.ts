@@ -79,7 +79,12 @@ function run(open = '/') {
 for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-demo]')) {
   link.addEventListener('click', (event) => {
     // On a small screen, or for a new tab, the link does what links do.
-    if (!roomy.matches || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (!roomy.matches || event.ctrlKey || event.metaKey || event.shiftKey) {
+      const to = new URL(link.href)
+      to.searchParams.set('theme', chosen())
+      link.href = to.href
+      return
+    }
     event.preventDefault()
     run(link.dataset.demo || '/')
   })
