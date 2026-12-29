@@ -8,10 +8,9 @@
 # Needs curl, jq, python3, Google Chrome and, for Gapura, the files of a
 # release in GAPURA_DIST. SETTLE, WINDOW and EVERY are in seconds.
 set -euo pipefail
-cd "$(dirname "$0")"
-
 contender=${1:?which one: gapura, pterodactyl or pelican}
 result=$(realpath -m "${2:-$contender.json}")
+cd "$(dirname "$0")"
 export SETTLE=${SETTLE:-120} WINDOW=${WINDOW:-180} EVERY=${EVERY:-5} WARMUP=${WARMUP:-20}
 export STATE=${STATE:-/var/tmp/gapura-bench}
 
@@ -20,7 +19,7 @@ export STATE=${STATE:-/var/tmp/gapura-bench}
 for tool in curl jq python3 google-chrome; do
 	command -v "$tool" >/dev/null || { echo "$tool is needed but not installed." >&2; exit 1; }
 done
-mkdir -p "$STATE"
+mkdir -p "$STATE" "$(dirname "$result")"
 
 step() { printf '\n== %s  (%s s)\n' "$*" "$SECONDS"; }
 
@@ -46,7 +45,7 @@ login=$(jq -r .login "$STATE/product.json")
 
 step "First visit to $login"
 python3 page-weight.py "$login" >"$STATE/page.json"
-jq -c '{url, status, bytes, requests, from_other_hosts}' "$STATE/page.json"
+jq -c 'del(.list)' "$STATE/page.json"
 
 step "$WARMUP requests, then $SETTLE s of rest"
 for _ in $(seq "$WARMUP"); do curl -fsSL -o /dev/null "$login"; done
