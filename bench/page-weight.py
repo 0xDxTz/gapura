@@ -133,7 +133,9 @@ def visit(url, profile):
         final = chrome.call("Runtime.evaluate", session, expression="location.href + ' ' + document.title")["result"]["value"]
         # Whether a password can be typed is the plainest proof that this is a login page and not an error.
         form = chrome.call("Runtime.evaluate", session, expression="!!document.querySelector('input[type=password]')")["result"]["value"]
-        return version, final, form, list(requests.values())
+        # Calagopus asks for the user name first and for the password after that. Nothing is counted any more by now.
+        name = chrome.call("Runtime.evaluate", session, expression="!!document.querySelector('input[autocomplete=username]')")["result"]["value"]
+        return version, final, form, name, list(requests.values())
     finally:
         chrome.process.kill()
         chrome.process.wait()
@@ -142,13 +144,14 @@ def visit(url, profile):
 def main():
     url = sys.argv[1]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
-        version, final, form, requests = visit(url, profile)
+        version, final, form, name, requests = visit(url, profile)
     host = urlsplit(url).netloc
     print(json.dumps({
         "url": url,
         "status": next((r["status"] for r in requests if r["status"] not in (301, 302)), None),
         "opened": final,
         "has_password_field": form,
+        **({} if form else {"has_username_field": name}),
         "browser": version,
         "bytes": sum(r["bytes"] for r in requests),
         "requests": len(requests),
@@ -156,8 +159,8 @@ def main():
         "bytes_from_other_hosts": sum(r["bytes"] for r in requests if urlsplit(r["url"]).netloc != host),
         "list": requests,
     }, indent=1))
-    if not form:
-        raise SystemExit(f"{final} has no password field.")
+    if not form and not name:
+        raise SystemExit(f"{final} has no field for a password or a user name.")
 
 
 main()

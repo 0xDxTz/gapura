@@ -112,6 +112,54 @@ site() { # name php-socket: the page of both projects without TLS
 	systemctl restart "$(basename "$2" .sock)" nginx
 }
 
+# For the two installations of Calagopus: the pages of its setup wizard, as in
+# https://calagopus.com/docs/panel/installation/first-vps, through the same API.
+calagopus_answers() { curl -fsS --max-time 10 "$1/api/settings" | jq -e "$2"; }
+calagopus_account() { # address-until-there-is-an-account real-address
+	local jar
+	until_ok 120 "the setup wizard answers" calagopus_answers "$1" '.oobe_step == "register"'
+	jar=$(mktemp)
+	jq -n --arg p "$password" '{username: "admin", email: "admin@example.com", name_first: "Bench", name_last: "Mark", password: $p}' |
+		curl -fsS -c "$jar" -H 'Content-Type: application/json' "$1/api/auth/register" --data @- | jq -e '.user.admin == true' >/dev/null ||
+		die "The first account is not an administrator."
+	echo "ok: an administrator exists"
+	# The page "Application Settings" with its defaults and the real address. Telemetry is off, as with Pterodactyl.
+	jq -n --arg url "$2" '{oobe_step: "repositories", app: {url: $url, registration_enabled: false, telemetry_enabled: false},
+		webauthn: {enabled: false}}' |
+		curl -fsS -b "$jar" -X PUT -H 'Content-Type: application/json' "$1/api/admin/settings" --data @- >/dev/null
+	rm "$jar"
+}
+calagopus_finish() { # real-address: signs in there, skips the egg repositories and the location, asks the node for its version
+	local url=$1 jar node
+	until_ok 120 "the login page answers" answers "$url/auth/login"
+	jar=$(mktemp)
+	jq -n --arg p "$password" '{user: "admin", password: $p}' |
+		curl -fsS -c "$jar" -H 'Content-Type: application/json' "$url/api/auth/login" --data @- | jq -e '.type == "completed"' >/dev/null ||
+		die "The administrator cannot sign in."
+	curl -fsS -b "$jar" -X PUT -H 'Content-Type: application/json' "$url/api/admin/settings" --data '{"oobe_step": null}' >/dev/null
+	calagopus_answers "$url" '.oobe_step == null' >/dev/null || die "The setup wizard is not finished."
+	calagopus_answers "$url" ".app.url == \"$url\"" >/dev/null || die "The panel has another address than $url."
+	curl -fsS -b "$jar" "$url/api/admin/settings" | jq -e '.settings.app.telemetry_enabled == false' >/dev/null || die "Telemetry is on."
+	node=$(curl -fsS -b "$jar" "$url/api/admin/nodes" | jq -er '.nodes.data | if length == 1 then .[0].uuid else error("not one node") end')
+	# The panel asks its Wings for this, with the token of the node.
+	until_ok 60 "the node is connected" curl -fsS -b "$jar" "$url/api/admin/nodes/$node/system/overview"
+	seen=$(curl -fsS -b "$jar" "$url/api/admin/nodes/$node/system/overview" | jq -er .version)
+	echo "ok: Wings $seen"
+	rm "$jar"
+}
+# measure.sh looks for files where the first three panels put theirs. What
+# Calagopus keeps elsewhere is noted here in the same way, right before
+# measure.sh looks, and bench/merge.sh adds it.
+disk_elsewhere() { # directory...
+	local place
+	sync
+	for place in "$@"; do
+		[ ! -e "$place" ] || echo "$(du -sx -B1 "$place" | cut -f1) $place"
+	done | jq -Rn '[inputs | split(" ") | {(.[1]): (.[0] | tonumber)}] | add // {}' >"$STATE/elsewhere.json"
+	jq --slurpfile places "$STATE/elsewhere.json" '.disk_elsewhere = $places[0]' "$STATE/product.json" >"$STATE/product.new"
+	mv "$STATE/product.new" "$STATE/product.json"
+}
+
 # describe NAME VERSIONS-JSON SETUP LOGIN-URL
 describe() {
 	jq -n --arg name "$1" --argjson versions "$2" --arg setup "$3" --arg login "$4" \

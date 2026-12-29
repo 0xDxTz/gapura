@@ -3,6 +3,8 @@ name: Benchmark
 # What Gapura, Pterodactyl and Pelican cost a machine. docs/benchmarks.md
 # explains it; every run gets a machine of its own.
 on:
+  push: # only while Calagopus is being measured
+    branches: [benchmark-calagopus]
   workflow_dispatch:
     inputs:
       contenders:
@@ -24,11 +26,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        contender: ${{ fromJSON(inputs.contenders) }}
-        run: ${{ fromJSON(inputs.runs) }}
+        contender: ${{ fromJSON(inputs.contenders || '["calagopus", "calagopus-native"]') }}
+        run: ${{ fromJSON(inputs.runs || '[0]') }}
     name: ${{ matrix.contender }} ${{ matrix.run }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.run == 0 && 6 || 11 }}
+    timeout-minutes: ${{ matrix.run == 0 && 8 || 11 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -45,12 +47,14 @@ jobs:
           mkdir -p out
           quick=()
           [ "$RUN" != 0 ] || quick=(SETTLE=20 WINDOW=30)
+          [[ "$CONTENDER" != *-native ]] || quick=(SETTLE=60 WINDOW=120)
           sudo "ImageVersion=$ImageVersion" "${quick[@]}" bench/run.sh "$CONTENDER" "out/$CONTENDER-$RUN.json"
       - name: What went wrong
         if: failure()
         run: |
-          systemctl status wings gapura docker --no-pager | tail -n 60 || true
+          systemctl status wings gapura calagopus-panel docker --no-pager | tail -n 60 || true
           sudo journalctl -u wings -n 40 --no-pager -o cat || true
+          sudo journalctl -u calagopus-panel -n 40 --no-pager -o cat || true
           sudo docker ps -a || true
           for c in $(sudo docker ps -aq); do sudo docker logs --tail 30 "$c" 2>&1 || true; done
           mkdir -p out && sudo cp -r /var/tmp/gapura-bench out/state && sudo rm -f out/state/product.json && sudo chmod -R a+rX out || true
@@ -61,6 +65,7 @@ jobs:
 
   merge:
     needs: measure
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:

@@ -3,15 +3,16 @@
 # measures what it costs. Made for a fresh Ubuntu 24.04 machine you can throw
 # away afterwards. docs/benchmarks.md explains the method.
 #
-#   sudo bench/run.sh gapura|pterodactyl|pelican [result.json]
+#   sudo bench/run.sh gapura|pterodactyl|pelican|calagopus [result.json]
 #
-# pterodactyl-native and pelican-native install the same without containers for
-# the panel. They are not part of the comparison; docs/benchmarks.md says why.
+# pterodactyl-native, pelican-native and calagopus-native install the same
+# without containers for the panel. They are not part of the comparison;
+# docs/benchmarks.md says why.
 #
 # Needs curl, jq, python3, Google Chrome and, for Gapura, the files of a
 # release in GAPURA_DIST. SETTLE, WINDOW and EVERY are in seconds.
 set -euo pipefail
-contender=${1:?which one: gapura, pterodactyl or pelican}
+contender=${1:?which one: gapura, pterodactyl, pelican or calagopus}
 result=$(realpath -m "${2:-$contender.json}")
 cd "$(dirname "$0")"
 export SETTLE=${SETTLE:-120} WINDOW=${WINDOW:-180} EVERY=${EVERY:-5} WARMUP=${WARMUP:-20}
