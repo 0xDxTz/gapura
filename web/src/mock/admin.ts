@@ -1,59 +1,59 @@
 /** Backup storage, database hosts, SSH keys, password links and imports of the mock. */
 import type * as T from '$lib/api'
+import { load, save } from '$lib/storage'
 import * as db from './data'
 import { addRunner, broadcast, runners } from './engine'
+import { pageOf, publicOf } from './share'
 import { ago, int, newId, nowIso } from './random'
-import { accepted, admin, conflict, find, invalid, json, log, missing, need, Problem, user, type Handler } from './routes'
+import { accepted, admin, both, conflict, find, invalid, json, log, missing, need, Problem, user, type Handler } from './routes'
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 // ---------- backup storage ----------
 
 const NO_STORAGE: T.BackupStorage = { configured: false, endpoint: '', region: '', bucket: '', prefix: '', path_style: false, access_key: '', default: false }
-let storage: T.BackupStorage = { ...NO_STORAGE }
 
 async function checkStorage(body: T.SaveBackupStorageRequest) {
   const wrong: Record<string, string> = {}
   if (!/^https?:\/\/\S+/.test(body.endpoint)) wrong.endpoint = 'Must be a complete http:// or https:// address.'
   if (!body.bucket) wrong.bucket = 'Enter the name of the bucket.'
   if (!body.access_key) wrong.access_key = 'Enter the access key.'
-  if (!body.secret_key && !storage.configured) wrong.secret_key = 'Enter the secret key.'
+  if (!body.secret_key && !db.storage.is.configured) wrong.secret_key = 'Enter the secret key.'
   if (Object.keys(wrong).length) throw invalid(wrong)
   await wait(900)
-  if (body.secret_key === 'wrong') throw new Problem(400, 'invalid', 'The storage refused the keys (SignatureDoesNotMatch).', { secret_key: 'The storage refused these keys.' })
+  if (body.secret_key === 'wrong') throw new Problem(400, 'invalid', 'The backup storage refused the signature. Check the secret key and the region.', { secret_key: 'The backup storage refused the signature. Check the secret key and the region.' })
 }
 
 // ---------- database hosts ----------
 
-const hosts: T.DatabaseHost[] = [
-  { id: 'db-jkt', name: 'jakarta-db', host: '10.0.0.5', port: 3306, username: 'gapura', public_host: 'db.gapura.example', max_databases: 50, databases: 3, leftover: 0, created_at: ago(40 * 1440) },
-]
+const hosts = db.databaseHosts
+const counted = () => hosts.map((h) => ({ ...h, databases: [...runners.values()].reduce((n, r) => n + r.databases.filter((d) => d.host_id === h.id).length, 0) }))
 async function checkHost(body: T.SaveDatabaseHostRequest, old?: T.DatabaseHost) {
   const wrong: Record<string, string> = {}
   if (!body.name.trim()) wrong.name = 'Enter a name.'
   if (hosts.some((h) => h !== old && h.name === body.name)) wrong.name = 'Already in use.'
-  if (!body.host.trim()) wrong.host = 'Enter the host name or IP address of the database server.'
-  if (!body.username) wrong.username = 'Enter the username.'
-  if (!body.password && !old) wrong.password = 'Enter the password.'
+  if (!body.host.trim()) wrong.host = 'Enter a host name or IP address without a port.'
+  if (!body.username) wrong.username = 'Enter the name of an account that may create databases and users.'
+  if (!body.password && !old) wrong.password = 'Enter the password of this account.'
   if (Object.keys(wrong).length) throw invalid(wrong)
   await wait(700)
-  if (body.password === 'wrong') throw new Problem(400, 'invalid', 'The database server refused the login.', { password: 'Not accepted by the database server.' })
+  if (body.password === 'wrong') throw new Problem(400, 'invalid', 'The host refused the username and password.', { password: 'The host refused the username and password.' })
 }
 
 // ---------- SSH keys ----------
 
 let sshKeys: T.SSHKey[] = [
-  { id: 'ssh-1', name: 'raka@laptop', type: 'ssh-ed25519', fingerprint: 'SHA256:uNiVztksCsDhcc0u9e8BrRJ0ZWEvsVvVvQ7m1nZQ0gE', created_at: ago(63 * 1440), last_used_at: ago(130) },
+  { id: 'ssh-1', name: 'raka@laptop', type: 'ssh-ed25519', fingerprint: 'SHA256:Jw4kzRr0bT1yNn8uQvE5sXc2mPdLh7GfA9oKeYiV3tU', created_at: ago(63 * 1440), last_used_at: ago(130) },
 ]
 
 // ---------- password links ----------
 
-const links = new Map<string, { user: string; until: number }>([['demo', { user: 'u-ayu', until: Date.now() + 864e5 }]])
+/** Kept by the browser: such a link is for opening in another tab. */
+const links = () => load<Record<string, { username: string; until: number }>>('mock.links', {})
 const linkFor = (token: string) => {
-  const link = links.get(token)
-  const person = link && link.until > Date.now() && db.users.find((u) => u.id === link.user)
-  if (!person) throw new Problem(404, 'not_found', 'This link has expired or was already used. Ask an admin for a new one.')
-  return person
+  const link = token === 'demo' ? { username: 'ayu.lestari', until: Infinity } : links()[token]
+  if (!link || link.until < Date.now()) throw new Problem(404, 'not_found', 'This link was already used or has expired. Ask an admin for a new one.')
+  return link
 }
 
 // ---------- imports ----------
@@ -103,7 +103,7 @@ async function run(job: T.Import, choices: T.ImportServerChoice[]) {
           await wait(state === 'packing' ? 1600 : 450)
           if ((job.state as string) !== 'running') return
           if (state === 'copying' && s.percent > 40 && s.name === 'Kerajaan' && !again) {
-            s.error = 'The other panel closed the connection while the archive was being copied. Check that its machine is up, then try again.'
+            s.error = both('The other panel closed the connection while the archive was being copied. Check that its machine is up, then try again.', 'Panel lama memutus sambungan saat arsip disalin. Pastikan mesinnya menyala, lalu coba lagi.')
             break
           }
         }
@@ -115,10 +115,14 @@ async function run(job: T.Import, choices: T.ImportServerChoice[]) {
       s.state = 'failed'
       continue
     }
-    const t = db.templates.find((x) => x.id === s.template_id) ?? db.templates[0]!
+    if (s.converted && !db.templates.some((t) => t.id === s.template_id)) {
+      db.templates.push(db.importTemplate({ description: `Converted from the egg ${s.egg}.` }, '', s.template_id, s.egg))
+      db.markImported(s.template_id)
+    }
+    const t = db.templates.find((x) => x.id === s.template_id)!
     const owner = db.users.find((u) => u.username === s.owner) ?? db.users[0]!
-    const made = db.makeServer({ id: newId(), name: s.name, template: t.id, node: choice.node_id || 'n-sgp', owner: owner.id, state: 'offline', port: int(26000, 27900), mem: s.memory_mb, cpuLimit: 0, disk: s.disk_mb })
-    Object.assign(addRunner(made), { members: [], backups: [], schedules: [] })
+    const made = db.makeServer({ id: newId(), name: s.name, template: t.id, node: choice.node_id || 'n-sgp', owner: owner.id, state: 'offline', mem: s.memory_mb, cpuLimit: 0, disk: s.disk_mb })
+    addRunner(made, true)
     s.server_id = made.detail.id
     s.state = 'done'
     broadcast({ type: 'server_created', server_id: made.detail.id })
@@ -129,32 +133,28 @@ async function run(job: T.Import, choices: T.ImportServerChoice[]) {
 export const adminRoutes: Record<string, Handler> = {
   // Also by id, so that every state can be looked at.
   'GET /api/public/status/:slug': ({ params }): T.PublicStatus => {
-    const server = [...runners.values()].find((r) => r.s.detail.public_status.slug === params.slug || r.id === params.slug)?.s
+    const seen = pageOf(params.slug!)
+    if (seen) return seen
+    const server = [...runners.values()].find((r) => r.s.detail.public_status.slug === params.slug || r.id === params.slug)
     if (!server) throw missing('Server')
-    const { name, game, color, emblem, state, address, stats, public_status } = server.detail
-    const players = state === 'running' ? stats?.players : undefined
-    return {
-      name, game, color, emblem, address, updated_at: nowIso(),
-      state: (state === 'running' ? 'online' : state === 'starting' || state === 'sleeping' ? state : 'offline') as T.State,
-      players: players && { ...players, names: public_status.show_players ? players.names : undefined },
-    }
+    return publicOf(server)
   },
 
-  'GET /api/backup-storage': () => (admin(), storage),
+  'GET /api/backup-storage': () => (admin(), db.storage.is),
   'PUT /api/backup-storage': async ({ body }) => {
     admin()
     await checkStorage(body)
     const { secret_key: _, ...rest } = body as T.SaveBackupStorageRequest
-    return (storage = { ...rest, configured: true })
+    return (db.storage.is = { ...rest, configured: true })
   },
   'POST /api/backup-storage/test': async ({ body }) => (admin(), await checkStorage(body)),
   'DELETE /api/backup-storage': () => {
     admin()
-    if ([...runners.values()].some((r) => r.backups.some((b) => b.location === 's3'))) throw conflict('Backups are still kept there. Delete them first.')
-    storage = { ...NO_STORAGE }
+    if ([...runners.values()].some((r) => r.backups.some((b) => b.location === 's3'))) throw conflict(both('Backups are still kept there. Delete them first.', 'Masih ada cadangan di sana. Hapus dulu.'))
+    db.storage.is = { ...NO_STORAGE }
   },
 
-  'GET /api/database-hosts': () => (admin(), hosts),
+  'GET /api/database-hosts': () => (admin(), counted()),
   'POST /api/database-hosts': async ({ body }) => {
     admin()
     await checkHost(body)
@@ -173,7 +173,7 @@ export const adminRoutes: Record<string, Handler> = {
   'DELETE /api/database-hosts/:hid': ({ params }) => {
     admin()
     const target = find(hosts, params.hid!, 'Database host')
-    if (target.databases) throw conflict('Servers still have databases on this host. Delete those first.')
+    if (counted().find((h) => h.id === target.id)?.databases) throw conflict('Servers still have databases on this host. Delete those first.')
     hosts.splice(hosts.indexOf(target), 1)
   },
 
@@ -181,8 +181,8 @@ export const adminRoutes: Record<string, Handler> = {
   'POST /api/account/ssh-keys': ({ body }) => {
     user()
     const [type = '', data = '', ...comment] = String(body.public_key ?? '').trim().split(/\s+/)
-    if (/PRIVATE KEY/.test(body.public_key)) throw invalid({ public_key: 'This is a private key. Never share it; paste the .pub file instead.' })
-    if (!/^(ssh-(ed25519|rsa)|ecdsa-\S+|sk-\S+)$/.test(type) || data.length < 40) throw invalid({ public_key: 'This is not an SSH public key. It starts with ssh-ed25519 or ssh-rsa.' })
+    if (/PRIVATE KEY/.test(body.public_key)) throw invalid({ public_key: 'Paste the one line from the .pub file, for example ~/.ssh/id_ed25519.pub.' })
+    if (!/^(ssh-(ed25519|rsa)|ecdsa-\S+|sk-\S+)$/.test(type) || data.length < 40) throw invalid({ public_key: 'Paste the one line from the .pub file, for example ~/.ssh/id_ed25519.pub.' })
     const made: T.SSHKey = { id: newId(), name: body.name?.trim() || comment.join(' ') || 'SSH key', type, fingerprint: `SHA256:${newId()}${newId()}${newId()}abcdefg`, created_at: nowIso() }
     sshKeys = [made, ...sshKeys]
     return json(201, made)
@@ -197,7 +197,7 @@ export const adminRoutes: Record<string, Handler> = {
     admin()
     const target = find(db.users, params.uid!, 'User')
     const token = newId() + newId()
-    links.set(token, { user: target.id, until: Date.now() + 864e5 })
+    save('mock.links', { ...links(), [token]: { username: target.username, until: Date.now() + 864e5 } })
     log('user.password_link', { user_id: target.id, username: target.username })
     return { url: `${location.origin}${import.meta.env.BASE_URL}password?token=${token}`, expires_at: new Date(Date.now() + 864e5).toISOString() }
   },
@@ -205,7 +205,8 @@ export const adminRoutes: Record<string, Handler> = {
   'POST /api/auth/password-link': ({ body }) => {
     linkFor(body.token)
     if ((body.password ?? '').length < 10) throw invalid({ password: 'Use at least 10 characters.' })
-    links.delete(body.token)
+    const { [body.token]: _, ...rest } = links()
+    save('mock.links', rest)
   },
 
   'GET /api/imports': () => (admin(), imports),
@@ -213,9 +214,8 @@ export const adminRoutes: Record<string, Handler> = {
     admin()
     const wrong: Record<string, string> = {}
     if (!/^https?:\/\/\S+/.test(body.url)) wrong.url = 'Must be a complete http:// or https:// address.'
-    need(body.application_key, 'application_key', 'Enter the application key.')
-    if (!body.application_key.startsWith('ptla_')) wrong.application_key = 'An application key starts with ptla_.'
-    if (body.client_key && !body.client_key.startsWith('ptlc_')) wrong.client_key = 'A client key starts with ptlc_.'
+    need(body.application_key, 'application_key', 'Enter an application API key of the old panel.')
+    // Any key opens it here: who tries the demo has none at hand.
     if (Object.keys(wrong).length) throw invalid(wrong)
     await wait(1400)
     const made = plan(body.url.replace(/\/+$/, ''), !!body.client_key)
@@ -226,11 +226,11 @@ export const adminRoutes: Record<string, Handler> = {
   'POST /api/imports/:iid/run': ({ params, body }: { params: Record<string, string>; body: T.RunImportRequest }) => {
     admin()
     const job = find(imports, params.iid!, 'Import')
-    if (job.state === 'running') throw conflict('This import is already running.')
+    if (job.state === 'running') throw conflict('This import is running already.')
     job.state = 'running'
     for (const u of job.users) {
       if (u.state !== 'new' || !body.users.includes(u.source_id)) continue
-      const made = { ...db.users[3]!, id: newId(), username: u.username, email: u.email, created_at: nowIso(), last_login_at: undefined }
+      const made = { ...db.users.find((x) => x.id === 'u-ayu')!, id: newId(), username: u.username, email: u.email, created_at: nowIso(), last_login_at: undefined }
       db.users.push(made)
       Object.assign(u, { state: 'created', user_id: made.id })
     }

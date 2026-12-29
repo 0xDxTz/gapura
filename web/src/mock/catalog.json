@@ -1,0 +1,4012 @@
+[
+ {
+  "id": "seven-days-to-die",
+  "name": "7 Days to Die",
+  "game": "7 Days to Die",
+  "category": "survival",
+  "description": "The official server. Every other setting is in settings.xml; type help in the console for admin commands.",
+  "website": "https://7daystodie.com",
+  "version": 1,
+  "color": "#a11d1d",
+  "verified": false,
+  "runtime": {
+   "steamcmd": true
+  },
+  "variables": [
+   {
+    "key": "BRANCH",
+    "name": "Steam branch",
+    "description": "public is the normal game. latest_experimental and old versions such as v2.6 also work. Players need the same one.",
+    "type": "string",
+    "default": "public",
+    "required": true,
+    "pattern": "[A-Za-z0-9._-]+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "DESCRIPTION",
+    "name": "Description",
+    "description": "Shown in the server list.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "The developers advise against more than 8.",
+    "type": "int",
+    "default": "8",
+    "required": true,
+    "min": 1,
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password",
+    "description": "Leave empty to let everyone in.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VISIBILITY",
+    "name": "Server list",
+    "description": "Who sees the server. Everyone else can still join with the address.",
+    "type": "select",
+    "default": "2",
+    "options": [
+     "2",
+     "1",
+     "0"
+    ],
+    "labels": {
+     "0": "Nobody",
+     "1": "Friends only",
+     "2": "Everyone"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAME_WORLD",
+    "name": "World",
+    "description": "Navezgane is the hand-made map. RWG builds a random one from the seed and size below.",
+    "type": "string",
+    "default": "Navezgane",
+    "required": true,
+    "pattern": "[A-Za-z0-9_ -]+",
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_SEED",
+    "name": "Random world seed",
+    "description": "Any text. Only used with RWG.",
+    "type": "string",
+    "default": "gapura",
+    "required": true,
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_SIZE",
+    "name": "Random world size",
+    "description": "Only used with RWG. Larger ones take long to build.",
+    "type": "select",
+    "default": "6144",
+    "options": [
+     "6144",
+     "8192",
+     "10240"
+    ],
+    "labels": {
+     "10240": "10 km",
+     "6144": "6 km",
+     "8192": "8 km"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAME_NAME",
+    "name": "Save name",
+    "description": "Another name starts a new game. The old one is kept.",
+    "type": "string",
+    "default": "My Game",
+    "required": true,
+    "pattern": "[A-Za-z0-9_ -]+",
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "DIFFICULTY",
+    "name": "Difficulty",
+    "description": "How much damage zombies and players do. Nomad is the normal balance.",
+    "type": "select",
+    "default": "1",
+    "options": [
+     "0",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5"
+    ],
+    "labels": {
+     "0": "Scavenger (easiest)",
+     "1": "Adventurer",
+     "2": "Nomad",
+     "3": "Warrior",
+     "4": "Survivalist",
+     "5": "Insane (hardest)"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "EPIC",
+    "name": "Epic Online Services",
+    "description": "Needed for players on consoles and for Easy Anti-Cheat. If the console says NoLoginTicket, Epic refuses this machine; turn it off.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "EAC",
+    "name": "Easy Anti-Cheat",
+    "description": "Turn off for mods that change game code. Players must then start the game without it too.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "both",
+    "default": 26900
+   },
+   {
+    "name": "game1",
+    "protocol": "udp",
+    "default": 26901,
+    "offset": 1
+   },
+   {
+    "name": "game2",
+    "protocol": "udp",
+    "default": 26902,
+    "offset": 2
+   },
+   {
+    "name": "telnet",
+    "protocol": "tcp",
+    "default": 8081
+   }
+  ],
+  "limits": {
+   "memory_mb": 10240,
+   "cpu_percent": 0,
+   "disk_mb": 40960
+  },
+  "install": {
+   "script": "update() { \"$STEAMCMD\" +force_install_dir \"$PWD\" +login anonymous +app_update 294420 -beta \"$BRANCH\" validate +quit; }\nupdate || update || update # the first try can fail while SteamCMD updates itself\nmkdir -p .steam/sdk64\ncp .steamcmd/linux64/steamclient.so .steam/sdk64/\n# An update restores serverconfig.xml, so the owner's settings live in a copy.\n[ -e settings.xml ] || cp serverconfig.xml settings.xml\n"
+  },
+  "start": "# A login that Epic no longer accepts would keep the server from starting.\nrm -rf .local/share/.eos_sdk\nepic=EOS\n[ \"$EPIC\" = true ] || { epic=None EAC=false; }\nsed -i \"s/^crossplatform=.*/crossplatform=$epic/\" platform.cfg\n# The game ignores its input and only stops cleanly over telnet, which without\n# a password listens on this machine alone.\nexec 3<&0 # a background job would otherwise read nothing\nbash -c '\n  while read -r line; do\n    if { exec 4<> \"/dev/tcp/127.0.0.1/$PORT_TELNET\"; } 2> /dev/null; then\n      sleep 0.5\n      printf \"%s\\r\\n\" \"$line\" >&4\n      timeout 2 cat <&4 | tr -d \"\\r\\0\" | grep -vE \"^(\\*\\*\\*|Server |Game |World: |Difficulty: |Press |[0-9]{4}-[0-9]{2}-[0-9]{2}T)|^$\"\n      printf \"exit\\r\\n\" >&4\n      exec 4>&-\n    elif [ \"$line\" = shutdown ]; then\n      kill -INT \"$1\"\n    else\n      echo \"The game does not take commands yet.\"\n    fi\n  done\n' console $$ <&3 &\n# Arguments win over the settings file.\nexec ./7DaysToDieServer.x86_64 -logfile - -quit -batchmode -nographics -dedicated \\\n  -configfile=settings.xml -UserDataFolder=\"$HOME/data\" \\\n  -ServerName=\"$SERVER_NAME\" -ServerDescription=\"$DESCRIPTION\" -ServerPassword=\"$SERVER_PASSWORD\" \\\n  -ServerPort=\"$PORT\" -ServerVisibility=\"$VISIBILITY\" -ServerMaxPlayerCount=\"$MAX_PLAYERS\" \\\n  -GameWorld=\"$GAME_WORLD\" -WorldGenSeed=\"$WORLD_SEED\" -WorldGenSize=\"$WORLD_SIZE\" \\\n  -GameName=\"$GAME_NAME\" -GameDifficulty=\"$DIFFICULTY\" -EACEnabled=\"$EAC\" \\\n  -TelnetEnabled=true -TelnetPort=\"$PORT_TELNET\" -TelnetPassword= < /dev/null 3<&-\n",
+  "tty": false,
+  "env": {
+   "LD_LIBRARY_PATH": ".:./7DaysToDieServer_Data/Plugins/x86_64",
+   "SteamAppId": "251570"
+  },
+  "stop": {
+   "command": "shutdown",
+   "timeout_seconds": 120
+  },
+  "ready": {
+   "regex": "INF StartGame done|Logon successful"
+  },
+  "files": [],
+  "query": {
+   "type": "source",
+   "port": "game"
+  },
+  "notices": [
+   "Tested so far with Epic Online Services turned off, because Epic refused the login of our test machines. If your console says NoLoginTicket, turn them off too; players on consoles and Easy Anti-Cheat then do not work."
+  ]
+ },
+ {
+  "id": "ark-survival-evolved",
+  "name": "ARK: Survival Evolved",
+  "game": "ARK: Survival Evolved",
+  "category": "survival",
+  "description": "The native Linux server of the original ARK. Survival Ascended has none. With an admin password the console takes admin commands.",
+  "website": "https://ark.wiki.gg/wiki/Dedicated_server_setup",
+  "version": 1,
+  "color": "#3e8e7e",
+  "verified": true,
+  "runtime": {
+   "steamcmd": true
+  },
+  "variables": [
+   {
+    "key": "MAP",
+    "name": "Map",
+    "description": "TheIsland, TheCenter, Ragnarok, Valguero_P, CrystalIsles, LostIsland, Fjordur, ScorchedEarth_P, Aberration_P, Extinction, Genesis or Gen2.",
+    "type": "string",
+    "default": "TheIsland",
+    "required": true,
+    "pattern": "[A-Za-z0-9_]+",
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "20",
+    "required": true,
+    "min": 1,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password",
+    "description": "Leave empty to let everyone in.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "pattern": "[^ ?\"]*",
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ADMIN_PASSWORD",
+    "name": "Admin password",
+    "description": "For enablecheats in the game and for RCON tools. Leave empty for no admins.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "pattern": "[^ ?\"]*",
+    "min": 8,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PVE",
+    "name": "Peaceful",
+    "description": "Players cannot hurt each other.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "DIFFICULTY",
+    "name": "Highest wild creature level",
+    "description": "Divided by 30. 4 gives level 120, 5 gives level 150.",
+    "type": "int",
+    "default": "5",
+    "required": true,
+    "min": 1,
+    "max": 20,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MODS",
+    "name": "Workshop mods",
+    "description": "Numbers from the Steam Workshop, separated by commas. The server downloads them.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "pattern": "[0-9,]*",
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "BATTLEYE",
+    "name": "BattlEye anti-cheat",
+    "description": "Turn off for private servers with players who cannot run it.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "udp",
+    "default": 7777
+   },
+   {
+    "name": "raw",
+    "protocol": "udp",
+    "default": 7778,
+    "offset": 1
+   },
+   {
+    "name": "query",
+    "protocol": "udp",
+    "default": 27015
+   },
+   {
+    "name": "rcon",
+    "protocol": "tcp",
+    "default": 27020
+   }
+  ],
+  "limits": {
+   "memory_mb": 10240,
+   "cpu_percent": 0,
+   "disk_mb": 40960
+  },
+  "install": {
+   "script": "update() { \"$STEAMCMD\" +force_install_dir \"$PWD\" +login anonymous +app_update 376030 validate +quit; }\nupdate || update || update # the first try can fail while SteamCMD updates itself\nmkdir -p .steam/sdk64 ShooterGame/Saved/Logs\ncp .steamcmd/linux64/steamclient.so .steam/sdk64/\n# Where the game looks for SteamCMD to download mods.\nmkdir -p Engine/Binaries/ThirdParty/SteamCMD\nrm -rf Engine/Binaries/ThirdParty/SteamCMD/Linux\nln -s \"$HOME/.steamcmd\" Engine/Binaries/ThirdParty/SteamCMD/Linux\n"
+  },
+  "start": "ulimit -n \"$(ulimit -Hn)\" # it opens tens of thousands of files\noptions=\"?listen?Port=$PORT?QueryPort=$PORT_QUERY?SessionName=$(printf '%s' \"$SERVER_NAME\" | tr -d '?\"')\"\noptions=\"$options?MaxPlayers=$MAX_PLAYERS?ServerPVE=$PVE?OverrideOfficialDifficulty=$DIFFICULTY.0\"\n[ -z \"$SERVER_PASSWORD\" ] || options=\"$options?ServerPassword=$SERVER_PASSWORD\"\n[ -z \"$ADMIN_PASSWORD\" ] || options=\"$options?ServerAdminPassword=$ADMIN_PASSWORD?RCONEnabled=True?RCONPort=$PORT_RCON\"\n[ -z \"$MODS\" ] || { options=\"$options?GameModIds=$MODS\"; set -- -automanagedmods; }\n[ \"$BATTLEYE\" = true ] || set -- \"$@\" -NoBattlEye\n\n# The game prints next to nothing: show its log file, and ask it the way\n# Steam does until it answers.\nlog=ShooterGame/Saved/Logs/ShooterGame.log\nmkdir -p \"${log%/*}\"\n: > \"$log\"\ntail -n 0 -F \"$log\" --pid=$$ 2> /dev/null &\nbash -c '\n  ask() { # prints the answer in hex\n    printf \"\\xff\\xff\\xff\\xffTSource Engine Query\\0$1\" >&3\n    timeout 3 dd bs=1400 count=1 <&3 | od -An -v -tx1 | tr -d \" \\n\"\n  }\n  ready() {\n    exec 3<> \"/dev/udp/127.0.0.1/$PORT_QUERY\" || return\n    answer=$(ask)\n    [[ $answer != ffffffff41* ]] || answer=$(ask \"\\x${answer:10:2}\\x${answer:12:2}\\x${answer:14:2}\\x${answer:16:2}\")\n    # The name of the server is empty until its world is loaded.\n    [[ $answer == ffffffff49* && ${answer:12:2} != 00 ]]\n  }\n  until ready; do sleep 2; done 2> /dev/null\n  echo \"The server answers players.\"\n' &\n\n# It does not read commands either, so they go over RCON, which needs the admin password.\nexec 3<&0 # a background job would otherwise read nothing\nbash -c '\n  packet() { # id type text\n    printf \"\\x$(printf %02x $((${#3} + 10 & 255)))\\x$(printf %02x $((${#3} + 10 >> 8)))\\0\\0\"\n    printf \"\\x0$1\\0\\0\\0\\x0$2\\0\\0\\0%s\\0\\0\" \"$3\"\n  }\n  rcon() {\n    [ -n \"$ADMIN_PASSWORD\" ] || { echo \"Set an admin password to use commands.\"; return 1; }\n    { exec 4<> \"/dev/tcp/127.0.0.1/$PORT_RCON\"; } 2> /dev/null || { echo \"The game does not take commands yet.\"; return 1; }\n    packet 1 3 \"$ADMIN_PASSWORD\" >&4\n    timeout 1 cat <&4 > /dev/null\n    packet 2 2 \"$1\" >&4\n    timeout \"${2:-3}\" cat <&4 | tail -c +13 | tr -d \"\\0\"\n    exec 4>&-\n  }\n  saved() { find ShooterGame/Saved/SavedArks -name \"*.ark\" -newer .stopping 2> /dev/null | grep -q .; }\n  export LC_ALL=C\n  while read -r line; do\n    [ \"$line\" = stop ] || { rcon \"$line\"; continue; }\n    touch .stopping\n    sleep 1\n    rcon saveworld 15 || kill -INT \"$1\"\n    for _ in $(seq 45); do saved && break; sleep 1; done\n    # Asked to exit, the game often hangs after its last save.\n    rcon doexit\n    sleep 10\n    kill -KILL \"$1\"\n  done\n' console $$ <&3 &\n\ncd ShooterGame/Binaries/Linux\nexec ./ShooterGameServer \"$MAP$options\" -server -log \"$@\" < /dev/null 3<&-\n",
+  "tty": false,
+  "stop": {
+   "command": "stop",
+   "timeout_seconds": 120
+  },
+  "ready": {
+   "regex": "The server answers players\\."
+  },
+  "files": [],
+  "query": {
+   "type": "source",
+   "port": "query"
+  }
+ },
+ {
+  "id": "counter-strike-2",
+  "name": "Counter-Strike 2",
+  "game": "Counter-Strike 2",
+  "category": "shooter",
+  "description": "The official dedicated server. It needs about 70 GB of disk space.",
+  "website": "https://developer.valvesoftware.com/wiki/Counter-Strike_2/Dedicated_Servers",
+  "version": 1,
+  "color": "#d9a03c",
+  "verified": false,
+  "runtime": {
+   "steamcmd": true
+  },
+  "variables": [
+   {
+    "key": "STEAM_TOKEN",
+    "name": "Game server login token",
+    "description": "Without it only people in your own network can join. Every server needs its own.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "pattern": "[0-9A-Fa-f]{32}",
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "12",
+    "required": true,
+    "min": 1,
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password",
+    "description": "Leave empty to let everyone in.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAME_MODE",
+    "name": "Game mode",
+    "description": "Sets the rules. Your own changes go in game/csgo/cfg.",
+    "type": "select",
+    "default": "competitive",
+    "options": [
+     "competitive",
+     "wingman",
+     "casual",
+     "deathmatch",
+     "armsrace",
+     "custom"
+    ],
+    "labels": {
+     "armsrace": "Arms Race",
+     "casual": "Casual",
+     "competitive": "Competitive",
+     "custom": "Custom",
+     "deathmatch": "Deathmatch",
+     "wingman": "Wingman"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAP",
+    "name": "First map",
+    "description": "For example de_dust2, de_mirage or cs_office.",
+    "type": "string",
+    "default": "de_dust2",
+    "required": true,
+    "pattern": "[A-Za-z0-9_/-]+",
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "RCON_PASSWORD",
+    "name": "RCON password",
+    "description": "Turns on remote control for tools and players who know it. Leave empty to keep it off.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "min": 8,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VAC",
+    "name": "Valve Anti-Cheat",
+    "description": "Turn off only for private servers with modified game files.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "both",
+    "default": 27015
+   }
+  ],
+  "limits": {
+   "memory_mb": 4096,
+   "cpu_percent": 0,
+   "disk_mb": 92160
+  },
+  "install": {
+   "script": "update() { \"$STEAMCMD\" +force_install_dir \"$PWD\" +login anonymous +app_update 730 validate +quit; }\nupdate || update || update # the first try can fail while SteamCMD updates itself\nmkdir -p .steam/sdk64\ncp .steamcmd/linux64/steamclient.so .steam/sdk64/\n"
+  },
+  "start": "# game_type and game_mode, as Valve numbers them\ncase $GAME_MODE in\n  casual) set -- +game_type 0 +game_mode 0 ;;\n  competitive) set -- +game_type 0 +game_mode 1 ;;\n  wingman) set -- +game_type 0 +game_mode 2 ;;\n  armsrace) set -- +game_type 1 +game_mode 0 ;;\n  deathmatch) set -- +game_type 1 +game_mode 2 ;;\n  custom) set -- +game_type 3 +game_mode 0 ;;\nesac\n[ \"$VAC\" = true ] || set -- -insecure \"$@\"\n[ -z \"$SERVER_PASSWORD\" ] || set -- \"$@\" +sv_password \"$SERVER_PASSWORD\"\n[ -z \"$RCON_PASSWORD\" ] || set -- -usercon \"$@\" +rcon_password \"$RCON_PASSWORD\"\n[ -z \"$STEAM_TOKEN\" ] || set -- \"$@\" +sv_setsteamaccount \"$STEAM_TOKEN\"\nexec ./game/bin/linuxsteamrt64/cs2 -dedicated -ip 0.0.0.0 -port \"$PORT\" \\\n  -maxplayers \"$MAX_PLAYERS\" \"$@\" +hostname \"$SERVER_NAME\" +map \"$MAP\"\n",
+  "tty": true,
+  "env": {
+   "LD_LIBRARY_PATH": "./game/bin/linuxsteamrt64"
+  },
+  "stop": {
+   "command": "quit",
+   "timeout_seconds": 60
+  },
+  "ready": {
+   "regex": "Connection to Steam servers successful"
+  },
+  "files": [],
+  "query": {
+   "type": "source",
+   "port": "game"
+  },
+  "notices": [
+   "The server needs about 70 GB of free disk space, because Valve ships it together with the game. Installing takes a while.",
+   "Players on the internet need a game server login token. Create one for app 730 at https://steamcommunity.com/dev/managegameservers with your own Steam account."
+  ]
+ },
+ {
+  "id": "factorio",
+  "name": "Factorio",
+  "game": "Factorio",
+  "category": "survival",
+  "description": "The official headless server. The map is created during installation and saved whenever the server stops.",
+  "website": "https://wiki.factorio.com/Multiplayer",
+  "version": 1,
+  "color": "#c9762b",
+  "verified": true,
+  "runtime": {},
+  "variables": [
+   {
+    "key": "VERSION",
+    "name": "Version",
+    "description": "stable, experimental, or a release such as 2.0.76. Players need the same one.",
+    "type": "string",
+    "default": "stable",
+    "required": true,
+    "pattern": "stable|experimental|[0-9]+\\.[0-9]+\\.[0-9]+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "SPACE_AGE",
+    "name": "Space Age expansion",
+    "description": "When on, only players who own Space Age can join. Decide before the first map is created.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "MAP_SEED",
+    "name": "Map seed",
+    "description": "Used when the first map is created. Leave empty for a random one.",
+    "type": "int",
+    "default": "",
+    "required": false,
+    "min": 0,
+    "max": 4294967295,
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "DESCRIPTION",
+    "name": "Description",
+    "description": "Shown below the name in the server list.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "0 means unlimited.",
+    "type": "int",
+    "default": "0",
+    "required": true,
+    "min": 0,
+    "max": 65535,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAME_PASSWORD",
+    "name": "Password",
+    "description": "Leave empty to let everyone in.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VERIFY_USERS",
+    "name": "Only verified accounts",
+    "description": "Checks every player's factorio.com account.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "AUTO_PAUSE",
+    "name": "Pause while nobody is online",
+    "description": "The factory stands still until someone joins.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "AUTOSAVE_MINUTES",
+    "name": "Minutes between autosaves",
+    "description": "The last five autosaves are kept.",
+    "type": "int",
+    "default": "10",
+    "required": true,
+    "min": 1,
+    "max": 1440,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PUBLIC",
+    "name": "Show in the public server list",
+    "description": "Needs the factorio.com user name and token below.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "FACTORIO_USERNAME",
+    "name": "factorio.com user name",
+    "description": "Only needed for the public server list.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 100,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "FACTORIO_TOKEN",
+    "name": "factorio.com token",
+    "description": "Copy it from your profile on factorio.com.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "udp",
+    "default": 34197
+   }
+  ],
+  "limits": {
+   "memory_mb": 2048,
+   "cpu_percent": 0,
+   "disk_mb": 4096
+  },
+  "install": {
+   "script": "case $(uname -m) in\n  x86_64) build=linux64 name=linux ;;\n  aarch64) build=linux-arm64 name=linux-arm64 ;;\n  *) echo \"Factorio has no server for $(uname -m).\"; exit 1 ;;\nesac\n# The address of the archive tells which version \"stable\" is.\nfile=$(curl -fsSIL -o /dev/null -w '%{url_effective}' \"https://factorio.com/get-download/$VERSION/headless/$build\")\nfile=${file%%\\?*}\nfile=${file##*/}\n[[ $file =~ ^factorio-headless_${name}_([0-9.]+)\\.tar\\.xz$ ]] || { echo \"There is no server version $VERSION.\"; exit 1; }\nversion=${BASH_REMATCH[1]}\nsums=$(curl -fsSL https://www.factorio.com/download/sha256sums/)\necho \"Downloading Factorio $version.\"\ncurl -fL --no-progress-meter -o \"$file\" \"https://factorio.com/get-download/$version/headless/$build\"\ngrep -E \"^[0-9a-f]{64}  $file\"$'\\r?$' <<< \"$sums\" | tr -d '\\r' | sha256sum -c --quiet\nrm -rf bin data\ntar -xJf \"$file\" --strip-components=1\nrm \"$file\"\n\nmkdir -p mods saves\ndlc=\"elevated-rails quality recycler space-age\"\nif [ ! -e mods/mod-list.json ]; then\n  printf '{\\n  \"mods\":\\n  [\\n' > mods/mod-list.json\n  for mod in $dlc; do\n    [ -d \"data/$mod\" ] || continue\n    printf '    {\\n      \"name\": \"%s\",\\n      \"enabled\": false\\n    },\\n' \"$mod\"\n  done >> mods/mod-list.json\n  printf '    {\\n      \"name\": \"base\",\\n      \"enabled\": true\\n    }\\n  ]\\n}\\n' >> mods/mod-list.json\nfi\nfor mod in $dlc; do\n  sed -i -E \"/\\\"name\\\": *\\\"$mod\\\"/{n;s/true|false/$SPACE_AGE/}\" mods/mod-list.json\ndone\n[ -e server-settings.json ] || cp data/server-settings.example.json server-settings.json\nif [ -z \"$(ls saves)\" ]; then\n  echo \"Creating the map.\"\n  ./bin/*/factorio --create saves/world.zip ${MAP_SEED:+--map-gen-seed \"$MAP_SEED\"}\nfi\n"
+  },
+  "start": "exec ./bin/*/factorio --start-server-load-latest --server-settings server-settings.json --port \"$PORT\"",
+  "tty": false,
+  "stop": {
+   "command": "/quit",
+   "timeout_seconds": 120
+  },
+  "ready": {
+   "regex": "changing state from\\(CreatingGame\\) to\\(InGame\\)"
+  },
+  "files": [
+   {
+    "path": "server-settings.json",
+    "format": "json",
+    "create": false,
+    "set": {
+     "auto_pause": "{{AUTO_PAUSE}}",
+     "autosave_interval": "{{AUTOSAVE_MINUTES}}",
+     "description": "\"{{DESCRIPTION}}\"",
+     "game_password": "\"{{GAME_PASSWORD}}\"",
+     "max_players": "{{MAX_PLAYERS}}",
+     "name": "\"{{SERVER_NAME}}\"",
+     "require_user_verification": "{{VERIFY_USERS}}",
+     "token": "\"{{FACTORIO_TOKEN}}\"",
+     "username": "\"{{FACTORIO_USERNAME}}\"",
+     "visibility.lan": "false",
+     "visibility.public": "{{PUBLIC}}"
+    }
+   }
+  ]
+ },
+ {
+  "id": "garrys-mod",
+  "name": "Garry's Mod",
+  "game": "Garry's Mod",
+  "category": "sandbox",
+  "description": "Sandbox, Trouble in Terrorist Town and every other gamemode, with addons from a Steam Workshop collection.",
+  "website": "https://wiki.facepunch.com/gmod/Downloading_a_Dedicated_Server",
+  "version": 1,
+  "color": "#1f7ae0",
+  "verified": true,
+  "runtime": {
+   "steamcmd": true
+  },
+  "variables": [
+   {
+    "key": "GAMEMODE",
+    "name": "Gamemode",
+    "description": "sandbox, terrortown, or the name of one you installed.",
+    "type": "string",
+    "default": "sandbox",
+    "required": true,
+    "pattern": "[a-z0-9_-]+",
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAP",
+    "name": "First map",
+    "description": "For example gm_construct or gm_flatgrass.",
+    "type": "string",
+    "default": "gm_construct",
+    "required": true,
+    "pattern": "[A-Za-z0-9_/-]+",
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "16",
+    "required": true,
+    "min": 1,
+    "max": 128,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password",
+    "description": "Leave empty to let everyone in.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORKSHOP_COLLECTION",
+    "name": "Workshop collection",
+    "description": "The number at the end of its address. The server downloads every addon in it.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "pattern": "[0-9]{1,20}",
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "STEAM_TOKEN",
+    "name": "Game server login token",
+    "description": "Keeps your place in favourites when the address changes. Create one for app 4000 at steamcommunity.com/dev/managegameservers.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "pattern": "[0-9A-Fa-f]{32}",
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "RCON_PASSWORD",
+    "name": "RCON password",
+    "description": "Turns on remote control for tools and players who know it. Leave empty to keep it off.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "min": 8,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "both",
+    "default": 27015
+   }
+  ],
+  "limits": {
+   "memory_mb": 4096,
+   "cpu_percent": 0,
+   "disk_mb": 20480
+  },
+  "install": {
+   "script": "update() { \"$STEAMCMD\" +force_install_dir \"$PWD\" +login anonymous +app_update 4020 validate +quit; }\nupdate || update || update # the first try can fail while SteamCMD updates itself\n# The server is a 32-bit program.\nmkdir -p .steam/sdk32\ncp .steamcmd/linux32/steamclient.so .steam/sdk32/\n"
+  },
+  "start": "# The game glues its arguments together again, so spaces need quotes of their own.\nquoted() { printf '\"%s\"' \"$(printf '%s' \"$1\" | tr -d '\"')\"; }\n[ -z \"$SERVER_PASSWORD\" ] || set -- \"$@\" +sv_password \"$(quoted \"$SERVER_PASSWORD\")\"\n[ -z \"$RCON_PASSWORD\" ] || set -- \"$@\" +rcon_password \"$(quoted \"$RCON_PASSWORD\")\"\n[ -z \"$WORKSHOP_COLLECTION\" ] || set -- \"$@\" +host_workshop_collection \"$WORKSHOP_COLLECTION\"\n[ -z \"$STEAM_TOKEN\" ] || set -- \"$@\" +sv_setsteamaccount \"$STEAM_TOKEN\"\nexec ./srcds_linux -game garrysmod -console -nohltv -port \"$PORT\" -maxplayers \"$MAX_PLAYERS\" \\\n  +ip 0.0.0.0 +hostname \"$(quoted \"$SERVER_NAME\")\" \"$@\" +gamemode \"$GAMEMODE\" +map \"$MAP\"\n",
+  "tty": true,
+  "env": {
+   "LD_LIBRARY_PATH": ".:bin"
+  },
+  "stop": {
+   "command": "quit",
+   "timeout_seconds": 60
+  },
+  "ready": {
+   "regex": "Connection to Steam servers successful|gameserver Steam ID"
+  },
+  "files": [],
+  "query": {
+   "type": "source",
+   "port": "game"
+  }
+ },
+ {
+  "id": "luanti",
+  "name": "Luanti",
+  "game": "Luanti",
+  "category": "sandbox",
+  "description": "Free voxel games, formerly Minetest. Runs any game from content.luanti.org, such as Minetest Game or Mineclonia.",
+  "website": "https://docs.luanti.org/for-server-hosts/",
+  "version": 1,
+  "color": "#5a9bd4",
+  "verified": true,
+  "runtime": {},
+  "variables": [
+   {
+    "key": "VERSION",
+    "name": "Version",
+    "description": "latest, or a release such as 5.18.1.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+\\.[0-9]+\\.[0-9]+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "GAME",
+    "name": "Game",
+    "description": "author/name as in its address on content.luanti.org, for example ryvnf/mineclonia. A world stays with the game it was made for.",
+    "type": "string",
+    "default": "Luanti/minetest_game",
+    "required": true,
+    "pattern": "[A-Za-z0-9._-]+/[a-z0-9_]+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "WORLD_NAME",
+    "name": "World",
+    "description": "Another name creates or opens another world. The old one is kept.",
+    "type": "string",
+    "default": "world",
+    "required": true,
+    "pattern": "[A-Za-z0-9_-]+",
+    "max": 40,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAP_SEED",
+    "name": "New world seed",
+    "description": "Leave empty for a random world.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 100,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ADMIN_NAME",
+    "name": "Admin player",
+    "description": "This player gets every privilege. Join with the name first, before somebody else takes it.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "pattern": "[A-Za-z0-9_-]+",
+    "max": 20,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password for new players",
+    "description": "Players who join for the first time must use it. They can change theirs afterwards.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "15",
+    "required": true,
+    "min": 1,
+    "max": 1000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MOTD",
+    "name": "Welcome message",
+    "description": "Shown in the chat to everyone who joins.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "CREATIVE",
+    "name": "Creative mode",
+    "description": "Unlimited blocks for everyone.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PVP",
+    "name": "Players can hurt each other",
+    "description": "Turn off for a peaceful server.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PUBLIC",
+    "name": "Show in the public server list",
+    "description": "Announces the server on servers.luanti.org.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "udp",
+    "default": 30000
+   }
+  ],
+  "limits": {
+   "memory_mb": 1024,
+   "cpu_percent": 0,
+   "disk_mb": 4096
+  },
+  "install": {
+   "script": "# The project builds its Linux server only as a container image. An image is a\n# list of archives named by their checksum, so it can be unpacked without Docker.\ncase $(uname -m) in\n  x86_64) arch=amd64 ;;\n  aarch64) arch=arm64 ;;\n  *) echo \"Luanti has no build for $(uname -m).\"; exit 1 ;;\nesac\nimage=luanti-org/luanti\ntoken=$(curl -fsSL \"https://ghcr.io/token?scope=repository:$image:pull\" | sed -E 's/.*\"token\": *\"([^\"]+)\".*/\\1/')\nget() {\n  curl -fsSL -H \"Authorization: Bearer $token\" -H \"Accept: application/vnd.oci.image.index.v1+json\" \\\n    -H \"Accept: application/vnd.oci.image.manifest.v1+json\" \"https://ghcr.io/v2/$image/$1\"\n}\necho \"Downloading Luanti $VERSION.\"\nmanifest=$(get \"manifests/$VERSION\" | tr -d ' \\t\\n' |\n  sed -E \"s/.*\\\"digest\\\":\\\"(sha256:[0-9a-f]{64})\\\",\\\"size\\\":[0-9]+,\\\"platform\\\":\\{\\\"architecture\\\":\\\"$arch\\\".*/\\1/\")\nlayers=$(get \"manifests/$manifest\" | tr -d ' \\t\\n' | sed 's/.*\"layers\"://' | grep -oE 'sha256:[0-9a-f]{64}')\nrm -rf server\nmkdir server\nfor layer in $layers; do\n  get \"blobs/$layer\" > layer.tar.gz\n  sha256sum -c --quiet <<< \"${layer#sha256:}  layer.tar.gz\"\n  tar -xzf layer.tar.gz -C server --exclude='.wh.*'\ndone\nrm layer.tar.gz\n# Luanti looks for its data next to the running program, which is the loader.\ncp server/lib/ld-musl-*.so.1 server/usr/local/bin/ld-musl\n\necho \"Downloading the game $GAME.\"\ncurl -fL --no-progress-meter -o game.zip \"https://content.luanti.org/packages/$GAME/download/\"\nrm -rf .unpack \".minetest/games/${GAME#*/}\"\nunzip -q game.zip -d .unpack\nmkdir -p .minetest/games worlds\n# The archive holds the game directly or in one directory.\nconf=$(find .unpack -maxdepth 2 -name game.conf | head -n 1)\n[ -n \"$conf\" ] || { echo \"$GAME is not a game.\"; exit 1; }\nmv \"$(dirname \"$conf\")\" \".minetest/games/${GAME#*/}\"\nrm -rf .unpack game.zip\n"
+  },
+  "start": "exec ./server/usr/local/bin/ld-musl --library-path server/usr/local/lib:server/lib:server/usr/lib ./server/usr/local/bin/luantiserver --config luanti.conf --port \"$PORT\" --gameid \"${GAME#*/}\" --world \"worlds/$WORLD_NAME\"",
+  "tty": false,
+  "stop": {
+   "signal": "SIGINT",
+   "timeout_seconds": 60
+  },
+  "ready": {
+   "regex": "listening on .*:[0-9]+"
+  },
+  "files": [
+   {
+    "path": "luanti.conf",
+    "format": "ini",
+    "create": true,
+    "set": {
+     "creative_mode": "{{CREATIVE}}",
+     "default_password": "{{SERVER_PASSWORD}}",
+     "enable_pvp": "{{PVP}}",
+     "fixed_map_seed": "{{MAP_SEED}}",
+     "max_users": "{{MAX_PLAYERS}}",
+     "motd": "{{MOTD}}",
+     "name": "{{ADMIN_NAME}}",
+     "server_announce": "{{PUBLIC}}",
+     "server_name": "{{SERVER_NAME}}"
+    }
+   }
+  ]
+ },
+ {
+  "id": "minecraft-bedrock",
+  "name": "Bedrock",
+  "game": "Minecraft: Bedrock Edition",
+  "category": "minecraft",
+  "description": "The official server for players on phones, consoles and Windows.",
+  "website": "https://www.minecraft.net/download/server/bedrock",
+  "version": 1,
+  "color": "#6b7f8f",
+  "verified": true,
+  "runtime": {},
+  "variables": [
+   {
+    "key": "EULA",
+    "name": "I accept the Minecraft EULA and privacy policy",
+    "description": "Read them at https://minecraft.net/eula and https://go.microsoft.com/fwlink/?LinkId=521839",
+    "type": "bool",
+    "default": "false",
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VERSION",
+    "name": "Version",
+    "description": "latest, preview, or a full version such as 1.26.71.1. Players need the same one.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|preview|[0-9]+(\\.[0-9]+){3}",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "LEVEL_NAME",
+    "name": "World",
+    "description": "Another name creates or opens another world. The old one is kept.",
+    "type": "string",
+    "default": "Bedrock level",
+    "required": true,
+    "pattern": "[A-Za-z0-9_][A-Za-z0-9_ -]*",
+    "max": 60,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "LEVEL_SEED",
+    "name": "New world seed",
+    "description": "Only used when a world is created. Leave empty for a random one.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 60,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "10",
+    "required": true,
+    "min": 1,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAMEMODE",
+    "name": "Game mode",
+    "description": "What new players start with.",
+    "type": "select",
+    "default": "survival",
+    "options": [
+     "survival",
+     "creative",
+     "adventure"
+    ],
+    "labels": {
+     "adventure": "Adventure",
+     "creative": "Creative",
+     "survival": "Survival"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "DIFFICULTY",
+    "name": "Difficulty",
+    "description": "Peaceful has no monsters.",
+    "type": "select",
+    "default": "easy",
+    "options": [
+     "peaceful",
+     "easy",
+     "normal",
+     "hard"
+    ],
+    "labels": {
+     "easy": "Easy",
+     "hard": "Hard",
+     "normal": "Normal",
+     "peaceful": "Peaceful"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ALLOW_CHEATS",
+    "name": "Allow cheats",
+    "description": "Lets operators use commands in the game.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ALLOWLIST",
+    "name": "Only invited players",
+    "description": "Invite someone with \"allowlist add NAME\" in the console. Turn it on here, because \"allowlist on\" only lasts until the next start.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ONLINE_MODE",
+    "name": "Check Xbox accounts",
+    "description": "Without it anyone can join under any name.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PUBLIC_IP",
+    "name": "Public IP address",
+    "description": "Needed when the server is behind a router. Leave empty otherwise.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "pattern": "[0-9a-fA-F.:]+",
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "both",
+    "default": 19132
+   }
+  ],
+  "limits": {
+   "memory_mb": 2048,
+   "cpu_percent": 0,
+   "disk_mb": 5120
+  },
+  "install": {
+   "script": "[ \"$(uname -m)\" = x86_64 ] || { echo \"Mojang offers this server only for x86-64 processors.\"; exit 1; }\n# minecraft.net hangs up on programs that say they are curl.\nfetch() { curl -fsSL --http1.1 --retry 3 -A gapura-panel \"$@\"; }\n\ncase $VERSION in\n  latest) kind=serverBedrockLinux ;;\n  preview) kind=serverBedrockPreviewLinux ;;\n  *) url=https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-$VERSION.zip ;;\nesac\nif [ -n \"${kind:-}\" ]; then\n  links=$(fetch https://net-secondary.web.minecraft-services.net/api/v1.0/download/links)\n  [[ $links =~ \\\"$kind\\\",\\\"downloadUrl\\\":\\\"([^\\\"]+)\\\" ]] || { echo \"Mojang's list of downloads has changed.\"; exit 1; }\n  url=${BASH_REMATCH[1]}\nfi\necho \"Downloading ${url##*/}.\"\nfetch -D headers -o server.zip \"$url\" || { echo \"There is no server version $VERSION.\"; exit 1; }\n# The only checksum Mojang gives is this header: the MD5 sum in base64.\nwant=$(tr -d '\\r' < headers | sed -n 's/^content-md5: *//Ip')\ngot=$(printf \"$(md5sum server.zip | cut -c1-32 | sed 's/../\\\\x&/g')\" | base64)\n[ -z \"$want\" ] || [ \"$want\" = \"$got\" ] || { echo \"The download is damaged.\"; exit 1; }\n\n# An update must not reset what people changed.\nkeep=()\nfor f in server.properties allowlist.json permissions.json; do\n  [ ! -e \"$f\" ] || keep+=(\"$f\")\ndone\nunzip -qo server.zip ${keep[@]:+-x \"${keep[@]}\"}\nrm server.zip headers\nchmod +x bedrock_server\n"
+  },
+  "start": "exec ./bedrock_server",
+  "tty": false,
+  "env": {
+   "LD_LIBRARY_PATH": "."
+  },
+  "stop": {
+   "command": "stop",
+   "timeout_seconds": 60
+  },
+  "ready": {
+   "regex": "Server started\\."
+  },
+  "files": [
+   {
+    "path": "server.properties",
+    "format": "ini",
+    "create": false,
+    "set": {
+     "allow-cheats": "{{ALLOW_CHEATS}}",
+     "allow-list": "{{ALLOWLIST}}",
+     "difficulty": "{{DIFFICULTY}}",
+     "gamemode": "{{GAMEMODE}}",
+     "level-name": "{{LEVEL_NAME}}",
+     "level-seed": "{{LEVEL_SEED}}",
+     "max-players": "{{MAX_PLAYERS}}",
+     "online-mode": "{{ONLINE_MODE}}",
+     "server-name": "{{SERVER_NAME}}",
+     "server-port": "{{PORT}}",
+     "server-public-ip": "{{PUBLIC_IP}}"
+    },
+    "keep": [
+     "allow-list"
+    ]
+   }
+  ],
+  "query": {
+   "type": "bedrock",
+   "port": "game"
+  },
+  "notices": [
+   "By creating this server you accept the Minecraft EULA (https://minecraft.net/eula) and Microsoft's privacy policy."
+  ]
+ },
+ {
+  "id": "minecraft-fabric",
+  "name": "Fabric",
+  "game": "Minecraft: Java Edition",
+  "category": "minecraft",
+  "description": "Lightweight mod loader for Java Edition. Put mods into the mods folder; players need most of them too.",
+  "website": "https://fabricmc.net",
+  "version": 2,
+  "color": "#a8916a",
+  "verified": true,
+  "runtime": {
+   "java": "{{JAVA_VERSION}}"
+  },
+  "variables": [
+   {
+    "key": "EULA",
+    "name": "I accept the Minecraft EULA",
+    "description": "Read it at https://aka.ms/MinecraftEULA. The server does not start without it.",
+    "type": "bool",
+    "default": "false",
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VERSION",
+    "name": "Minecraft version",
+    "description": "latest, or a release such as 1.21.11. Check that your mods support it.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+(\\.[0-9]+)+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "LOADER_VERSION",
+    "name": "Fabric loader",
+    "description": "latest, or a version such as 0.19.5.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+(\\.[0-9]+)+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "FABRIC_API",
+    "name": "Install Fabric API",
+    "description": "The library almost every Fabric mod needs. Downloaded from Modrinth.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "JAVA_VERSION",
+    "name": "Java version",
+    "description": "Minecraft 26.1 and newer need 25, 1.20.5 and newer 21, 1.17 and newer 17. Older ones need 11 or 8.",
+    "type": "select",
+    "default": "25",
+    "options": [
+     "25",
+     "21",
+     "17",
+     "11",
+     "8"
+    ],
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MOTD",
+    "name": "Message in the server list",
+    "description": "Shown below the server's name.",
+    "type": "string",
+    "default": "A Minecraft Server",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "20",
+    "required": true,
+    "min": 1,
+    "max": 1000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAMEMODE",
+    "name": "Game mode",
+    "description": "What new players start with.",
+    "type": "select",
+    "default": "survival",
+    "options": [
+     "survival",
+     "creative",
+     "adventure",
+     "spectator"
+    ],
+    "labels": {
+     "adventure": "Adventure",
+     "creative": "Creative",
+     "spectator": "Spectator",
+     "survival": "Survival"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "DIFFICULTY",
+    "name": "Difficulty",
+    "description": "Peaceful has no monsters.",
+    "type": "select",
+    "default": "easy",
+    "options": [
+     "peaceful",
+     "easy",
+     "normal",
+     "hard"
+    ],
+    "labels": {
+     "easy": "Easy",
+     "hard": "Hard",
+     "normal": "Normal",
+     "peaceful": "Peaceful"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WHITELIST",
+    "name": "Only invited players",
+    "description": "Invite someone with \"whitelist add NAME\" in the console. \"whitelist on\" and \"whitelist off\" work there too and stay until you change this setting.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ONLINE_MODE",
+    "name": "Check Minecraft accounts",
+    "description": "Turn off only behind a proxy such as Velocity. Without it anyone can join under any name.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "tcp",
+    "default": 25565
+   }
+  ],
+  "limits": {
+   "memory_mb": 3072,
+   "cpu_percent": 0,
+   "disk_mb": 10240
+  },
+  "install": {
+   "script": "meta=https://meta.fabricmc.net/v2/versions\nfetch() { curl -fsSL --retry 3 -A gapura-panel \"$@\"; }\n# Lists are newest first; print the first version marked stable.\nstable() { fetch \"$1\" | tr -d ' \\n' | grep -oE '\"version\":\"[^\"]+\",\"stable\":true' | sed -n '1s/^\"version\":\"\\([^\"]*\\)\".*/\\1/p'; }\n\nv=$VERSION\n[ \"$v\" != latest ] || v=$(stable \"$meta/game\")\nloader=$LOADER_VERSION\n[ \"$loader\" != latest ] || loader=$(stable \"$meta/loader\")\necho \"Downloading Fabric loader $loader for Minecraft $v.\"\nfetch -o server.jar.new \"$meta/loader/$v/$loader/$(stable \"$meta/installer\")/server/jar\" ||\n  { echo \"Fabric has no loader $loader for Minecraft $v.\"; exit 1; }\nmv server.jar.new fabric-server.jar\n\nmkdir -p mods\nbefore=$(cat .game-version 2>/dev/null) || true\nif [ \"$FABRIC_API\" = true ] && [ \"$before\" = \"$v\" ] && compgen -G 'mods/fabric-api-*.jar*' > /dev/null; then\n  echo \"Keeping the installed Fabric API; the Add-ons tab updates it.\"\nelif [ \"$FABRIC_API\" = true ]; then\n  # Nearly every mod needs Fabric API. The first match is the newest file.\n  files=$(fetch -G https://api.modrinth.com/v2/project/fabric-api/version \\\n    --data-urlencode 'loaders=[\"fabric\"]' --data-urlencode \"game_versions=[\\\"$v\\\"]\")\n  sha512='\"sha512\":\"([0-9a-f]{128})\"'\n  url='\"url\":\"(https://cdn\\.modrinth\\.com/[^\"]+\\.jar)\"'\n  if [[ $files =~ $url ]]; then\n    link=${BASH_REMATCH[1]}\n    [[ $files =~ $sha512 ]]\n    echo \"Downloading ${link##*/}.\"\n    fetch -o fabric-api.jar.new \"$link\"\n    echo \"${BASH_REMATCH[1]}  fabric-api.jar.new\" | sha512sum -c --quiet\n    rm -f mods/fabric-api-*.jar\n    file=${link##*/}\n    mv fabric-api.jar.new \"mods/${file//%2B/+}\"\n  else\n    echo \"There is no Fabric API for Minecraft $v yet; continuing without it.\"\n  fi\nfi\n# The add-on installer needs the real version when the setting says \"latest\".\necho \"$v\" > .game-version\n"
+  },
+  "start": "exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M -jar fabric-server.jar nogui",
+  "tty": false,
+  "stop": {
+   "command": "stop",
+   "timeout_seconds": 90
+  },
+  "ready": {
+   "regex": "Done \\(.+\\)! For help"
+  },
+  "files": [
+   {
+    "path": "eula.txt",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "eula": "{{EULA}}"
+    }
+   },
+   {
+    "path": "server.properties",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "difficulty": "{{DIFFICULTY}}",
+     "gamemode": "{{GAMEMODE}}",
+     "max-players": "{{MAX_PLAYERS}}",
+     "motd": "{{MOTD}}",
+     "online-mode": "{{ONLINE_MODE}}",
+     "server-ip": "{{BIND_IP}}",
+     "server-port": "{{PORT}}",
+     "white-list": "{{WHITELIST}}"
+    },
+    "keep": [
+     "white-list"
+    ]
+   }
+  ],
+  "query": {
+   "type": "minecraft",
+   "port": "game"
+  },
+  "addons": {
+   "kind": "mod",
+   "dir": "mods",
+   "loaders": [
+    "fabric"
+   ],
+   "version_file": ".game-version"
+  },
+  "notices": [
+   "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"
+  ]
+ },
+ {
+  "id": "minecraft-forge",
+  "name": "Forge",
+  "game": "Minecraft: Java Edition",
+  "category": "minecraft",
+  "description": "The classic mod loader, for older modpacks (Minecraft 1.12.2 and newer). Players need the same mods.",
+  "website": "https://files.minecraftforge.net",
+  "version": 2,
+  "color": "#4a5f86",
+  "verified": true,
+  "runtime": {
+   "java": "{{JAVA_VERSION}}"
+  },
+  "variables": [
+   {
+    "key": "EULA",
+    "name": "I accept the Minecraft EULA",
+    "description": "Read it at https://aka.ms/MinecraftEULA. The server does not start without it.",
+    "type": "bool",
+    "default": "false",
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VERSION",
+    "name": "Minecraft version",
+    "description": "latest, or a release such as 1.21.11. latest is the newest one with a recommended Forge.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+(\\.[0-9]+)+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "FORGE_VERSION",
+    "name": "Forge version",
+    "description": "latest, or the exact version a modpack asks for, such as 1.20.1-47.4.0. Then the Minecraft version is ignored.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9.]+-[0-9.]+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "JAVA_VERSION",
+    "name": "Java version",
+    "description": "Minecraft 26.1 and newer need 25, 1.20.5 and newer 21, 1.17 and newer 17. Older ones need 8.",
+    "type": "select",
+    "default": "25",
+    "options": [
+     "25",
+     "21",
+     "17",
+     "8"
+    ],
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MOTD",
+    "name": "Message in the server list",
+    "description": "Shown below the server's name.",
+    "type": "string",
+    "default": "A Minecraft Server",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "20",
+    "required": true,
+    "min": 1,
+    "max": 1000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAMEMODE",
+    "name": "Game mode",
+    "description": "What new players start with.",
+    "type": "select",
+    "default": "survival",
+    "options": [
+     "survival",
+     "creative",
+     "adventure",
+     "spectator"
+    ],
+    "labels": {
+     "adventure": "Adventure",
+     "creative": "Creative",
+     "spectator": "Spectator",
+     "survival": "Survival"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "DIFFICULTY",
+    "name": "Difficulty",
+    "description": "Peaceful has no monsters.",
+    "type": "select",
+    "default": "easy",
+    "options": [
+     "peaceful",
+     "easy",
+     "normal",
+     "hard"
+    ],
+    "labels": {
+     "easy": "Easy",
+     "hard": "Hard",
+     "normal": "Normal",
+     "peaceful": "Peaceful"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WHITELIST",
+    "name": "Only invited players",
+    "description": "Invite someone with \"whitelist add NAME\" in the console. \"whitelist on\" and \"whitelist off\" work there too and stay until you change this setting.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ONLINE_MODE",
+    "name": "Check Minecraft accounts",
+    "description": "Turn off only behind a proxy such as Velocity. Without it anyone can join under any name.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "tcp",
+    "default": 25565
+   }
+  ],
+  "limits": {
+   "memory_mb": 6144,
+   "cpu_percent": 0,
+   "disk_mb": 20480
+  },
+  "install": {
+   "script": "fetch() { curl -fsSL --retry 3 \"$@\"; }\n\nif [ \"$FORGE_VERSION\" != latest ]; then\n  version=$FORGE_VERSION\nelse\n  promos=$(fetch https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json)\n  v=$VERSION\n  if [ \"$v\" = latest ]; then\n    v=$(grep -oE '\"[0-9.]+-recommended\"' <<< \"$promos\" | tail -n 1 | tr -d '\"')\n    v=${v%-recommended}\n  fi\n  for kind in recommended latest; do\n    [[ $promos =~ \\\"${v//./\\\\.}-$kind\\\":\\ *\\\"([^\\\"]+)\\\" ]] && break\n  done\n  [ -n \"${BASH_REMATCH[1]:-}\" ] || { echo \"There is no Forge for Minecraft $v.\"; exit 1; }\n  version=$v-${BASH_REMATCH[1]}\nfi\n\ninstaller=\"https://maven.minecraftforge.net/net/minecraftforge/forge/$version/forge-$version-installer.jar\"\necho \"Downloading Forge $version.\"\nfetch -o installer.jar \"$installer\" || { echo \"There is no Forge $version.\"; exit 1; }\necho \"$(fetch \"$installer.sha1\")  installer.jar\" | sha1sum -c --quiet\nrm -rf libraries forge.jar forge-args.txt forge-*.jar\njava -Xmx512M -jar installer.jar --installServer\nrm -f installer.jar installer.jar.log\n# Forge starts from a file with arguments or, in older versions, from a jar.\nif [ -e \"libraries/net/minecraftforge/forge/$version/unix_args.txt\" ]; then\n  ln -s \"libraries/net/minecraftforge/forge/$version/unix_args.txt\" forge-args.txt\nelse\n  ln -s forge-\"$version\"*.jar forge.jar\nfi\nmkdir -p mods\n# The add-on installer needs the Minecraft version, which comes first.\necho \"${version%%-*}\" > .game-version\n"
+  },
+  "start": "if [ -e forge.jar ]; then set -- -jar forge.jar; else set -- @user_jvm_args.txt @forge-args.txt; fi\nexec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M \"$@\" nogui\n",
+  "tty": false,
+  "stop": {
+   "command": "stop",
+   "timeout_seconds": 90
+  },
+  "ready": {
+   "regex": "Done \\(.+\\)! For help"
+  },
+  "files": [
+   {
+    "path": "eula.txt",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "eula": "{{EULA}}"
+    }
+   },
+   {
+    "path": "server.properties",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "difficulty": "{{DIFFICULTY}}",
+     "gamemode": "{{GAMEMODE}}",
+     "max-players": "{{MAX_PLAYERS}}",
+     "motd": "{{MOTD}}",
+     "online-mode": "{{ONLINE_MODE}}",
+     "server-ip": "{{BIND_IP}}",
+     "server-port": "{{PORT}}",
+     "white-list": "{{WHITELIST}}"
+    },
+    "keep": [
+     "white-list"
+    ]
+   }
+  ],
+  "query": {
+   "type": "minecraft",
+   "port": "game"
+  },
+  "addons": {
+   "kind": "mod",
+   "dir": "mods",
+   "loaders": [
+    "forge"
+   ],
+   "version_file": ".game-version"
+  },
+  "notices": [
+   "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"
+  ]
+ },
+ {
+  "id": "minecraft-neoforge",
+  "name": "NeoForge",
+  "game": "Minecraft: Java Edition",
+  "category": "minecraft",
+  "description": "Mod loader for large modern modpacks (Minecraft 1.20.5 and newer). Players need the same mods.",
+  "website": "https://neoforged.net",
+  "version": 2,
+  "color": "#c46a2d",
+  "verified": true,
+  "runtime": {
+   "java": "{{JAVA_VERSION}}"
+  },
+  "variables": [
+   {
+    "key": "EULA",
+    "name": "I accept the Minecraft EULA",
+    "description": "Read it at https://aka.ms/MinecraftEULA. The server does not start without it.",
+    "type": "bool",
+    "default": "false",
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VERSION",
+    "name": "Minecraft version",
+    "description": "latest, or a release such as 1.21.11. latest is the newest one with a finished NeoForge.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+(\\.[0-9]+)+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "NEOFORGE_VERSION",
+    "name": "NeoForge version",
+    "description": "latest, or the exact version a modpack asks for, such as 21.1.200. Then the Minecraft version is ignored.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+(\\.[0-9]+)+(-beta)?",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "JAVA_VERSION",
+    "name": "Java version",
+    "description": "Minecraft 26.1 and newer need 25, older ones 21.",
+    "type": "select",
+    "default": "25",
+    "options": [
+     "25",
+     "21"
+    ],
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MOTD",
+    "name": "Message in the server list",
+    "description": "Shown below the server's name.",
+    "type": "string",
+    "default": "A Minecraft Server",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "20",
+    "required": true,
+    "min": 1,
+    "max": 1000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAMEMODE",
+    "name": "Game mode",
+    "description": "What new players start with.",
+    "type": "select",
+    "default": "survival",
+    "options": [
+     "survival",
+     "creative",
+     "adventure",
+     "spectator"
+    ],
+    "labels": {
+     "adventure": "Adventure",
+     "creative": "Creative",
+     "spectator": "Spectator",
+     "survival": "Survival"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "DIFFICULTY",
+    "name": "Difficulty",
+    "description": "Peaceful has no monsters.",
+    "type": "select",
+    "default": "easy",
+    "options": [
+     "peaceful",
+     "easy",
+     "normal",
+     "hard"
+    ],
+    "labels": {
+     "easy": "Easy",
+     "hard": "Hard",
+     "normal": "Normal",
+     "peaceful": "Peaceful"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WHITELIST",
+    "name": "Only invited players",
+    "description": "Invite someone with \"whitelist add NAME\" in the console. \"whitelist on\" and \"whitelist off\" work there too and stay until you change this setting.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ONLINE_MODE",
+    "name": "Check Minecraft accounts",
+    "description": "Turn off only behind a proxy such as Velocity. Without it anyone can join under any name.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "tcp",
+    "default": 25565
+   }
+  ],
+  "limits": {
+   "memory_mb": 6144,
+   "cpu_percent": 0,
+   "disk_mb": 20480
+  },
+  "install": {
+   "script": "maven=https://maven.neoforged.net\nfetch() { curl -fsSL --retry 3 \"$@\"; }\n\nif [ \"$NEOFORGE_VERSION\" != latest ]; then\n  version=$NEOFORGE_VERSION\nelse\n  # NeoForge numbers follow Minecraft: 1.21.1 is 21.1.x, 26.3 is 26.3.0.x.\n  prefix=\n  if [ \"$VERSION\" != latest ]; then\n    IFS=. read -r a b c <<< \"$VERSION\"\n    [ \"$a\" = 1 ] && prefix=\"$b.${c:-0}.\" || prefix=\"$a.$b.${c:-0}.\"\n  fi\n  # Oldest first. A beta is only taken when there is nothing else.\n  all=$(fetch \"$maven/api/maven/versions/releases/net/neoforged/neoforge?filter=$prefix\" | grep -oE '\"[0-9][^\"]*\"' | tr -d '\"') || true\n  version=$(grep -v -e - <<< \"$all\" | tail -n 1) || true\n  [ -n \"$version\" ] || version=$(tail -n 1 <<< \"$all\")\n  [ -n \"$version\" ] || { echo \"There is no NeoForge for Minecraft $VERSION.\"; exit 1; }\nfi\n\nneed=21\n[ \"${version%%.*}\" -lt 26 ] || need=25\nif [ \"$JAVA_VERSION\" -lt \"$need\" ]; then\n  echo \"NeoForge $version needs Java $need or newer. Change the Java version and reinstall.\"\n  exit 1\nfi\n\ninstaller=\"$maven/releases/net/neoforged/neoforge/$version/neoforge-$version-installer.jar\"\necho \"Downloading NeoForge $version.\"\nfetch -o installer.jar \"$installer\" || { echo \"There is no NeoForge $version.\"; exit 1; }\necho \"$(fetch \"$installer.sha256\")  installer.jar\" | sha256sum -c --quiet\nrm -rf libraries\njava -Xmx512M -jar installer.jar --installServer\nrm -f installer.jar installer.jar.log\n# The path contains the version; the start command needs a fixed one.\nln -sfn \"libraries/net/neoforged/neoforge/$version/unix_args.txt\" neoforge-args.txt\nmkdir -p mods\n# The add-on installer needs the Minecraft version, which the number contains.\nIFS=. read -r a b c _ <<< \"$version\"\n[ \"$a\" -lt 26 ] && v=1.$a.$b || v=$a.$b.$c\necho \"${v%.0}\" > .game-version\n"
+  },
+  "start": "exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M @user_jvm_args.txt @neoforge-args.txt nogui",
+  "tty": false,
+  "stop": {
+   "command": "stop",
+   "timeout_seconds": 90
+  },
+  "ready": {
+   "regex": "Done \\(.+\\)! For help"
+  },
+  "files": [
+   {
+    "path": "eula.txt",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "eula": "{{EULA}}"
+    }
+   },
+   {
+    "path": "server.properties",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "difficulty": "{{DIFFICULTY}}",
+     "gamemode": "{{GAMEMODE}}",
+     "max-players": "{{MAX_PLAYERS}}",
+     "motd": "{{MOTD}}",
+     "online-mode": "{{ONLINE_MODE}}",
+     "server-ip": "{{BIND_IP}}",
+     "server-port": "{{PORT}}",
+     "white-list": "{{WHITELIST}}"
+    },
+    "keep": [
+     "white-list"
+    ]
+   }
+  ],
+  "query": {
+   "type": "minecraft",
+   "port": "game"
+  },
+  "addons": {
+   "kind": "mod",
+   "dir": "mods",
+   "loaders": [
+    "neoforge"
+   ],
+   "version_file": ".game-version"
+  },
+  "notices": [
+   "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"
+  ]
+ },
+ {
+  "id": "minecraft-paper",
+  "name": "Paper",
+  "game": "Minecraft: Java Edition",
+  "category": "minecraft",
+  "description": "Fast server with plugin support, for Java Edition players. The best choice for most Minecraft servers.",
+  "website": "https://papermc.io/software/paper",
+  "version": 2,
+  "color": "#3f8f5b",
+  "verified": true,
+  "runtime": {
+   "java": "{{JAVA_VERSION}}"
+  },
+  "variables": [
+   {
+    "key": "EULA",
+    "name": "I accept the Minecraft EULA",
+    "description": "Read it at https://aka.ms/MinecraftEULA. The server does not start without it.",
+    "type": "bool",
+    "default": "false",
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VERSION",
+    "name": "Minecraft version",
+    "description": "latest, or a release such as 1.21.11. latest is the newest one with a stable Paper build.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+(\\.[0-9]+)+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "JAVA_VERSION",
+    "name": "Java version",
+    "description": "Minecraft 26.1 and newer need 25, 1.20.5 and newer 21, 1.17 and newer 17. Older ones need 11 or 8.",
+    "type": "select",
+    "default": "25",
+    "options": [
+     "25",
+     "21",
+     "17",
+     "11",
+     "8"
+    ],
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MOTD",
+    "name": "Message in the server list",
+    "description": "Shown below the server's name.",
+    "type": "string",
+    "default": "A Minecraft Server",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "20",
+    "required": true,
+    "min": 1,
+    "max": 1000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAMEMODE",
+    "name": "Game mode",
+    "description": "What new players start with.",
+    "type": "select",
+    "default": "survival",
+    "options": [
+     "survival",
+     "creative",
+     "adventure",
+     "spectator"
+    ],
+    "labels": {
+     "adventure": "Adventure",
+     "creative": "Creative",
+     "spectator": "Spectator",
+     "survival": "Survival"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "DIFFICULTY",
+    "name": "Difficulty",
+    "description": "Peaceful has no monsters.",
+    "type": "select",
+    "default": "easy",
+    "options": [
+     "peaceful",
+     "easy",
+     "normal",
+     "hard"
+    ],
+    "labels": {
+     "easy": "Easy",
+     "hard": "Hard",
+     "normal": "Normal",
+     "peaceful": "Peaceful"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WHITELIST",
+    "name": "Only invited players",
+    "description": "Invite someone with \"whitelist add NAME\" in the console. \"whitelist on\" and \"whitelist off\" work there too and stay until you change this setting.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ONLINE_MODE",
+    "name": "Check Minecraft accounts",
+    "description": "Turn off only behind a proxy such as Velocity. Without it anyone can join under any name.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "tcp",
+    "default": 25565
+   }
+  ],
+  "limits": {
+   "memory_mb": 3072,
+   "cpu_percent": 0,
+   "disk_mb": 10240
+  },
+  "install": {
+   "script": "api=https://fill.papermc.io/v3/projects/paper\nfetch() { curl -fsSL --retry 3 -A 'gapura/1 (https://github.com/0xDxTz/game-panel)' \"$@\"; }\n\nif [ \"$VERSION\" = latest ]; then\n  # Newest first; previews are left out because they end in -rc-1 or similar.\n  for v in $(fetch \"$api\" | grep -oE '\"[0-9]+(\\.[0-9]+)+\"[],]' | tr -d '\"],'); do\n    builds=$(fetch \"$api/versions/$v/builds?channel=STABLE\")\n    [ \"$builds\" = \"[]\" ] || break\n  done\nelse\n  v=$VERSION\n  builds=$(fetch \"$api/versions/$v/builds\") || { echo \"Paper has no version $v.\"; exit 1; }\nfi\n\ninfo=$(fetch \"$api/versions/$v\")\nif [[ $info =~ \\\"minimum\\\":([0-9]+) ]] && [ \"$JAVA_VERSION\" -lt \"${BASH_REMATCH[1]}\" ]; then\n  echo \"Minecraft $v needs Java ${BASH_REMATCH[1]} or newer. Change the Java version and reinstall.\"\n  exit 1\nfi\n\n# The first match is the newest build.\nbuild='\"server:default\":\\{\"name\":\"([^\"]+)\",\"checksums\":\\{\"sha256\":\"([0-9a-f]{64})\"\\},\"size\":[0-9]+,\"url\":\"([^\"]+)\"'\n[[ $builds =~ $build ]] || { echo \"Paper has no build for $v.\"; exit 1; }\necho \"Downloading ${BASH_REMATCH[1]}.\"\nfetch -o server.jar.new \"${BASH_REMATCH[3]}\"\necho \"${BASH_REMATCH[2]}  server.jar.new\" | sha256sum -c --quiet\nmv server.jar.new server.jar\n# The add-on installer needs the real version when the setting says \"latest\".\necho \"$v\" > .game-version\n"
+  },
+  "start": "exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+DisableExplicitGC -Dterminal.jline=false -Dterminal.ansi=true -jar server.jar nogui",
+  "tty": false,
+  "stop": {
+   "command": "stop",
+   "timeout_seconds": 90
+  },
+  "ready": {
+   "regex": "Done \\(.+\\)! For help"
+  },
+  "files": [
+   {
+    "path": "eula.txt",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "eula": "{{EULA}}"
+    }
+   },
+   {
+    "path": "server.properties",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "difficulty": "{{DIFFICULTY}}",
+     "gamemode": "{{GAMEMODE}}",
+     "max-players": "{{MAX_PLAYERS}}",
+     "motd": "{{MOTD}}",
+     "online-mode": "{{ONLINE_MODE}}",
+     "server-ip": "{{BIND_IP}}",
+     "server-port": "{{PORT}}",
+     "white-list": "{{WHITELIST}}"
+    },
+    "keep": [
+     "white-list"
+    ]
+   }
+  ],
+  "query": {
+   "type": "minecraft",
+   "port": "game"
+  },
+  "addons": {
+   "kind": "plugin",
+   "dir": "plugins",
+   "loaders": [
+    "paper",
+    "spigot",
+    "bukkit"
+   ],
+   "hangar": "PAPER",
+   "version_file": ".game-version"
+  },
+  "notices": [
+   "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"
+  ]
+ },
+ {
+  "id": "minecraft-purpur",
+  "name": "Purpur",
+  "game": "Minecraft: Java Edition",
+  "category": "minecraft",
+  "description": "Runs Paper plugins and adds hundreds of extra gameplay options, such as rideable mobs.",
+  "website": "https://purpurmc.org",
+  "version": 2,
+  "color": "#8a4fbf",
+  "verified": true,
+  "runtime": {
+   "java": "{{JAVA_VERSION}}"
+  },
+  "variables": [
+   {
+    "key": "EULA",
+    "name": "I accept the Minecraft EULA",
+    "description": "Read it at https://aka.ms/MinecraftEULA. The server does not start without it.",
+    "type": "bool",
+    "default": "false",
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VERSION",
+    "name": "Minecraft version",
+    "description": "latest, or a release such as 1.21.11. latest is the one Purpur recommends.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+(\\.[0-9]+)+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "JAVA_VERSION",
+    "name": "Java version",
+    "description": "Minecraft 26.1 and newer need 25, 1.20.5 and newer 21, 1.17 and newer 17. Older ones need 11 or 8.",
+    "type": "select",
+    "default": "25",
+    "options": [
+     "25",
+     "21",
+     "17",
+     "11",
+     "8"
+    ],
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MOTD",
+    "name": "Message in the server list",
+    "description": "Shown below the server's name.",
+    "type": "string",
+    "default": "A Minecraft Server",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "20",
+    "required": true,
+    "min": 1,
+    "max": 1000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAMEMODE",
+    "name": "Game mode",
+    "description": "What new players start with.",
+    "type": "select",
+    "default": "survival",
+    "options": [
+     "survival",
+     "creative",
+     "adventure",
+     "spectator"
+    ],
+    "labels": {
+     "adventure": "Adventure",
+     "creative": "Creative",
+     "spectator": "Spectator",
+     "survival": "Survival"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "DIFFICULTY",
+    "name": "Difficulty",
+    "description": "Peaceful has no monsters.",
+    "type": "select",
+    "default": "easy",
+    "options": [
+     "peaceful",
+     "easy",
+     "normal",
+     "hard"
+    ],
+    "labels": {
+     "easy": "Easy",
+     "hard": "Hard",
+     "normal": "Normal",
+     "peaceful": "Peaceful"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WHITELIST",
+    "name": "Only invited players",
+    "description": "Invite someone with \"whitelist add NAME\" in the console. \"whitelist on\" and \"whitelist off\" work there too and stay until you change this setting.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ONLINE_MODE",
+    "name": "Check Minecraft accounts",
+    "description": "Turn off only behind a proxy such as Velocity. Without it anyone can join under any name.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "tcp",
+    "default": 25565
+   }
+  ],
+  "limits": {
+   "memory_mb": 3072,
+   "cpu_percent": 0,
+   "disk_mb": 10240
+  },
+  "install": {
+   "script": "api=https://api.purpurmc.org/v2/purpur\nfetch() { curl -fsSL --retry 3 -A gapura-panel \"$@\"; }\n\nv=$VERSION\nif [ \"$v\" = latest ]; then\n  [[ $(fetch \"$api\") =~ \\\"current\\\":\\\"([^\\\"]+)\\\" ]]\n  v=${BASH_REMATCH[1]}\nfi\ninfo=$(fetch \"$api/$v/latest\") || { echo \"Purpur has no version $v.\"; exit 1; }\n[[ $info =~ \\\"build\\\":\\\"([0-9]+)\\\" ]]\nbuild=${BASH_REMATCH[1]}\n[[ $info =~ \\\"md5\\\":\\\"([0-9a-f]{32})\\\" ]]\nmd5=${BASH_REMATCH[1]}\necho \"Downloading Purpur $v, build $build.\"\nfetch -o server.jar.new \"$api/$v/$build/download\"\necho \"$md5  server.jar.new\" | md5sum -c --quiet\nmv server.jar.new server.jar\n# The add-on installer needs the real version when the setting says \"latest\".\necho \"$v\" > .game-version\n"
+  },
+  "start": "exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+DisableExplicitGC -Dterminal.jline=false -Dterminal.ansi=true -jar server.jar nogui",
+  "tty": false,
+  "stop": {
+   "command": "stop",
+   "timeout_seconds": 90
+  },
+  "ready": {
+   "regex": "Done \\(.+\\)! For help"
+  },
+  "files": [
+   {
+    "path": "eula.txt",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "eula": "{{EULA}}"
+    }
+   },
+   {
+    "path": "server.properties",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "difficulty": "{{DIFFICULTY}}",
+     "gamemode": "{{GAMEMODE}}",
+     "max-players": "{{MAX_PLAYERS}}",
+     "motd": "{{MOTD}}",
+     "online-mode": "{{ONLINE_MODE}}",
+     "server-ip": "{{BIND_IP}}",
+     "server-port": "{{PORT}}",
+     "white-list": "{{WHITELIST}}"
+    },
+    "keep": [
+     "white-list"
+    ]
+   }
+  ],
+  "query": {
+   "type": "minecraft",
+   "port": "game"
+  },
+  "addons": {
+   "kind": "plugin",
+   "dir": "plugins",
+   "loaders": [
+    "purpur",
+    "paper",
+    "spigot",
+    "bukkit"
+   ],
+   "hangar": "PAPER",
+   "version_file": ".game-version"
+  },
+  "notices": [
+   "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"
+  ]
+ },
+ {
+  "id": "minecraft-vanilla",
+  "name": "Vanilla",
+  "game": "Minecraft: Java Edition",
+  "category": "minecraft",
+  "description": "The original server from Mojang, exactly as in single player. No plugins or mods.",
+  "website": "https://www.minecraft.net/download/server",
+  "version": 1,
+  "color": "#6f9a3a",
+  "verified": true,
+  "runtime": {
+   "java": "{{JAVA_VERSION}}"
+  },
+  "variables": [
+   {
+    "key": "EULA",
+    "name": "I accept the Minecraft EULA",
+    "description": "Read it at https://aka.ms/MinecraftEULA. The server does not start without it.",
+    "type": "bool",
+    "default": "false",
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VERSION",
+    "name": "Minecraft version",
+    "description": "latest, snapshot, or any version such as 1.21.11 or 26.4-rc-1.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|snapshot|[0-9a-z][0-9A-Za-z._-]*",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "JAVA_VERSION",
+    "name": "Java version",
+    "description": "Minecraft 26.1 and newer need 25, 1.20.5 and newer 21, 1.17 and newer 17. Older ones need 11 or 8.",
+    "type": "select",
+    "default": "25",
+    "options": [
+     "25",
+     "21",
+     "17",
+     "11",
+     "8"
+    ],
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MOTD",
+    "name": "Message in the server list",
+    "description": "Shown below the server's name.",
+    "type": "string",
+    "default": "A Minecraft Server",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "20",
+    "required": true,
+    "min": 1,
+    "max": 1000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "GAMEMODE",
+    "name": "Game mode",
+    "description": "What new players start with.",
+    "type": "select",
+    "default": "survival",
+    "options": [
+     "survival",
+     "creative",
+     "adventure",
+     "spectator"
+    ],
+    "labels": {
+     "adventure": "Adventure",
+     "creative": "Creative",
+     "spectator": "Spectator",
+     "survival": "Survival"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "DIFFICULTY",
+    "name": "Difficulty",
+    "description": "Peaceful has no monsters.",
+    "type": "select",
+    "default": "easy",
+    "options": [
+     "peaceful",
+     "easy",
+     "normal",
+     "hard"
+    ],
+    "labels": {
+     "easy": "Easy",
+     "hard": "Hard",
+     "normal": "Normal",
+     "peaceful": "Peaceful"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WHITELIST",
+    "name": "Only invited players",
+    "description": "Invite someone with \"whitelist add NAME\" in the console. \"whitelist on\" and \"whitelist off\" work there too and stay until you change this setting.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ONLINE_MODE",
+    "name": "Check Minecraft accounts",
+    "description": "Turn off only behind a proxy such as Velocity. Without it anyone can join under any name.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "tcp",
+    "default": 25565
+   }
+  ],
+  "limits": {
+   "memory_mb": 3072,
+   "cpu_percent": 0,
+   "disk_mb": 10240
+  },
+  "install": {
+   "script": "fetch() { curl -fsSL --retry 3 \"$@\"; }\n\nmanifest=$(fetch https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)\nv=$VERSION\nif [ \"$v\" = latest ] || [ \"$v\" = snapshot ]; then\n  [ \"$v\" = snapshot ] && kind=snapshot || kind=release\n  v=$(grep -oE \"\\\"$kind\\\": *\\\"[^\\\"]+\\\"\" <<< \"${manifest%%\\\"versions\\\"*}\" | cut -d'\"' -f4)\nfi\nurl=$(grep -oE \"https://[^\\\"]+/${v//./\\\\.}\\.json\" <<< \"$manifest\") || { echo \"There is no Minecraft $v.\"; exit 1; }\ninfo=$(fetch \"$url\")\n\nif [[ $info =~ \\\"majorVersion\\\":\\ *([0-9]+) ]] && [ \"$JAVA_VERSION\" -lt \"${BASH_REMATCH[1]}\" ]; then\n  echo \"Minecraft $v needs Java ${BASH_REMATCH[1]} or newer. Change the Java version and reinstall.\"\n  exit 1\nfi\n\nserver='\"server\": *\\{\"sha1\": *\"([0-9a-f]{40})\", *\"size\": *[0-9]+, *\"url\": *\"([^\"]+)\"'\n[[ $info =~ $server ]] || { echo \"Mojang offers no server for Minecraft $v.\"; exit 1; }\necho \"Downloading Minecraft $v.\"\nfetch -o server.jar.new \"${BASH_REMATCH[2]}\"\necho \"${BASH_REMATCH[1]}  server.jar.new\" | sha1sum -c --quiet\nmv server.jar.new server.jar\n"
+  },
+  "start": "exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M -jar server.jar nogui",
+  "tty": false,
+  "stop": {
+   "command": "stop",
+   "timeout_seconds": 90
+  },
+  "ready": {
+   "regex": "Done \\(.+\\)! For help"
+  },
+  "files": [
+   {
+    "path": "eula.txt",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "eula": "{{EULA}}"
+    }
+   },
+   {
+    "path": "server.properties",
+    "format": "properties",
+    "create": true,
+    "set": {
+     "difficulty": "{{DIFFICULTY}}",
+     "gamemode": "{{GAMEMODE}}",
+     "max-players": "{{MAX_PLAYERS}}",
+     "motd": "{{MOTD}}",
+     "online-mode": "{{ONLINE_MODE}}",
+     "server-ip": "{{BIND_IP}}",
+     "server-port": "{{PORT}}",
+     "white-list": "{{WHITELIST}}"
+    },
+    "keep": [
+     "white-list"
+    ]
+   }
+  ],
+  "query": {
+   "type": "minecraft",
+   "port": "game"
+  },
+  "notices": [
+   "By creating this server you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"
+  ]
+ },
+ {
+  "id": "minecraft-velocity",
+  "name": "Velocity",
+  "game": "Minecraft: Java Edition",
+  "category": "minecraft",
+  "description": "Proxy that joins several Minecraft servers into one network with a single address.",
+  "website": "https://papermc.io/software/velocity",
+  "version": 2,
+  "color": "#2f9fb5",
+  "verified": true,
+  "runtime": {
+   "java": "25"
+  },
+  "variables": [
+   {
+    "key": "VERSION",
+    "name": "Version",
+    "description": "latest, or a release such as 3.5.1.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+(\\.[0-9]+)+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "MOTD",
+    "name": "Message in the server list",
+    "description": "Accepts MiniMessage colours such as <gold>.",
+    "type": "string",
+    "default": "A Velocity Server",
+    "required": false,
+    "pattern": "[^\"\\\\]*",
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SHOWN_SLOTS",
+    "name": "Player slots shown",
+    "description": "Only for show; the servers behind the proxy decide who fits.",
+    "type": "int",
+    "default": "500",
+    "required": true,
+    "min": 1,
+    "max": 100000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ONLINE_MODE",
+    "name": "Check Minecraft accounts",
+    "description": "Keep this on here and turn it off on the servers behind the proxy.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "FORWARDING",
+    "name": "Player forwarding",
+    "description": "How servers learn who joins. Modern needs the text in forwarding.secret in each server's settings.",
+    "type": "select",
+    "default": "modern",
+    "options": [
+     "modern",
+     "bungeeguard",
+     "legacy",
+     "none"
+    ],
+    "labels": {
+     "bungeeguard": "BungeeGuard plugin",
+     "legacy": "Legacy BungeeCord",
+     "modern": "Modern (Minecraft 1.13 and newer)",
+     "none": "None"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "tcp",
+    "default": 25565
+   }
+  ],
+  "limits": {
+   "memory_mb": 1024,
+   "cpu_percent": 0,
+   "disk_mb": 2048
+  },
+  "install": {
+   "script": "api=https://fill.papermc.io/v3/projects/velocity\nfetch() { curl -fsSL --retry 3 -A 'gapura/1 (https://github.com/0xDxTz/game-panel)' \"$@\"; }\n\nif [ \"$VERSION\" = latest ]; then\n  # Newest first; previews are left out because they end in -SNAPSHOT.\n  for v in $(fetch \"$api\" | grep -oE '\"[0-9]+(\\.[0-9]+)+\"[],]' | tr -d '\"],'); do\n    builds=$(fetch \"$api/versions/$v/builds?channel=STABLE\")\n    [ \"$builds\" = \"[]\" ] || break\n  done\nelse\n  v=$VERSION\n  builds=$(fetch \"$api/versions/$v/builds\") || { echo \"There is no Velocity $v.\"; exit 1; }\nfi\n\n# The first match is the newest build.\nbuild='\"server:default\":\\{\"name\":\"([^\"]+)\",\"checksums\":\\{\"sha256\":\"([0-9a-f]{64})\"\\},\"size\":[0-9]+,\"url\":\"([^\"]+)\"'\n[[ $builds =~ $build ]] || { echo \"Velocity $v has no build.\"; exit 1; }\necho \"Downloading ${BASH_REMATCH[1]}.\"\nfetch -o velocity.jar.new \"${BASH_REMATCH[3]}\"\necho \"${BASH_REMATCH[2]}  velocity.jar.new\" | sha256sum -c --quiet\nmv velocity.jar.new velocity.jar\n# The add-on installer needs the real version when the setting says \"latest\".\necho \"$v\" > .game-version\n\n# Velocity would write these itself, but only after its first start, which\n# would then not know the settings of this panel.\n[ -e velocity.toml ] || unzip -p velocity.jar default-velocity.toml > velocity.toml\nif [ ! -s forwarding.secret ]; then\n  head -c 100 /dev/urandom | base64 | tr -dc A-Za-z0-9 | cut -c1-24 | tr -d '\\n' > forwarding.secret\nfi\n"
+  },
+  "start": "exec java -Xms128M -Xmx$((MEMORY_MB * 9 / 10 - 256))M -XX:+UseG1GC -Dterminal.jline=false -Dterminal.ansi=true -jar velocity.jar",
+  "tty": false,
+  "stop": {
+   "command": "shutdown",
+   "timeout_seconds": 30
+  },
+  "ready": {
+   "regex": "Done \\(.+\\)!"
+  },
+  "files": [
+   {
+    "path": "velocity.toml",
+    "format": "text",
+    "create": false,
+    "set": {
+     "bind =": "bind = \"{{BIND_IP}}:{{PORT}}\"",
+     "motd =": "motd = \"{{MOTD}}\"",
+     "online-mode =": "online-mode = {{ONLINE_MODE}}",
+     "player-info-forwarding-mode =": "player-info-forwarding-mode = \"{{FORWARDING}}\"",
+     "show-max-players =": "show-max-players = {{SHOWN_SLOTS}}"
+    }
+   }
+  ],
+  "query": {
+   "type": "minecraft",
+   "port": "game"
+  },
+  "addons": {
+   "kind": "plugin",
+   "dir": "plugins",
+   "loaders": [
+    "velocity"
+   ],
+   "hangar": "VELOCITY",
+   "version_file": ".game-version"
+  },
+  "notices": [
+   "After installing, list your servers under [servers] in velocity.toml."
+  ]
+ },
+ {
+  "id": "mumble",
+  "name": "Mumble",
+  "game": "Mumble",
+  "category": "voice",
+  "description": "Free voice chat with low delay and good sound. Set a SuperUser password to manage it from the Mumble client.",
+  "website": "https://www.mumble.info/documentation/",
+  "version": 1,
+  "color": "#5e6b78",
+  "verified": true,
+  "runtime": {},
+  "variables": [
+   {
+    "key": "VERSION",
+    "name": "Version",
+    "description": "latest, or a release such as v1.5.939.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|v[0-9]+\\.[0-9]+\\.[0-9]+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password",
+    "description": "Leave empty to let everyone in.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "pattern": "[^\",\\\\]*",
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SUPERUSER_PASSWORD",
+    "name": "SuperUser password",
+    "description": "Connect with the user name SuperUser and this password to manage channels and rights.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "min": 6,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_USERS",
+    "name": "User slots",
+    "description": "How many people can be connected at once.",
+    "type": "int",
+    "default": "100",
+    "required": true,
+    "min": 1,
+    "max": 10000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WELCOME_TEXT",
+    "name": "Welcome message",
+    "description": "Shown to everyone who connects. Simple HTML is allowed, without double quotes.",
+    "type": "string",
+    "default": "Welcome to this server.",
+    "required": false,
+    "pattern": "[^\"\\\\]*",
+    "max": 1000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "BANDWIDTH",
+    "name": "Bandwidth per user",
+    "description": "In bits per second. 72000 is good, 558000 is the most the client can use.",
+    "type": "int",
+    "default": "558000",
+    "required": true,
+    "min": 8000,
+    "max": 558000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "CERT_REQUIRED",
+    "name": "Only users with a certificate",
+    "description": "The client makes one by itself. It lets you recognise and ban people reliably.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "voice",
+    "protocol": "both",
+    "default": 64738
+   }
+  ],
+  "limits": {
+   "memory_mb": 512,
+   "cpu_percent": 0,
+   "disk_mb": 2048
+  },
+  "install": {
+   "script": "# The project builds its Linux server only as a container image. An image is a\n# list of archives named by their checksum, so it can be unpacked without Docker.\ncase $(uname -m) in\n  x86_64) arch=amd64 ;;\n  aarch64) arch=arm64 ;;\n  *) echo \"Mumble has no build for $(uname -m).\"; exit 1 ;;\nesac\nimage=mumblevoip/mumble-server\ntoken=$(curl -fsSL \"https://auth.docker.io/token?service=registry.docker.io&scope=repository:$image:pull\" |\n  sed -E 's/.*\"token\": *\"([^\"]+)\".*/\\1/')\nget() {\n  curl -fsSL -H \"Authorization: Bearer $token\" -H \"Accept: application/vnd.oci.image.index.v1+json\" \\\n    -H \"Accept: application/vnd.oci.image.manifest.v1+json\" \"https://registry-1.docker.io/v2/$image/$1\"\n}\necho \"Downloading Mumble server $VERSION.\"\nmanifest=$(get \"manifests/$VERSION\" | tr -d ' \\t\\n' |\n  sed -E \"s/.*\\\"digest\\\":\\\"(sha256:[0-9a-f]{64})\\\",\\\"size\\\":[0-9]+,\\\"platform\\\":\\{\\\"architecture\\\":\\\"$arch\\\".*/\\1/\")\nlayers=$(get \"manifests/$manifest\" | tr -d ' \\t\\n' | sed 's/.*\"layers\"://' | grep -oE 'sha256:[0-9a-f]{64}')\nrm -rf server .unpack\nmkdir server .unpack\nfor layer in $layers; do\n  get \"blobs/$layer\" > layer.tar.gz\n  sha256sum -c --quiet <<< \"${layer#sha256:}  layer.tar.gz\"\n  tar -xzf layer.tar.gz -C .unpack --exclude='.wh.*'\ndone\n# The rest of the image is a small Linux system that the server does not need.\nmv .unpack/usr/lib/*-linux-gnu server/lib\nmv .unpack/usr/bin/mumble-server server/\nrm -rf .unpack layer.tar.gz\n# Version 1.6 renamed the options.\ncase $(server/lib/ld-linux-*.so.? --library-path server/lib server/mumble-server --version 2>&1) in\n  *\" 1.5.\"*) echo \"INI=-ini FOREGROUND=-fg SET_PASSWORD=-supw\" ;;\n  *) echo \"INI=--ini FOREGROUND=--foreground SET_PASSWORD=--set-su-pw\" ;;\nesac > server/options\n"
+  },
+  "start": "set -- ./server/lib/ld-linux-*.so.? --library-path server/lib ./server/mumble-server\n. server/options\n[ -z \"$SUPERUSER_PASSWORD\" ] || \"$@\" $INI mumble-server.ini $SET_PASSWORD \"$SUPERUSER_PASSWORD\"\nexec \"$@\" $FOREGROUND $INI mumble-server.ini\n",
+  "tty": false,
+  "env": {
+   "QT_PLUGIN_PATH": "server/lib/qt5/plugins:server/lib/qt6/plugins"
+  },
+  "stop": {
+   "signal": "SIGTERM",
+   "timeout_seconds": 30
+  },
+  "ready": {
+   "regex": "Server listening on"
+  },
+  "files": [
+   {
+    "path": "mumble-server.ini",
+    "format": "ini",
+    "create": true,
+    "set": {
+     "bandwidth": "{{BANDWIDTH}}",
+     "certrequired": "{{CERT_REQUIRED}}",
+     "database": "mumble-server.sqlite",
+     "port": "{{PORT}}",
+     "registerName": "\"{{SERVER_NAME}}\"",
+     "serverpassword": "\"{{SERVER_PASSWORD}}\"",
+     "users": "{{MAX_USERS}}",
+     "welcometext": "\"{{WELCOME_TEXT}}\""
+    }
+   }
+  ]
+ },
+ {
+  "id": "palworld",
+  "name": "Palworld",
+  "game": "Palworld",
+  "category": "survival",
+  "description": "The official server for up to 32 players. Type save, players, announce or stop in the console once an admin password is set.",
+  "website": "https://docs.palworldgame.com",
+  "version": 1,
+  "color": "#2f9fd0",
+  "verified": true,
+  "runtime": {
+   "steamcmd": true
+  },
+  "variables": [
+   {
+    "key": "DESCRIPTION",
+    "name": "Description",
+    "description": "Shown in the server list.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "pattern": "[^\"\\\\]*",
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "16",
+    "required": true,
+    "min": 1,
+    "max": 32,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password",
+    "description": "Leave empty to let everyone in.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "pattern": "[^\"\\\\]*",
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "ADMIN_PASSWORD",
+    "name": "Admin password",
+    "description": "For /AdminPassword in the game chat. The panel also needs it to save the world before stopping, so set one.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "pattern": "[^\"\\\\]*",
+    "min": 8,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PUBLIC",
+    "name": "Show in the community server list",
+    "description": "Otherwise players join with the address.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PVP",
+    "name": "Players can hurt each other",
+    "description": "Turns on player versus player combat.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "udp",
+    "default": 8211
+   },
+   {
+    "name": "query",
+    "protocol": "udp",
+    "default": 27015
+   },
+   {
+    "name": "rest",
+    "protocol": "tcp",
+    "default": 8212
+   }
+  ],
+  "limits": {
+   "memory_mb": 16384,
+   "cpu_percent": 0,
+   "disk_mb": 20480
+  },
+  "install": {
+   "script": "update() { \"$STEAMCMD\" +force_install_dir \"$PWD\" +login anonymous +app_update 2394010 validate +quit; }\nupdate || update || update # the first try can fail while SteamCMD updates itself\nmkdir -p .steam/sdk64\ncp .steamcmd/linux64/steamclient.so .steam/sdk64/\n# The game writes an empty file on its first start; the defaults are a better place to begin.\nif [ ! -s Pal/Saved/Config/LinuxServer/PalWorldSettings.ini ]; then\n  mkdir -p Pal/Saved/Config/LinuxServer\n  cp DefaultPalWorldSettings.ini Pal/Saved/Config/LinuxServer/PalWorldSettings.ini\nfi\n"
+  },
+  "start": "# All settings share one line: OptionSettings=(Difficulty=None,ServerName=\"...\",...)\nsettings=Pal/Saved/Config/LinuxServer/PalWorldSettings.ini\noption() {\n  value=$(printf '%s' \"$2\" | sed 's/[\\\\&#]/\\\\&/g')\n  sed -i -E \"/^OptionSettings=/s#([(,]$1=)(\\\"[^\\\"]*\\\"|[^,)]*)#\\1$value#\" \"$settings\"\n}\nflag() { if [ \"$1\" = true ]; then echo True; else echo False; fi; }\noption ServerName \"\\\"$(printf '%s' \"$SERVER_NAME\" | tr -d '\"\\\\')\\\"\"\noption ServerDescription \"\\\"$DESCRIPTION\\\"\"\noption ServerPlayerMaxNum \"$MAX_PLAYERS\"\noption ServerPassword \"\\\"$SERVER_PASSWORD\\\"\"\noption AdminPassword \"\\\"$ADMIN_PASSWORD\\\"\"\noption bIsPvP \"$(flag \"$PVP\")\"\noption RESTAPIEnabled \"$([ -n \"$ADMIN_PASSWORD\" ] && echo True || echo False)\"\noption RESTAPIPort \"$PORT_REST\"\n\n# The game ignores its input, so pass commands to its REST API.\napi() {\n  method=$1 path=$2\n  shift 2\n  printf 'user = \"admin:%s\"' \"$ADMIN_PASSWORD\" |\n    curl -sS -f -m 30 -K - -X \"$method\" \"$@\" \"http://127.0.0.1:$PORT_REST/v1/api/$path\" && echo\n}\nsay() { api POST \"$1\" -H 'Content-Type: application/json' -d \"$2\"; }\nconsole() {\n  while read -r command text; do\n    text=$(printf '%s' \"$text\" | tr -d '\"\\\\')\n    case $command in\n      save) api POST save -d '' ;;\n      players) api GET players ;;\n      announce) say announce \"{\\\"message\\\": \\\"$text\\\"}\" ;;\n      stop) api POST save -d '' && say shutdown '{\"waittime\": 1, \"message\": \"The server is stopping.\"}' || kill -INT $$ ;;\n      *) echo \"Commands: save, players, announce <text>, stop\" ;;\n    esac\n  done\n}\nexec 3<&0 # a background job would otherwise read nothing\nconsole <&3 &\n\n[ \"$PUBLIC\" = false ] || set -- -publiclobby\nexec ./Pal/Binaries/Linux/PalServer-Linux-Shipping Pal -port=\"$PORT\" -queryport=\"$PORT_QUERY\" \\\n  -players=\"$MAX_PLAYERS\" \"$@\" < /dev/null 3<&-\n",
+  "tty": false,
+  "env": {
+   "LD_LIBRARY_PATH": "./linux64",
+   "SteamAppId": "1623730"
+  },
+  "stop": {
+   "command": "stop",
+   "timeout_seconds": 90
+  },
+  "ready": {
+   "regex": "Running Palworld dedicated server on"
+  },
+  "files": []
+ },
+ {
+  "id": "project-zomboid",
+  "name": "Project Zomboid",
+  "game": "Project Zomboid",
+  "category": "survival",
+  "description": "The official server. Settings, sandbox rules and saves are in the Zomboid directory; the console takes admin commands.",
+  "website": "https://pzwiki.net/wiki/Dedicated_server",
+  "version": 1,
+  "color": "#8c3b32",
+  "verified": true,
+  "runtime": {
+   "steamcmd": true
+  },
+  "variables": [
+   {
+    "key": "ADMIN_PASSWORD",
+    "name": "Admin password",
+    "description": "Creates the account admin on the first start. Later changes are made in the game or with setpassword in the console.",
+    "type": "secret",
+    "default": "",
+    "required": true,
+    "pattern": "[^ ]+",
+    "min": 5,
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "BRANCH",
+    "name": "Steam branch",
+    "description": "public is the normal game. Other branches are listed under Betas in Steam. Players need the same one.",
+    "type": "string",
+    "default": "public",
+    "required": true,
+    "pattern": "[A-Za-z0-9._-]+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "DESCRIPTION",
+    "name": "Description",
+    "description": "Shown in the server list.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "The developers advise against more than 32.",
+    "type": "int",
+    "default": "16",
+    "required": true,
+    "min": 1,
+    "max": 100,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password",
+    "description": "Leave empty to let everyone in.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PUBLIC",
+    "name": "Show in the public server list",
+    "description": "Otherwise players join with the address.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PVP",
+    "name": "Players can hurt each other",
+    "description": "Turn off for a cooperative server.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PAUSE_EMPTY",
+    "name": "Pause while nobody is online",
+    "description": "Food does not rot and nothing burns down until someone joins.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORKSHOP_ITEMS",
+    "name": "Workshop items",
+    "description": "Numbers from the Steam Workshop, separated by semicolons. The server downloads them.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "pattern": "[0-9;]*",
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MODS",
+    "name": "Mod IDs",
+    "description": "The Mod ID shown on each workshop page, separated by semicolons.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "udp",
+    "default": 16261
+   },
+   {
+    "name": "direct",
+    "protocol": "udp",
+    "default": 16262
+   }
+  ],
+  "limits": {
+   "memory_mb": 8192,
+   "cpu_percent": 0,
+   "disk_mb": 16384
+  },
+  "install": {
+   "script": "update() { \"$STEAMCMD\" +force_install_dir \"$PWD\" +login anonymous +app_update 380870 -beta \"$BRANCH\" validate +quit; }\nupdate || update || update # the first try can fail while SteamCMD updates itself\nmkdir -p .steam/sdk64\ncp .steamcmd/linux64/steamclient.so .steam/sdk64/\n"
+  },
+  "start": "# Wins over the fixed heap size in ProjectZomboid64.json. The game uses 2 GB and more besides its heap.\nheap=$((MEMORY_MB - 2560))\n[ \"$heap\" -ge 2048 ] || heap=2048\nexport _JAVA_OPTIONS=\"-Xmx${heap}m\"\nexec bash ./start-server.sh -cachedir=\"$HOME/Zomboid\" -servername server \\\n  -port \"$PORT\" -udpport \"$PORT_DIRECT\" -adminusername admin -adminpassword \"$ADMIN_PASSWORD\"\n",
+  "tty": false,
+  "stop": {
+   "command": "quit",
+   "timeout_seconds": 120
+  },
+  "ready": {
+   "regex": "SERVER STARTED"
+  },
+  "files": [
+   {
+    "path": "Zomboid/Server/server.ini",
+    "format": "ini",
+    "create": true,
+    "set": {
+     "DefaultPort": "{{PORT}}",
+     "MaxPlayers": "{{MAX_PLAYERS}}",
+     "Mods": "{{MODS}}",
+     "PVP": "{{PVP}}",
+     "Password": "{{SERVER_PASSWORD}}",
+     "PauseEmpty": "{{PAUSE_EMPTY}}",
+     "Public": "{{PUBLIC}}",
+     "PublicDescription": "{{DESCRIPTION}}",
+     "PublicName": "{{SERVER_NAME}}",
+     "UDPPort": "{{PORT_DIRECT}}",
+     "WorkshopItems": "{{WORKSHOP_ITEMS}}"
+    }
+   }
+  ],
+  "query": {
+   "type": "source",
+   "port": "game"
+  }
+ },
+ {
+  "id": "rust",
+  "name": "Rust",
+  "game": "Rust",
+  "category": "survival",
+  "description": "The official server for Facepunch's survival game. The first start builds the map and takes several minutes.",
+  "website": "https://wiki.facepunch.com/rust/Creating-a-server",
+  "version": 1,
+  "color": "#cd412b",
+  "verified": true,
+  "runtime": {
+   "steamcmd": true
+  },
+  "variables": [
+   {
+    "key": "BRANCH",
+    "name": "Steam branch",
+    "description": "public is the normal game. release and staging are for testing.",
+    "type": "string",
+    "default": "public",
+    "required": true,
+    "pattern": "[a-z0-9_-]+",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "DESCRIPTION",
+    "name": "Description",
+    "description": "Shown before a player joins. Write \\n for a new line.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 500,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "50",
+    "required": true,
+    "min": 1,
+    "max": 1000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_SIZE",
+    "name": "World size",
+    "description": "In metres. Larger maps need more memory. Changing it starts a new map.",
+    "type": "int",
+    "default": "3000",
+    "required": true,
+    "min": 1000,
+    "max": 6000,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MAP_SEED",
+    "name": "Map seed",
+    "description": "Changing it starts a new map. Leave empty for a random one that is chosen once.",
+    "type": "int",
+    "default": "",
+    "required": false,
+    "min": 1,
+    "max": 2147483647,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PVE",
+    "name": "Peaceful",
+    "description": "Players who hurt others hurt themselves instead.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "TAGS",
+    "name": "Server list tags",
+    "description": "Separated by commas, for example monthly,vanilla.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "pattern": "[A-Za-z0-9,_-]*",
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WEBSITE",
+    "name": "Website",
+    "description": "Adds a button with this address to the server page.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "pattern": "https?://[^ \"]+",
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "HEADER_IMAGE",
+    "name": "Header image",
+    "description": "Address of a JPG or PNG picture, 1024 by 512 pixels.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "pattern": "https?://[^ \"]+",
+    "max": 300,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "RCON_PASSWORD",
+    "name": "RCON password",
+    "description": "Turns on remote administration for tools that know it. Leave empty to keep it off.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "pattern": "[A-Za-z0-9._-]+",
+    "min": 8,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "udp",
+    "default": 28015
+   },
+   {
+    "name": "query",
+    "protocol": "udp",
+    "default": 28017
+   },
+   {
+    "name": "rcon",
+    "protocol": "tcp",
+    "default": 28016
+   },
+   {
+    "name": "app",
+    "protocol": "tcp",
+    "default": 28082
+   }
+  ],
+  "limits": {
+   "memory_mb": 12288,
+   "cpu_percent": 0,
+   "disk_mb": 20480
+  },
+  "install": {
+   "script": "update() { \"$STEAMCMD\" +force_install_dir \"$PWD\" +login anonymous +app_update 258550 -beta \"$BRANCH\" validate +quit; }\nupdate || update || update # the first try can fail while SteamCMD updates itself\nmkdir -p .steam/sdk64\ncp .steamcmd/linux64/steamclient.so .steam/sdk64/\n# Without a seed the game always builds the same map.\n[ -s random-seed.txt ] || shuf -i 1-2147483647 -n 1 > random-seed.txt\n"
+  },
+  "start": "[ -z \"$DESCRIPTION\" ] || set -- \"$@\" +server.description \"$DESCRIPTION\"\n[ -z \"$TAGS\" ] || set -- \"$@\" +server.tags \"$TAGS\"\n[ -z \"$WEBSITE\" ] || set -- \"$@\" +server.url \"$WEBSITE\"\n[ -z \"$HEADER_IMAGE\" ] || set -- \"$@\" +server.headerimage \"$HEADER_IMAGE\"\n[ -z \"$RCON_PASSWORD\" ] || set -- \"$@\" +rcon.web 1 +rcon.port \"$PORT_RCON\" +rcon.password \"$RCON_PASSWORD\"\n# Commands only work on a terminal, where the game redraws a status line every\n# second. Sending its output through a pipe keeps that out of the console.\nexec bash -c 'exec ./RustDedicated \"$@\" > >(cat) 2>&1' rust -batchmode +server.identity main +server.port \"$PORT\" \\\n  +server.queryport \"$PORT_QUERY\" +app.port \"$PORT_APP\" +server.hostname \"$SERVER_NAME\" \\\n  +server.maxplayers \"$MAX_PLAYERS\" +server.level \"Procedural Map\" +server.worldsize \"$WORLD_SIZE\" \\\n  +server.seed \"${MAP_SEED:-$(cat random-seed.txt)}\" +server.pve \"$PVE\" \"$@\"\n",
+  "tty": true,
+  "env": {
+   "LD_LIBRARY_PATH": "./RustDedicated_Data/Plugins/x86_64:."
+  },
+  "stop": {
+   "command": "quit",
+   "timeout_seconds": 120
+  },
+  "ready": {
+   "regex": "Server startup complete"
+  },
+  "files": [],
+  "query": {
+   "type": "source",
+   "port": "query"
+  }
+ },
+ {
+  "id": "satisfactory",
+  "name": "Satisfactory",
+  "game": "Satisfactory",
+  "category": "survival",
+  "description": "The official server. Add it in the game's Server Manager right after the first start to claim it, name it and set passwords.",
+  "website": "https://www.satisfactorygame.com",
+  "version": 1,
+  "color": "#e8923a",
+  "verified": true,
+  "runtime": {
+   "steamcmd": true
+  },
+  "variables": [
+   {
+    "key": "BRANCH",
+    "name": "Steam branch",
+    "description": "Experimental gets updates early. Players need the same one.",
+    "type": "select",
+    "default": "public",
+    "options": [
+     "public",
+     "experimental"
+    ],
+    "labels": {
+     "experimental": "Experimental",
+     "public": "Normal"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "The game is made for 4. More works, but needs a faster computer.",
+    "type": "int",
+    "default": "4",
+    "required": true,
+    "min": 1,
+    "max": 127,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "AUTOSAVES",
+    "name": "Autosaves to keep",
+    "description": "The oldest one is overwritten.",
+    "type": "int",
+    "default": "3",
+    "required": true,
+    "min": 1,
+    "max": 100,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "API_TOKEN",
+    "name": "API token",
+    "description": "Lets the panel save the world before it stops the server. Type server.GenerateAPIToken in the console of the game's Server Manager and paste the result.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "pattern": "[A-Za-z0-9+/=._-]*",
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SEASONAL_EVENTS",
+    "name": "Seasonal events",
+    "description": "FICSMAS and other events during the year.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "both",
+    "default": 7777
+   },
+   {
+    "name": "reliable",
+    "protocol": "tcp",
+    "default": 8888
+   }
+  ],
+  "limits": {
+   "memory_mb": 8192,
+   "cpu_percent": 0,
+   "disk_mb": 20480
+  },
+  "install": {
+   "script": "update() { \"$STEAMCMD\" +force_install_dir \"$PWD\" +login anonymous +app_update 1690800 -beta \"$BRANCH\" validate +quit; }\nupdate || update || update # the first try can fail while SteamCMD updates itself\nmkdir -p .steam/sdk64\ncp .steamcmd/linux64/steamclient.so .steam/sdk64/\n"
+  },
+  "start": "save() {\n  printf 'header = \"Authorization: Bearer %s\"' \"$API_TOKEN\" |\n    curl -sSkf -m 60 -K - -H 'Content-Type: application/json' \"https://127.0.0.1:$PORT/api/v1\" \\\n      -d '{\"function\": \"SaveGame\", \"data\": {\"SaveName\": \"saved_by_panel\"}}' && echo \"The world is saved.\"\n}\nconsole() {\n  while read -r command; do\n    case $command in\n      save) save ;;\n      stop)\n        [ -z \"$API_TOKEN\" ] || save\n        kill -INT $$\n        ;;\n      *) echo \"Commands: save, stop. Everything else is in the game's Server Manager.\" ;;\n    esac\n  done\n}\nexec 3<&0 # a background job would otherwise read nothing\nconsole <&3 &\n\n[ \"$SEASONAL_EVENTS\" = true ] || set -- -DisableSeasonalEvents\nexec ./Engine/Binaries/Linux/FactoryServer-Linux-Shipping FactoryGame \\\n  -Port=\"$PORT\" -ReliablePort=\"$PORT_RELIABLE\" -ExternalReliablePort=\"$PORT_RELIABLE\" \\\n  \"-ini:Engine:[/Script/FactoryGame.FGSaveSession]:mNumRotatingAutosaves=$AUTOSAVES\" \\\n  \"-ini:Game:[/Script/Engine.GameSession]:MaxPlayers=$MAX_PLAYERS\" \\\n  -stdout -FullStdOutLogOutput -unattended \"$@\" < /dev/null 3<&-\n",
+  "tty": false,
+  "env": {
+   "LD_LIBRARY_PATH": "./linux64",
+   "SteamAppId": "526870"
+  },
+  "stop": {
+   "command": "stop",
+   "timeout_seconds": 120
+  },
+  "ready": {
+   "regex": "Game Engine Initialized|Engine Initialization"
+  },
+  "files": [],
+  "notices": [
+   "Until you claim a new server in the game, whoever connects first becomes its admin.",
+   "The game does not save when it is stopped. Without an API token the world goes back to the last autosave."
+  ]
+ },
+ {
+  "id": "teamspeak",
+  "name": "TeamSpeak 3",
+  "game": "TeamSpeak",
+  "category": "voice",
+  "description": "Voice server for up to 32 people without a licence key. The console shows the admin privilege key once, on the first start.",
+  "website": "https://support.teamspeak.com",
+  "version": 1,
+  "color": "#2580c3",
+  "verified": false,
+  "runtime": {},
+  "variables": [
+   {
+    "key": "LICENSE_ACCEPTED",
+    "name": "I accept the TeamSpeak licence",
+    "description": "The server refuses to start otherwise.",
+    "type": "bool",
+    "default": "false",
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "VERSION",
+    "name": "Version",
+    "description": "latest, or a release such as 3.13.7. Only the latest one is checked against a checksum.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|3\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "QUERY_PASSWORD",
+    "name": "ServerQuery password",
+    "description": "Sets the password of the serveradmin account. Leave empty to keep the one from the first start.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "pattern": "[^ ]*",
+    "min": 8,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "voice",
+    "protocol": "udp",
+    "default": 9987
+   },
+   {
+    "name": "files",
+    "protocol": "tcp",
+    "default": 30033
+   },
+   {
+    "name": "query",
+    "protocol": "tcp",
+    "default": 10022
+   }
+  ],
+  "limits": {
+   "memory_mb": 512,
+   "cpu_percent": 0,
+   "disk_mb": 2048
+  },
+  "install": {
+   "script": "if [ \"$(uname -m)\" != x86_64 ]; then\n  echo \"TeamSpeak 3 only has a server for x86-64 processors, this machine is $(uname -m).\"\n  exit 1\nfi\ncommand -v bzip2 > /dev/null || { echo \"This machine needs the package bzip2 to unpack TeamSpeak.\"; exit 1; }\n# {\"linux\": {\"x86\": {...}, \"x86_64\": {\"version\": ..., \"checksum\": ..., \"mirrors\": ...}}, ...}\nlinux=$(curl -fsSL https://www.teamspeak.com/versions/server.json | tr -d ' \\n' |\n  sed -E 's/.*\"linux\":.*\"x86_64\":\\{\"version\":\"([0-9.]+)\",\"checksum\":\"([0-9a-f]{64})\".*\"freebsd\":.*/\\1 \\2/')\nread -r version sum <<< \"$linux\"\n[ \"$VERSION\" = latest ] || [ \"$VERSION\" = \"$version\" ] || { version=$VERSION; sum=; }\necho \"Downloading TeamSpeak $version.\"\ncurl -fL --no-progress-meter -o server.tar.bz2 \\\n  \"https://files.teamspeak-services.com/releases/server/$version/teamspeak3-server_linux_amd64-$version.tar.bz2\"\n[ -z \"$sum\" ] || sha256sum -c --quiet <<< \"$sum  server.tar.bz2\"\n# The archive has no settings or data in it, so this also updates a server.\ntar -xjf server.tar.bz2 --strip-components=1\nrm server.tar.bz2\n"
+  },
+  "start": "exec ./ts3server license_accepted=\"$([ \"$LICENSE_ACCEPTED\" = true ] && echo 1 || echo 0)\" default_voice_port=\"$PORT\" filetransfer_port=\"$PORT_FILES\" filetransfer_ip=0.0.0.0,0::0 query_protocols=ssh query_ssh_port=\"$PORT_QUERY\" query_ssh_ip=0.0.0.0,0::0 ${QUERY_PASSWORD:+\"serveradmin_password=$QUERY_PASSWORD\"}",
+  "tty": false,
+  "env": {
+   "LD_LIBRARY_PATH": "."
+  },
+  "stop": {
+   "signal": "SIGTERM",
+   "timeout_seconds": 30
+  },
+  "ready": {
+   "regex": "listening on .*:[0-9]+"
+  },
+  "files": [],
+  "notices": [
+   "TeamSpeak is proprietary software. Read its licence at https://www.teamspeak.com/en/features/licensing/ before you accept it."
+  ]
+ },
+ {
+  "id": "terraria-tshock",
+  "name": "TShock",
+  "game": "Terraria",
+  "category": "sandbox",
+  "description": "Terraria with accounts, permissions, anti-cheat and plugins. On the first start the console shows a /setup code; type it in the game to become the owner.",
+  "website": "https://tshock.co",
+  "version": 1,
+  "color": "#3f7fb5",
+  "verified": true,
+  "runtime": {},
+  "variables": [
+   {
+    "key": "VERSION",
+    "name": "TShock version",
+    "description": "latest, or a release such as 6.2.1. Each one fits a single Terraria version.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+(\\.[0-9]+)*",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "8",
+    "required": true,
+    "min": 1,
+    "max": 255,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password",
+    "description": "Leave empty to let everyone in.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_NAME",
+    "name": "World",
+    "description": "Another name creates or opens another world. The old one is kept.",
+    "type": "string",
+    "default": "World",
+    "required": true,
+    "pattern": "[A-Za-z0-9_][A-Za-z0-9_-]*",
+    "max": 27,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_SIZE",
+    "name": "New world size",
+    "description": "Large worlds need more memory and take longer to create.",
+    "type": "select",
+    "default": "2",
+    "options": [
+     "1",
+     "2",
+     "3"
+    ],
+    "labels": {
+     "1": "Small",
+     "2": "Medium",
+     "3": "Large"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_DIFFICULTY",
+    "name": "New world difficulty",
+    "description": "Only used when a world is created. Journey worlds need Journey characters.",
+    "type": "select",
+    "default": "0",
+    "options": [
+     "0",
+     "1",
+     "2",
+     "3"
+    ],
+    "labels": {
+     "0": "Classic",
+     "1": "Expert",
+     "2": "Master",
+     "3": "Journey"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_SEED",
+    "name": "New world seed",
+    "description": "Leave empty for a random world.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 100,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "tcp",
+    "default": 7777
+   }
+  ],
+  "limits": {
+   "memory_mb": 2048,
+   "cpu_percent": 0,
+   "disk_mb": 3072
+  },
+  "install": {
+   "script": "case $(uname -m) in\n  x86_64) arch=x64 ;;\n  aarch64) arch=arm64 ;;\n  *) echo \"TShock has no build for $(uname -m).\"; exit 1 ;;\nesac\nrelease=latest\n[ \"$VERSION\" = latest ] || release=tags/v$VERSION\n# Every asset lists its digest before its download address.\nasset=$(curl -fsSL \"https://api.github.com/repos/Pryaxis/TShock/releases/$release\" |\n  grep -oE '\"(digest|browser_download_url)\": *\"[^\"]+\"' | cut -d'\"' -f4 | grep -B1 -E \"linux-$arch-Release\\.zip$\")\nsum=$(sed -n 's/^sha256://p' <<< \"$asset\")\nurl=$(grep '^https://' <<< \"$asset\")\necho \"Downloading ${url##*/}.\"\ncurl -fL --no-progress-meter -o tshock.zip \"$url\"\nsha256sum -c --quiet <<< \"$sum  tshock.zip\"\nrm -rf .unpack\nunzip -q tshock.zip -d .unpack\n# Overwrites the program and leaves plugins, settings and worlds alone.\ntar -xf .unpack/*.tar\nrm -rf .unpack tshock.zip\n\nnet=$(curl -fsSL https://builds.dotnet.microsoft.com/dotnet/Runtime/9.0/latest.version)\nurl=https://builds.dotnet.microsoft.com/dotnet/Runtime/$net/dotnet-runtime-$net-linux-$arch.tar.gz\necho \"Downloading the .NET runtime $net.\"\ncurl -fL --no-progress-meter -o dotnet.tar.gz \"$url\"\nsum=$(curl -fsSL \"$url.sha512\" | grep -oE '^[0-9a-fA-F]{128}')\nsha512sum -c --quiet <<< \"$sum  dotnet.tar.gz\"\nrm -rf dotnet\nmkdir -p dotnet worlds\ntar -xzf dotnet.tar.gz -C dotnet\nrm dotnet.tar.gz\n"
+  },
+  "start": "exec ./TShock.Server -config serverconfig.txt",
+  "tty": false,
+  "env": {
+   "DOTNET_ROOT": "./dotnet"
+  },
+  "stop": {
+   "command": "exit",
+   "timeout_seconds": 60
+  },
+  "ready": {
+   "regex": "Listening on port"
+  },
+  "files": [
+   {
+    "path": "serverconfig.txt",
+    "format": "ini",
+    "create": true,
+    "set": {
+     "autocreate": "{{WORLD_SIZE}}",
+     "difficulty": "{{WORLD_DIFFICULTY}}",
+     "maxplayers": "{{MAX_PLAYERS}}",
+     "port": "{{PORT}}",
+     "seed": "{{WORLD_SEED}}",
+     "upnp": "0",
+     "world": "worlds/{{WORLD_NAME}}.wld",
+     "worldname": "{{WORLD_NAME}}"
+    }
+   },
+   {
+    "path": "tshock/config.json",
+    "format": "json",
+    "create": true,
+    "set": {
+     "Settings.MaxSlots": "{{MAX_PLAYERS}}",
+     "Settings.ServerPassword": "\"{{SERVER_PASSWORD}}\"",
+     "Settings.ServerPort": "{{PORT}}"
+    }
+   }
+  ]
+ },
+ {
+  "id": "terraria",
+  "name": "Terraria",
+  "game": "Terraria",
+  "category": "sandbox",
+  "description": "The official server, without mods. Creates its world on the first start and saves it when it stops.",
+  "website": "https://terraria.wiki.gg/wiki/Server",
+  "version": 1,
+  "color": "#4f9e4a",
+  "verified": true,
+  "runtime": {},
+  "variables": [
+   {
+    "key": "VERSION",
+    "name": "Version",
+    "description": "latest, or a release such as 1.4.4.9. Players need the same one.",
+    "type": "string",
+    "default": "latest",
+    "required": true,
+    "pattern": "latest|[0-9]+(\\.[0-9]+)*",
+    "admin_only": false,
+    "reinstall": true
+   },
+   {
+    "key": "MAX_PLAYERS",
+    "name": "Player slots",
+    "description": "How many people can play at once.",
+    "type": "int",
+    "default": "8",
+    "required": true,
+    "min": 1,
+    "max": 255,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password",
+    "description": "Leave empty to let everyone in.",
+    "type": "secret",
+    "default": "",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "MOTD",
+    "name": "Welcome message",
+    "description": "Shown in the chat to everyone who joins.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 200,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_NAME",
+    "name": "World",
+    "description": "Another name creates or opens another world. The old one is kept.",
+    "type": "string",
+    "default": "World",
+    "required": true,
+    "pattern": "[A-Za-z0-9_][A-Za-z0-9_ -]*",
+    "max": 27,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_SIZE",
+    "name": "New world size",
+    "description": "Large worlds need more memory and take longer to create.",
+    "type": "select",
+    "default": "2",
+    "options": [
+     "1",
+     "2",
+     "3"
+    ],
+    "labels": {
+     "1": "Small",
+     "2": "Medium",
+     "3": "Large"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_DIFFICULTY",
+    "name": "New world difficulty",
+    "description": "Only used when a world is created. Journey worlds need Journey characters.",
+    "type": "select",
+    "default": "0",
+    "options": [
+     "0",
+     "1",
+     "2",
+     "3"
+    ],
+    "labels": {
+     "0": "Classic",
+     "1": "Expert",
+     "2": "Master",
+     "3": "Journey"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_SEED",
+    "name": "New world seed",
+    "description": "Leave empty for a random world.",
+    "type": "string",
+    "default": "",
+    "required": false,
+    "max": 100,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "CHEAT_PROTECTION",
+    "name": "Extra cheat protection",
+    "description": "Turn off if it kicks players who do not cheat.",
+    "type": "select",
+    "default": "1",
+    "options": [
+     "0",
+     "1"
+    ],
+    "labels": {
+     "0": "Off",
+     "1": "On"
+    },
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "tcp",
+    "default": 7777
+   }
+  ],
+  "limits": {
+   "memory_mb": 1536,
+   "cpu_percent": 0,
+   "disk_mb": 2048
+  },
+  "install": {
+   "script": "if [ \"$(uname -m)\" != x86_64 ]; then\n  echo \"Terraria only has a server for x86-64 processors, this machine is $(uname -m).\"\n  exit 1\nfi\nif [ \"$VERSION\" = latest ]; then\n  # [\"terraria-server-1449.zip\", ...], the desktop version first\n  file=$(curl -fsSL https://terraria.org/api/get/dedicated-servers-names | sed -E 's/^\\[\"([^\"]+)\".*/\\1/')\nelse\n  file=terraria-server-${VERSION//./}.zip\nfi\n[[ $file =~ ^terraria-server-[0-9]+\\.zip$ ]] || { echo \"terraria.org did not name a server version.\"; exit 1; }\necho \"Downloading $file.\"\ncurl -fL --no-progress-meter -o server.zip \"https://terraria.org/api/download/pc-dedicated-server/$file\"\nrm -rf server .unpack\nunzip -q server.zip '*/Linux/*' -d .unpack\nmv .unpack/*/Linux server\nrm -rf .unpack server.zip\nchmod +x server/TerrariaServer.bin.x86_64\nmkdir -p worlds\n"
+  },
+  "start": "exec ./server/TerrariaServer.bin.x86_64 -config ../serverconfig.txt",
+  "tty": false,
+  "stop": {
+   "command": "exit",
+   "timeout_seconds": 60
+  },
+  "ready": {
+   "regex": "^(: )?Server started"
+  },
+  "files": [
+   {
+    "path": "serverconfig.txt",
+    "format": "ini",
+    "create": true,
+    "set": {
+     "autocreate": "{{WORLD_SIZE}}",
+     "difficulty": "{{WORLD_DIFFICULTY}}",
+     "maxplayers": "{{MAX_PLAYERS}}",
+     "motd": "{{MOTD}}",
+     "password": "{{SERVER_PASSWORD}}",
+     "port": "{{PORT}}",
+     "secure": "{{CHEAT_PROTECTION}}",
+     "seed": "{{WORLD_SEED}}",
+     "upnp": "0",
+     "world": "../worlds/{{WORLD_NAME}}.wld",
+     "worldname": "{{WORLD_NAME}}"
+    }
+   }
+  ]
+ },
+ {
+  "id": "valheim",
+  "name": "Valheim",
+  "game": "Valheim",
+  "category": "survival",
+  "description": "A persistent Viking world for you and up to nine friends. Worlds and admin lists are in the saves directory.",
+  "website": "https://valheimgame.com/support/a-guide-to-dedicated-servers/",
+  "version": 1,
+  "color": "#b5552f",
+  "verified": true,
+  "runtime": {
+   "steamcmd": true
+  },
+  "variables": [
+   {
+    "key": "SERVER_PASSWORD",
+    "name": "Password",
+    "description": "The game insists on at least 5 characters that are not part of the server name.",
+    "type": "secret",
+    "default": "",
+    "required": true,
+    "min": 5,
+    "max": 64,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "WORLD_NAME",
+    "name": "World",
+    "description": "Another name creates or opens another world. The old one is kept.",
+    "type": "string",
+    "default": "Dedicated",
+    "required": true,
+    "pattern": "[A-Za-z0-9_-]+",
+    "max": 32,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PUBLIC",
+    "name": "Show in the server list",
+    "description": "Otherwise players join with the address.",
+    "type": "bool",
+    "default": "true",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "CROSSPLAY",
+    "name": "Crossplay",
+    "description": "Lets Xbox and Microsoft Store players join. The console shows the join code.",
+    "type": "bool",
+    "default": "false",
+    "required": false,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "PRESET",
+    "name": "Difficulty",
+    "description": "Applied to the world at every start and replaces modifiers you set before.",
+    "type": "select",
+    "default": "normal",
+    "options": [
+     "normal",
+     "casual",
+     "easy",
+     "hard",
+     "hardcore",
+     "immersive",
+     "hammer"
+    ],
+    "required": true,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "SAVE_INTERVAL",
+    "name": "Seconds between saves",
+    "description": "The world is also saved when the server stops.",
+    "type": "int",
+    "default": "1800",
+    "required": true,
+    "min": 60,
+    "max": 86400,
+    "admin_only": false,
+    "reinstall": false
+   },
+   {
+    "key": "BACKUPS",
+    "name": "Automatic world backups",
+    "description": "How many the game keeps. The newest is about 2 hours old, the others 12 hours apart.",
+    "type": "int",
+    "default": "4",
+    "required": true,
+    "min": 0,
+    "max": 100,
+    "admin_only": false,
+    "reinstall": false
+   }
+  ],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "udp",
+    "default": 2456
+   },
+   {
+    "name": "query",
+    "protocol": "udp",
+    "default": 2457,
+    "offset": 1
+   },
+   {
+    "name": "crossplay",
+    "protocol": "udp",
+    "default": 2458,
+    "offset": 2
+   }
+  ],
+  "limits": {
+   "memory_mb": 4096,
+   "cpu_percent": 0,
+   "disk_mb": 8192
+  },
+  "install": {
+   "script": "update() { \"$STEAMCMD\" +force_install_dir \"$PWD\" +login anonymous +app_update 896660 validate +quit; }\nupdate || update || update # the first try can fail while SteamCMD updates itself\nmkdir -p .steam/sdk64\ncp .steamcmd/linux64/steamclient.so .steam/sdk64/\n"
+  },
+  "start": "if [ \"$CROSSPLAY\" = true ]; then\n  if ldd valheim_server_Data/Plugins/libparty.so | grep 'not found'; then\n    echo \"Crossplay needs more libraries on this machine. On Debian and Ubuntu an administrator can add them with: sudo apt install libatomic1 libpulse0 libpulse-mainloop-glib0\"\n    exit 1\n  fi\n  set -- -crossplay -instanceid \"$SERVER_ID\"\nfi\npublic=0\n[ \"$PUBLIC\" = false ] || public=1\nexec ./valheim_server.x86_64 -nographics -batchmode \\\n  -name \"$SERVER_NAME\" -port \"$PORT\" -world \"$WORLD_NAME\" -password \"$SERVER_PASSWORD\" \\\n  -savedir \"$HOME/saves\" -public \"$public\" -saveinterval \"$SAVE_INTERVAL\" -backups \"$BACKUPS\" \\\n  -preset \"$PRESET\" \"$@\"\n",
+  "tty": false,
+  "env": {
+   "LD_LIBRARY_PATH": "./linux64",
+   "SteamAppId": "892970"
+  },
+  "stop": {
+   "signal": "SIGINT",
+   "timeout_seconds": 120
+  },
+  "ready": {
+   "regex": "Game server connected"
+  },
+  "files": [],
+  "query": {
+   "type": "source",
+   "port": "query"
+  },
+  "notices": [
+   "With crossplay on, players join through a relay and the player count is not shown. On Debian and Ubuntu it needs the packages libatomic1, libpulse0 and libpulse-mainloop-glib0.",
+   "The player count is also not shown when the server is not in the server list."
+  ]
+ },
+ {
+  "id": "generic",
+  "name": "Custom command",
+  "game": "Anything",
+  "category": "generic",
+  "description": "Runs any program you upload. Start here when there is no template for your game.",
+  "version": 1,
+  "color": "#8a9a90",
+  "verified": true,
+  "runtime": {},
+  "variables": [],
+  "ports": [
+   {
+    "name": "game",
+    "protocol": "both",
+    "default": 27015
+   }
+  ],
+  "limits": {
+   "memory_mb": 1024,
+   "cpu_percent": 0,
+   "disk_mb": 0
+  },
+  "install": {
+   "script": "test -f start.sh || printf '#!/bin/sh\\necho \"Upload your files, then edit start.sh\"\\nsleep infinity\\n' > start.sh\n"
+  },
+  "start": "exec sh ./start.sh",
+  "tty": false,
+  "stop": {
+   "signal": "SIGINT",
+   "timeout_seconds": 30
+  },
+  "ready": {},
+  "files": []
+ }
+]

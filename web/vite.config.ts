@@ -1,14 +1,19 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { copyFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vitest/config'
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 // Static hosts answer deep links with 404.html; serving the app there makes them work.
-const spaFallback: Plugin = {
-  name: 'spa-fallback',
-  closeBundle: () => copyFileSync(at('dist-demo/index.html'), at('dist-demo/404.html')),
+const spaFallback = (): Plugin => {
+  let out = ''
+  return {
+    name: 'spa-fallback',
+    configResolved: ({ root, build }) => void (out = resolve(root, build.outDir)),
+    closeBundle: () => copyFileSync(join(out, 'index.html'), join(out, '404.html')),
+  }
 }
 
 export default defineConfig(({ mode, command }) => {
@@ -18,7 +23,7 @@ export default defineConfig(({ mode, command }) => {
   return {
     // The demo lives in a sub-directory of the project page.
     base: demo && command === 'build' ? (process.env.DEMO_BASE ?? '/game-panel/demo/') : '/',
-    plugins: [svelte(), demo && command === 'build' && spaFallback],
+    plugins: [svelte(), demo && command === 'build' && spaFallback()],
     resolve: { alias: { $lib: at('src/lib'), $ui: at('src/lib/ui') } },
     define: {
       // Compile-time constants, so the mock and the kit page cannot reach a production bundle.
