@@ -34,13 +34,14 @@ curl -fsSL -o .env "https://raw.githubusercontent.com/calagopus/panel/$env_from/
 sed -i -e "s/CHANGEME/$(openssl rand -hex 8)/g" \
 	-e "s|^DATABASE_URL=.*|DATABASE_URL=\"postgresql://calagopus:$db_password@localhost:5432/panel\"|" .env
 
-# "Test the configuration": once by hand, then as a service.
-calagopus-panel >"$STATE/first-start.log" 2>&1 &
+# "Test the configuration": once by hand, then as a service. The page writes
+# calagopus-panel; the all-in-one package names its program calagopus-panel-aio.
+calagopus-panel-aio >"$STATE/first-start.log" 2>&1 &
 first=$!
 until_ok 60 "the panel starts" calagopus_answers http://127.0.0.1:8000 '.oobe_step == "register"'
 kill "$first"
 wait "$first" || true
-calagopus-panel service-install
+calagopus-panel-aio service-install
 systemctl start calagopus-panel
 calagopus_account http://127.0.0.1:8000 "$url"
 calagopus_finish "$url"

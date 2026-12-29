@@ -27,10 +27,11 @@ jobs:
       fail-fast: false
       matrix:
         contender: ${{ fromJSON(inputs.contenders || '["calagopus", "calagopus-native"]') }}
-        run: ${{ fromJSON(inputs.runs || '[0]') }}
+        run: ${{ fromJSON(inputs.runs || '[1, 2, 3]') }}
+        exclude: [{ contender: calagopus-native, run: 2 }, { contender: calagopus-native, run: 3 }]
     name: ${{ matrix.contender }} ${{ matrix.run }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.run == 0 && 8 || 11 }}
+    timeout-minutes: ${{ matrix.run == 0 && 6 || 11 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
