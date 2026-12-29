@@ -66,7 +66,18 @@ function run(open = '/') {
     frame = document.createElement('iframe')
     frame.src = src
     frame.title = view.dataset.title!
-    view.querySelector('.frame')!.replaceChildren(frame)
+    frame.className = 'waiting'
+    // The picture stays until the demo has something to show, or for a while if it never says so.
+    const stand = view.querySelector('.frame')!
+    const show = () => {
+      for (const child of [...stand.children]) if (child !== frame) child.remove()
+      frame!.className = ''
+    }
+    addEventListener('message', (event) => {
+      if (event.origin === location.origin && (event.data as { gapura?: string } | null)?.gapura === 'ready') show()
+    })
+    setTimeout(show, 6000)
+    stand.append(frame)
     view.querySelector('[data-plate]')!.remove()
   }
   // Where the gate stands open: the end of the hero, or the frame itself when nothing moves.

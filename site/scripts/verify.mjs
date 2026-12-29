@@ -9,6 +9,7 @@ const at = (path) => fileURLToPath(new URL(path, import.meta.url))
 const dist = at('../dist')
 const root = at('../..')
 const base = (process.env.SITE_BASE || '/').replace(/\/?$/, '/')
+const site = (process.env.SITE_URL || '').replace(/\/$/, '')
 const problems = []
 const size = (file) => gzipSync(readFileSync(file), { level: 9 }).length
 const file = (url) => join(dist, url.slice(base.length))
@@ -30,7 +31,8 @@ for (const page of ['index.html', 'id/index.html', '404.html']) {
   const attributes = [...html.matchAll(/\s(?:href|src|srcset|component-url|renderer-url|before-hydration-url|data-src)="([^"]*)"/g)].map((m) => m[1])
   const js = new Set()
   let css = 0
-  for (const url of new Set(attributes)) {
+  for (const link of new Set(attributes)) {
+    const url = site && link.startsWith(`${site}/`) ? link.slice(site.length) : link
     if (url.startsWith('#')) {
       if (!html.includes(`id="${url.slice(1)}"`)) problems.push(`${page}: nothing has the id ${url}`)
     } else if (url.startsWith(`${REPO}/blob/main/`)) {
