@@ -2,8 +2,10 @@
 import type * as T from '$lib/api'
 import * as db from './data'
 import { addActivity, type Runner } from './engine'
+import { gameOf } from './minecraft'
+import { record } from './past'
 import { ago, int, newId, nowIso, pick } from './random'
-import { accepted, admin, conflict, find, invalid, json, log, missing, need, Problem, server, type Handler } from './routes'
+import { accepted, admin, both, conflict, find, invalid, json, log, missing, need, Problem, server, type Handler } from './routes'
 
 // ---------- add-ons ----------
 
@@ -29,17 +31,17 @@ const plugin = (slug: string, name: string, author: string, downloads: number, i
 
 const PLUGINS: Project[] = [
   plugin('luckperms', 'LuckPerms', 'lucko', 9_410_000, 'L #5a9bd4', 'A permissions plugin for Minecraft servers.', ['5.5.21', '5.5.17', '5.5.0'], { categories: ['management'] }),
-  plugin('worldedit', 'WorldEdit', 'sk89q', 14_200_000, 'W #c98b3a', 'A Minecraft map editor that runs in the game. Build, repair and shape land with brushes and selections.', ['7.3.17', '7.3.16'], { categories: ['utility'] }),
+  plugin('worldedit', 'WorldEdit', 'EngineHub', 14_200_000, 'W #c98b3a', 'A Minecraft map editor that runs in the game. Build, repair and shape land with brushes and selections.', ['7.3.17', '7.3.16'], { categories: ['utility'] }),
   plugin('essentialsx', 'EssentialsX', 'EssentialsX', 6_120_000, 'E #d15b47', 'Over 130 commands every server ends up needing: homes, warps, kits, economy and moderation.', ['2.22.0', '2.21.2'], { categories: ['economy', 'management'] }),
   plugin('viaversion', 'ViaVersion', 'ViaVersion', 11_800_000, 'V #4d9a68', 'Lets players with newer versions of the game join older servers.', ['5.6.0', '5.5.1'], { categories: ['utility'] }),
   plugin('viabackwards', 'ViaBackwards', 'ViaVersion', 7_300_000, 'B #7a6bc2', 'Lets players with older versions of the game join newer servers.', ['5.6.0', '5.5.1'], { categories: ['utility'], needs: ['viaversion'] }),
   plugin('chunky', 'Chunky', 'pop4959', 8_900_000, 'C #69a353', 'Pre-generates chunks, quickly and without the server lagging behind.', ['1.4.40'], { categories: ['worldgen', 'optimization'] }),
-  plugin('coreprotect', 'CoreProtect', 'Intelli', 3_450_000, 'C #3f7fb0', 'Logs who placed, broke and took what, and rolls it back.', ['23.1', '23.0'], { categories: ['management'] }),
+  plugin('coreprotect', 'CoreProtect', 'PlayPro', 3_450_000, 'C #3f7fb0', 'Logs who placed, broke and took what, and rolls it back.', ['23.1', '23.0'], { categories: ['management'] }),
   plugin('spark', 'spark', 'lucko', 5_640_000, 'S #e0a53a', 'A profiler that shows what makes a server lag.', ['1.10.142'], { categories: ['optimization'] }),
   plugin('bluemap', 'BlueMap', 'Blue', 2_870_000, 'M #3c8fd1', 'Renders your world as a map in 3D that you open in the browser.', ['5.13', '5.12'], { categories: ['utility'] }),
   plugin('simple-voice-chat', 'Simple Voice Chat', 'henkelmax', 21_500_000, 'V #38a3a5', 'Talk to players near you, louder the closer they are.', ['2.6.7', '2.6.6'], { categories: ['social'] }),
   plugin('tab-was-taken', 'TAB', 'NEZNAMY', 1_980_000, undefined, 'Shows what you want in the player list and above heads.', ['5.4.0'], { categories: ['decoration'] }),
-  plugin('worldguard', 'WorldGuard', 'sk89q', 4_760_000, 'G #b04f6f', 'Protects regions and sets rules for what may happen in them.', ['7.0.15'], { categories: ['management'], needs: ['worldedit'] }),
+  plugin('worldguard', 'WorldGuard', 'EngineHub', 4_760_000, 'G #b04f6f', 'Protects regions and sets rules for what may happen in them.', ['7.0.15'], { categories: ['management'], needs: ['worldedit'] }),
   plugin('grim', 'GrimAC', 'GrimAnticheat', 512_000, 'G #6d6d75', 'An anticheat that predicts what a player can do.', ['2.3.73'], { categories: ['management'], behind: true }),
   { ...plugin('Geyser', 'Geyser', 'GeyserMC', 3_900_000, 'G #57a9d9', 'Lets Bedrock players join a Java server.', ['2.9.2', '2.9.1']), source: 'hangar', categories: ['protocol'] },
   { ...plugin('PlaceholderAPI', 'PlaceholderAPI', 'HelpChat', 1_240_000, 'P #cf6da0', 'One place for the values other plugins want to show.', ['2.11.7']), source: 'hangar', categories: ['dev_tools'] },
@@ -55,7 +57,6 @@ const MODS: Project[] = [
   plugin('distanthorizons', 'Distant Horizons', 'James_Seibel', 13_700_000, 'D #4c7fae', 'Shows land far beyond the render distance.', ['2.4.3-b'], { categories: ['optimization'], needs: ['fabric-api'] }),
 ]
 
-const GAME = '1.21.11'
 const kindOf = (d: T.ServerDetail) => d.template.addons?.kind
 const catalog = (r: Runner) => (kindOf(r.s.detail) === 'mod' ? MODS : PLUGINS)
 const projectId = (p: Project) => `${p.source}-${p.slug.toLowerCase()}`
@@ -68,12 +69,16 @@ function icon({ icon: text }: Project): string | undefined {
 }
 const page = (p: Project) => (p.source === 'hangar' ? `https://hangar.papermc.io/${p.author}/${p.slug}` : `https://modrinth.com/plugin/${p.slug}`)
 
-function versions(p: Project): T.AddonVersion[] {
-  return p.versions.map((version, i) => ({
-    id: `${p.slug}-${version}`, version, channel: /beta|-b$/.test(version) ? 'beta' : 'release',
-    game_versions: p.behind ? ['1.21.8', '1.21.7'] : i ? ['1.21.10', '1.21.9', '1.21.8'] : [GAME, '1.21.10', '1.21.9'],
-    compatible: !p.behind && !i, size_bytes: 420_000 + p.slug.length * 173_111, published_at: ago(6000 + i * 52_000),
-  }))
+const RELEASES = ['26.3', '26.2', '26.1', '1.21.11', '1.21.10', '1.21.9', '1.21.8', '1.21.7']
+const sizeOf = (p: Project) => 420_000 + p.slug.length * 173_111
+function versions(p: Project, d: T.ServerDetail): T.AddonVersion[] {
+  return p.versions.map((version, i) => {
+    const game_versions = p.behind ? RELEASES.slice(-2) : i ? RELEASES.slice(4) : RELEASES.slice(0, 6)
+    return {
+      id: `${p.slug}-${version}`, version, channel: /beta|-b$/.test(version) ? 'beta' : 'release',
+      game_versions, compatible: game_versions.includes(gameOf(d)), size_bytes: sizeOf(p), published_at: ago(6000 + i * 52_000),
+    }
+  })
 }
 
 const made = (p: Project, version = p.versions[0]!, more: Partial<T.Addon> = {}, dir = 'plugins'): T.Addon => ({
@@ -84,13 +89,30 @@ const made = (p: Project, version = p.versions[0]!, more: Partial<T.Addon> = {},
 export function makeAddons(d: T.ServerDetail): T.Addon[] {
   const from = (list: Project[], slug: string, version?: string, more?: Partial<T.Addon>) =>
     made(list.find((p) => p.slug === slug)!, version, { installed_at: ago(int(9000, 90_000)), ...more }, kindOf(d) === 'mod' ? 'mods' : 'plugins')
-  if (kindOf(d) === 'mod') return [from(MODS, 'fabric-api', '0.139.0'), from(MODS, 'lithium'), from(MODS, 'ferrite-core')]
-  if (d.id !== 'survival') return []
-  return [
-    from(PLUGINS, 'luckperms', '5.5.17'), from(PLUGINS, 'essentialsx'), from(PLUGINS, 'worldedit', undefined, { dependency: true }),
-    from(PLUGINS, 'worldguard'), from(PLUGINS, 'coreprotect', '23.0'), from(PLUGINS, 'spark', undefined, { enabled: false }), from(PLUGINS, 'bluemap', undefined, { missing: true }),
-  ]
+  switch (d.id) {
+    case 'kampung':
+      return [from(MODS, 'fabric-api', '0.139.0'), from(MODS, 'lithium'), from(MODS, 'ferrite-core'), from(MODS, 'c2me-fabric', '0.3.5')]
+    case 'survival':
+      return [
+        from(PLUGINS, 'luckperms', '5.5.17'), from(PLUGINS, 'essentialsx'), from(PLUGINS, 'worldedit', undefined, { dependency: true }), from(PLUGINS, 'worldguard'),
+        from(PLUGINS, 'coreprotect', '23.0'), from(PLUGINS, 'chunky'), from(PLUGINS, 'spark', undefined, { enabled: false }),
+      ]
+    case 'plots-2':
+      return [from(PLUGINS, 'worldedit'), from(PLUGINS, 'luckperms')]
+    case 'sekar-smp':
+      return [from(PLUGINS, 'essentialsx', '2.21.2'), from(PLUGINS, 'simple-voice-chat')]
+  }
+  return []
 }
+
+const OFF = '.disabled'
+/** Where the file of an add-on is now; the game does not load one that ends differently. */
+const fileOf = (a: T.Addon) => a.file + (a.enabled ? '' : OFF)
+export const jarsOf = (d: T.ServerDetail, addons: T.Addon[]): [string, number][] => [
+  ...addons.map((a): [string, number] => [fileOf(a), 420_000 + a.slug.length * 173_111]),
+  ...(d.id === 'survival' ? ([['/plugins/VillageTax.jar', 48_120], ['/plugins/JoinMessages-1.3.jar', 21_904]] as [string, number][]) : []),
+]
+const putFile = (s: Runner, a: T.Addon, p: Project) => s.files.set(fileOf(a), { type: 'file', size: sizeOf(p), mode: '0644', modified: nowIso() })
 
 function project(p: Project, s: Runner): T.AddonProject {
   return {
@@ -101,7 +123,7 @@ function project(p: Project, s: Runner): T.AddonProject {
 
 function supported(s: Runner): T.Addons {
   const { addons } = s.s.detail.template
-  if (!addons) throw conflict('This game has no add-ons the panel can install.')
+  if (!addons) throw conflict(both('This game has no add-ons the panel can install.', 'Game ini tidak punya add-on yang bisa dipasang panel.'))
   if (s.s.detail.state === 'unknown') throw new Problem(503, 'node_offline', `Node "${s.s.detail.node_name}" is not connected.`)
   return addons
 }
@@ -112,8 +134,8 @@ function changed(s: Runner) {
 }
 
 function install(s: Runner, p: Project, version: string | undefined, dependency = false): T.Addon[] {
-  const fit = versions(p).find((v) => (version ? v.id === version : v.compatible))
-  if (!fit) throw conflict(`${p.name} has no version for Minecraft ${GAME} yet.`)
+  const fit = versions(p, s.s.detail).find((v) => (version ? v.id === version : v.compatible))
+  if (!fit) throw conflict(`${p.name} has no version for Minecraft ${gameOf(s.s.detail)} on ${s.s.detail.template_name}.`)
   const old = s.addons.find((a) => a.project_id === projectId(p))
   const others = (p.needs ?? [])
     .map((slug) => catalog(s).find((x) => x.slug === slug)!)
@@ -122,19 +144,21 @@ function install(s: Runner, p: Project, version: string | undefined, dependency 
   if (old && dependency) return []
   const addon = made(p, fit.version, old ? { id: old.id, enabled: old.enabled } : { dependency }, supported(s).dir)
   s.addons = [...s.addons.filter((a) => a !== old), addon]
+  if (old) s.files.delete(fileOf(old))
+  putFile(s, addon, p)
   return [addon, ...others]
 }
 
 // ---------- databases ----------
 
-const HOSTS: T.Named[] = [{ id: 'dbh-1', name: 'MariaDB Jakarta' }, { id: 'dbh-2', name: 'MariaDB Singapura' }]
+const hosts = (): T.Named[] => db.databaseHosts.map(({ id, name }) => ({ id, name }))
 const password = () => Array.from({ length: 24 }, () => pick([...'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'])).join('')
 const database = (d: T.ServerDetail, name: string, host: T.Named, at = nowIso()): T.Database => ({
-  id: newId(), name: `s_${d.id.replace(/\W/g, '')}_${name}`, username: `u_${newId().slice(0, 10)}`, password: password(), host: 'db.gapura.example', port: 3306,
-  host_id: host.id, host_name: host.name, created_at: at,
+  id: newId(), name: `s_${d.id.replace(/\W/g, '')}_${name}`, username: `u_${newId().slice(0, 10)}`, password: password(),
+  host: db.databaseHosts.find((h) => h.id === host.id)?.public_host || 'db.gapura.example', port: 3306, host_id: host.id, host_name: host.name, created_at: at,
 })
 export const makeDatabases = (d: T.ServerDetail): T.Database[] =>
-  d.id === 'survival' ? [database(d, 'luckperms', HOSTS[0]!, ago(41_000)), database(d, 'coreprotect', HOSTS[0]!, ago(9000))] : []
+  d.id === 'survival' ? [database(d, 'luckperms', hosts()[0]!, ago(41_000)), database(d, 'coreprotect', hosts()[0]!, ago(15 * 1440))] : []
 
 // ---------- moving to another node ----------
 
@@ -148,7 +172,7 @@ function move(s: Runner, to: T.Node, ports: Record<string, number>) {
   let at = 0
   const tick = () => {
     const step = steps[at++]
-    if (step && !(to.id === 'n-lab' && step.state === 'copying')) {
+    if (step && (to.online || step.state !== 'copying')) {
       detail.transfer = { ...base, ...step }
       return s.tellTransfer()
     }
@@ -156,12 +180,12 @@ function move(s: Runner, to: T.Node, ports: Record<string, number>) {
     moving.delete(s.id)
     if (step) {
       detail.transfer = { ...base, state: 'failed', percent: -1, error: `Node "${to.name}" is not connected.` }
-      addActivity(db.record('server.transfer_failed', 'system', 0, s.s, { to_node_id: to.id, to: to.name, error: detail.transfer.error }))
+      addActivity(record('server.transfer_failed', 'system', 0, s.s, { to_node_id: to.id, to: to.name, error: detail.transfer.error }))
     } else {
       detail.transfer = undefined
       Object.assign(detail, { node_id: to.id, node_name: to.name, ports: detail.ports.map((p) => ({ ...p, port: ports[p.name] ?? p.port })) })
       detail.address = `${to.public_host}:${detail.ports[0]!.port}`
-      addActivity(db.record('server.transfer_done', 'system', 0, s.s, { from: from.name, to: to.name, backups: s.backups.length }))
+      addActivity(record('server.transfer_done', 'system', 0, s.s, { from: from.name, to: to.name, backups: s.backups.length }))
     }
     s.setBusy('')
     s.tellTransfer()
@@ -179,16 +203,16 @@ export const extraRoutes: Record<string, Handler> = {
     const owner = db.users.find((u) => u.id === s.s.detail.owner_id)!
     return {
       items: s.canWrite('databases.write') ? s.databases : s.databases.map(({ password: _, ...rest }) => rest),
-      hosts: s.s.detail.node_id === 'n-lab' ? [] : HOSTS,
+      hosts: hosts(),
       remaining: owner.role === 'admin' ? -1 : Math.max(0, owner.quota.databases - s.databases.length),
     }
   },
   'POST /api/servers/:id/databases': (r) => {
     const s = server(r, 'databases.write')
     const { name = '', host_id } = r.body as T.CreateDatabaseRequest
-    if (!/^[a-z0-9_]{1,16}$/.test(name)) throw invalid({ name: 'Use 1 to 16 lowercase letters, digits or underscores.' })
-    const db1 = database(s.s.detail, name, HOSTS.find((h) => h.id === host_id) ?? HOSTS[0]!)
-    if (s.databases.some((d) => d.name === db1.name)) throw invalid({ name: 'This server already has a database with this name.' })
+    if (!/^[a-z0-9_]{1,16}$/.test(name)) throw invalid({ name: 'Use 1 to 16 lower-case letters, digits and underscores.' })
+    const db1 = database(s.s.detail, name, hosts().find((h) => h.id === host_id) ?? hosts()[0]!)
+    if (s.databases.some((d) => d.name === db1.name)) throw invalid({ name: 'This server already has a database of this name, or an old one is still being removed.' })
     s.databases = [...s.databases, db1]
     log('database.create', { database_id: db1.id, name: db1.name }, s)
     return json(201, db1)
@@ -212,26 +236,26 @@ export const extraRoutes: Record<string, Handler> = {
     if (!addons) return { supported: false, kind: '', game_version: '', sources: [], items: [], unmanaged: [], restart_needed: false }
     supported(s)
     const updates = r.query.get('updates') === '1'
-    const known = new Set(s.addons.map((a) => a.file))
+    const known = new Set(s.addons.map(fileOf))
+    const jar = (path: string) => new RegExp(`^/${addons.dir}/[^/]+\\.jar(\\.disabled)?$`).test(path)
     return {
-      supported: true, kind: addons.kind, game_version: s.id === 'sekar-smp' ? '' : GAME, sources: addons.hangar ? ['modrinth', 'hangar'] : ['modrinth'],
+      supported: true, kind: addons.kind, game_version: gameOf(s.s.detail), sources: addons.hangar ? ['modrinth', 'hangar'] : ['modrinth'],
       items: s.addons
         .map((a) => {
-          const newest = versions(catalog(s).find((p) => projectId(p) === a.project_id)!).find((v) => v.compatible)
+          const newest = versions(catalog(s).find((p) => projectId(p) === a.project_id)!, s.s.detail).find((v) => v.compatible)
           const needed_by = s.addons.filter((o) => catalog(s).find((p) => projectId(p) === o.project_id)?.needs?.some((slug) => a.slug === slug)).map((o) => o.name)
-          return { ...a, needed_by, update: updates && newest && newest.id !== a.version_id ? { version_id: newest.id, version: newest.version } : undefined }
+          return { ...a, needed_by, missing: !s.files.has(fileOf(a)), file: fileOf(a), update: updates && newest && newest.id !== a.version_id ? { version_id: newest.id, version: newest.version } : undefined }
         })
         .sort((a, b) => a.name.localeCompare(b.name)),
       restart_needed: s.s.detail.state === 'running' && s.addonsAt > s.s.since,
-      unmanaged: s.id === 'survival' ? ['OldEconomy.jar', 'CustomJoinMessages-1.3.jar'] : [...s.files.keys()].filter((f) => f.endsWith('.jar') && f.startsWith(`/${addons.dir}/`) && !known.has(f)).map((f) => f.split('/').pop()!),
+      unmanaged: [...s.files.keys()].filter((f) => jar(f) && !known.has(f)).map((f) => f.split('/').pop()!).sort(),
     }
   },
   'GET /api/servers/:id/addons/search': (r): T.Page<T.AddonProject> => {
     const s = server(r, 'files.read')
     supported(s)
     const q = (r.query.get('q') ?? '').toLowerCase()
-    if (s.id === 'sekar-smp') throw conflict('The panel does not know which version of the game this server has, so it cannot tell what fits. Reinstall the server without deleting its files, or choose a version of the add-on yourself.')
-    if (q === 'down') throw new Problem(503, 'internal', 'Modrinth does not answer right now. Try again in a few minutes.')
+    if (q === 'down') throw new Problem(503, 'internal', both('Modrinth does not answer right now. Try again in a few minutes.', 'Modrinth sedang tidak menjawab. Coba lagi beberapa menit lagi.'))
     const source = r.query.get('source')
     const sort = r.query.get('sort')
     const from = Number(r.query.get('cursor')) || 0
@@ -244,7 +268,7 @@ export const extraRoutes: Record<string, Handler> = {
     const s = server(r, 'files.read')
     const p = catalog(s).find((x) => projectId(x) === r.params.pid)
     if (!p) throw missing('Project')
-    return { ...project(p, s), versions: versions(p) }
+    return { ...project(p, s), versions: versions(p, s.s.detail) }
   },
   'POST /api/servers/:id/addons': async (r) => {
     const s = server(r, 'files.write')
@@ -271,6 +295,9 @@ export const extraRoutes: Record<string, Handler> = {
     } else {
       items = [{ ...old, enabled: enabled! }]
       s.addons = s.addons.map((a) => (a === old ? items[0]! : a))
+      const file = s.files.get(fileOf(old))
+      s.files.delete(fileOf(old))
+      if (file) s.files.set(fileOf(items[0]!), file)
       log(enabled ? 'addon.enable' : 'addon.disable', { addon_id: old.id, name: old.name }, s)
     }
     changed(s)
@@ -281,6 +308,7 @@ export const extraRoutes: Record<string, Handler> = {
     supported(s)
     const target = find(s.addons, r.params.aid!, 'Add-on')
     s.addons = s.addons.filter((a) => a !== target)
+    s.files.delete(fileOf(target))
     changed(s)
     log('addon.remove', { addon_id: target.id, name: target.name, version: target.version }, s)
   },
@@ -289,8 +317,8 @@ export const extraRoutes: Record<string, Handler> = {
     admin()
     const s = server(r)
     const { node_id, ports = {} } = r.body as T.TransferRequest
-    need(node_id, 'node_id', 'Choose a node.')
-    if (s.s.detail.state !== 'offline' && s.s.detail.state !== 'crashed') throw conflict('Stop the server first.')
+    need(node_id, 'node_id', 'This is required.')
+    if (s.s.detail.state !== 'offline' && s.s.detail.state !== 'crashed') throw conflict('Stop the server before moving it.')
     const to = find(db.nodes, node_id, 'Node')
     log('server.transfer', { from: s.s.detail.node_name, to: to.name }, s)
     move(s, to, ports)

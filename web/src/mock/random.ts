@@ -15,3 +15,18 @@ const START = Date.now()
 /** An RFC 3339 time some minutes before the page was opened. */
 export const ago = (minutes: number) => new Date(START - minutes * 60_000).toISOString()
 export const nowIso = () => new Date().toISOString()
+
+/** The same number for the same text on every visit. */
+export function hash(text: string): number {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  return h >>> 0
+}
+export function shuffled<T>(list: readonly T[]): T[] {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = int(0, i)
+    ;[out[i], out[j]] = [out[j]!, out[i]!]
+  }
+  return out
+}

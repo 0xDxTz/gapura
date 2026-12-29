@@ -28,7 +28,7 @@ npm run build:demo   # static demo with the mock, into dist-demo/ (DEMO_BASE set
 | `src/lib/live/` | shared live state: `session`, `servers`, `events`, `useServer()` |
 | `src/lib/i18n/` | `en.ts` is the source, `id.ts` must have the same keys. Only the chosen language is downloaded. Text that not every visit needs has its own files (`en.admin.ts`, `en.tabs.ts`, …), named in `parts` and loaded with the routes that use it. `id.server*.ts` translate what the panel says |
 | `src/styles/tokens.css` | colours (light and dark on one line), sizes, motion |
-| `src/mock/` | the fake panel: `data.ts` world, `engine.ts` behaviour, `routes.ts` API |
+| `src/mock/` | the fake panel: `data.ts` world, `engine.ts` behaviour, `routes.ts` API, `games.ts` consoles |
 
 ## Conventions
 
@@ -93,6 +93,15 @@ Everything works and stays changed until you reload. `?mock=` picks a scene and 
 is right except `wrong`; `sekar` has two-step sign-in, code `123456`. In the browser console:
 `gapuraMock.disconnect()`, `.reconnect()`, `.node('n-sgp', false)`, `.flood('survival', 5000)`,
 `.write('survival', '/server.properties', 'text')` (someone else saves a file).
+
+The address of the demo also takes `?lang=en|id`, `?theme=dark|light|system` and `?open=/servers/survival/files` (a page,
+for static hosts that only know `index.html`). They are read once and then removed. A page of the same origin that embeds
+the demo changes language and theme later with `frame.contentWindow.gapuraMock.prefer({ lang, theme })`, and is told
+`{ gapura: 'ready' }` by message when there is something to see. No request ever leaves the page.
+
+`catalog.json` holds the real templates; after changing one run
+`go run web/src/mock/catalog.go > web/src/mock/catalog.json` (a test compares them). What games print is in `games.ts` and
+`minecraft.ts`, conversations in `talk.ts`, what happened before the visitor came in `past.ts`.
 
 A new route goes into `src/mock/routes.ts` as `'POST /api/…/:id': (r) => result`; throw a `Problem` for
 errors. Production builds contain neither the mock nor the kit.
