@@ -25,6 +25,8 @@ const day = (back: number) => {
 }
 
 type Files = [string, MockFile][]
+/** A plugin or mod: its path, its size and since when it is there. */
+export type Jar = [path: string, bytes: number, installed: string]
 const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`
 
 const PAPER = `# This is the global configuration file for Paper.
@@ -124,7 +126,7 @@ primary-group-calculation: parents-by-weight
 log-notify: true
 `
 
-const minecraft = (d: ServerDetail, players: string[], jars: [string, number][]): Files => {
+const minecraft = (d: ServerDetail, players: string[], jars: Jar[]): Files => {
   const v = d.variables
   const survival = d.id === 'survival'
   const known = players.slice(0, 18)
@@ -174,7 +176,7 @@ white-list=${v.WHITELIST || 'false'}
     ...(survival ? ([['/server-icon.png', blob(8_410)]] as Files) : []),
     ['/logs', dir(1)], ['/logs/latest.log', live()], ...[1, 2, 3, 4, 5].map((n): [string, MockFile] => [`/logs/${day(n)}-1.log.gz`, blob(int(90_000, 260_000), n * 1440)]),
     ...world,
-    ...(folder ? ([[`/${folder}`, dir(900)], ...jars.map(([name, size]): [string, MockFile] => [name, blob(size)])] as Files) : []),
+    ...(folder ? ([[`/${folder}`, dir(900)], ...jars.map(([name, size, modified]): [string, MockFile] => [name, { ...blob(size), modified }])] as Files) : []),
     ...(d.template_id === 'minecraft-paper' ? ([['/bukkit.yml', text('settings:\n  allow-end: true\n  warn-on-overload: true\n  permissions-file: permissions.yml\n  update-folder: update\n  shutdown-message: Server closed\nspawn-limits:\n  monsters: 70\n  animals: 10\n  water-animals: 5\n  ambient: 15\n')], ['/spigot.yml', text('world-settings:\n  default:\n    mob-spawn-range: 8\n    entity-activation-range:\n      animals: 32\n      monsters: 32\n    merge-radius:\n      item: 2.5\n      exp: 3.0\n')], ['/config', dir()], ['/config/paper-global.yml', text(PAPER)], ['/config/paper-world-defaults.yml', text('_version: 31\nchunks:\n  auto-save-interval: default\n  delay-chunk-unloads-by: 10s\nentities:\n  spawning:\n    per-player-mob-spawns: true\n')]] as Files) : []),
     ...(survival ? ([['/plugins/Essentials', dir()], ['/plugins/Essentials/config.yml', text(ESSENTIALS, 8000)], ['/plugins/Essentials/warps', dir()], ...['pasar', 'spawn', 'hub', 'arena', 'pelabuhan'].map((w): [string, MockFile] => [`/plugins/Essentials/warps/${w}.yml`, text(`world: world\nx: ${(hash(w) % 1200) - 600}.5\ny: 71.0\nz: ${(hash(`${w}z`) % 1200) - 600}.5\nyaw: 90.0\npitch: 0.0\nname: ${w}\n`)]), ['/plugins/LuckPerms', dir()], ['/plugins/LuckPerms/config.yml', text(LUCKPERMS, 41_000)], ['/plugins/WorldGuard', dir()], ['/plugins/WorldGuard/config.yml', text('regions:\n  enable: true\n  invincibility-removes-mobs: false\n  max-claim-volume: 30000\nprotection:\n  item-durability: true\nfire:\n  disable-lava-fire-spread: true\n')], ['/plugins/CoreProtect', dir()], ['/plugins/CoreProtect/config.yml', text('use-mysql: true\ntable-prefix: co_\ndefault-radius: 10\nmax-radius: 100\nrollback-items: true\nrollback-entities: true\n')]] as Files) : []),
     ...(d.template_id === 'minecraft-fabric' ? ([['/fabric-server.jar', blob(187_212)], ['/config', dir()], ['/config/lithium.properties', text('# This file is for Lithium. Every option is on unless it says otherwise here.\n')], ['/config/ferritecore.mixin.properties', text('replaceNeighborLookup = true\nreplacePropertyMap = true\ncacheMultipartPredicates = true\n')]] as Files) : []),
@@ -209,7 +211,7 @@ const games: Record<string, (d: ServerDetail) => Files> = {
   generic: () => [['/start.sh', text('#!/bin/sh\nset -e\nexec ./server --port "$PORT"\n')]],
 }
 
-export function makeFiles(d: ServerDetail, players: string[], jars: [string, number][]): Map<string, MockFile> {
+export function makeFiles(d: ServerDetail, players: string[], jars: Jar[]): Map<string, MockFile> {
   const java = d.template_id.startsWith('minecraft-') && !/bedrock|velocity/.test(d.template_id)
   const entries = java ? minecraft(d, players, jars) : (games[d.template_id]?.(d) ?? STEAM)
   return new Map([['/', dir(1)], ...entries])

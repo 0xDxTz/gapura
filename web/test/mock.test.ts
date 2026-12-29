@@ -57,7 +57,7 @@ test('a game says it is ready the way its template waits for', () => {
 })
 
 test('the console, the player list and the clock agree', async () => {
-  await vi.advanceTimersByTimeAsync(120_000)
+  await vi.advanceTimersByTimeAsync(600_000)
   const everywhere = new Set<string>()
   for (const r of running()) {
     const { players, crowd } = r.s
