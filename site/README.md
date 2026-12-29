@@ -40,12 +40,20 @@ Colours, the gate and the emblems are not copied: they are imported from `web/sr
 
 ## Hosting
 
-Any host for static files will do; copy `site/dist` there. For a project page on GitHub Pages:
+The site runs at https://gapura.dxtz.dev, as the Cloudflare Pages project `gapura`. It is uploaded by hand by whoever has access to it:
+
+```sh
+SITE_URL=https://gapura.dxtz.dev make site    # with SITE_PUBLIC=1 from the launch on
+npx wrangler pages deploy site/dist --project-name gapura --branch main
+```
+
+Any other host for static files will do too; copy `site/dist` there. For a project page on GitHub Pages:
 
 ```sh
 SITE_URL=https://0xdxtz.github.io SITE_BASE=/game-panel SITE_PUBLIC=1 make site
 ```
 
+- `public/_headers` sets caching and security headers on Cloudflare Pages; other hosts ignore it.
 - `404.html` should answer unknown paths. It also forwards deep links into the demo, on hosts that know only one such page.
 - Files in `_astro/` and `demo/assets/` have a hash in their name and may be cached forever; everything else should be revalidated.
 - The page and the demo share the storage of the browser: keys of the demo start with `gapura.`, ours with `site.`.

@@ -1,4 +1,12 @@
-# For Cloudflare Pages. Files with a hash in their name never change.
+# For Cloudflare Pages. Files with a hash in their name never change. The page
+# promises to load nothing from other hosts; no-transform keeps Cloudflare from
+# adding its analytics script to it.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/id/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/demo/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
