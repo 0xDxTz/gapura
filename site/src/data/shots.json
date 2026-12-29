@@ -1,0 +1,82 @@
+{
+  "home": {
+    "width": 1440,
+    "height": 940,
+    "alt": {
+      "en": "The server list of Gapura: nine servers on two machines with their state, players, processor and memory use.",
+      "id": "Daftar server di Gapura: sembilan server di dua mesin, lengkap dengan status, pemain, serta pemakaian prosesor dan memori."
+    }
+  },
+  "console": {
+    "width": 1440,
+    "height": 900,
+    "alt": {
+      "en": "The console of a Minecraft server: players chat and join, a command and its answer, and beside it processor, memory, disk and who is online.",
+      "id": "Konsol server Minecraft: obrolan pemain, perintah beserta jawabannya, dan di sampingnya prosesor, memori, disk, serta siapa yang sedang online."
+    }
+  },
+  "files": {
+    "width": 1440,
+    "height": 900,
+    "alt": {
+      "en": "The files of a server: the plugins folder with sizes and dates, and buttons for SFTP, new files and uploads.",
+      "id": "Berkas sebuah server: folder plugins dengan ukuran dan tanggalnya, serta tombol untuk SFTP, berkas baru, dan unggah."
+    }
+  },
+  "plugins": {
+    "width": 1440,
+    "height": 900,
+    "alt": {
+      "en": "Installed plugins of a Paper server. Two of them have an update, one is switched off.",
+      "id": "Plugin yang terpasang di server Paper. Dua di antaranya punya pembaruan, satu dimatikan."
+    }
+  },
+  "plugins-list": {
+    "width": 720,
+    "height": 540,
+    "alt": {
+      "en": "A list of installed plugins with their versions, a button to update LuckPerms and CoreProtect, and a switch for each.",
+      "id": "Daftar plugin terpasang beserta versinya, tombol untuk memperbarui LuckPerms dan CoreProtect, dan sakelar untuk tiap plugin."
+    }
+  },
+  "backups": {
+    "width": 1440,
+    "height": 900,
+    "alt": {
+      "en": "Nine backups of a server: a week of nightly ones on the node and two locked ones in a storage bucket, each with a button to restore it.",
+      "id": "Sembilan cadangan sebuah server: cadangan tiap malam selama seminggu di node dan dua yang dikunci di bucket, masing-masing dengan tombol pulihkan."
+    }
+  },
+  "status": {
+    "width": 1440,
+    "height": 900,
+    "alt": {
+      "en": "The public page of a server: it is online, eleven of sixty players are on, and the address to join can be copied.",
+      "id": "Halaman publik sebuah server: sedang online, sebelas dari enam puluh pemain bermain, dan alamatnya bisa disalin."
+    }
+  },
+  "create": {
+    "width": 1440,
+    "height": 872,
+    "alt": {
+      "en": "Choosing a game for a new server: Paper, Bedrock, Fabric and other kinds of Minecraft, then Factorio, Palworld, Rust, Valheim and more.",
+      "id": "Memilih game untuk server baru: Paper, Bedrock, Fabric, dan jenis Minecraft lain, lalu Factorio, Palworld, Rust, Valheim, dan lainnya."
+    }
+  },
+  "phone-home": {
+    "width": 390,
+    "height": 844,
+    "alt": {
+      "en": "The server list on a phone.",
+      "id": "Daftar server di ponsel."
+    }
+  },
+  "phone-console": {
+    "width": 390,
+    "height": 844,
+    "alt": {
+      "en": "The console of a server on a phone, with the line for commands at the bottom.",
+      "id": "Konsol sebuah server di ponsel, dengan baris perintah di bagian bawah."
+    }
+  }
+}
