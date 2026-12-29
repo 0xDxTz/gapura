@@ -32,12 +32,7 @@ func hostInfo(dir string, d *driver.Driver) api.NodeInfo {
 		info.Kernel = strings.TrimSpace(string(b))
 	}
 	if b, err := os.ReadFile("/proc/cpuinfo"); err == nil {
-		for line := range strings.Lines(string(b)) {
-			if k, v, _ := strings.Cut(line, ":"); strings.TrimSpace(k) == "model name" || strings.TrimSpace(k) == "Model" {
-				info.CPUModel = strings.TrimSpace(v)
-				break
-			}
-		}
+		info.CPUModel = cpuModel(string(b))
 	}
 	total, _ := memory()
 	info.MemoryMB = int(total >> 20)
@@ -46,6 +41,47 @@ func hostInfo(dir string, d *driver.Driver) api.NodeInfo {
 		info.DiskMB = int(fs.Blocks * uint64(fs.Bsize) >> 20)
 	}
 	return info
+}
+
+// cpuModel names the processor. On ARM the kernel only gives the numbers that
+// the maker of the core and the core itself have, except on small boards, where
+// it names the whole board.
+func cpuModel(cpuinfo string) string {
+	var maker, part string
+	for line := range strings.Lines(cpuinfo) {
+		k, v, _ := strings.Cut(line, ":")
+		v = strings.TrimSpace(v)
+		switch strings.TrimSpace(k) {
+		case "model name", "Model":
+			return v
+		case "CPU implementer":
+			maker = v
+		case "CPU part":
+			part = v
+		}
+	}
+	if part == "" {
+		return ""
+	}
+	if name := armCores[maker+" "+part]; name != "" {
+		return name
+	}
+	return "ARM " + maker + " " + part
+}
+
+// armCores are those of rented servers and common boards; lscpu knows them all.
+var armCores = map[string]string{
+	"0x41 0xd03": "ARM Cortex-A53",
+	"0x41 0xd05": "ARM Cortex-A55",
+	"0x41 0xd07": "ARM Cortex-A57",
+	"0x41 0xd08": "ARM Cortex-A72",
+	"0x41 0xd0b": "ARM Cortex-A76",
+	"0x41 0xd0c": "ARM Neoverse-N1",
+	"0x41 0xd40": "ARM Neoverse-V1",
+	"0x41 0xd49": "ARM Neoverse-N2",
+	"0x41 0xd4f": "ARM Neoverse-V2",
+	"0xc0 0xac3": "Ampere-1",
+	"0xc0 0xac4": "Ampere-1a",
 }
 
 // memory returns total and used bytes; caches count as free.
