@@ -141,9 +141,10 @@
       queue.push(change)
       frame ||= requestAnimationFrame(flush)
     })
-    // A keyboard sliding in, a notice appearing: stay at the end.
+    // A keyboard sliding in, a notice appearing, a block whose real height becomes known: stay at the end.
     const resize = new ResizeObserver(() => stuck && toEnd())
     resize.observe(box)
+    resize.observe(body)
     return () => {
       off()
       resize.disconnect()

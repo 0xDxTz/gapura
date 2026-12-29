@@ -23,7 +23,7 @@ export const fieldsOf = (d: ServerDetail): Fields => ({
   description: d.description,
   limits: d.limits,
   variables: d.variables,
-  start: d.start || d.start_default,
+  start: (d.start || d.start_default).trim(), // a template's may end with a line break
   ports: Object.fromEntries(d.ports.map((p) => [p.name, p.port])),
   auto_start: d.auto_start,
   crash_restart: d.crash_restart,
@@ -61,7 +61,7 @@ export function patchOf(base: Fields, now: Fields, defaultStart: string): Update
   const { slug, show_players } = now.public_status
   if (slug !== base.public_status.slug || show_players !== base.public_status.show_players) patch.public_status = { slug, show_players, url: '' }
   // An empty command means the template's, also after the template changes.
-  if (now.start.trim() !== base.start) patch.start = now.start.trim() === defaultStart ? '' : now.start.trim()
+  if (now.start.trim() !== base.start) patch.start = now.start.trim() === defaultStart.trim() ? '' : now.start.trim()
   return patch
 }
 
