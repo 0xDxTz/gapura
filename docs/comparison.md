@@ -12,8 +12,8 @@ less around it: one program, no containers, no root. If you host for paying cust
 | Licence | MIT | MIT | AGPL-3.0 (panel), MIT (Wings) |
 | The panel needs | nothing else; SQLite is built in | [PHP, MariaDB or MySQL, Redis, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements); its Docker image contains all but the database and Redis | [Docker, with SQLite in the small profile](https://pelican.dev/docs/panel/install), or PHP, a web server, a queue worker and cron; [Podman](https://pelican.dev/docs/panel/advanced/podman) is described too |
 | Installation | one command | [step by step](https://docs.pterodactyl.io/v2/panel/getting-started), or Docker | [one command](https://pelican.dev/docs/panel/install), HTTPS included |
-| A node needs | systemd; bubblewrap when not root | [Docker](https://docs.pterodactyl.io/v2/wings/installing) | [Docker](https://pelican.dev/docs/wings/install) |
-| Runs without root | yes | the documented setup is a root service | [Wings runs as root](https://pelican.dev/docs/wings/optional-config) |
+| A node needs | systemd; bubblewrap when not root | [Docker](https://docs.pterodactyl.io/v2/wings/installing) | [Docker](https://pelican.dev/docs/wings/install), or [Podman](https://pelican.dev/docs/wings/optional-config) |
+| Runs without root | yes | the documented setup is a root service | [Wings runs as root](https://pelican.dev/docs/wings/install) |
 | Connection to nodes | the node dials out; no open port or certificate | [panel and browsers connect to each node](https://docs.pterodactyl.io/v2/project/how-it-works), which needs a domain, and a certificate if the panel uses HTTPS | [the same](https://pelican.dev/docs/panel/first-server) |
 | Isolation of games | systemd sandbox and one uid per server (root), or bubblewrap (user) | Docker container | Docker container |
 | Network of a game | shared with the machine | container network with published ports | container network with published ports |
@@ -23,7 +23,7 @@ less around it: one program, no containers, no root. If you host for paying cust
 | Backups off the node | S3, tried with MinIO only | [S3](https://docs.pterodactyl.io/v2/panel/additional-configuration) | [S3](https://github.com/pelican/panel/releases/tag/v1.0.0) |
 | SSH keys for SFTP | yes | [yes](https://docs.pterodactyl.io/v2/panel/requirements) | [yes](https://pelican.dev/docs/wings/optional-config) |
 | Moving servers between nodes | yes, while the server is stopped | [yes](https://docs.pterodactyl.io/v2/wings/configuration) | [yes](https://pelican.dev/docs/wings/optional-config) |
-| Plugins and mods for Minecraft | built in, from Modrinth and Hangar | not built in | [with a plugin](https://github.com/pelican/plugins), from Modrinth |
+| Plugins and mods for Minecraft | built in, from Modrinth and Hangar | not built in; there are extensions by others | [with a plugin](https://github.com/pelican/plugins), from Modrinth |
 | Extensions for the panel | no | [versioned SDK](https://docs.pterodactyl.io/v2/extensions/building) and a [marketplace](https://pterodactyl.io/marketplace) | [plugins](https://pelican.dev/docs/panel/advanced/plugins) |
 | Sign-in | password, two-factor | password, two-factor | also passkeys and OAuth |
 | Languages of the interface | English, Indonesian | [English](https://github.com/pterodactyl/panel/tree/2.0-develop/resources/lang) is shipped | [more than 30](https://github.com/pelican/panel/releases/tag/v1.0.0) |
