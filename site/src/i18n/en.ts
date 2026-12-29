@@ -77,7 +77,6 @@ export const en = {
       },
     ],
     source: 'Read in the documentation of Pterodactyl 2.0.0 and Pelican 1.0.1 on 29 December 2026.',
-    after: 'Fewer parts also means fewer updates. Updating Gapura replaces that one file, and the games keep running meanwhile.',
   },
 
   measured: {
@@ -115,7 +114,7 @@ export const en = {
       panel: 'Panel',
       node: 'Node',
       oursNote: 'Only the panel needs an address.',
-      theirsNote: 'The node needs a domain and an open port, and a certificate if the panel uses HTTPS.',
+      theirsNote: 'The node needs an address and an open port, with a domain and a certificate if the panel uses HTTPS.',
       oursAlt: 'The browser connects to the panel. The node connects to the panel as well, from behind the router.',
       theirsAlt: 'The browser connects to the panel and to the node. The panel connects to the node.',
       router: 'home router',
@@ -150,7 +149,7 @@ export const en = {
     },
     moving: {
       title: 'Moving in from Pterodactyl or Pelican',
-      text: 'Gapura reads your running panel and proposes a plan before it copies anything. The old panel stays as it is, so you can try it with one server.',
+      text: 'Gapura reads your running panel and proposes a plan before it copies anything. The old panel is only read, apart from a temporary archive for each server, so you can try it with one.',
       comes: 'Comes along',
       comesList: ['Users', 'Servers and their files', 'Eggs, mostly; what could not be converted is listed'],
       stays: 'Stays behind',

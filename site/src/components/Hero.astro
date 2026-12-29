@@ -15,7 +15,7 @@ const t = copy(lang)
     <a class="extra" href="#compare">{t.nav.compare}</a>
     <a class="extra" href="#install">{t.nav.install}</a>
     <a href={REPO}>{t.nav.source}</a>
-    <a href={page(other(lang))} hreflang={other(lang)} lang={other(lang)} aria-label={t.nav.other}><span class="long">{t.nav.other}</span><span class="short">{other(lang).toUpperCase()}</span></a>
+    <a href={page(other(lang))} hreflang={other(lang)} lang={other(lang)}><span class="long">{t.nav.other}</span><span class="short" aria-hidden="true">{other(lang).toUpperCase()}</span></a>
   </nav>
 </header>
 
@@ -91,7 +91,12 @@ const t = copy(lang)
   }
   @media (max-width: 480px) {
     .long {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .short {
       display: inline;
@@ -187,11 +192,17 @@ const t = copy(lang)
     .words {
       display: grid;
       gap: 24px;
-      max-width: 660px;
       padding: 124px var(--side) 36px;
     }
     h1 {
-      font-size: clamp(2.5rem, 11.4vw, 4.75rem);
+      font-size: clamp(2.25rem, 11.4vw, 4.75rem);
+    }
+    /* So that its first line stays whole. */
+    h1:lang(id) {
+      font-size: clamp(1.75rem, 9.9vw, 4.75rem);
+    }
+    .say {
+      max-width: 36em;
     }
     .acts {
       margin-top: 8px;
@@ -270,7 +281,7 @@ const t = copy(lang)
       width: calc(2 * var(--ajar) - 48px);
       height: var(--peek);
       margin-inline: auto;
-      padding-top: calc(76px + 9svh);
+      padding-top: calc(76px + 13.5svh);
       text-align: center;
     }
     h1 {
