@@ -69,7 +69,9 @@ func New(dir string, v volume.Volumes, emit func(nodeapi.Event)) *Service {
 			slog.Warn("could not remove unfinished backup", "path", p, "err", err)
 		}
 	}
-	return &Service{dir: dir, v: v, emit: emit, slots: make(chan struct{}, maxRunning), jobs: map[string]*job{}}
+	s := &Service{dir: dir, v: v, emit: emit, slots: make(chan struct{}, maxRunning), jobs: map[string]*job{}}
+	s.settleRestores()
+	return s
 }
 
 // Register adds the /v1/servers/{id}/backups routes to mux.
@@ -441,7 +443,7 @@ func (s *Service) restore(w http.ResponseWriter, r *http.Request) error {
 	err = s.start("restore", id, bid, lock, func(ctx context.Context) (nodeapi.BackupResult, error) {
 		defer file.Close()
 		defer release()
-		return nodeapi.BackupResult{}, restore(ctx, vol, file, sum, req.Wipe)
+		return nodeapi.BackupResult{}, s.marked(id, bid, func() error { return restore(ctx, vol, file, sum, req.Wipe) })
 	})
 	if err != nil {
 		file.Close()

@@ -408,6 +408,65 @@ func TestLeftoversAreRemoved(t *testing.T) {
 	}
 }
 
+// A node that is killed during a restore must say so when it is back, and not
+// keep what it had unpacked.
+func TestInterruptedRestoreIsReported(t *testing.T) {
+	e := newEnv(t)
+	e.write("world", "good")
+	if r := e.backup("b1"); !r.OK {
+		t.Fatal(r)
+	}
+	stage := filepath.Join(filepath.Dir(e.vol.Dir), ".restore-s1")
+	restart := func() {
+		t.Helper()
+		e.svc = New(e.backups, e, func(ev nodeapi.Event) { e.events <- ev })
+		mux := http.NewServeMux()
+		e.svc.Register(mux)
+		e.h = mux
+		if r := e.result("restore"); r.OK || r.BackupID != "b1" || !strings.Contains(r.Error, "Restore the backup again") {
+			t.Fatalf("%+v", r)
+		}
+		for end := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
+			left, _ := filepath.Glob(stage + "*")
+			if len(left) == 0 && !e.svc.busy("s1", "") {
+				break
+			}
+			if time.Now().After(end) {
+				t.Fatal("still there: ", left)
+			}
+		}
+		if b, err := os.ReadFile(e.path("world")); err != nil || string(b) != "good" {
+			t.Fatalf("%q %v", b, err)
+		}
+	}
+	mark := filepath.Join(e.backups, "s1", restoringMark)
+	half := func(dir string) {
+		must(t, os.MkdirAll(dir, 0o700))
+		must(t, os.WriteFile(filepath.Join(dir, "world"), []byte("ha"), 0o600))
+	}
+
+	half(stage)
+	must(t, os.WriteFile(mark, []byte("b1"), 0o600))
+	restart()
+
+	// The same between the two renames of a file system that cannot exchange.
+	half(stage)
+	must(t, os.WriteFile(mark, []byte("b1"), 0o600))
+	must(t, os.Rename(e.vol.Dir, stage+"-old"))
+	restart()
+
+	// A restore that ends leaves no mark, however it ends.
+	for _, wipe := range []bool{true, false} {
+		if r := e.restore("b1", wipe); !r.OK {
+			t.Fatal(r)
+		}
+	}
+	if _, err := os.Stat(mark); !errors.Is(err, fs.ErrNotExist) {
+		t.Error(err)
+	}
+	New(e.backups, e, func(ev nodeapi.Event) { t.Errorf("unexpected %+v", ev) })
+}
+
 func TestExchangeInTwoSteps(t *testing.T) {
 	dir := t.TempDir()
 	must(t, os.MkdirAll(filepath.Join(dir, "live", "old"), 0o755))

@@ -396,7 +396,7 @@ func (s *Service) restoreFrom(w http.ResponseWriter, r *http.Request) error {
 		if err := src.open(); err != nil { // before anything is prepared
 			return nodeapi.BackupResult{}, err
 		}
-		return nodeapi.BackupResult{}, restore(ctx, vol, src, req.SHA256, req.Wipe)
+		return nodeapi.BackupResult{}, s.marked(id, req.BackupID, func() error { return restore(ctx, vol, src, req.SHA256, req.Wipe) })
 	})
 	if err != nil {
 		return err
