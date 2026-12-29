@@ -28,7 +28,7 @@ Colours, the gate and the emblems are not copied: they are imported from `web/sr
 
 **New numbers.** Run the benchmark (`docs/benchmarks.md`) and replace `benchmark.json`. If Gapura does not win a row, the page says so by itself.
 
-**New screenshots.** Put all eight files of a name into `public/shots/` and its size and alternative text into `shots.json`.
+**New screenshots.** `node scripts/shots.mjs [names]` takes them from the demo, with Chrome. Sizes and alternative texts are in `shots.json`.
 
 ## Settings of a build
 
