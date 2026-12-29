@@ -89,6 +89,8 @@ func TestSilentNode(t *testing.T) {
 	imp := e.plan()
 	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("4")})
 	s := srv(e.ended(imp.ID), "Echo")
+	mu.Lock()
+	defer mu.Unlock()
 	if s.State != "failed" || !strings.Contains(s.Error, "did not answer in time") || asked != copyTries {
 		t.Errorf("asked %d times: %+v", asked, s)
 	}
