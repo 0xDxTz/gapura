@@ -9,6 +9,15 @@ export const templates = readdirSync(dir)
   .filter((f) => f.endsWith('.yaml'))
   .map((f) => parse(readFileSync(`${dir}/${f}`, 'utf8')) as Template)
 
+const isGame = (t: Template) => t.category !== 'voice' && t.category !== 'generic'
+const distinct = (list: Template[]) => new Set(list.map((t) => t.game.split(':')[0])).size
+/** Minecraft and Terraria have several templates; a game counts as tried when one of its templates was. */
+export const counts = {
+  games: distinct(templates.filter(isGame)),
+  tried: distinct(templates.filter((t) => isGame(t) && t.verified)),
+  voice: distinct(templates.filter((t) => t.category === 'voice')),
+}
+
 export function template(id: string): Template {
   const found = templates.find((t) => t.id === id)
   if (!found) throw new Error(`There is no template "${id}"; the site shows it`)

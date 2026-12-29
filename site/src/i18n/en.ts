@@ -24,7 +24,7 @@ export const en = {
   },
 
   demo: {
-    title: 'The real interface, with a made-up panel',
+    title: 'The real interface, with made-up servers',
     text: 'Start a server, type into the console, edit a file. The servers and players are invented, and everything happens in your browser.',
     use: 'Use it here',
     full: 'Open it full page',
@@ -41,7 +41,7 @@ export const en = {
   },
 
   parts: {
-    title: (pelican: number, pterodactyl: number) => `Install one program. Pelican takes ${pelican} parts, Pterodactyl ${pterodactyl}.`,
+    title: (pelican: number, pterodactyl: number) => `One program to run. Pelican runs ${pelican} parts, Pterodactyl ${pterodactyl}.`,
     lead: 'What has to run on one machine that is both panel and node. For the other two, this is the setup with Docker from their documentation.',
     count: (n: number) => (n === 1 ? 'One part' : `${n} parts`),
     stacks: [
@@ -57,7 +57,7 @@ export const en = {
           { name: 'Wings', what: 'the node' },
           { name: 'Docker', what: 'for the panel and every game' },
         ],
-        note: 'Its [one-command installer](https://pelican.dev/docs/panel/install) sets this up for you and adds Traefik, which takes care of HTTPS.',
+        note: 'Its [one-command installer](https://pelican.dev/docs/panel/install) sets all of this up when you add `--wings`. It also runs Traefik, which takes care of HTTPS once you give it a domain.',
       },
       {
         name: 'Pterodactyl',
@@ -88,7 +88,7 @@ export const en = {
     ahead: 'Gapura has the lowest value in every row here.',
     limitsTitle: 'What this does not say',
     limits: (pelican: string) => [
-      'Nothing about speed or load. A game needs the same memory under all three.',
+      'Nothing about speed, load, or what a panel adds per running game: we did not measure that. The game itself needs the same memory under all three.',
       'Docker is extra only if you do not run it already.',
       'On a machine that is only a node, little is gained: Wings alone is about as light as Gapura.',
       `Without containers for the panel, the others take less disk, and Pelican ${pelican} of memory. Tried once each.`,
@@ -114,13 +114,13 @@ export const en = {
     untested: 'not tried yet',
     voice: 'voice',
     other: { name: 'Anything else', what: 'runs a program you upload' },
-    eggs: 'Your game is not here? Import its egg from Pterodactyl or Pelican. The panel converts it and lists what needs a look: eggs are written for Docker images, so some need a hand.',
+    eggs: 'Your game is not here? Import its egg from Pterodactyl or Pelican. Eggs are written for Docker images, so some need changes; the panel lists what it could not convert.',
     marked: 'Marked ones have a template, but nobody has confirmed it on a real installation.',
   },
 
   restart: {
     title: 'Update the panel while people play',
-    text: 'Every game runs in its own systemd unit, next to a small helper that holds its console. The panel and the node can go away and come back without the players noticing.',
+    text: 'Every game runs in its own systemd unit, next to a small helper that holds its console. The panel and the node can go away and come back without the players noticing. Pterodactyl and Pelican do this too, with Docker holding the games.',
     panel: 'Panel and node',
     game: 'Game',
     update: 'restart',
@@ -128,7 +128,7 @@ export const en = {
   },
 
   home: {
-    title: 'A node at home calls the panel, without a domain or an open port for it',
+    title: 'A node at home calls the panel, so it needs no domain and no open port for that',
     text: 'So the spare computer behind your router can run games, also behind carrier-grade NAT, and you manage it from the same panel.',
     limit: 'Players still have to reach the game itself: forward its port, or use a VPN or tunnel for games.',
     figure: 'Who opens the connection',
@@ -140,19 +140,19 @@ export const en = {
     oursNote: 'Only the panel needs an address.',
     theirsNote: 'The node needs an address and an open port, with a domain and a certificate if the panel uses HTTPS.',
     oursAlt: 'The browser connects to the panel. The node connects to the panel as well, from behind the router.',
-    theirsAlt: 'The browser connects to the panel and to the node. The panel connects to the node.',
+    theirsAlt: 'The browser connects to the panel and to the node. The panel and the node connect to each other.',
     router: 'home router',
   },
 
   root: {
     title: 'It runs without root',
-    text: 'Gapura works as a normal user, and `bubblewrap` keeps each game away from your files. No daemon has to own the machine.',
+    text: 'Gapura works as a normal user, and `bubblewrap` keeps each game away from your files. On Ubuntu 24.04, an administrator first has to [allow bubblewrap](repo:docs/install.md#normal-user-or-root); until then the panel warns that games can read your files.',
     more: 'Installed as root, it isolates more strongly: every server gets a user id of its own. Each node shows how well it can isolate games, and what is missing if it cannot.',
   },
 
   sleep: {
     title: 'Empty Minecraft servers sleep until somebody joins',
-    text: 'A Java Edition server can stop when nobody has played for a while, and start again for the first player who comes back. Until then its memory is free for the others.',
+    text: 'A Java Edition server can stop when nobody has played for a while. The first player who tries to join wakes it, is asked to come back in a moment, and joins once it has started. Until then its memory is free for the others.',
     playing: 'played',
     empty: 'empty',
     asleep: 'asleep',
@@ -174,9 +174,9 @@ export const en = {
       ['Members', 'friends get single permissions, server by server'],
       ['Quotas', 'users create their own servers, up to a limit you set'],
       ['Two-factor sign-in', 'with codes from an app'],
-      ['API keys', 'the API can do everything the interface does'],
+      ['API keys', 'for scripts, without access to your account settings'],
       ['Activity log', 'who did what, and when'],
-      ['Webhooks', 'also to Discord and Telegram, the latter tried with an imitation only'],
+      ['Webhooks', 'also to Discord and Telegram; Telegram was tried with an imitation only'],
       ['Moving servers', 'to another node, while they are stopped'],
       ['Crashes', 'a crashed server is started again, a few times'],
       ['Two languages', 'English and Indonesian, light and dark'],
@@ -193,12 +193,12 @@ export const en = {
   },
 
   moving: {
-    title: 'Bring your users, servers and files along',
-    text: 'Gapura reads your running Pterodactyl or Pelican panel and proposes a plan before it copies anything. The old panel is only read, apart from a temporary archive for each server, so you can try it with one.',
+    title: 'Bring users, servers and files from Pterodactyl or Pelican',
+    text: 'Gapura reads your running panel and proposes a plan before it copies anything. The old panel is only read, apart from a temporary archive for each server, so you can try it with one.',
     comes: 'Comes along',
     comesList: ['Users', 'Servers and their files', 'Eggs, mostly; what could not be converted is listed'],
     stays: 'Stays behind',
-    staysList: ['Passwords', 'Members and schedules', 'Old backups', 'Contents of databases'],
+    staysList: ['Passwords, two-factor codes, SSH and API keys', 'Admin rights', 'Members and schedules', 'Old backups', 'Contents of databases'],
     limit: 'Tried with real panels, but with a stand-in for Wings and with small installations. [The steps](repo:docs/install.md#coming-from-pterodactyl-or-pelican)',
   },
 
@@ -211,9 +211,9 @@ export const en = {
     note: 'The panel uses the id of a server instead of its name, so renaming it does not change the cloth. You can also pick another pattern.',
     motifs: {
       kawung: 'Sugar palm fruit cut open, four ovals meeting at a point.',
-      parang: 'The broken blade, a slanting row of S-curves.',
+      parang: 'Slanting rows of S-curves, like blades or waves.',
       ceplok: 'A rosette in every square, tied to its neighbours at the corners.',
-      truntum: 'Stars in the night sky, drawn by a queen while she waited.',
+      truntum: 'Stars in the night sky. Legend says a queen drew them while she waited.',
       nitik: 'Small squares, drawn to look like woven cloth.',
       gringsing: 'Dragon scales, one of the oldest patterns.',
     },
@@ -228,14 +228,14 @@ export const en = {
     columns: ['Gapura', 'Pterodactyl', 'Pelican'],
     rows: [
       ['Maturity', 'first alpha', '[public since 2015](https://github.com/pterodactyl/panel), 2.0 stable', '[1.0 stable](https://github.com/pelican/panel/releases/tag/v1.0.0), based on Pterodactyl'],
-      ['The panel needs', 'nothing else, SQLite is built in', '[PHP, MariaDB or MySQL, Redis, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements)', '[Docker](https://pelican.dev/docs/panel/install), or PHP and a web server'],
-      ['A node needs', 'systemd; bubblewrap without root', '[Docker](https://docs.pterodactyl.io/v2/wings/installing)', '[Docker](https://pelican.dev/docs/wings/install)'],
-      ['Runs without root', 'yes', 'the documented setup is a root service', '[Wings runs as root](https://pelican.dev/docs/wings/optional-config)'],
+      ['The panel needs', 'nothing else, SQLite is built in', '[PHP, MariaDB or MySQL, Redis, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements)', '[Docker](https://pelican.dev/docs/panel/install), or [PHP, a web server, a queue worker and cron](https://pelican.dev/docs/panel/standalone/getting-started)'],
+      ['A node needs', 'systemd; bubblewrap without root', '[Docker](https://docs.pterodactyl.io/v2/wings/installing)', '[Docker](https://pelican.dev/docs/wings/install) or [Podman](https://pelican.dev/docs/wings/optional-config)'],
+      ['Runs without root', 'yes', '[the documented setup is a root service](https://docs.pterodactyl.io/v2/wings/installing)', '[the documented setup is a root service](https://pelican.dev/docs/wings/install)'],
       ['Connection to nodes', 'the node calls the panel', '[panel and browsers connect to the node](https://docs.pterodactyl.io/v2/project/how-it-works)', '[panel and browsers connect to the node](https://pelican.dev/docs/panel/first-server)'],
       ['Isolation of games', 'systemd sandbox or bubblewrap; the network is shared with the machine', 'Docker container with a network of its own', 'Docker container with a network of its own'],
-      ['Ready-made games', 'more than twenty, most of them verified; imports eggs, with limits', '[hundreds of eggs](https://eggs.pterodactyl.io/)', '[hundreds of eggs](https://pelican.dev/eggs/)'],
-      ['Minecraft plugins and mods', 'built in, from Modrinth and Hangar', 'not built in', '[with a plugin](https://github.com/pelican-dev/plugins), from Modrinth'],
-      ['Extensions for the panel', 'no', '[SDK](https://docs.pterodactyl.io/v2/extensions) and [marketplace](https://pterodactyl.io/marketplace)', '[plugins](https://pelican.dev/docs/panel/advanced/plugins)'],
+      ['Ready-made games', '{games} games, {tried} of them tried, and {voice} voice servers; imports eggs, with limits', '[hundreds of eggs](https://eggs.pterodactyl.io/)', '[hundreds of eggs](https://pelican.dev/eggs/)'],
+      ['Minecraft plugins and mods', 'built in, from Modrinth and Hangar', 'not built in; add-ons from others exist', '[with a plugin](https://github.com/pelican/plugins), from Modrinth'],
+      ['Extensions for the panel', 'no', '[SDK](https://docs.pterodactyl.io/v2/extensions/building) and [marketplace](https://pterodactyl.io/marketplace)', '[plugins](https://pelican.dev/docs/panel/advanced/plugins)'],
       ['Sign-in', 'password, two-factor', 'password, two-factor', 'also passkeys and OAuth'],
       ['Languages', 'English, Indonesian', 'English', '[more than 30](https://github.com/pelican/panel/releases/tag/v1.0.0)'],
       ['Licence', 'MIT', 'MIT', 'AGPL-3.0 (panel), MIT (Wings)'],
@@ -247,7 +247,7 @@ export const en = {
     },
     ours: {
       title: 'Choose Gapura if',
-      list: ['you run servers for yourself and friends', 'you do not want to look after Docker, PHP and a database for that', 'you have no root on the machine, or do not want to hand it out', 'your spare machine stands behind a home router'],
+      list: ['you run servers for yourself and friends', 'you do not want to look after Docker, PHP and a database for that', 'you do not want to run a daemon as root', 'your spare machine stands behind a home router'],
     },
   },
 
@@ -256,6 +256,7 @@ export const en = {
     lead: 'All of it is new, and **nobody has audited the code.** If you need something proven, take one of the other two today.',
     head: ['Part', 'Tried with', 'Not yet'],
     rows: [
+      ['Without root', 'by hand on Ubuntu 24.04, with the profile for bubblewrap', 'other distributions, months of use'],
       ['Root mode', 'an automatic test on Ubuntu 24.04 and 26.04: isolation, limits, upgrade while a game runs', 'other distributions, months of use'],
       ['Games', 'real installations; the panel marks each template that passed', 'the unmarked ones, which may need a fix'],
       ['Backups in S3', 'MinIO', 'AWS, Cloudflare R2, Backblaze'],
@@ -271,9 +272,9 @@ export const en = {
   install: {
     title: 'One command installs it',
     warning: 'Use this alpha for servers you can afford to lose, and keep your own backups.',
-    user: { title: 'For your user, without root', text: 'Needs the package `bubblewrap`, which keeps games away from your files.' },
-    system: { title: 'For the whole system', text: 'As root, each server gets a user id of its own. This isolates more strongly.' },
-    needs: 'Linux on x86-64 or arm64 with systemd, and `curl`.',
+    user: { title: 'For your own account, without root', text: 'Needs the package `bubblewrap`, which keeps games away from your files. Ubuntu 24.04 also needs [a profile for it](repo:docs/install.md#normal-user-or-root).' },
+    system: { title: 'For the whole system', text: 'Installed as root. Each server gets a user id of its own, which isolates more strongly.' },
+    needs: 'Linux on x86-64 or arm64 with systemd, and `curl`. Games from Steam, Bedrock and Terraria need x86-64.',
     then: 'The installer checks the SHA-256 of the download, sets up a service, and prints an address and a setup code. Open the address, enter the code, choose a game.',
     dry: 'To see first what it would do:',
     source: 'From source',
