@@ -24,7 +24,12 @@ def about:
 	};
 def metric($id; $unit; $en; $id_; $explain_en; $explain_id):
 	{id: $id, unit: $unit, lower_is_better: true, label: {en: $en, id: $id_}, explain: {en: $explain_en, id: $explain_id}};
-. as $runs | {
+# A panel can make the browser load things from elsewhere: reCAPTCHA, in the
+# case of Pterodactyl. What that sends depends on who is asking, so only what
+# the panel itself sends is compared. The runs have both.
+def own_page: .metrics.login_page_bytes = .page.bytes - (.page.bytes_from_other_hosts // 0)
+	| .metrics.login_page_requests = .page.requests - .page.from_other_hosts;
+map(select(.contender | IN("gapura", "pterodactyl", "pelican")) | own_page) as $runs | {
 	sample: false,
 	measured_at: ($runs | map(.date[:10]) | max),
 	runner: "\($runner): \($runs[0].machine.cpus) virtual CPUs, \($runs[0].machine.memory / 1073741824 | round) GB of memory",
@@ -37,29 +42,29 @@ def metric($id; $unit; $en; $id_; $explain_en; $explain_id):
 	}],
 	metrics: [
 		metric("memory_idle"; "bytes"; "Memory at rest"; "Memori saat diam";
-			"Memory of everything that belongs to the panel and its node while nobody uses it and no game runs: web server, database, workers and node. Docker itself is not included.";
-			"Memori semua yang menjadi bagian panel dan node-nya saat tidak ada yang memakai dan tidak ada gim yang berjalan: server web, basis data, worker, dan node. Docker sendiri tidak dihitung."),
+			"Panel, node, database and web server while nobody uses them. Docker is not included.";
+			"Panel, node, database, dan web server saat tidak dipakai. Docker tidak dihitung."),
 		metric("memory_docker"; "bytes"; "Memory of Docker"; "Memori Docker";
-			"What the Docker engine uses in addition. If Docker already runs on your machine for something else, most of this is not extra.";
-			"Tambahan memori untuk mesin Docker. Kalau Docker memang sudah berjalan di mesin Anda untuk keperluan lain, sebagian besar angka ini bukan beban baru."),
+			"The Docker engine comes on top, unless your machine already runs it for something else.";
+			"Tambahan untuk mesin Docker, kecuali Docker memang sudah berjalan di mesin Anda."),
 		metric("disk_added"; "bytes"; "Disk space"; "Ruang disk";
-			"Space taken by the installation before the first game: programs, container images and an empty database. The Docker engine itself is not included.";
-			"Ruang yang terpakai setelah pemasangan, sebelum ada gim: program, image kontainer, dan basis data yang masih kosong. Mesin Docker sendiri tidak dihitung."),
+			"Programs, images and an empty database, before the first game and without Docker itself.";
+			"Program, image, dan database kosong, sebelum ada game dan tanpa Docker itu sendiri."),
 		metric("processes"; "count"; "Processes"; "Proses";
 			"Processes that keep running while nothing happens, without those of Docker.";
-			"Proses yang tetap berjalan saat tidak ada kegiatan, tidak termasuk proses Docker."),
-		metric("containers"; "count"; "Containers"; "Kontainer";
-			"Containers the panel itself needs. Game servers come on top.";
-			"Kontainer yang dibutuhkan panel itu sendiri. Server gim menambah lagi."),
+			"Proses yang tetap berjalan saat tidak ada kegiatan, tanpa proses milik Docker."),
+		metric("containers"; "count"; "Containers"; "Container";
+			"Containers the panel itself needs, before the first game server.";
+			"Container yang dibutuhkan panel itu sendiri, sebelum ada server game."),
 		metric("cpu_idle"; "percent"; "Processor time at rest"; "Pemakaian prosesor saat diam";
-			"Processor time used while nobody does anything, as a share of one core. Health checks and scheduled jobs are included.";
-			"Waktu prosesor yang terpakai saat tidak ada yang dikerjakan, dihitung terhadap satu inti. Pemeriksaan kesehatan dan tugas terjadwal ikut dihitung."),
+			"Share of one processor core, with health checks and scheduled jobs included.";
+			"Bagian dari satu inti prosesor, termasuk pemeriksaan kesehatan dan tugas terjadwal."),
 		metric("login_page_bytes"; "bytes"; "First visit to the login page"; "Kunjungan pertama ke halaman masuk";
-			"What a browser with an empty cache downloads to show the login page, compressed as the server sends it.";
-			"Data yang diunduh browser tanpa cache untuk menampilkan halaman masuk, dalam bentuk terkompresi seperti yang dikirim server."),
+			"What the panel sends, compressed, to a browser that has never been there.";
+			"Yang dikirim panel, terkompresi, ke browser yang belum pernah membukanya."),
 		metric("login_page_requests"; "count"; "Requests for the login page"; "Permintaan untuk halaman masuk";
-			"Files and answers the browser asks for during that first visit.";
-			"Jumlah berkas dan jawaban yang diminta browser pada kunjungan pertama itu.")
+			"How often the browser asks the panel for something during that first visit.";
+			"Berapa kali browser meminta sesuatu ke panel pada kunjungan pertama itu.")
 	]
 }' "$dir"/*-[0-9]*.json >"$out"
 
@@ -70,6 +75,6 @@ def show($unit): if . == null then "n/a" elif $unit == "bytes" then
 . as $b | "| | " + (.contenders | map(.name) | join(" | ")) + " |",
 "|---|" + (.contenders | map("---:|") | add),
 (.metrics[] | . as $m | "| \(.label.en) | " + ($b.contenders | map(.metrics[$m.id] as $v |
-	if $v == null then "n/a" elif $v.min == $v.max then $v.median | show($m.unit)
-	else "**\($v.median | show($m.unit))** (\($v.min | show($m.unit)) to \($v.max | show($m.unit)))" end) | join(" | ")) + " |")
+	if $v == null then "n/a" else ([$v.median, $v.min, $v.max] | map(show($m.unit))) as [$median, $min, $max] |
+	"**\($median)**" + if $min == $max then "" else " (\($min) to \($max))" end end) | join(" | ")) + " |")
 ' "$out"

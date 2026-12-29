@@ -5,6 +5,9 @@
 #
 #   sudo bench/run.sh gapura|pterodactyl|pelican [result.json]
 #
+# pterodactyl-native and pelican-native install the same without containers for
+# the panel. They are not part of the comparison; docs/benchmarks.md says why.
+#
 # Needs curl, jq, python3, Google Chrome and, for Gapura, the files of a
 # release in GAPURA_DIST. SETTLE, WINDOW and EVERY are in seconds.
 set -euo pipefail
@@ -33,6 +36,11 @@ else
 	systemctl enable --now docker
 	docker version --format 'client {{.Client.Version}}, server {{.Server.Version}}'
 	[ -z "$(docker ps -aq)" ] || { echo "There are containers already; use a fresh machine." >&2; exit 1; }
+	# On a runner that has just started, something held port 443 for a moment once.
+	for _ in $(seq 30); do
+		[ -n "$(ss -Hltnp '( sport = :80 or sport = :443 )' | tee /dev/stderr)" ] || break
+		sleep 2
+	done
 fi
 
 step "Baseline"
