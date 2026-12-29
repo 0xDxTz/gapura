@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Merges the runs of a benchmark: writes the data of the website and prints the
+# table of docs/benchmarks.md.
+#
+#   bench/merge.sh bench/results/2026-12-29 [site/src/data/benchmark.json]
+set -euo pipefail
+dir=${1:?the directory with the results}
+out=${2:-$dir/benchmark.json}
+
+mkdir -p "$(dirname "$out")"
+jq -s --arg runner "${RUNNER_LABEL:-GitHub Actions, ubuntu-24.04}" '
+def range_of: map(select(. != null)) | if length == 0 then null else sort as $v |
+	{median: (if length % 2 == 1 then $v[length / 2 | floor] else ($v[length / 2 - 1] + $v[length / 2]) / 2 end), min: $v[0], max: $v[-1]} end;
+def about:
+	{
+		gapura: {version: "0.1.0", setup: "Installed by its installer as a system service: panel, web interface, database (SQLite) and node in one process. Docker was off.",
+			notes: ["memory_docker does not apply: Gapura does not use Docker."]},
+		pterodactyl: {version: "Panel 2.0.0, Wings 1.13.6", setup: "The project\u0027s own example Compose file (panel, MariaDB, Redis), with Wings as a system service.",
+			notes: ["2.0 supports MariaDB and MySQL only, so the database server cannot be left out.",
+				"PHP workers start on demand here, so none are left when nobody uses the panel.",
+				"Its login page also loads Google reCAPTCHA by default. That is not counted.",
+				"Without containers for the panel, its other documented way, it used 293 MB of memory at rest (one run)."]},
+		pelican: {version: "Panel 1.0.1, Wings 1.0.0", setup: "The Compose file of its documentation: one container with SQLite, and Wings as a system service.",
+			notes: ["The leanest of the documented Docker setups. The one-command script adds Docker Swarm and Traefik.",
+				"Without containers for the panel, its other documented way, it used 241 MB of memory at rest (one run) and less disk.",
+				"Four PHP workers wait for visitors at all times; that is its default."]}
+	};
+def metric($id; $unit; $en; $id_; $explain_en; $explain_id):
+	{id: $id, unit: $unit, lower_is_better: true, label: {en: $en, id: $id_}, explain: {en: $explain_en, id: $explain_id}};
+# A panel can make the browser load things from elsewhere: reCAPTCHA, in the
+# case of Pterodactyl. What that sends depends on who is asking, so only what
+# the panel itself sends is compared. The runs have both.
+def own_page: .metrics.login_page_bytes = .page.bytes - (.page.bytes_from_other_hosts // 0)
+	| .metrics.login_page_requests = .page.requests - .page.from_other_hosts;
+map(select(.contender | IN("gapura", "pterodactyl", "pelican")) | own_page) as $runs | {
+	sample: false,
+	measured_at: ($runs | map(.date[:10]) | max),
+	runner: "\($runner): \($runs[0].machine.cpus) virtual CPUs, \($runs[0].machine.memory / 1073741824 | round) GB of memory",
+	runs: ($runs | group_by(.contender) | map(length) | min),
+	method_url: "docs/benchmarks.md",
+	contenders: [("gapura", "pterodactyl", "pelican") as $c | ($runs | map(select(.contender == $c))) | select(length > 0) | . as $r | {
+		id: $c, name: $r[0].product.name, version: about[$c].version, setup: about[$c].setup,
+		metrics: ($r[0].metrics | with_entries(.key as $k | .value = ($r | map(.metrics[$k]) | range_of))),
+		notes: about[$c].notes
+	}],
+	metrics: [
+		metric("memory_idle"; "bytes"; "Memory at rest"; "Memori saat diam";
+			"Panel, node, database and web server while nobody uses them. Docker is not included.";
+			"Panel, node, database, dan web server saat tidak dipakai. Docker tidak dihitung."),
+		metric("memory_docker"; "bytes"; "Memory of Docker"; "Memori Docker";
+			"The Docker engine comes on top, unless your machine already runs it for something else.";
+			"Tambahan untuk mesin Docker, kecuali Docker memang sudah berjalan di mesin Anda."),
+		metric("disk_added"; "bytes"; "Disk space"; "Ruang disk";
+			"Programs, images and an empty database, before the first game and without Docker itself.";
+			"Program, image, dan database kosong, sebelum ada game dan tanpa Docker itu sendiri."),
+		metric("processes"; "count"; "Processes"; "Proses";
+			"Processes that keep running while nothing happens, without those of Docker.";
+			"Proses yang tetap berjalan saat tidak ada kegiatan, tanpa proses milik Docker."),
+		metric("containers"; "count"; "Containers"; "Container";
+			"Containers the panel itself needs, before the first game server.";
+			"Container yang dibutuhkan panel itu sendiri, sebelum ada server game."),
+		metric("cpu_idle"; "percent"; "Processor time at rest"; "Pemakaian prosesor saat diam";
+			"Share of one processor core, with health checks and scheduled jobs included.";
+			"Bagian dari satu inti prosesor, termasuk pemeriksaan kesehatan dan tugas terjadwal."),
+		metric("login_page_bytes"; "bytes"; "First visit to the login page"; "Kunjungan pertama ke halaman masuk";
+			"What the panel sends, compressed, to a browser that has never been there.";
+			"Yang dikirim panel, terkompresi, ke browser yang belum pernah membukanya."),
+		metric("login_page_requests"; "count"; "Requests for the login page"; "Permintaan untuk halaman masuk";
+			"How often the browser asks the panel for something during that first visit.";
+			"Berapa kali browser meminta sesuatu ke panel pada kunjungan pertama itu.")
+	]
+}' "$dir"/*-[0-9]*.json >"$out"
+
+jq -r '
+def show($unit): if . == null then "n/a" elif $unit == "bytes" then
+	(if . >= 1e8 then . / 1e6 | round | tostring + " MB" elif . >= 1e6 then . / 1e5 | round / 10 | tostring + " MB" else . / 1e3 | round | tostring + " kB" end)
+	elif $unit == "percent" then "\(.) %" else tostring end;
+. as $b | "| | " + (.contenders | map(.name) | join(" | ")) + " |",
+"|---|" + (.contenders | map("---:|") | add),
+(.metrics[] | . as $m | "| \(.label.en) | " + ($b.contenders | map(.metrics[$m.id] as $v |
+	if $v == null then "n/a" else ([$v.median, $v.min, $v.max] | map(show($m.unit))) as [$median, $min, $max] |
+	"**\($median)**" + if $min == $max then "" else " (\($min) to \($max))" end end) | join(" | ")) + " |")
+' "$out"

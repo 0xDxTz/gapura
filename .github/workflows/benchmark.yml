@@ -1,0 +1,73 @@
+name: Benchmark
+
+# What Gapura, Pterodactyl and Pelican cost a machine. docs/benchmarks.md
+# explains it; every run gets a machine of its own.
+on:
+  workflow_dispatch:
+    inputs:
+      contenders:
+        description: Which ones, as a JSON list
+        default: '["gapura", "pterodactyl", "pelican"]'
+      runs:
+        description: Runs of each, as a JSON list; [0] is a quick trial
+        default: '[1, 2, 3]'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        contender: ${{ fromJSON(inputs.contenders) }}
+        run: ${{ fromJSON(inputs.runs) }}
+    name: ${{ matrix.contender }} ${{ matrix.run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.run == 0 && 6 || 11 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: The release of Gapura
+        if: matrix.contender == 'gapura'
+        run: gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --dir dist && cd dist && sha256sum --check checksums.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Install and measure
+        env:
+          CONTENDER: ${{ matrix.contender }}
+          RUN: ${{ matrix.run }}
+        run: |
+          mkdir -p out
+          quick=()
+          [ "$RUN" != 0 ] || quick=(SETTLE=20 WINDOW=30)
+          sudo "ImageVersion=$ImageVersion" "${quick[@]}" bench/run.sh "$CONTENDER" "out/$CONTENDER-$RUN.json"
+      - name: What went wrong
+        if: failure()
+        run: |
+          systemctl status wings gapura docker --no-pager | tail -n 60 || true
+          sudo journalctl -u wings -n 40 --no-pager -o cat || true
+          sudo docker ps -a || true
+          for c in $(sudo docker ps -aq); do sudo docker logs --tail 30 "$c" 2>&1 || true; done
+          mkdir -p out && sudo cp -r /var/tmp/gapura-bench out/state && sudo rm -f out/state/product.json && sudo chmod -R a+rX out || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        # A repeated job must not leave two of the same name behind.
+        with: { name: "${{ matrix.contender }}-${{ matrix.run }}-attempt-${{ github.run_attempt }}", path: out, retention-days: 14 }
+
+  merge:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: results, merge-multiple: true }
+      - run: bench/merge.sh results | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: results, path: results, retention-days: 14 }
