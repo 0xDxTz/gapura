@@ -29,3 +29,6 @@ Adding a game? You only need a YAML file, see [docs/templates.md](docs/templates
   A bug fix comes with a test that fails without it.
 - Comments say why, not what.
 - New dependencies need a reason in the pull request.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `fix(backup): skip folders that vanish`. Types are
+  `feat`, `fix`, `docs`, `test`, `perf`, `refactor`, `style`, `build`, `ci` and `chore`; the scope is the part you touched. Pull requests are
+  squashed, so their title has to read like that too.
