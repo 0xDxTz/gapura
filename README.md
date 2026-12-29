@@ -132,6 +132,9 @@ says where they are ahead, and [what each costs your machine at rest](docs/bench
 contribution is testing a template that is not verified yet, which takes no code at all. Please report security problems
 [privately](SECURITY.md).
 
+Most of the code was written with AI agents, under the direction of one person. That is one more reason why the tests, the
+[benchmark](docs/benchmarks.md) and the list of what is untested are public. A second pair of eyes is welcome.
+
 ## Licence
 
 [MIT](LICENSE). The binary also contains the work of others, among it the fonts Plus Jakarta Sans and JetBrains Mono (SIL Open

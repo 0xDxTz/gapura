@@ -127,6 +127,9 @@ Awal yang bagus: uji templat yang belum terverifikasi, tidak perlu menulis kode 
 [satu berkas YAML](docs/templates.md). Issue berbahasa Indonesia boleh. Untuk celah keamanan, tolong
 [laporkan secara tertutup](SECURITY.md).
 
+Sebagian besar kodenya ditulis dengan agen AI, dengan arahan satu orang. Itu satu alasan lagi mengapa pengujian,
+[benchmark](docs/benchmarks.md), dan daftar yang belum teruji kami buka semua. Kalau Anda mau ikut memeriksa kodenya, silakan.
+
 ## Lisensi
 
 [MIT](LICENSE). Programnya juga memuat karya orang lain, antara lain font Plus Jakarta Sans dan JetBrains Mono (SIL Open Font License)
