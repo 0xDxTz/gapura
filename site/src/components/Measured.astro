@@ -1,6 +1,6 @@
 ---
 /** Bars from data/benchmark.json. Every sentence here is computed, so it stays true when the numbers change. */
-import { behind, benchmark, cell, contenders, metrics, show, type Metric } from '../data/benchmark'
+import { PELICAN_NATIVE_MEMORY, behind, benchmark, cell, contenders, metrics, show, type Metric } from '../data/benchmark'
 import { PUBLIC } from '../data/site'
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
@@ -59,7 +59,10 @@ const share = (m: Metric, median: number) => {
     </div>
     <div class="says">
       <p>{behind.length ? t.behind(list) : t.ahead}</p>
-      <p>{t.limits}</p>
+      <h3>{t.limitsTitle}</h3>
+      <ul class="limits">
+        {t.limits(show(lang, 'bytes', PELICAN_NATIVE_MEMORY)).map((x) => <li>{x}</li>)}
+      </ul>
       <p class="fine">{t.method(date, benchmark.runner, benchmark.runs)} <Fragment set:html={rich(t.more)} /></p>
       <details>
         <summary>{t.table}</summary>
@@ -198,7 +201,13 @@ const share = (m: Metric, median: number) => {
     max-width: 68ch;
     margin-top: clamp(48px, 6vw, 80px);
   }
-  .says > p:not(.fine) {
+  .says > h3 {
+    margin-top: 28px;
+  }
+  .limits li {
+    padding-block: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 1rem;
     color: var(--ink-2);
   }
   .headline {

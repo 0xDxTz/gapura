@@ -38,6 +38,12 @@ export const cell = (lang: Lang, metric: Metric, contender: Contender): string =
   return metric.id === 'memory_docker' ? t.unused : t.missing
 }
 
+/**
+ * Pelican's memory without containers for the panel: one run, so not part of
+ * the data. From "Installations without containers" in docs/benchmarks.md.
+ */
+export const PELICAN_NATIVE_MEMORY = 241e6
+
 /** Where Gapura is beaten, with the best of the others: said on the page, whatever the numbers become. */
 export const behind = metrics.flatMap((metric) => {
   const own = contenders[0]!.metrics[metric.id]
