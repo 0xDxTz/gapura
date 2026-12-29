@@ -9,7 +9,7 @@ Tanpa Docker, tanpa PHP, tanpa server database. Root pun hanya kalau Anda mau.
 > **Ini versi alfa pertama.** Pakai dulu untuk server yang tidak apa-apa kalau hilang, dan simpan cadangan Anda sendiri.
 > Yang belum ada dan belum teruji kami tulis terang-terangan di bagian [Status](#status).
 
-[English](README.md) · [Pemasangan](docs/install.md) · [Perbandingan dengan Pterodactyl dan Pelican](docs/comparison.md) · [Rencana](docs/roadmap.md)
+[English](README.md) · [Pemasangan](docs/install.md) · [Perbandingan dengan Pterodactyl, Pelican, dan Calagopus](docs/comparison.md) · [Rencana](docs/roadmap.md)
 
 Dokumentasi lengkap masih berbahasa Inggris. Antarmuka panelnya sudah tersedia dalam bahasa Indonesia.
 
@@ -108,7 +108,8 @@ Semuanya masih baru, dan baru dicoba sejauh ini:
 **Kodenya belum pernah diaudit.** Target kami tertulis di [model keamanan](docs/architecture.md#security-model).
 
 Kalau Anda butuh yang sudah terbukti, [Pterodactyl](https://pterodactyl.io) dan [Pelican](https://pelican.dev) sudah
-matang dan bagus. Di [perbandingan](docs/comparison.md) kami tulis di mana mereka lebih unggul.
+matang dan bagus. [Calagopus](https://calagopus.com) lebih muda, ditulis dengan Rust, dan dibuat untuk banyak pengguna sekaligus. Di
+[perbandingan](docs/comparison.md) kami tulis di mana mereka lebih unggul, dan [beban tiap panel saat menganggur](docs/benchmarks.md) sudah kami ukur.
 
 ## Ikut membantu
 

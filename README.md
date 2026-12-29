@@ -9,7 +9,7 @@ No Docker, no PHP, no database server, and root only if you want it.
 > **This is a first alpha.** Use it for servers you can afford to lose, and keep your own backups. What is
 > missing or untested is listed under [Status](#status).
 
-[Bahasa Indonesia](README.id.md) · [Install](docs/install.md) · [Compare with Pterodactyl and Pelican](docs/comparison.md) · [Roadmap](docs/roadmap.md)
+[Bahasa Indonesia](README.id.md) · [Install](docs/install.md) · [Compare with Pterodactyl, Pelican and Calagopus](docs/comparison.md) · [Roadmap](docs/roadmap.md)
 
 ## Try it
 
@@ -104,7 +104,8 @@ All of it is new, and has been tried only this far:
 **Nobody has audited the code.** The [security model](docs/architecture.md#security-model) says what we aim for.
 
 If you need something proven, [Pterodactyl](https://pterodactyl.io) and [Pelican](https://pelican.dev) are mature and
-good. The [comparison](docs/comparison.md) says where they are ahead.
+good. [Calagopus](https://calagopus.com) is younger, written in Rust and built for many users at once. The [comparison](docs/comparison.md)
+says where they are ahead, and [what each costs your machine at rest](docs/benchmarks.md) is measured.
 
 ## Documentation
 
