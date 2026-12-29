@@ -1,7 +1,7 @@
 ---
 import { copy, other, type Lang } from '../i18n'
 import { shot } from '../data/shots'
-import { REPO, at, demo, page } from '../data/site'
+import { PUBLIC, REPO, at, demo, page } from '../data/site'
 import Gate from './Gate.svelte'
 import Logo from './Logo.astro'
 import Shot from './Shot.astro'
@@ -31,7 +31,7 @@ const home = shot('home', lang)
           <a class="button gold" href={demo(lang)} data-demo>{t.hero.demo}</a>
           <a class="button" href="#install">{t.hero.install}</a>
         </p>
-        <p class="note">{t.hero.note}</p>
+        <p class="note">{PUBLIC ? t.hero.note : t.hero.noteSoon}</p>
       </div>
       <div class="gate">
         <div class="cloth" aria-hidden="true"><Gate part="cloth" /></div>
