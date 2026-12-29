@@ -1,33 +1,269 @@
 {
-  "sample": true,
+  "sample": false,
   "measured_at": "2026-12-29",
-  "runner": "a made-up machine",
+  "runner": "GitHub Actions, ubuntu-24.04: 2 virtual CPUs, 8 GB of memory",
   "runs": 3,
   "method_url": "docs/benchmarks.md",
   "contenders": [
-    { "id": "gapura", "name": "Gapura", "version": "0.1.0", "setup": "Placeholder", "notes": [], "metrics": {
-      "memory_idle": { "median": 30000000, "min": 29000000, "max": 31000000 }, "memory_docker": null,
-      "disk_added": { "median": 30000000, "min": 30000000, "max": 30000000 }, "processes": { "median": 1, "min": 1, "max": 1 },
-      "containers": { "median": 0, "min": 0, "max": 0 }, "cpu_idle": { "median": 0.1, "min": 0.1, "max": 0.2 },
-      "login_page_bytes": { "median": 80000, "min": 80000, "max": 80000 } } },
-    { "id": "pterodactyl", "name": "Pterodactyl", "version": "2.0.0", "setup": "Placeholder", "notes": [], "metrics": {
-      "memory_idle": { "median": 300000000, "min": 290000000, "max": 310000000 }, "memory_docker": { "median": 90000000, "min": 88000000, "max": 92000000 },
-      "disk_added": { "median": 900000000, "min": 900000000, "max": 900000000 }, "processes": { "median": 20, "min": 20, "max": 20 },
-      "containers": { "median": 3, "min": 3, "max": 3 }, "cpu_idle": { "median": 0.5, "min": 0.4, "max": 0.6 },
-      "login_page_bytes": { "median": 70000, "min": 70000, "max": 70000 } } },
-    { "id": "pelican", "name": "Pelican", "version": "1.0.1", "setup": "Placeholder", "notes": [], "metrics": {
-      "memory_idle": { "median": 200000000, "min": 190000000, "max": 210000000 }, "memory_docker": { "median": 90000000, "min": 88000000, "max": 92000000 },
-      "disk_added": { "median": 800000000, "min": 800000000, "max": 800000000 }, "processes": { "median": 15, "min": 15, "max": 15 },
-      "containers": { "median": 2, "min": 2, "max": 2 }, "cpu_idle": { "median": 0.4, "min": 0.3, "max": 0.5 },
-      "login_page_bytes": { "median": 200000, "min": 200000, "max": 200000 } } }
+    {
+      "id": "gapura",
+      "name": "Gapura",
+      "version": "0.1.0",
+      "setup": "Installed by its installer as a system service: panel, web interface, database (SQLite) and node in one process. Docker was off.",
+      "metrics": {
+        "memory_idle": {
+          "median": 29995008,
+          "min": 29892608,
+          "max": 30449664
+        },
+        "memory_docker": null,
+        "disk_added": {
+          "median": 21671936,
+          "min": 21671936,
+          "max": 21671936
+        },
+        "processes": {
+          "median": 1,
+          "min": 1,
+          "max": 1
+        },
+        "containers": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "cpu_idle": {
+          "median": 0.01,
+          "min": 0.01,
+          "max": 0.02
+        },
+        "login_page_bytes": {
+          "median": 134750,
+          "min": 134750,
+          "max": 134750
+        },
+        "login_page_requests": {
+          "median": 34,
+          "min": 34,
+          "max": 34
+        }
+      },
+      "notes": [
+        "memory_docker does not apply: Gapura does not use Docker."
+      ]
+    },
+    {
+      "id": "pterodactyl",
+      "name": "Pterodactyl",
+      "version": "Panel 2.0.0, Wings 1.13.6",
+      "setup": "The project's own example Compose file (panel, MariaDB, Redis), with Wings as a system service.",
+      "metrics": {
+        "memory_idle": {
+          "median": 282368000,
+          "min": 282362880,
+          "max": 282616832
+        },
+        "memory_docker": {
+          "median": 157842432,
+          "min": 157370368,
+          "max": 158914560
+        },
+        "disk_added": {
+          "median": 1044500480,
+          "min": 1043812352,
+          "max": 1044512768
+        },
+        "processes": {
+          "median": 10,
+          "min": 10,
+          "max": 10
+        },
+        "containers": {
+          "median": 3,
+          "min": 3,
+          "max": 3
+        },
+        "cpu_idle": {
+          "median": 1.91,
+          "min": 1.74,
+          "max": 1.96
+        },
+        "login_page_bytes": {
+          "median": 417490,
+          "min": 417490,
+          "max": 417490
+        },
+        "login_page_requests": {
+          "median": 87,
+          "min": 87,
+          "max": 87
+        }
+      },
+      "notes": [
+        "2.0 supports MariaDB and MySQL only, so the database server cannot be left out.",
+        "PHP workers start on demand here, so none are left when nobody uses the panel.",
+        "Its login page also loads Google reCAPTCHA by default. That is not counted.",
+        "Without containers for the panel, its other documented way, it used 293 MB of memory at rest (one run)."
+      ]
+    },
+    {
+      "id": "pelican",
+      "name": "Pelican",
+      "version": "Panel 1.0.1, Wings 1.0.0",
+      "setup": "The Compose file of its documentation: one container with SQLite, and Wings as a system service.",
+      "metrics": {
+        "memory_idle": {
+          "median": 341926912,
+          "min": 333378560,
+          "max": 342757376
+        },
+        "memory_docker": {
+          "median": 142214144,
+          "min": 141233152,
+          "max": 142731264
+        },
+        "disk_added": {
+          "median": 754737152,
+          "min": 754683904,
+          "max": 754802688
+        },
+        "processes": {
+          "median": 10,
+          "min": 10,
+          "max": 10
+        },
+        "containers": {
+          "median": 1,
+          "min": 1,
+          "max": 1
+        },
+        "cpu_idle": {
+          "median": 4.19,
+          "min": 3.64,
+          "max": 4.65
+        },
+        "login_page_bytes": {
+          "median": 497677,
+          "min": 497674,
+          "max": 497686
+        },
+        "login_page_requests": {
+          "median": 19,
+          "min": 19,
+          "max": 19
+        }
+      },
+      "notes": [
+        "The leanest of the documented Docker setups. The one-command script adds Docker Swarm and Traefik.",
+        "Without containers for the panel, its other documented way, it used 241 MB of memory at rest (one run) and less disk.",
+        "Four PHP workers wait for visitors at all times; that is its default."
+      ]
+    }
   ],
   "metrics": [
-    { "id": "memory_idle", "unit": "bytes", "lower_is_better": true, "label": { "en": "Memory, idle", "id": "Memori saat menganggur" }, "explain": { "en": "Panel and node together", "id": "Panel dan node bersama" } },
-    { "id": "memory_docker", "unit": "bytes", "lower_is_better": true, "label": { "en": "Memory of the Docker engine", "id": "Memori mesin Docker" }, "explain": { "en": "Listed apart, because it may already be running", "id": "Dipisah, karena mungkin memang sudah berjalan" } },
-    { "id": "disk_added", "unit": "bytes", "lower_is_better": true, "label": { "en": "Disk added", "id": "Tambahan disk" }, "explain": { "en": "After installation", "id": "Setelah pemasangan" } },
-    { "id": "processes", "unit": "count", "lower_is_better": true, "label": { "en": "Processes", "id": "Proses" }, "explain": { "en": "Running while idle", "id": "Yang berjalan saat menganggur" } },
-    { "id": "containers", "unit": "count", "lower_is_better": true, "label": { "en": "Containers", "id": "Kontainer" }, "explain": { "en": "Running while idle", "id": "Yang berjalan saat menganggur" } },
-    { "id": "cpu_idle", "unit": "percent", "lower_is_better": true, "label": { "en": "Processor, idle", "id": "Prosesor saat menganggur" }, "explain": { "en": "Of one core", "id": "Dari satu inti" } },
-    { "id": "login_page_bytes", "unit": "bytes", "lower_is_better": true, "label": { "en": "Sign-in page", "id": "Halaman masuk" }, "explain": { "en": "Downloaded on the first visit", "id": "Yang diunduh saat pertama dibuka" } }
+    {
+      "id": "memory_idle",
+      "unit": "bytes",
+      "lower_is_better": true,
+      "label": {
+        "en": "Memory at rest",
+        "id": "Memori saat diam"
+      },
+      "explain": {
+        "en": "Panel, node, database and web server while nobody uses them. Docker is not included.",
+        "id": "Panel, node, database, dan web server saat tidak dipakai. Docker tidak dihitung."
+      }
+    },
+    {
+      "id": "memory_docker",
+      "unit": "bytes",
+      "lower_is_better": true,
+      "label": {
+        "en": "Memory of Docker",
+        "id": "Memori Docker"
+      },
+      "explain": {
+        "en": "The Docker engine comes on top, unless your machine already runs it for something else.",
+        "id": "Tambahan untuk mesin Docker, kecuali Docker memang sudah berjalan di mesin Anda."
+      }
+    },
+    {
+      "id": "disk_added",
+      "unit": "bytes",
+      "lower_is_better": true,
+      "label": {
+        "en": "Disk space",
+        "id": "Ruang disk"
+      },
+      "explain": {
+        "en": "Programs, images and an empty database, before the first game and without Docker itself.",
+        "id": "Program, image, dan database kosong, sebelum ada game dan tanpa Docker itu sendiri."
+      }
+    },
+    {
+      "id": "processes",
+      "unit": "count",
+      "lower_is_better": true,
+      "label": {
+        "en": "Processes",
+        "id": "Proses"
+      },
+      "explain": {
+        "en": "Processes that keep running while nothing happens, without those of Docker.",
+        "id": "Proses yang tetap berjalan saat tidak ada kegiatan, tanpa proses milik Docker."
+      }
+    },
+    {
+      "id": "containers",
+      "unit": "count",
+      "lower_is_better": true,
+      "label": {
+        "en": "Containers",
+        "id": "Container"
+      },
+      "explain": {
+        "en": "Containers the panel itself needs, before the first game server.",
+        "id": "Container yang dibutuhkan panel itu sendiri, sebelum ada server game."
+      }
+    },
+    {
+      "id": "cpu_idle",
+      "unit": "percent",
+      "lower_is_better": true,
+      "label": {
+        "en": "Processor time at rest",
+        "id": "Pemakaian prosesor saat diam"
+      },
+      "explain": {
+        "en": "Share of one processor core, with health checks and scheduled jobs included.",
+        "id": "Bagian dari satu inti prosesor, termasuk pemeriksaan kesehatan dan tugas terjadwal."
+      }
+    },
+    {
+      "id": "login_page_bytes",
+      "unit": "bytes",
+      "lower_is_better": true,
+      "label": {
+        "en": "First visit to the login page",
+        "id": "Kunjungan pertama ke halaman masuk"
+      },
+      "explain": {
+        "en": "What the panel sends, compressed, to a browser that has never been there.",
+        "id": "Yang dikirim panel, terkompresi, ke browser yang belum pernah membukanya."
+      }
+    },
+    {
+      "id": "login_page_requests",
+      "unit": "count",
+      "lower_is_better": true,
+      "label": {
+        "en": "Requests for the login page",
+        "id": "Permintaan untuk halaman masuk"
+      },
+      "explain": {
+        "en": "How often the browser asks the panel for something during that first visit.",
+        "id": "Berapa kali browser meminta sesuatu ke panel pada kunjungan pertama itu."
+      }
+    }
   ]
 }
