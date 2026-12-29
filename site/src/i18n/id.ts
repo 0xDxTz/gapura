@@ -5,16 +5,16 @@ export const id: Copy = {
   lang: 'id',
   name: 'Bahasa Indonesia',
   meta: {
-    title: 'Gapura: panel server game dalam satu file',
+    title: 'Gapura: panel server game dalam satu berkas',
     description:
       'Jalankan server Minecraft, Terraria, Factorio, dan game lain di mesin Linux Anda sendiri. Satu program, tanpa Docker, PHP, atau server database. Sumber terbuka, versi alfa pertama.',
-    social: ['Panel server game', 'dalam satu file.'],
+    social: ['Panel server game', 'dalam satu berkas.'],
   },
   skip: 'Langsung ke isi',
   nav: { label: 'Utama', compare: 'Bandingkan', install: 'Pasang', source: 'Kode sumber', other: 'English' },
 
   hero: {
-    title: ['Panel server game', 'dalam satu file.'],
+    title: ['Panel server game', 'dalam satu berkas.'],
     lead: 'Jalankan server Minecraft, Terraria, Factorio, dan lainnya di mesin Linux Anda sendiri. Tanpa Docker, tanpa PHP, tanpa server database. Root pun hanya kalau Anda mau.',
     demo: 'Coba demonya',
     install: 'Pasang',
@@ -22,15 +22,15 @@ export const id: Copy = {
   },
 
   demo: {
-    title: 'Antarmuka aslinya, dengan panel rekaan',
-    text: 'Nyalakan server, ketik di konsol, ubah isi file. Server dan pemainnya karangan kami, dan semuanya terjadi di browser Anda.',
+    title: 'Antarmuka aslinya, dengan server rekaan',
+    text: 'Jalankan server, ketik perintah di konsol, ubah isi berkas. Server dan pemainnya rekaan, dan semuanya terjadi di browser Anda.',
     use: 'Pakai di sini',
-    full: 'Buka sehalaman penuh',
+    full: 'Buka di halaman penuh',
     frame: 'Demo Gapura dengan data rekaan',
     straight: 'Langsung lihat',
     places: [
       { path: '/servers/survival', label: 'konsol' },
-      { path: '/servers/survival/files', label: 'file' },
+      { path: '/servers/survival/files', label: 'berkas' },
       { path: '/servers/survival/addons', label: 'plugin' },
       { path: '/servers/new', label: 'server baru' },
       { path: '/admin/nodes', label: 'node' },
@@ -39,14 +39,14 @@ export const id: Copy = {
   },
 
   parts: {
-    title: (pelican, pterodactyl) => `Pasang satu program saja. Pelican butuh ${pelican} bagian, Pterodactyl ${pterodactyl}.`,
+    title: (pelican, pterodactyl) => `Cukup satu program yang berjalan. Pelican butuh ${pelican} bagian, Pterodactyl ${pterodactyl}.`,
     lead: 'Yang harus berjalan di satu mesin yang menjadi panel sekaligus node. Untuk dua panel lainnya, ini cara dengan Docker menurut dokumentasinya.',
     count: (n) => (n === 1 ? 'Satu bagian' : `${n} bagian`),
     stacks: [
       {
         name: 'Gapura',
         parts: [{ name: 'gapura', what: 'panel, antarmuka web, database, dan node' }],
-        note: 'Ia memakai systemd, yang sudah ada di kebanyakan Linux. Tanpa root, ia juga butuh paket kecil `bubblewrap`.',
+        note: 'Gapura memakai systemd, yang sudah ada di kebanyakan Linux. Tanpa root, perlu juga paket kecil `bubblewrap`.',
       },
       {
         name: 'Pelican',
@@ -55,7 +55,7 @@ export const id: Copy = {
           { name: 'Wings', what: 'node-nya' },
           { name: 'Docker', what: 'untuk panel dan tiap game' },
         ],
-        note: '[Pemasang satu perintahnya](https://pelican.dev/docs/panel/install) menyiapkan ini untuk Anda dan menambahkan Traefik, yang mengurus HTTPS.',
+        note: '[Pemasang satu perintahnya](https://pelican.dev/docs/panel/install) menyiapkan semua ini kalau ditambah `--wings`. Ia juga menjalankan Traefik, yang mengurus HTTPS begitu Anda memberinya domain.',
       },
       {
         name: 'Pterodactyl',
@@ -86,7 +86,7 @@ export const id: Copy = {
     ahead: 'Di semua baris ini Gapura yang paling rendah.',
     limitsTitle: 'Yang tidak bisa disimpulkan dari sini',
     limits: (pelican) => [
-      'Soal kecepatan dan beban, tidak ada. Game butuh memori yang sama di ketiganya.',
+      'Kecepatan, beban, dan tambahan memori tiap panel per game yang berjalan tidak kami ukur. Gamenya sendiri butuh memori yang sama di ketiganya.',
       'Docker baru jadi tambahan kalau belum berjalan di mesin Anda.',
       'Di mesin yang hanya menjadi node, untungnya kecil: Wings saja kira-kira seringan Gapura.',
       `Tanpa kontainer untuk panelnya, keduanya lebih hemat disk, dan memori Pelican ${pelican}. Dicoba masing-masing sekali.`,
@@ -111,14 +111,14 @@ export const id: Copy = {
     lead: 'Pilih salah satu, beri nama servernya, lalu panel yang memasangnya. Java dan SteamCMD diunduh kalau gamenya butuh.',
     untested: 'belum dicoba',
     voice: 'suara',
-    other: { name: 'Yang lain', what: 'program yang Anda unggah' },
-    eggs: 'Game Anda tidak ada di sini? Impor egg dari Pterodactyl atau Pelican. Panel mengonversinya dan menyebutkan apa yang perlu dilihat: egg ditulis untuk image Docker, jadi sebagian perlu dibantu.',
-    marked: 'Yang bertanda sudah punya templat, tetapi belum ada yang memastikannya di pemasangan sungguhan.',
+    other: { name: 'Lainnya', what: 'program yang Anda unggah' },
+    eggs: 'Game Anda tidak ada di sini? Impor egg-nya dari Pterodactyl atau Pelican. Egg ditulis untuk image Docker, jadi sebagian perlu disesuaikan; panel menyebutkan apa yang tidak bisa dikonversi.',
+    marked: 'Yang bertanda sudah punya templat, tetapi belum pernah diuji di pemasangan sungguhan.',
   },
 
   restart: {
     title: 'Perbarui panel selagi orang bermain',
-    text: 'Tiap game punya unit systemd sendiri, ditemani proses kecil yang memegang konsolnya. Panel dan node boleh mati lalu menyala lagi tanpa terasa oleh pemain.',
+    text: 'Tiap game punya unit systemd sendiri, ditemani proses kecil yang memegang konsolnya. Panel dan node boleh mati lalu menyala lagi tanpa terasa oleh pemain. Pterodactyl dan Pelican juga begitu, dengan Docker yang memegang gamenya.',
     panel: 'Panel dan node',
     game: 'Game',
     update: 'mulai ulang',
@@ -126,8 +126,8 @@ export const id: Copy = {
   },
 
   home: {
-    title: 'Node di rumah menghubungi panel, tanpa domain atau port terbuka untuk itu',
-    text: 'Jadi komputer nganggur di balik router Anda bisa menjalankan game, juga kalau kena CGNAT, dan Anda mengurusnya dari panel yang sama.',
+    title: 'Node di rumah menghubungi panel, jadi untuk itu tidak perlu domain atau port terbuka',
+    text: 'Jadi komputer yang menganggur di balik router Anda bisa menjalankan game, juga kalau kena CGNAT, dan Anda mengurusnya dari panel yang sama.',
     limit: 'Pemain tetap harus bisa mencapai gamenya: teruskan portnya di router, atau pakai VPN atau tunnel khusus game.',
     figure: 'Siapa yang membuka koneksi',
     ours: 'Gapura',
@@ -138,19 +138,19 @@ export const id: Copy = {
     oursNote: 'Hanya panel yang butuh alamat.',
     theirsNote: 'Node butuh alamat dan port terbuka, juga domain dan sertifikat kalau panelnya memakai HTTPS.',
     oursAlt: 'Browser terhubung ke panel. Node juga menghubungi panel, dari balik router.',
-    theirsAlt: 'Browser terhubung ke panel dan ke node. Panel terhubung ke node.',
+    theirsAlt: 'Browser terhubung ke panel dan ke node. Panel dan node saling menghubungi.',
     router: 'router rumah',
   },
 
   root: {
     title: 'Berjalan tanpa root',
-    text: 'Gapura bekerja sebagai pengguna biasa, dan `bubblewrap` menjaga agar game tidak menyentuh file Anda. Tidak perlu ada daemon yang menguasai mesin.',
+    text: 'Gapura berjalan sebagai pengguna biasa, dan `bubblewrap` menjaga agar game tidak bisa menyentuh berkas Anda. Di Ubuntu 24.04, administrator perlu [mengizinkan bubblewrap](repo:docs/install.md#normal-user-or-root) lebih dulu; sebelum itu, panel memperingatkan bahwa game bisa membaca berkas Anda.',
     more: 'Kalau dipasang sebagai root, isolasinya lebih kuat: tiap server mendapat user id sendiri. Setiap node menunjukkan seberapa kuat ia bisa mengisolasi game, dan apa yang kurang.',
   },
 
   sleep: {
-    title: 'Server Minecraft yang sepi tidur sampai ada yang masuk',
-    text: 'Server Java Edition bisa berhenti setelah beberapa lama tidak ada yang bermain, lalu menyala lagi untuk pemain pertama yang datang. Selama itu memorinya bisa dipakai server lain.',
+    title: 'Server Minecraft yang sepi akan tidur sampai ada yang datang',
+    text: 'Server Java Edition bisa berhenti setelah beberapa lama tidak ada yang bermain. Pemain pertama yang mencoba masuk akan membangunkannya, diminta kembali sebentar lagi, lalu bisa masuk setelah server menyala. Selama tidur, memorinya bisa dipakai server lain.',
     playing: 'dimainkan',
     empty: 'kosong',
     asleep: 'tidur',
@@ -161,22 +161,22 @@ export const id: Copy = {
   },
 
   tools: {
-    title: 'Konsol, file, cadangan, jadwal: alat harian sudah di dalamnya',
+    title: 'Konsol, berkas, cadangan, jadwal: kebutuhan harian sudah tersedia',
     list: [
       ['Konsol', 'langsung, di samping memori, prosesor, dan pemain'],
-      ['File', 'pengelola file dengan editor di browser'],
+      ['Berkas', 'pengelola berkas dengan editor di browser'],
       ['SFTP', 'dengan kata sandi atau kunci SSH'],
-      ['Jadwal', 'perintah, mulai ulang, dan cadangan pada waktunya'],
+      ['Jadwal', 'perintah, mulai ulang, dan cadangan pada waktu yang Anda tentukan'],
       ['Cadangan', 'di node atau di penyimpanan S3, baru dicoba dengan MinIO'],
       ['Database', 'untuk tiap server, di server MySQL atau MariaDB yang Anda sediakan'],
-      ['Anggota', 'teman mendapat izin satu per satu, untuk tiap server'],
-      ['Kuota', 'pengguna membuat server sendiri, sampai batas dari Anda'],
+      ['Anggota', 'teman mendapat izin yang Anda pilih, untuk tiap server'],
+      ['Kuota', 'pengguna membuat server sendiri, sampai batas yang Anda tetapkan'],
       ['Masuk dua langkah', 'dengan kode dari aplikasi'],
-      ['Kunci API', 'semua yang ada di antarmuka bisa lewat API'],
+      ['Kunci API', 'untuk skrip, tanpa akses ke pengaturan akun Anda'],
       ['Catatan aktivitas', 'siapa melakukan apa, dan kapan'],
-      ['Webhook', 'juga ke Discord dan Telegram, yang terakhir baru dicoba dengan tiruan'],
+      ['Webhook', 'juga ke Discord dan Telegram; Telegram baru dicoba dengan tiruan'],
       ['Pindah node', 'server bisa dipindahkan selagi berhenti'],
-      ['Server mati mendadak', 'dinyalakan lagi, beberapa kali'],
+      ['Server crash', 'dinyalakan lagi, sampai beberapa kali'],
       ['Dua bahasa', 'Indonesia dan Inggris, terang dan gelap'],
     ],
     missing: 'Yang tidak ada: ekstensi untuk panel, masuk dengan passkey atau OAuth, jaringan terpisah untuk tiap game, dan node di Windows atau macOS.',
@@ -191,12 +191,12 @@ export const id: Copy = {
   },
 
   moving: {
-    title: 'Bawa serta pengguna, server, dan file Anda',
-    text: 'Gapura membaca panel Pterodactyl atau Pelican yang masih menyala dan menyusun rencana dulu sebelum menyalin apa pun. Panel lama hanya dibaca, kecuali satu arsip sementara untuk tiap server, jadi Anda bisa mencoba dengan satu dulu.',
+    title: 'Bawa pengguna, server, dan berkas dari Pterodactyl atau Pelican',
+    text: 'Gapura membaca panel lama yang masih menyala dan menyusun rencana dulu sebelum menyalin apa pun. Panel lama hanya dibaca, kecuali satu arsip sementara untuk tiap server, jadi Anda bisa mencoba dengan satu dulu.',
     comes: 'Ikut pindah',
-    comesList: ['Pengguna', 'Server beserta file-nya', 'Egg, sebagian besar; yang tidak bisa dikonversi disebutkan'],
+    comesList: ['Pengguna', 'Server beserta berkasnya', 'Egg, sebagian besar; yang tidak bisa dikonversi disebutkan'],
     stays: 'Tidak ikut',
-    staysList: ['Kata sandi', 'Anggota dan jadwal', 'Cadangan lama', 'Isi database'],
+    staysList: ['Kata sandi, kode dua langkah, kunci SSH dan API', 'Hak admin', 'Anggota dan jadwal', 'Cadangan lama', 'Isi database'],
     limit: 'Dicoba dengan panel sungguhan, tetapi dengan tiruan Wings dan instalasi kecil. [Langkahnya](repo:docs/install.md#coming-from-pterodactyl-or-pelican) (bahasa Inggris)',
   },
 
@@ -209,31 +209,31 @@ export const id: Copy = {
     note: 'Di panel, yang dipakai adalah id server, bukan namanya, jadi kainnya tidak berubah saat namanya diganti. Anda juga boleh memilih pola lain.',
     motifs: {
       kawung: 'Buah aren yang dibelah, empat bulatan lonjong bertemu di satu titik.',
-      parang: 'Bilah yang patah, deretan lengkung S yang miring.',
+      parang: 'Deretan lengkung S yang miring, seperti bilah atau ombak.',
       ceplok: 'Satu roset di tiap kotak, terikat ke tetangganya di setiap sudut.',
-      truntum: 'Bintang di langit malam, digambar seorang permaisuri selagi menunggu.',
+      truntum: 'Bintang di langit malam, konon digambar seorang permaisuri selagi menunggu.',
       nitik: 'Kotak-kotak kecil, digambar agar mirip kain tenun.',
       gringsing: 'Sisik naga, salah satu pola tertua.',
     },
   },
 
   compare: {
-    title: 'Yang lain bisa lebih banyak. Gapura minta lebih sedikit.',
+    title: 'Yang lain bisa lebih banyak hal. Gapura butuh lebih sedikit.',
     lead: 'Pterodactyl dan Pelican sudah terbukti dan komunitasnya besar. Gapura masih alfa, tetapi butuh jauh lebih sedikit di sekitarnya.',
     caption: 'Perbandingan Gapura, Pterodactyl, dan Pelican',
-    fold: (rows, theirs) => `Tabelnya: ${rows} hal, dan yang lain lebih unggul di ${theirs} di antaranya`,
+    fold: (rows, theirs) => `Tabelnya: ${rows} hal, dan panel lain unggul di ${theirs} di antaranya`,
     aspect: 'Hal',
     columns: ['Gapura', 'Pterodactyl', 'Pelican'],
     rows: [
       ['Kematangan', 'alfa pertama', '[publik sejak 2015](https://github.com/pterodactyl/panel), 2.0 stabil', '[1.0 stabil](https://github.com/pelican/panel/releases/tag/v1.0.0), berbasis Pterodactyl'],
-      ['Panel butuh', 'tidak ada, SQLite sudah di dalamnya', '[PHP, MariaDB atau MySQL, Redis, web server, queue worker, dan cron](https://docs.pterodactyl.io/v2/panel/requirements)', '[Docker](https://pelican.dev/docs/panel/install), atau PHP dan web server'],
-      ['Node butuh', 'systemd; bubblewrap bila tanpa root', '[Docker](https://docs.pterodactyl.io/v2/wings/installing)', '[Docker](https://pelican.dev/docs/wings/install)'],
-      ['Jalan tanpa root', 'ya', 'cara resminya sebagai layanan root', '[Wings berjalan sebagai root](https://pelican.dev/docs/wings/optional-config)'],
+      ['Panel butuh', 'tidak ada, SQLite sudah di dalamnya', '[PHP, MariaDB atau MySQL, Redis, web server, queue worker, dan cron](https://docs.pterodactyl.io/v2/panel/requirements)', '[Docker](https://pelican.dev/docs/panel/install), atau [PHP, web server, queue worker, dan cron](https://pelican.dev/docs/panel/standalone/getting-started)'],
+      ['Node butuh', 'systemd; bubblewrap bila tanpa root', '[Docker](https://docs.pterodactyl.io/v2/wings/installing)', '[Docker](https://pelican.dev/docs/wings/install) atau [Podman](https://pelican.dev/docs/wings/optional-config)'],
+      ['Berjalan tanpa root', 'ya', '[cara resminya sebagai layanan root](https://docs.pterodactyl.io/v2/wings/installing)', '[cara resminya sebagai layanan root](https://pelican.dev/docs/wings/install)'],
       ['Koneksi ke node', 'node yang menghubungi panel', '[panel dan browser menghubungi node](https://docs.pterodactyl.io/v2/project/how-it-works)', '[panel dan browser menghubungi node](https://pelican.dev/docs/panel/first-server)'],
       ['Isolasi game', 'sandbox systemd atau bubblewrap; jaringannya sama dengan mesin', 'kontainer Docker dengan jaringan sendiri', 'kontainer Docker dengan jaringan sendiri'],
-      ['Game siap pakai', 'lebih dari dua puluh, sebagian besar terverifikasi; bisa mengimpor egg, dengan batasan', '[ratusan egg](https://eggs.pterodactyl.io/)', '[ratusan egg](https://pelican.dev/eggs/)'],
-      ['Plugin dan mod Minecraft', 'bawaan, dari Modrinth dan Hangar', 'bukan bawaan', '[lewat plugin](https://github.com/pelican-dev/plugins), dari Modrinth'],
-      ['Ekstensi untuk panel', 'tidak ada', '[SDK](https://docs.pterodactyl.io/v2/extensions) dan [marketplace](https://pterodactyl.io/marketplace)', '[plugin](https://pelican.dev/docs/panel/advanced/plugins)'],
+      ['Game siap pakai', '{games} game, {tried} di antaranya sudah dicoba, dan {voice} server suara; bisa mengimpor egg, dengan batasan', '[ratusan egg](https://eggs.pterodactyl.io/)', '[ratusan egg](https://pelican.dev/eggs/)'],
+      ['Plugin dan mod Minecraft', 'bawaan, dari Modrinth dan Hangar', 'bukan bawaan; ada add-on dari pihak lain', '[lewat plugin](https://github.com/pelican/plugins), dari Modrinth'],
+      ['Ekstensi untuk panel', 'tidak ada', '[SDK](https://docs.pterodactyl.io/v2/extensions/building) dan [marketplace](https://pterodactyl.io/marketplace)', '[plugin](https://pelican.dev/docs/panel/advanced/plugins)'],
       ['Cara masuk', 'kata sandi, dua langkah', 'kata sandi, dua langkah', 'juga passkey dan OAuth'],
       ['Bahasa', 'Inggris, Indonesia', 'Inggris', '[lebih dari 30](https://github.com/pelican/panel/releases/tag/v1.0.0)'],
       ['Lisensi', 'MIT', 'MIT', 'AGPL-3.0 (panel), MIT (Wings)'],
@@ -245,7 +245,7 @@ export const id: Copy = {
     },
     ours: {
       title: 'Pilih Gapura kalau',
-      list: ['Anda menjalankan server untuk diri sendiri dan teman', 'Anda tidak mau mengurus Docker, PHP, dan database hanya untuk itu', 'Anda tidak punya root di mesinnya, atau enggan memberikannya', 'mesin cadangan Anda ada di balik router rumah'],
+      list: ['Anda menjalankan server untuk diri sendiri dan teman', 'Anda tidak mau mengurus Docker, PHP, dan database hanya untuk itu', 'Anda tidak mau menjalankan daemon sebagai root', 'mesin cadangan Anda ada di balik router rumah'],
     },
   },
 
@@ -254,6 +254,7 @@ export const id: Copy = {
     lead: 'Semuanya masih baru, dan **kodenya belum pernah diaudit.** Kalau Anda butuh yang sudah terbukti, pilih salah satu dari dua yang lain untuk saat ini.',
     head: ['Bagian', 'Sudah dicoba dengan', 'Belum'],
     rows: [
+      ['Tanpa root', 'dicoba langsung di Ubuntu 24.04, dengan profil bubblewrap', 'distribusi lain, pemakaian berbulan-bulan'],
       ['Mode root', 'pengujian otomatis di Ubuntu 24.04 dan 26.04: isolasi, batas sumber daya, pembaruan saat game berjalan', 'distribusi lain, pemakaian berbulan-bulan'],
       ['Game', 'pemasangan sungguhan; panel menandai templat yang lulus', 'templat tanpa tanda, yang mungkin perlu perbaikan'],
       ['Cadangan di S3', 'MinIO', 'AWS, Cloudflare R2, Backblaze'],
@@ -269,9 +270,9 @@ export const id: Copy = {
   install: {
     title: 'Cukup satu perintah untuk memasang',
     warning: 'Pakai versi alfa ini untuk server yang tidak apa-apa kalau hilang, dan simpan cadangan Anda sendiri.',
-    user: { title: 'Untuk pengguna Anda, tanpa root', text: 'Butuh paket `bubblewrap`, supaya game tidak bisa menyentuh file pribadi Anda.' },
-    system: { title: 'Untuk seluruh sistem', text: 'Sebagai root, tiap server mendapat user id sendiri. Isolasinya lebih kuat.' },
-    needs: 'Linux di x86-64 atau arm64 dengan systemd, dan `curl`.',
+    user: { title: 'Untuk akun Linux Anda, tanpa root', text: 'Butuh paket `bubblewrap`, supaya game tidak bisa menyentuh berkas pribadi Anda. Di Ubuntu 24.04 perlu juga [profil untuknya](repo:docs/install.md#normal-user-or-root).' },
+    system: { title: 'Untuk seluruh sistem', text: 'Dipasang sebagai root. Tiap server mendapat user id sendiri, jadi isolasinya lebih kuat.' },
+    needs: 'Linux di x86-64 atau arm64 dengan systemd, dan `curl`. Game dari Steam, Bedrock, dan Terraria butuh x86-64.',
     then: 'Pemasang memeriksa SHA-256 unduhannya, membuat layanan, lalu menampilkan alamat dan kode penyiapan. Buka alamatnya, masukkan kodenya, pilih game.',
     dry: 'Untuk melihat dulu apa yang akan dilakukannya:',
     source: 'Dari kode sumber',
@@ -283,11 +284,10 @@ export const id: Copy = {
   },
 
   contribute: {
-    title: 'Menambah game cukup satu file YAML',
-    text: 'Cara memasangnya, cara menyalakan dan menghentikannya, kapan ia siap, dan apa yang boleh diubah lewat panel. Tidak perlu membuat image.',
+    title: 'Menambah game cukup satu berkas YAML',
+    text: 'Cara memasangnya, cara menyalakan dan menghentikannya, tanda bahwa servernya sudah siap, dan apa yang boleh diubah lewat panel. Tidak perlu membuat image.',
     excerpt: (file: string) => `Dari \`${file}\`, dipersingkat`,
-    test: (names: string) =>
-      `Anda bisa membantu tanpa menulis kode. Templat untuk ${names} belum ada yang memastikan: pasang salah satu, mainkan, lalu ceritakan hasilnya.`,
+    test: (names) => `Anda bisa membantu tanpa menulis kode. Templat ${names} belum pernah diuji: pasang salah satu, mainkan, lalu ceritakan hasilnya.`,
     and: ' dan ',
     tested: 'Semua templat sudah dipastikan. Mencobanya lagi di distribusi lain tetap membantu.',
     templates: 'Cara kerja templat',

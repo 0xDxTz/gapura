@@ -1,16 +1,13 @@
 ---
 /** Everything in templates/, each with the cloth it has in the panel, sewn together. */
-import { template, templates, type Template } from '../data/templates'
+import { counts, template, templates, type Template } from '../data/templates'
 import { copy, type Lang } from '../i18n'
 import Batik from './Batik.svelte'
 const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang).games
 
-const series = (x: Template) => x.game.split(':')[0]!
-const isGame = (x: Template) => x.category !== 'voice' && x.category !== 'generic'
 // Named in the heading, so they have to be there.
 ;['minecraft-paper', 'valheim', 'rust', 'factorio'].forEach(template)
-const tried = new Set(templates.filter((x) => isGame(x) && x.verified).map(series)).size
 const order = ['minecraft-paper', 'minecraft-vanilla', 'minecraft-fabric', 'minecraft-forge', 'minecraft-neoforge', 'minecraft-purpur', 'minecraft-velocity', 'minecraft-bedrock']
 const rank = (x: Template) => (order.includes(x.id) ? order.indexOf(x.id) : x.category === 'voice' ? 200 : x.id === 'generic' ? 300 : 100)
 const all = templates.toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
@@ -20,7 +17,7 @@ const detail = (x: Template) =>
 
 <section id="games">
   <div class="wrap head">
-    <h2>{t.title(tried)}</h2>
+    <h2>{t.title(counts.tried)}</h2>
     <p class="lead">{t.lead}</p>
   </div>
   <ul>

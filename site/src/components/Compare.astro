@@ -1,8 +1,10 @@
 ---
+import { counts } from '../data/templates'
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
 const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang).compare
+const fill = (cell: string) => cell.replace(/\{(games|tried|voice)\}/g, (_, k: keyof typeof counts) => String(counts[k]))
 // Maturity, isolation, ready-made games, extensions, sign-in and languages: "Where they are ahead" in docs/comparison.md.
 const THEIRS = [0, 5, 6, 8, 9, 10]
 if (t.rows.length !== 12) throw new Error('The rows of the comparison changed: check THEIRS in Compare.astro')
@@ -36,7 +38,7 @@ if (t.rows.length !== 12) throw new Error('The rows of the comparison changed: c
           {t.rows.map(([aspect, ...cells]) => (
             <tr>
               <th scope="row">{aspect}</th>
-              {cells.map((c, i) => <td><span class="who" aria-hidden="true">{t.columns[i]}</span><span set:html={rich(c)} /></td>)}
+              {cells.map((c, i) => <td><span class="who" aria-hidden="true">{t.columns[i]}</span><span set:html={rich(fill(c))} /></td>)}
             </tr>
           ))}
         </tbody>

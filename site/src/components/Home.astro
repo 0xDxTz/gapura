@@ -30,7 +30,7 @@ const t = copy(lang).home
                 <path d="M126 30H232" marker-end={`url(#tip-${kind})`} />
                 {kind === 'ours' ? <path d="M200 178 272 58" marker-end={`url(#tip-${kind})`} /> : (
                   <Fragment>
-                    <path d="M280 54 220 174" marker-end={`url(#tip-${kind})`} />
+                    <path d="M280 54 220 174" marker-start={`url(#tip-${kind})`} marker-end={`url(#tip-${kind})`} />
                     <path d="M80 54 140 174" marker-end={`url(#tip-${kind})`} />
                   </Fragment>
                 )}
