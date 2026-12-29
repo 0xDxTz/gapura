@@ -32,6 +32,7 @@
   style:--tint={color || '#8a9a90'}
   width={kind === 'tile' ? size : '100%'}
   height={kind === 'tile' ? size : '100%'}
+  viewBox={kind === 'tile' ? `0 0 ${size} ${size}` : undefined}
   aria-hidden="true"
 >
   <defs>
