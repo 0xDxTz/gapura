@@ -97,7 +97,7 @@ export const en = {
     unused: 'not used',
     none: 'none',
     method: (date: string, runner: string, runs: number) => `Median of ${runs} runs on ${runner}, ${date}. Lower is better, and every scale starts at zero.`,
-    runner: (host: string, cpus: string, memory: string) => `${host} with ${cpus} virtual processors and ${memory} GB of memory`,
+    runner: (host: string, cpus: string, memory: string) => `${host} with ${cpus} virtual processors and ${memory}\u00a0GB of memory`,
     more: '[How it was measured](repo:docs/benchmarks.md), with the script to repeat it.',
     small: 'The rest, at rest too',
     table: 'All numbers, with the lowest and highest run',
@@ -109,7 +109,7 @@ export const en = {
   },
 
   games: {
-    title: (games: number) => `Minecraft, Valheim, Rust, Factorio: ${games} games are ready to choose`,
+    title: (tried: number) => `Minecraft, Valheim, Rust, Factorio: ${tried} games, tried and ready to choose`,
     lead: 'Choose one, give the server a name, and the panel installs it. Java and SteamCMD are fetched when a game needs them.',
     untested: 'not tried yet',
     voice: 'voice',
@@ -223,6 +223,7 @@ export const en = {
     title: 'The others can do more. Gapura asks for less.',
     lead: 'Pterodactyl and Pelican are proven and have large communities. Gapura is an alpha that needs far less around it.',
     caption: 'Gapura, Pterodactyl and Pelican compared',
+    fold: (rows: number, theirs: number) => `The table: ${rows} points, and the others lead in ${theirs} of them`,
     aspect: 'Aspect',
     columns: ['Gapura', 'Pterodactyl', 'Pelican'],
     rows: [

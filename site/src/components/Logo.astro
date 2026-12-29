@@ -14,17 +14,14 @@ const { size = 28 } = Astro.props
 <style>
   .logo {
     display: inline-flex;
-    /* The gate stands on the line the name stands on. */
-    align-items: baseline;
+    align-items: center;
     gap: 10px;
-  }
-  svg {
-    margin-bottom: -2px;
   }
   path {
     fill: var(--gold);
   }
   b {
+    align-self: baseline; /* so that the menu lines up with the name */
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.025em;

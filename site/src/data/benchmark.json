@@ -219,11 +219,11 @@
       "lower_is_better": true,
       "label": {
         "en": "Containers",
-        "id": "Container"
+        "id": "Kontainer"
       },
       "explain": {
         "en": "Containers the panel itself needs, before the first game server.",
-        "id": "Container yang dibutuhkan panel itu sendiri, sebelum ada server game."
+        "id": "Kontainer yang dibutuhkan panel itu sendiri, sebelum ada server game."
       }
     },
     {

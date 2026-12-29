@@ -172,6 +172,7 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
   small {
     margin-left: auto;
     font-size: var(--small);
+    white-space: nowrap;
     color: var(--ink-2);
   }
   .bar {
@@ -329,13 +330,21 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
     color: var(--ink-2);
   }
   @media (max-width: 559px) {
+    figure p {
+      flex-wrap: wrap;
+      gap: 0 10px;
+    }
+    .memory small {
+      font-size: 0.8125rem;
+    }
     .small :is(th, td) {
       padding-left: 8px;
       font-size: 0.8125rem;
     }
     .bar .docker {
-      padding-left: 8px;
-      font-size: 0.8125rem;
+      padding-left: 7px;
+      font-size: 0.75rem;
+      white-space: nowrap;
     }
   }
   @media (min-width: 700px) {
