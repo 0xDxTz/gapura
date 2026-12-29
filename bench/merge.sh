@@ -56,9 +56,9 @@ map(select(.contender | IN("gapura", "pterodactyl", "pelican")) | own_page) as $
 		metric("processes"; "count"; "Processes"; "Proses";
 			"Processes that keep running while nothing happens, without those of Docker.";
 			"Proses yang tetap berjalan saat tidak ada kegiatan, tanpa proses milik Docker."),
-		metric("containers"; "count"; "Containers"; "Container";
+		metric("containers"; "count"; "Containers"; "Kontainer";
 			"Containers the panel itself needs, before the first game server.";
-			"Container yang dibutuhkan panel itu sendiri, sebelum ada server game."),
+			"Kontainer yang dibutuhkan panel itu sendiri, sebelum ada server game."),
 		metric("cpu_idle"; "percent"; "Processor time at rest"; "Pemakaian prosesor saat diam";
 			"Share of one processor core, with health checks and scheduled jobs included.";
 			"Bagian dari satu inti prosesor, termasuk pemeriksaan kesehatan dan tugas terjadwal."),

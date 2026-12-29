@@ -95,7 +95,7 @@ export const id: Copy = {
     unused: 'tidak dipakai',
     none: 'tidak ada',
     method: (date, runner, runs) => `Median dari ${runs} kali pengukuran di ${runner}, ${date}. Makin rendah makin baik, dan semua skala mulai dari nol.`,
-    runner: (host, cpus, memory) => `${host} dengan ${cpus} prosesor virtual dan memori ${memory} GB`,
+    runner: (host, cpus, memory) => `${host} dengan ${cpus} prosesor virtual dan memori ${memory}\u00a0GB`,
     more: '[Cara mengukurnya](repo:docs/benchmarks.md), lengkap dengan skrip untuk mengulanginya.',
     small: 'Sisanya, juga saat menganggur',
     table: 'Semua angka, dengan hasil terendah dan tertinggi',
@@ -107,7 +107,7 @@ export const id: Copy = {
   },
 
   games: {
-    title: (games) => `Minecraft, Valheim, Rust, Factorio: ${games} game tinggal Anda pilih`,
+    title: (tried) => `Minecraft, Valheim, Rust, Factorio: ${tried} game sudah dicoba, tinggal Anda pilih`,
     lead: 'Pilih salah satu, beri nama servernya, lalu panel yang memasangnya. Java dan SteamCMD diunduh kalau gamenya butuh.',
     untested: 'belum dicoba',
     voice: 'suara',
@@ -221,6 +221,7 @@ export const id: Copy = {
     title: 'Yang lain bisa lebih banyak. Gapura minta lebih sedikit.',
     lead: 'Pterodactyl dan Pelican sudah terbukti dan komunitasnya besar. Gapura masih alfa, tetapi butuh jauh lebih sedikit di sekitarnya.',
     caption: 'Perbandingan Gapura, Pterodactyl, dan Pelican',
+    fold: (rows, theirs) => `Tabelnya: ${rows} hal, dan yang lain lebih unggul di ${theirs} di antaranya`,
     aspect: 'Hal',
     columns: ['Gapura', 'Pterodactyl', 'Pelican'],
     rows: [
