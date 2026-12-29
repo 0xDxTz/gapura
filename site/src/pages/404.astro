@@ -1,0 +1,44 @@
+---
+import Logo from '../components/Logo.astro'
+import { at, page } from '../data/site'
+import { LANGS, copy } from '../i18n'
+import Base from '../layouts/Base.astro'
+---
+
+<Base lang="en" title="Gapura" plain>
+  <script is:inline define:vars={{ demo: at('/demo/') }}>
+    // Hosts with one 404 page for everything, such as GitHub Pages: hand deep links of the demo to the demo.
+    if (location.pathname.startsWith(demo)) location.replace(demo + '?open=' + encodeURIComponent(location.pathname.slice(demo.length - 1) + location.search))
+  </script>
+  <main id="content" class="wrap">
+    <Logo />
+    {LANGS.map((lang) => {
+      const t = copy(lang).notFound
+      return (
+        <section lang={lang}>
+          {lang === 'en' ? <h1>{t.title}</h1> : <h2>{t.title}</h2>}
+          <p>{t.text} <a href={page(lang)}>{t.home}</a></p>
+        </section>
+      )
+    })}
+  </main>
+</Base>
+
+<style>
+  main {
+    display: grid;
+    gap: 48px;
+    padding-block: 96px;
+  }
+  h1,
+  h2 {
+    margin-bottom: 12px;
+    font-size: var(--h2);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.032em;
+  }
+  h2 {
+    font-size: var(--h3);
+  }
+</style>

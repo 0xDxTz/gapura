@@ -5,7 +5,7 @@ LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT)
 
 OUT     ?= bin/gapura
 
-.PHONY: build go web demo types dev check test budget release-local clean
+.PHONY: build go web demo site site-dev types dev check test budget release-local clean
 
 build: web go                                    ## one binary with the UI inside
 
@@ -20,6 +20,15 @@ web: web/node_modules
 
 demo: web/node_modules                           ## static demo in web/dist-demo, no server needed
 	cd web && npm run build:demo
+
+site/node_modules: site/package-lock.json
+	cd site && npm ci && touch node_modules
+
+site: web/node_modules site/node_modules         ## landing page and demo in site/dist, see site/README.md
+	cd site && npm run check && npm run build
+
+site-dev: site/node_modules                      ## landing page with hot reload on :4321, without the demo
+	cd site && npm run dev
 
 types:                                           ## Go API types -> TypeScript
 	go run github.com/gzuidhof/tygo@v0.2.21 generate
@@ -47,4 +56,4 @@ release-local: web                               ## the files of a release, in d
 	VERSION='$(VERSION)' sh packaging/release.sh
 
 clean:
-	rm -rf bin dist web/dist/assets web/dist-demo
+	rm -rf bin dist web/dist/assets web/dist-demo site/dist
