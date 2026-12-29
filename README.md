@@ -73,7 +73,8 @@ to stay alive. Players connect to the games directly. More in [docs/architecture
 What works today:
 
 - **Servers.** Install and run them, live console, file manager with editor, SFTP with password or SSH key, schedules, and moving a
-  server to another node. Minecraft: Java Edition servers can sleep while nobody plays and wake up when somebody joins.
+  server to another node. Minecraft: Java Edition servers can sleep while nobody plays and wake up when somebody joins; that first
+  player is asked to come back in a moment.
 - **Plugins and mods** for Minecraft: find, install and update them from Modrinth and Hangar.
 - **Backups** on the node or in S3-compatible storage.
 - **Databases** for servers, on a MySQL or MariaDB server that you provide.
@@ -91,6 +92,7 @@ All of it is new, and has been tried only this far:
 | | Tried with | Not yet |
 |---|---|---|
 | Root mode | an automatic test on Ubuntu 24.04 and 26.04: isolation, limits, upgrade while a game runs | other distributions, months of use |
+| Without root | by hand on Ubuntu 24.04, with the profile for bubblewrap that [Ubuntu needs](docs/install.md) | other distributions |
 | Games | real installations; the panel marks each template that passed, by now most of them | the unmarked ones, which follow the vendor's instructions and may need a fix |
 | Backups in S3 | MinIO | AWS, Cloudflare R2, Backblaze |
 | Databases | MariaDB 10.11 and 11.8, MySQL 8.0 and 8.4 | |

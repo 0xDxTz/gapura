@@ -1,12 +1,12 @@
 # Gapura
 
 **Panel server game dalam satu berkas.** Jalankan server Minecraft, Terraria, Factorio, dan lainnya di mesin Linux
-milikmu sendiri, lalu urus semuanya dari browser: konsol, berkas, cadangan, jadwal, sampai akses untuk teman.
-Tanpa Docker, tanpa PHP, tanpa server database. Root pun hanya kalau kamu mau.
+milik Anda sendiri, lalu urus semuanya dari browser: konsol, berkas, cadangan, jadwal, sampai akses untuk teman.
+Tanpa Docker, tanpa PHP, tanpa server database. Root pun hanya kalau Anda mau.
 
 ![Daftar server di Gapura, tema gelap](docs/images/home-dark.png)
 
-> **Ini versi alfa pertama.** Pakai dulu untuk server yang tidak apa-apa kalau hilang, dan simpan cadanganmu sendiri.
+> **Ini versi alfa pertama.** Pakai dulu untuk server yang tidak apa-apa kalau hilang, dan simpan cadangan Anda sendiri.
 > Yang belum ada dan belum teruji kami tulis terang-terangan di bagian [Status](#status).
 
 [English](README.md) · [Pemasangan](docs/install.md) · [Perbandingan dengan Pterodactyl dan Pelican](docs/comparison.md) · [Rencana](docs/roadmap.md)
@@ -16,7 +16,7 @@ Dokumentasi lengkap masih berbahasa Inggris. Antarmuka panelnya sudah tersedia d
 ## Coba dulu
 
 Siapkan Linux, [Go](https://go.dev/dl/) 1.26.12 ke atas, [Node.js](https://nodejs.org) 22 ke atas, dan paket
-`bubblewrap` supaya game tidak bisa menyentuh berkas pribadimu.
+`bubblewrap` supaya game tidak bisa menyentuh berkas pribadi Anda.
 
 ```sh
 git clone https://github.com/0xDxTz/game-panel gapura && cd gapura
@@ -77,10 +77,11 @@ game ikut mati. Pemain tersambung langsung ke game. Selengkapnya di [docs/archit
 Yang sudah jalan:
 
 - **Server.** Pasang dan jalankan, konsol langsung, pengelola berkas dengan editor, SFTP dengan kata sandi atau kunci SSH, jadwal, sampai
-  memindahkan server ke node lain. Server Minecraft: Java Edition bisa tidur saat sepi dan bangun sendiri begitu ada yang masuk.
+  memindahkan server ke node lain. Server Minecraft: Java Edition bisa tidur saat sepi dan bangun begitu ada yang masuk;
+  pemain pertama itu diminta masuk lagi sebentar kemudian.
 - **Plugin dan mod** Minecraft: cari, pasang, dan perbarui dari Modrinth dan Hangar.
 - **Cadangan** di node atau di penyimpanan yang kompatibel dengan S3.
-- **Database** untuk server, di server MySQL atau MariaDB yang kamu sediakan.
+- **Database** untuk server, di server MySQL atau MariaDB yang Anda sediakan.
 - **Orang lain.** Anggota dengan izin satuan, kuota agar pengguna bisa membuat server sendiri, login dua langkah, kunci API, catatan aktivitas.
 - **Kabar ke luar.** Halaman status publik dan lencana untuk tiap server, webhook, pesan ke Discord dan Telegram.
 - **Pindahan.** Ambil pengguna, server, dan berkas dari panel Pterodactyl atau Pelican yang masih menyala.
@@ -94,6 +95,7 @@ Semuanya masih baru, dan baru dicoba sejauh ini:
 
 | | Sudah dicoba dengan | Belum |
 |---|---|---|
+| Tanpa root | dicoba langsung di Ubuntu 24.04, dengan profil bubblewrap yang [dibutuhkan Ubuntu](docs/install.md) | distribusi lain |
 | Mode root | pengujian otomatis di Ubuntu 24.04 dan 26.04: isolasi, batas sumber daya, pembaruan saat game berjalan | distribusi lain, pemakaian berbulan-bulan |
 | Game | pemasangan sungguhan; panel menandai templat yang lulus, sekarang sudah sebagian besar | templat tanpa tanda, yang mengikuti petunjuk pembuat game dan mungkin perlu perbaikan |
 | Cadangan di S3 | MinIO | AWS, Cloudflare R2, Backblaze |
@@ -105,12 +107,12 @@ Semuanya masih baru, dan baru dicoba sejauh ini:
 
 **Kodenya belum pernah diaudit.** Target kami tertulis di [model keamanan](docs/architecture.md#security-model).
 
-Kalau kamu butuh yang sudah terbukti, [Pterodactyl](https://pterodactyl.io) dan [Pelican](https://pelican.dev) sudah
+Kalau Anda butuh yang sudah terbukti, [Pterodactyl](https://pterodactyl.io) dan [Pelican](https://pelican.dev) sudah
 matang dan bagus. Di [perbandingan](docs/comparison.md) kami tulis di mana mereka lebih unggul.
 
 ## Ikut membantu
 
-`make dev` menjalankan panel yang langsung berubah saat kodenya kamu ubah; [CONTRIBUTING.md](CONTRIBUTING.md) cuma satu halaman.
+`make dev` menjalankan panel yang langsung berubah saat kodenya Anda ubah; [CONTRIBUTING.md](CONTRIBUTING.md) cuma satu halaman.
 Awal yang bagus: uji templat yang belum terverifikasi, tidak perlu menulis kode sama sekali. Menambah game baru juga cukup
 [satu berkas YAML](docs/templates.md). Issue berbahasa Indonesia boleh. Untuk celah keamanan, tolong
 [laporkan secara tertutup](SECURITY.md).
