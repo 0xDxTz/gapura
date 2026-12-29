@@ -2,6 +2,7 @@
 import type * as T from '$lib/api'
 import * as db from './data'
 import { addActivity, type Runner } from './engine'
+import type { Jar } from './files'
 import { gameOf } from './minecraft'
 import { record } from './past'
 import { ago, int, newId, nowIso, pick } from './random'
@@ -94,7 +95,7 @@ export function makeAddons(d: T.ServerDetail): T.Addon[] {
       return [from(MODS, 'fabric-api', '0.139.0'), from(MODS, 'lithium'), from(MODS, 'ferrite-core'), from(MODS, 'c2me-fabric', '0.3.5')]
     case 'survival':
       return [
-        from(PLUGINS, 'luckperms', '5.5.17'), from(PLUGINS, 'essentialsx'), from(PLUGINS, 'worldedit', undefined, { dependency: true }), from(PLUGINS, 'worldguard'),
+        from(PLUGINS, 'luckperms', '5.5.17', { installed_at: ago(2 * 1440 + 305) }), from(PLUGINS, 'essentialsx'), from(PLUGINS, 'worldedit', undefined, { dependency: true }), from(PLUGINS, 'worldguard'),
         from(PLUGINS, 'coreprotect', '23.0'), from(PLUGINS, 'chunky'), from(PLUGINS, 'spark', undefined, { enabled: false }),
       ]
     case 'plots-2':
@@ -108,9 +109,9 @@ export function makeAddons(d: T.ServerDetail): T.Addon[] {
 const OFF = '.disabled'
 /** Where the file of an add-on is now; the game does not load one that ends differently. */
 const fileOf = (a: T.Addon) => a.file + (a.enabled ? '' : OFF)
-export const jarsOf = (d: T.ServerDetail, addons: T.Addon[]): [string, number][] => [
-  ...addons.map((a): [string, number] => [fileOf(a), 420_000 + a.slug.length * 173_111]),
-  ...(d.id === 'survival' ? ([['/plugins/VillageTax.jar', 48_120], ['/plugins/JoinMessages-1.3.jar', 21_904]] as [string, number][]) : []),
+export const jarsOf = (d: T.ServerDetail, addons: T.Addon[]): Jar[] => [
+  ...addons.map((a): Jar => [fileOf(a), 420_000 + a.slug.length * 173_111, a.installed_at]),
+  ...(d.id === 'survival' ? ([['/plugins/VillageTax.jar', 48_120, ago(41_300)], ['/plugins/JoinMessages-1.3.jar', 21_904, ago(77_040)]] as Jar[]) : []),
 ]
 const putFile = (s: Runner, a: T.Addon, p: Project) => s.files.set(fileOf(a), { type: 'file', size: sizeOf(p), mode: '0644', modified: nowIso() })
 

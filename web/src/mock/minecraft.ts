@@ -36,7 +36,11 @@ function command(c: Cast, me: string): string {
 
 function live(c: Cast): Beat[] {
   if (!c.players.length) return []
-  const p = pick(c.players)
+  // Not always about the same few people.
+  const recent: string[] = (c.memo.recent ??= [])
+  const p = pick(c.players.filter((x) => !recent.includes(x)).concat(c.players.length < 5 ? c.players : []))
+  recent.push(p)
+  if (recent.length > Math.min(4, c.players.length - 1)) recent.shift()
   const roll = int(1, 100)
   if (roll <= 26) return talk(c, c.detail.variables.GAMEMODE === 'creative' ? CREATIVE : flavourOf(c) === 'fabric' ? MODDED : MINECRAFT, (who, text) => info(c, `<${who}> ${text}`))
   if (roll <= 66) return flavourOf(c) === 'paper' ? [[0, info(c, `${p} issued server command: ${command(c, p)}`)]] : feats(c, p)
@@ -46,7 +50,7 @@ function live(c: Cast): Beat[] {
 function feats(c: Cast, p: string): Beat[] {
   if (c.detail.variables.GAMEMODE === 'creative') return []
   const roll = int(1, 100)
-  if (roll <= 52) {
+  if (roll <= 60) {
     const done: Set<string> = (c.memo.done ??= new Set())
     const name = pick(ADVANCEMENTS)
     if (done.has(p + name)) return []
