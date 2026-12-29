@@ -1,0 +1,1392 @@
+{
+  "contender": "pterodactyl",
+  "date": "2026-12-29T01:31:56Z",
+  "machine": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "kernel": "7.0.0-1018-aws",
+    "runner_image": "20261129.29.1",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpus": 2,
+    "memory": 8153989120
+  },
+  "settings": {
+    "settle_s": 120,
+    "window_s": 180,
+    "every_s": 5,
+    "warmup_requests": 20
+  },
+  "product": {
+    "name": "Pterodactyl",
+    "versions": {
+      "panel": "v2.0.0",
+      "wings": "v1.13.6",
+      "image": "ghcr.io/pterodactyl/panel@sha256:2df53b61accc529c602cacd4d66f9d2664b9ca47badcd8c70987cd615a4f79f4",
+      "mariadb": "mariadbd  Ver 11.4.14-MariaDB-ubu2404 for debian-linux-gnu on x86_64 (mariadb.org binary distribution)",
+      "redis": "Redis server v=7.4.12 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=97c9b7ac751c8f00",
+      "docker": "28.0.4, overlay2"
+    },
+    "setup": "The project's example Compose file (panel, MariaDB, Redis) and Wings as a system service",
+    "login": "http://10.0.143.112/auth/login"
+  },
+  "disk": {
+    "added": 1043812352,
+    "places": {
+      "/var/lib/docker": 840818688,
+      "/var/lib/containerd": 151552,
+      "/usr/local/bin/wings": 28307456,
+      "/srv/pterodactyl": 174456832,
+      "/opt/pterodactyl": 8192,
+      "/etc/pterodactyl": 8192,
+      "/var/lib/pterodactyl": 45056,
+      "/var/log/pterodactyl": 12288,
+      "/etc/systemd/system/wings.service": 4096
+    },
+    "file_system_grew_by": 1043853312
+  },
+  "page": {
+    "url": "http://10.0.143.112/auth/login",
+    "status": 200,
+    "opened": "http://10.0.143.112/auth/login Pterodactyl",
+    "has_password_field": true,
+    "browser": "Chrome/158.0.8127.88",
+    "bytes": 1590831,
+    "requests": 111,
+    "from_other_hosts": 24,
+    "bytes_from_other_hosts": 1173341,
+    "list": [
+      {
+        "url": "http://10.0.143.112/auth/login",
+        "type": "Document",
+        "status": 200,
+        "bytes": 4401,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/stylesheet.84Aw_rWZ.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 18350,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/main.DSv4yyhf.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 662,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/bundle.KhrLqVBg.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 18197,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/favicons/manifest.json",
+        "type": "Manifest",
+        "status": 200,
+        "bytes": 1229,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/chunk.QTnfLwEv.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1026,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/react.DdMT624J.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 3394,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/client.CbBsCz-R.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 65396,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/theme.ClHZUEfK.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 65737,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/client.gen.Cko0SaUF.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 22609,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/routeTree.DauA7ham.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 12222,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/initReactI18next.CFRemz8F.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 19116,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/jsx-runtime.C-P1bSr0.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 756,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/mutation.8fHTTF7d.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 6175,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/useMutation.CS8F3eE-.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 4371,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queryClient.DSm63s29.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 634,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/circle-alert.AGakW8rM.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 571,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/ext-runtime.sdk-theme.BSxj1LLl.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 955,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/brand.DVP_2jZX.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 458,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/react-dom.BGVIq3mQ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1784,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/useMutationState.KGmN0vLa.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1026,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/route.COOBbLIp.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1512,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/screenNavigation.MEqJOtI6.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1263,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/routeSlots.Ceb5020Z.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 498,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.DgjysneR.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1098,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.CARF2TL9.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1086,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.C-MwR7aE.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1474,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.C-9gEMtF.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1457,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.DTOk99IZ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1530,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.xXOI3kRp.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 2775,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.CIQLyK5O.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1205,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.DDycnhDQ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 2353,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.B0RoRCut.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1026,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.Ckobup8r.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1486,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.5lPPIRR5.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1151,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.CTPtUy4k.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1346,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.r2f8o5Vy.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1488,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.DA894iR_.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 483,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.CIPHNz80.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1311,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.DsDvwXY-.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1057,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.zKbvUPUH.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1058,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.DIw5BfAc.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1564,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.D-RokG3x.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 924,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/pageSearch.CEmvNmKg.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1068,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/search.BEbyfDwu.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1015,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queryClient.CKxA2Lwh.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 2476,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/navigation.y159U-oD.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1441,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queryParameters.cCGG7muB.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1014,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/pagination.QScvpczV.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 927,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/resourceQuery.QwrAi9P1.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 407,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/invalidation.I50aPjeJ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 738,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/useQueries.C5qPORlJ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1879,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/navigation.BaCnKtzv.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1028,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/useNavigationBlocker.DrGRvhmA.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1360,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/layouts.D1Tj-83i.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 3031,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/queries.CzJUZIqd.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 925,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/fixtures.BT9jncX0.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1046,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/state.CD3GBHHv.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 753,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/serverStatus.DgwdCEk-.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 590,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/login.DiI1Y7e0.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1709,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/captcha.w-O5pXRw.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 2839,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/useForm.jEhFW_iV.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 16200,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/forms.Cd5YjuhD.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 879,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/strings.CrfOO5CT.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 609,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/auth.CiGczF02.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 2422,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/controls.CPTek8cf.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 6547,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/useRegisterFieldControl.C-NUtAkg.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1570,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/visuallyHidden.qFDx4eTD.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 3998,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/useValueAsRef.DjkMwfH1.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1280,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/useValueChanged.TTQql2uj.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 772,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/stringifyLocale.CkHjdQTJ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 429,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/Form.CfTORhOs.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 648,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/core.hX5VJhKz.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1089,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/useWebsocketEvent.Cxo9N3fo.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 687,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/server.DeIFrcpC.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 2164,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/fields.D8WZ5aL9.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1056,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/Label.BM5q-IBd.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 630,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/PasswordInput.CQdh8roc.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1437,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/Tooltip.CfkKSyHQ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 10740,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/floating-ui.react-dom.lgvhpI5b.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 7640,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/floating-ui.utils.D1jGKB01.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1114,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/rotate-ccw-key.l1KFALq-.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 848,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/eye.BKu-6TS9.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 955,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/CopyOnClick.BEEHHI0C.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1501,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/favicons/favicon.ico",
+        "type": "Other",
+        "status": 200,
+        "bytes": 2466,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/locales/locale.json?locale=en&namespace=translation&hash=1a2bd2951d7",
+        "type": "Fetch",
+        "status": 200,
+        "bytes": 1402,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api.js?render=6LcJcjwUAAAAAO_Xqjrtj9wWufUpYRnK6BW8lnfn",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1038,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.0.143.112/assets/fonts/ibm-plex-sans-latin-wght-normal.woff2",
+        "type": "Font",
+        "status": 200,
+        "bytes": 45947,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/releases/HzvUlBBhftrPtgXS-eyBM8Au/recaptcha__en.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 883235,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api2/anchor?ar=1&k=6LcJcjwUAAAAAO_Xqjrtj9wWufUpYRnK6BW8lnfn&co=aHR0cDovLzEwLjAuMTQzLjExMjo4MA..&hl=en&v=HzvUlBBhftrPtgXS-eyBM8Au&size=invisible&anchor-ms=20000&execute-ms=30000&ovv=CADq00gF&cb=l84jv5ke6501",
+        "type": "Document",
+        "status": 200,
+        "bytes": 62947,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api2/anchor?ar=1&k=6LcJcjwUAAAAAO_Xqjrtj9wWufUpYRnK6BW8lnfn&co=aHR0cDovLzEwLjAuMTQzLjExMjo4MA..&hl=en&v=HzvUlBBhftrPtgXS-eyBM8Au&theme=light&size=invisible&badge=bottomright&anchor-ms=20000&execute-ms=30000&ovv=CADq00gF&cb=9f98bvmaia48",
+        "type": "Document",
+        "status": 200,
+        "bytes": 28524,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/releases/HzvUlBBhftrPtgXS-eyBM8Au/styles__ltr.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 75099,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/releases/HzvUlBBhftrPtgXS-eyBM8Au/recaptcha__en.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 0,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/releases/HzvUlBBhftrPtgXS-eyBM8Au/styles__ltr.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 0,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/releases/HzvUlBBhftrPtgXS-eyBM8Au/recaptcha__en.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 0,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api2/webworker.js?hl=en&v=HzvUlBBhftrPtgXS-eyBM8Au",
+        "type": "Script",
+        "status": 200,
+        "bytes": 23,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/api2/logo_48.png",
+        "type": "Image",
+        "status": 200,
+        "bytes": 2252,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/roboto/v48/KFO7CnqEu92Fr1ME7kSn66aGLdTylUAMa3yUBA.woff2",
+        "type": "Font",
+        "status": 200,
+        "bytes": 40160,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api2/webworker.js?hl=en&v=HzvUlBBhftrPtgXS-eyBM8Au",
+        "type": "Script",
+        "status": 200,
+        "bytes": 0,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "https://fonts.gstatic.com/s/roboto/v48/KFO7CnqEu92Fr1ME7kSn66aGLdTylUAMa3yUBA.woff2",
+        "type": "Font",
+        "status": 200,
+        "bytes": 0,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/releases/HzvUlBBhftrPtgXS-eyBM8Au/recaptcha__en.js",
+        "type": "Other",
+        "status": 200,
+        "bytes": 0,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/releases/HzvUlBBhftrPtgXS-eyBM8Au/recaptcha__en.js",
+        "type": "Other",
+        "status": 200,
+        "bytes": 0,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api2/bframe?hl=en&v=HzvUlBBhftrPtgXS-eyBM8Au&k=6LcJcjwUAAAAAO_Xqjrtj9wWufUpYRnK6BW8lnfn&bft=0dAIVhkDFMrem6HQXKekOxUlr6dJtYvnC71Yo7XevTk_dNQZY_E7s-fy2B_DG8d2iAISP4mxJPbn9AzCqjHWx8vJ7bLgfisRK5Vw",
+        "type": "Document",
+        "status": 200,
+        "bytes": 2235,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api2/reload?k=6LcJcjwUAAAAAO_Xqjrtj9wWufUpYRnK6BW8lnfn",
+        "type": "XHR",
+        "status": 200,
+        "bytes": 3953,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/api2/refresh_2x.png",
+        "type": "Image",
+        "status": 200,
+        "bytes": 624,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/api2/audio_2x.png",
+        "type": "Image",
+        "status": 200,
+        "bytes": 554,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.gstatic.com/recaptcha/api2/info_2x.png",
+        "type": "Image",
+        "status": 200,
+        "bytes": 689,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api2/payload?p=06AIVhkDHFlfivcXoThWovtp_Gk01xK0nchGEqJG1-BLC3MV--t4jalX5pWos1pjmTk3PWmq5XZkueQ9M7kgy6a43-N5IJdOPPW9KoXyPlu4CcdKGOMMIXkS-yKmSRubnC955nU5y0ln5tieixblrNAXZ_mPgESODizv2MNs8Fc-w8NWDofVqOcs9BGALSU2LGVb_y88d7dI_Z&k=6LcJcjwUAAAAAO_Xqjrtj9wWufUpYRnK6BW8lnfn",
+        "type": "Image",
+        "status": 200,
+        "bytes": 34793,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api2/bframe?hl=en&v=HzvUlBBhftrPtgXS-eyBM8Au&k=6LcJcjwUAAAAAO_Xqjrtj9wWufUpYRnK6BW8lnfn&bft=0dAIVhkDH25PLWxWftaHyGGqhDa-3JDQkaGp9n19DNHgYYxET94CICTF-VP1J_noLwG7VLZtTu7alPkKUWnFb7QkMBp8tlZ-xWIQ",
+        "type": "Document",
+        "status": 200,
+        "bytes": 2233,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api2/reload?k=6LcJcjwUAAAAAO_Xqjrtj9wWufUpYRnK6BW8lnfn",
+        "type": "XHR",
+        "status": 200,
+        "bytes": 3979,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "https://www.google.com/recaptcha/api2/payload?p=06AIVhkDG2JDvrgg7odzNh8yXUq1Z42IrbzriAU8d_KjDV5jScaTYBOhIcnYMWuEIGpRzPyswdqZ9Zbj6fZX0JQ1Sfa8Igg0ftEToFmZLXVycLDVEmfGYyD_5r3_Wc2aAL6c0XwdXrwFgADnloEiKFXv-sTc3u86OSC4pNehpZxq1uWM40TYBpGZBYsdnVE93WIQP3miXZSs0V&k=6LcJcjwUAAAAAO_Xqjrtj9wWufUpYRnK6BW8lnfn",
+        "type": "Image",
+        "status": 200,
+        "bytes": 31003,
+        "encoding": null,
+        "finished": true
+      }
+    ]
+  },
+  "metrics": {
+    "memory_idle": 282362880,
+    "memory_docker": 158914560,
+    "disk_added": 1043812352,
+    "processes": 10,
+    "containers": 3,
+    "cpu_idle": 1.91,
+    "login_page_bytes": 1590831,
+    "login_page_requests": 111
+  },
+  "check": {
+    "memory_mean": 282387124,
+    "memory_min": 282047488,
+    "memory_max": 282932224,
+    "memory_first_minute": 282362880,
+    "memory_last_minute": 282067968,
+    "swapped": 0,
+    "cgroup": {
+      "anon": 183275520,
+      "shmem": 31793152,
+      "file": 45424640,
+      "file_mapped": 5001216,
+      "kernel": 8962048,
+      "current": 238448640
+    },
+    "available_fell_by": 304498688,
+    "docker_before": 111065088,
+    "cpu_docker": 0.44,
+    "strays": 0
+  },
+  "samples": [
+    {
+      "t": 0,
+      "pss": 282326016,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 159051776,
+      "available": 7017107456
+    },
+    {
+      "t": 5,
+      "pss": 282866688,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 159551488,
+      "available": 7013752832
+    },
+    {
+      "t": 10,
+      "pss": 282866688,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 159641600,
+      "available": 6974812160
+    },
+    {
+      "t": 15,
+      "pss": 282338304,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158685184,
+      "available": 7006633984
+    },
+    {
+      "t": 20,
+      "pss": 282338304,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158943232,
+      "available": 7007617024
+    },
+    {
+      "t": 25,
+      "pss": 282338304,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 159168512,
+      "available": 7007391744
+    },
+    {
+      "t": 30,
+      "pss": 282338304,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158922752,
+      "available": 7008976896
+    },
+    {
+      "t": 35,
+      "pss": 282895360,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 158803968,
+      "available": 7008141312
+    },
+    {
+      "t": 40,
+      "pss": 282891264,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 158984192,
+      "available": 7010177024
+    },
+    {
+      "t": 45,
+      "pss": 282362880,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158279680,
+      "available": 7011291136
+    },
+    {
+      "t": 50,
+      "pss": 282362880,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158435328,
+      "available": 7010381824
+    },
+    {
+      "t": 55,
+      "pss": 282362880,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158713856,
+      "available": 7007584256
+    },
+    {
+      "t": 60,
+      "pss": 282362880,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158709760,
+      "available": 7008104448
+    },
+    {
+      "t": 65,
+      "pss": 282903552,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 159021056,
+      "available": 7009882112
+    },
+    {
+      "t": 70,
+      "pss": 282932224,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 159107072,
+      "available": 6993276928
+    },
+    {
+      "t": 75,
+      "pss": 282403840,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158533632,
+      "available": 7007657984
+    },
+    {
+      "t": 80,
+      "pss": 282403840,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158697472,
+      "available": 7007895552
+    },
+    {
+      "t": 85,
+      "pss": 282403840,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158898176,
+      "available": 7009398784
+    },
+    {
+      "t": 90,
+      "pss": 282403840,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158980096,
+      "available": 7010525184
+    },
+    {
+      "t": 95,
+      "pss": 282575872,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 159250432,
+      "available": 7005790208
+    },
+    {
+      "t": 100,
+      "pss": 282575872,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 159369216,
+      "available": 7009116160
+    },
+    {
+      "t": 105,
+      "pss": 282047488,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158484480,
+      "available": 7012503552
+    },
+    {
+      "t": 110,
+      "pss": 282047488,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158631936,
+      "available": 7010205696
+    },
+    {
+      "t": 115,
+      "pss": 282047488,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158812160,
+      "available": 7009009664
+    },
+    {
+      "t": 120,
+      "pss": 282047488,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158779392,
+      "available": 7006121984
+    },
+    {
+      "t": 125,
+      "pss": 282588160,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 159049728,
+      "available": 7008694272
+    },
+    {
+      "t": 130,
+      "pss": 282596352,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 159168512,
+      "available": 6988500992
+    },
+    {
+      "t": 135,
+      "pss": 282067968,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158382080,
+      "available": 7007166464
+    },
+    {
+      "t": 140,
+      "pss": 282067968,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158562304,
+      "available": 7009972224
+    },
+    {
+      "t": 145,
+      "pss": 282067968,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158672896,
+      "available": 7006867456
+    },
+    {
+      "t": 150,
+      "pss": 282067968,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158742528,
+      "available": 7008727040
+    },
+    {
+      "t": 155,
+      "pss": 282592256,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 159115264,
+      "available": 7007895552
+    },
+    {
+      "t": 160,
+      "pss": 282592256,
+      "swap": 0,
+      "processes": 11,
+      "docker_pss": 159250432,
+      "available": 7007469568
+    },
+    {
+      "t": 165,
+      "pss": 282059776,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158705664,
+      "available": 7006965760
+    },
+    {
+      "t": 170,
+      "pss": 282059776,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 158914560,
+      "available": 7007461376
+    },
+    {
+      "t": 175,
+      "pss": 282059776,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 159221760,
+      "available": 7008026624
+    },
+    {
+      "t": 180,
+      "pss": 282059776,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 159262720,
+      "available": 7010033664
+    }
+  ],
+  "processes": [
+    {
+      "group": "pterodactyl-panel-1",
+      "command": "/usr/bin/python3 /usr/bin/supervisord -n -c /etc/supervisord.conf",
+      "pss": 22963200,
+      "rss": 25690112
+    },
+    {
+      "group": "pterodactyl-panel-1",
+      "command": "php-fpm: master process (/usr/local/etc/php-fpm.conf)",
+      "pss": 24153088,
+      "rss": 31318016
+    },
+    {
+      "group": "pterodactyl-panel-1",
+      "command": "nginx: master process /usr/sbin/nginx -g daemon off;",
+      "pss": 2596864,
+      "rss": 7049216
+    },
+    {
+      "group": "pterodactyl-panel-1",
+      "command": "/usr/local/bin/php /app/artisan queue:work --queue=high,standard,low --sleep=3 --tries=3 --timeout=60",
+      "pss": 62585856,
+      "rss": 69734400
+    },
+    {
+      "group": "pterodactyl-panel-1",
+      "command": "/usr/sbin/crond -f -L /dev/stdout -l 5",
+      "pss": 196608,
+      "rss": 659456
+    },
+    {
+      "group": "pterodactyl-panel-1",
+      "command": "nginx: worker process         ",
+      "pss": 1667072,
+      "rss": 3928064
+    },
+    {
+      "group": "pterodactyl-panel-1",
+      "command": "nginx: worker process         ",
+      "pss": 1624064,
+      "rss": 3825664
+    },
+    {
+      "group": "pterodactyl-database-1",
+      "command": "mariadbd",
+      "pss": 127209472,
+      "rss": 127217664
+    },
+    {
+      "group": "pterodactyl-cache-1",
+      "command": "redis-server *:6379          ",
+      "pss": 9973760,
+      "rss": 9981952
+    },
+    {
+      "group": "wings.service",
+      "command": "/usr/local/bin/wings",
+      "pss": 29089792,
+      "rss": 29097984
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock",
+      "pss": 82967552,
+      "rss": 86278144
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port 80 -container-ip 172.20.0.4 -container-port 80 -use-listen-",
+      "pss": 1599488,
+      "rss": 4759552
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip :: -host-port 80 -container-ip 172.20.0.4 -container-port 80 -use-listen-fd",
+      "pss": 1589248,
+      "rss": 4767744
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port 443 -container-ip 172.20.0.4 -container-port 443 -use-liste",
+      "pss": 1574912,
+      "rss": 4751360
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip :: -host-port 443 -container-ip 172.20.0.4 -container-port 443 -use-listen-fd",
+      "pss": 1540096,
+      "rss": 4718592
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd",
+      "pss": 49193984,
+      "rss": 50823168
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd-shim-runc-v2 -namespace moby -id aa2c589e5d4e2ee6965da57692a629324e70d21aa0dcf64b57a13a58f18832cf -a",
+      "pss": 6985728,
+      "rss": 12013568
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd-shim-runc-v2 -namespace moby -id cdaae4e43a8f12aed0d8940ce8802e62da9d93180b4be55200bbfa8f0767b70e -a",
+      "pss": 7131136,
+      "rss": 12161024
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd-shim-runc-v2 -namespace moby -id 1b79f6af510737a9a50f9a5a0d7a88c3c7a166fb1c910e0ee3ca52f5c99faec0 -a",
+      "pss": 6682624,
+      "rss": 11714560
+    }
+  ],
+  "strays": []
+}

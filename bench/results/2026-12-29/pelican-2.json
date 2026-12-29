@@ -1,0 +1,641 @@
+{
+  "contender": "pelican",
+  "date": "2026-12-29T01:31:38Z",
+  "machine": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "kernel": "7.0.0-1020-azure",
+    "runner_image": "20261129.29.1",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 2,
+    "memory": 8317911040
+  },
+  "settings": {
+    "settle_s": 120,
+    "window_s": 180,
+    "every_s": 5,
+    "warmup_requests": 20
+  },
+  "product": {
+    "name": "Pelican",
+    "versions": {
+      "panel": "v1.0.1",
+      "wings": "v1.0.0",
+      "image": "ghcr.io/pelican/panel@sha256:52f8f37351245bf7f8d6ac9a719f6797bf2025399c5116e4f31cc54716f8482f",
+      "docker": "28.0.4, overlay2"
+    },
+    "setup": "The Compose file of its documentation (one container with SQLite) and Wings as a system service",
+    "login": "http://10.1.0.12/login"
+  },
+  "disk": {
+    "added": 754683904,
+    "places": {
+      "/var/lib/docker": 711344128,
+      "/var/lib/containerd": 45056,
+      "/usr/local/bin/wings": 43204608,
+      "/opt/pelican": 8192,
+      "/etc/pelican": 20480,
+      "/var/lib/pelican": 45056,
+      "/var/log/pelican": 12288,
+      "/etc/systemd/system/wings.service": 4096
+    },
+    "file_system_grew_by": 754180096
+  },
+  "page": {
+    "url": "http://10.1.0.12/login",
+    "status": 200,
+    "opened": "http://10.1.0.12/login Login - Pelican",
+    "has_password_field": true,
+    "browser": "Chrome/158.0.8127.88",
+    "bytes": 497686,
+    "requests": 19,
+    "from_other_hosts": 0,
+    "bytes_from_other_hosts": 0,
+    "list": [
+      {
+        "url": "http://10.1.0.12/login",
+        "type": "Document",
+        "status": 200,
+        "bytes": 8284,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/build/assets/app-BcEe22_O.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 84739,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/css/charrafimed/global-search-modal/global-search-modal.css?v=5.0.3.0",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 6138,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/fonts/filament/filament/inter/index.css?v=5.12.7.0",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 865,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/css/filament/filament/app.css?v=5.12.7.0",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 78834,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/fonts/filament/filament/inter/inter-latin-wght-normal-BYOWESKO.woff2",
+        "type": "Font",
+        "status": 200,
+        "bytes": 68306,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/js/filament/actions/actions.js?v=5.12.7.0",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1620,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/js/filament/notifications/notifications.js?v=5.12.7.0",
+        "type": "Script",
+        "status": 200,
+        "bytes": 4341,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/js/filament/schemas/schemas.js?v=5.12.7.0",
+        "type": "Script",
+        "status": 200,
+        "bytes": 2442,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/js/filament/support/support.js?v=5.12.7.0",
+        "type": "Script",
+        "status": 200,
+        "bytes": 70705,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/js/filament/tables/tables.js?v=5.12.7.0",
+        "type": "Script",
+        "status": 200,
+        "bytes": 11214,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/js/filament/filament/echo.js?v=5.12.7.0",
+        "type": "Script",
+        "status": 200,
+        "bytes": 25820,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/js/filament/filament/app.js?v=5.12.7.0",
+        "type": "Script",
+        "status": 200,
+        "bytes": 7245,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/build/assets/app-B1wiCsWi.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 715,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/build/assets/index-D2QQxDSx.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 4578,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/livewire-14703ab3/livewire.min.js?id=13d63228",
+        "type": "Script",
+        "status": 200,
+        "bytes": 90247,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/js/filament/forms/components/text-input/password-reveal.js?v=5.12.7.0",
+        "type": "Script",
+        "status": 200,
+        "bytes": 625,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/pelican.ico",
+        "type": "Other",
+        "status": 200,
+        "bytes": 28869,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.12/livewire-14703ab3/update",
+        "type": "Fetch",
+        "status": 200,
+        "bytes": 2099,
+        "encoding": "gzip",
+        "finished": true
+      }
+    ]
+  },
+  "metrics": {
+    "memory_idle": 333378560,
+    "memory_docker": 141233152,
+    "disk_added": 754683904,
+    "processes": 10,
+    "containers": 1,
+    "cpu_idle": 4.19,
+    "login_page_bytes": 497686,
+    "login_page_requests": 19
+  },
+  "check": {
+    "memory_mean": 337486765,
+    "memory_min": 331633664,
+    "memory_max": 467093504,
+    "memory_first_minute": 335205376,
+    "memory_last_minute": 332125184,
+    "swapped": 0,
+    "cgroup": {
+      "anon": 147599360,
+      "shmem": 62386176,
+      "file": 64839680,
+      "file_mapped": 62386176,
+      "kernel": 5931008,
+      "current": 218542080
+    },
+    "available_fell_by": 319864832,
+    "docker_before": 111776768,
+    "cpu_docker": 0.16,
+    "strays": 0
+  },
+  "samples": [
+    {
+      "t": 0,
+      "pss": 339846144,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 142691328,
+      "available": 7123456000
+    },
+    {
+      "t": 5,
+      "pss": 339846144,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 142695424,
+      "available": 7123222528
+    },
+    {
+      "t": 10,
+      "pss": 339846144,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 142695424,
+      "available": 7122964480
+    },
+    {
+      "t": 15,
+      "pss": 336106496,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 142531584,
+      "available": 7125794816
+    },
+    {
+      "t": 20,
+      "pss": 335180800,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141233152,
+      "available": 7130804224
+    },
+    {
+      "t": 25,
+      "pss": 335205376,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141233152,
+      "available": 6983356416
+    },
+    {
+      "t": 30,
+      "pss": 335205376,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141233152,
+      "available": 7054749696
+    },
+    {
+      "t": 35,
+      "pss": 335205376,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141233152,
+      "available": 7103881216
+    },
+    {
+      "t": 40,
+      "pss": 335205376,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141233152,
+      "available": 7126052864
+    },
+    {
+      "t": 45,
+      "pss": 335209472,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141048832,
+      "available": 7127130112
+    },
+    {
+      "t": 50,
+      "pss": 334300160,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141257728,
+      "available": 7131885568
+    },
+    {
+      "t": 55,
+      "pss": 334300160,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141257728,
+      "available": 7131820032
+    },
+    {
+      "t": 60,
+      "pss": 334300160,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141257728,
+      "available": 7131844608
+    },
+    {
+      "t": 65,
+      "pss": 334300160,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141257728,
+      "available": 7132102656
+    },
+    {
+      "t": 70,
+      "pss": 334300160,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141257728,
+      "available": 7131865088
+    },
+    {
+      "t": 75,
+      "pss": 334300160,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141077504,
+      "available": 7131283456
+    },
+    {
+      "t": 80,
+      "pss": 333329408,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141257728,
+      "available": 7130353664
+    },
+    {
+      "t": 85,
+      "pss": 467093504,
+      "swap": 0,
+      "processes": 12,
+      "docker_pss": 141315072,
+      "available": 6898782208
+    },
+    {
+      "t": 90,
+      "pss": 333378560,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141335552,
+      "available": 6997594112
+    },
+    {
+      "t": 95,
+      "pss": 333378560,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141343744,
+      "available": 7088926720
+    },
+    {
+      "t": 100,
+      "pss": 333378560,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141356032,
+      "available": 7124877312
+    },
+    {
+      "t": 105,
+      "pss": 333378560,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141196288,
+      "available": 7128326144
+    },
+    {
+      "t": 110,
+      "pss": 332076032,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141323264,
+      "available": 7126110208
+    },
+    {
+      "t": 115,
+      "pss": 332076032,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 140995584,
+      "available": 7129821184
+    },
+    {
+      "t": 120,
+      "pss": 332076032,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 140995584,
+      "available": 7130435584
+    },
+    {
+      "t": 125,
+      "pss": 332112896,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 140995584,
+      "available": 7130198016
+    },
+    {
+      "t": 130,
+      "pss": 332112896,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 140995584,
+      "available": 7130427392
+    },
+    {
+      "t": 135,
+      "pss": 332112896,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 140856320,
+      "available": 7130984448
+    },
+    {
+      "t": 140,
+      "pss": 332137472,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141126656,
+      "available": 7131783168
+    },
+    {
+      "t": 145,
+      "pss": 332162048,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141126656,
+      "available": 7023624192
+    },
+    {
+      "t": 150,
+      "pss": 332162048,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141126656,
+      "available": 7090237440
+    },
+    {
+      "t": 155,
+      "pss": 332162048,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141126656,
+      "available": 7125618688
+    },
+    {
+      "t": 160,
+      "pss": 332162048,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141126656,
+      "available": 7129214976
+    },
+    {
+      "t": 165,
+      "pss": 332162048,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 140889088,
+      "available": 7129690112
+    },
+    {
+      "t": 170,
+      "pss": 331633664,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141143040,
+      "available": 7130189824
+    },
+    {
+      "t": 175,
+      "pss": 331633664,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141143040,
+      "available": 7130378240
+    },
+    {
+      "t": 180,
+      "pss": 331633664,
+      "swap": 0,
+      "processes": 10,
+      "docker_pss": 141143040,
+      "available": 7130664960
+    }
+  ],
+  "processes": [
+    {
+      "group": "pelican-panel-1",
+      "command": "/usr/bin/python3 /usr/bin/supervisord -n -c /etc/supervisord.conf",
+      "pss": 22992896,
+      "rss": 25657344
+    },
+    {
+      "group": "pelican-panel-1",
+      "command": "caddy run --config /etc/caddy/Caddyfile --adapter caddyfile",
+      "pss": 57253888,
+      "rss": 57692160
+    },
+    {
+      "group": "pelican-panel-1",
+      "command": "php-fpm: master process (/usr/local/etc/php-fpm.conf)",
+      "pss": 15203328,
+      "rss": 40513536
+    },
+    {
+      "group": "pelican-panel-1",
+      "command": "/usr/local/bin/php /var/www/html/artisan queue:work --tries=3 --max-time=3600",
+      "pss": 97797120,
+      "rss": 107573248
+    },
+    {
+      "group": "pelican-panel-1",
+      "command": "supercronic -overlapping /etc/crontabs/crontab",
+      "pss": 12854272,
+      "rss": 13262848
+    },
+    {
+      "group": "pelican-panel-1",
+      "command": "php-fpm: pool www         ",
+      "pss": 25812992,
+      "rss": 82554880
+    },
+    {
+      "group": "pelican-panel-1",
+      "command": "php-fpm: pool www         ",
+      "pss": 21345280,
+      "rss": 77963264
+    },
+    {
+      "group": "pelican-panel-1",
+      "command": "php-fpm: pool www         ",
+      "pss": 20119552,
+      "rss": 74022912
+    },
+    {
+      "group": "pelican-panel-1",
+      "command": "php-fpm: pool www         ",
+      "pss": 20677632,
+      "rss": 77332480
+    },
+    {
+      "group": "wings.service",
+      "command": "/usr/local/bin/wings",
+      "pss": 37576704,
+      "rss": 37584896
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock",
+      "pss": 77424640,
+      "rss": 80728064
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port 80 -container-ip 172.20.0.2 -container-port 80 -use-listen-",
+      "pss": 1555456,
+      "rss": 4694016
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip :: -host-port 80 -container-ip 172.20.0.2 -container-port 80 -use-listen-fd",
+      "pss": 1604608,
+      "rss": 4771840
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip 0.0.0.0 -host-port 443 -container-ip 172.20.0.2 -container-port 443 -use-liste",
+      "pss": 1625088,
+      "rss": 4792320
+    },
+    {
+      "group": "docker.service",
+      "command": "/usr/bin/docker-proxy -proto tcp -host-ip :: -host-port 443 -container-ip 172.20.0.2 -container-port 443 -use-listen-fd",
+      "pss": 1592320,
+      "rss": 4722688
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd",
+      "pss": 45557760,
+      "rss": 47185920
+    },
+    {
+      "group": "containerd.service",
+      "command": "/usr/bin/containerd-shim-runc-v2 -namespace moby -id 5ca22bf9ad58ae2b40bdb42b1f97a169a5329c2837d3d2555a0467ee47a34196 -a",
+      "pss": 11776000,
+      "rss": 11784192
+    }
+  ],
+  "strays": []
+}
