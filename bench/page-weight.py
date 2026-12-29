@@ -17,8 +17,8 @@ import tempfile
 import time
 from urllib.parse import urlsplit
 
-QUIET = 3  # seconds without a request in flight, after the load event
-LIMIT = 60
+QUIET = 5  # seconds without any traffic, after the load event
+LIMIT = 45
 
 
 class Browser:
@@ -74,6 +74,12 @@ class Browser:
                 return answer["result"]
             self.events.append(answer)
 
+    def watch(self, session):
+        """Reports the traffic of a page, and of the frames and workers it starts: Chrome may run those elsewhere."""
+        self.call("Target.setAutoAttach", session, autoAttach=True, waitForDebuggerOnStart=True, flatten=True)
+        self.call("Network.enable", session)
+        self.call("Runtime.runIfWaitingForDebugger", session)
+
     def event(self, timeout):
         return self.events.pop(0) if self.events else self.read(timeout)
 
@@ -84,32 +90,33 @@ def visit(url, profile):
         version = chrome.call("Browser.getVersion")["product"]
         target = chrome.call("Target.createTarget", url="about:blank")["targetId"]
         session = chrome.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
-        chrome.call("Network.enable", session)
+        chrome.watch(session)
         chrome.call("Page.enable", session)
         chrome.call("Page.navigate", session, url=url)
 
         requests, loaded, quiet_since, begin = {}, False, time.monotonic(), time.monotonic()
         while time.monotonic() - begin < LIMIT:
-            waiting = any(not r["done"] for r in requests.values())
-            if loaded and not waiting and time.monotonic() - quiet_since > QUIET:
+            if loaded and time.monotonic() - quiet_since > QUIET:
                 break
             message = chrome.event(0.25)
-            if message is None or message.get("sessionId") != session:
+            if message is None:
                 continue
             method, p = message.get("method", ""), message.get("params", {})
+            if method == "Target.attachedToTarget":
+                chrome.watch(p["sessionId"])
             if not method.startswith("Network."):
                 loaded = loaded or method == "Page.loadEventFired"
                 continue
             key = p.get("requestId")
+            quiet_since = time.monotonic()
             if method == "Network.requestWillBeSent":
-                quiet_since = time.monotonic()
                 if not p["request"]["url"].startswith("http"):
                     continue
                 before = requests.get(key)
                 if before and "redirectResponse" in p:  # one id for the whole chain
-                    before.update(done=True, status=p["redirectResponse"]["status"], bytes=p["redirectResponse"]["encodedDataLength"])
+                    before.update(finished=True, status=p["redirectResponse"]["status"], bytes=p["redirectResponse"]["encodedDataLength"])
                     requests[f"{key} {len(requests)}"] = before
-                requests[key] = {"url": p["request"]["url"], "type": p.get("type"), "status": None, "bytes": 0, "encoding": None, "done": False}
+                requests[key] = {"url": p["request"]["url"], "type": p.get("type"), "status": None, "bytes": 0, "encoding": None, "finished": False}
             elif key in requests:
                 r = requests[key]
                 if method == "Network.responseReceived":
@@ -118,10 +125,11 @@ def visit(url, profile):
                 elif method == "Network.requestServedFromCache":
                     del requests[key]
                 elif method in ("Network.loadingFinished", "Network.loadingFailed"):
-                    r.update(done=True, bytes=round(p.get("encodedDataLength", 0)))
+                    r.update(finished=True, bytes=round(p.get("encodedDataLength", r["bytes"])))
                     if method == "Network.loadingFailed":
                         r["failed"] = p.get("errorText")
-                    quiet_since = time.monotonic()
+                elif method == "Network.dataReceived":
+                    r["bytes"] += p["encodedDataLength"]  # replaced by the exact number when it finishes
         final = chrome.call("Runtime.evaluate", session, expression="location.href + ' ' + document.title")["result"]["value"]
         # Whether a password can be typed is the plainest proof that this is a login page and not an error.
         form = chrome.call("Runtime.evaluate", session, expression="!!document.querySelector('input[type=password]')")["result"]["value"]
@@ -145,7 +153,8 @@ def main():
         "bytes": sum(r["bytes"] for r in requests),
         "requests": len(requests),
         "from_other_hosts": sum(urlsplit(r["url"]).netloc != host for r in requests),
-        "list": [{k: v for k, v in r.items() if k != "done"} for r in requests],
+        "bytes_from_other_hosts": sum(r["bytes"] for r in requests if urlsplit(r["url"]).netloc != host),
+        "list": requests,
     }, indent=1))
     if not form:
         raise SystemExit(f"{final} has no password field.")
