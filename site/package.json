@@ -9,7 +9,7 @@
   "scripts": {
     "prepare-assets": "node scripts/fonts.mjs && node scripts/social.mjs",
     "dev": "npm run prepare-assets && astro dev",
-    "build": "npm run prepare-assets && astro build && node scripts/demo.mjs && node scripts/headers.mjs && node scripts/verify.mjs",
+    "build": "npm run prepare-assets && astro build && node scripts/demo.mjs && node scripts/csp.mjs && node scripts/verify.mjs",
     "preview": "astro preview",
     "check": "astro check"
   },
