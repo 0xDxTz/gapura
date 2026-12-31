@@ -1,45 +1,146 @@
+<div align="center">
+
+<img src="docs/images/logo.svg" width="72" alt="">
+
 # Gapura
 
+**Server game untuk teman-temanmu, di komputer yang sudah kamu punya.**
+
+[![Rilis](https://img.shields.io/github/v/release/0xDxTz/gapura?color=dcb25a&label=rilis)](https://github.com/0xDxTz/gapura/releases)
 [![CI](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/0xDxTz/gapura)](https://github.com/0xDxTz/gapura/releases)
-[![MIT](https://img.shields.io/badge/licence-MIT-dcb25a)](LICENSE)
+![Linux, Windows, macOS](https://img.shields.io/badge/berjalan%20di-Linux%20%7C%20Windows%20%7C%20macOS-2f6f4f)
+[![Lisensi MIT](https://img.shields.io/badge/lisensi-MIT-2f6f4f)](LICENSE)
 
-**Server game untuk teman-temanmu, di komputer yang sudah kamu punya.** Pilih Minecraft, Terraria, Valheim, atau game lain, lalu
-Gapura memasang servernya dan menjaganya tetap menyala. Kamu mengurusnya lewat halaman web, lengkap dengan konsol, berkas, cadangan, dan jadwal,
-dan temanmu bisa ikut membantu.
+[Situs](https://gapura.dxtz.dev/id/) · [Demo](https://gapura.dxtz.dev/demo/?lang=id) · [Dokumentasi](#dokumentasi) · [English](README.md)
 
-Isinya satu berkas, dengan memori 30 MB [saat menganggur](docs/benchmarks.md). Tidak perlu Docker atau root, dan server Minecraft bisa tidur
-saat tidak ada yang bermain.
+</div>
 
-**Berjalan di** Linux untuk semua game. Baru: Minecraft di [Windows](docs/install.md#windows) dan [macOS](docs/install.md#macos), di sana tanpa isolasi.
+Gapura adalah panel untuk server game. Pilih Minecraft, Valheim, Terraria, atau game lain, lalu Gapura memasang servernya dan
+menjaganya tetap menyala. Semuanya diatur lewat halaman web, dan temanmu bisa ikut mengurus sesuai izin yang kamu berikan.
 
-![Daftar server di Gapura, tema gelap](docs/images/home-dark.png)
+![Daftar server di Gapura](docs/images/home-dark.png)
 
-> **Ini versi alfa pertama.** Pakai dulu untuk server yang tidak apa-apa kalau hilang, dan simpan cadanganmu sendiri.
-> Yang belum ada dan belum teruji kami tulis terang-terangan di bagian [Status](#status).
+> [!NOTE]
+> Gapura masih versi alfa. Pakai untuk server yang tidak apa-apa kalau hilang, dan simpan cadanganmu sendiri.
+> [Status proyek](docs/status.md) mencatat apa yang sudah dan belum teruji.
 
-[Situs](https://gapura.dxtz.dev/id/) · [English](README.md) · [Pemasangan](docs/install.md) · [Perbandingan dengan yang lain](docs/comparison.md) · [Rencana](docs/roadmap.md)
+## Fitur
 
-Dokumentasi lengkap masih berbahasa Inggris. Antarmuka panelnya sudah tersedia dalam bahasa Indonesia.
+- **Ringan.** Panel, antarmuka web, dan databasenya jadi satu program. Memorinya 30 MB [saat menganggur](docs/benchmarks.md), tanpa Docker dan tanpa server database.
+- **Berjalan sebagai pengguna biasa.** Di Linux, tiap game dikurung di sandbox sendiri. Kalau dipasang sebagai root, isolasinya lebih kuat.
+- **Undang teman.** Gapura menulis undangannya, bisa membuka port di routermu, dan menyediakan [relay](docs/relay.md) untuk koneksi yang kena CGNAT.
+- **Perlengkapan harian.** Konsol langsung, pengelola berkas dengan editor, SFTP, jadwal, cadangan di disk atau penyimpanan S3, serta database MySQL dan MariaDB.
+- **Plugin dan mod** Minecraft: cari, pasang, dan perbarui dari Modrinth dan Hangar.
+- **Server bisa tidur.** Server Minecraft: Java Edition berhenti saat sepi dan bangun begitu ada yang masuk.
+- **Beberapa mesin.** Sambungkan komputer lain sebagai node. Node yang menghubungi panel, jadi tidak perlu domain atau port terbuka.
+- **Pembaruan tanpa gangguan.** Game tetap berjalan saat panel dimulai ulang atau diperbarui.
+- **Bisa dikelola bersama.** Anggota dengan izin satuan, kuota, login dua langkah, kunci API, catatan aktivitas, halaman status publik, dan webhook.
 
-## Coba dulu
+Pindah dari Pterodactyl atau Pelican? [Impor](docs/install.md#coming-from-pterodactyl-or-pelican) pengguna, server, berkas, dan sebagian besar egg.
 
-**Langsung di browser, tanpa memasang apa pun:** [demonya](https://gapura.dxtz.dev/demo/?lang=id) adalah antarmuka aslinya dengan server rekaan.
+## Pemasangan
 
-**Di mesinmu sendiri:** Linux dengan systemd, x86-64 atau arm64, dan paket `bubblewrap` supaya game tidak bisa menyentuh berkas
-pribadimu. Di Ubuntu 24.04, paket itu juga butuh [sebuah profil](docs/install.md#normal-user-or-root).
+Setiap perintah mengunduh [rilis terbaru](https://github.com/0xDxTz/gapura/releases/latest), memeriksa checksum-nya, lalu menyalakan panel.
+Panduan lengkapnya masih berbahasa Inggris; panelnya sendiri sudah berbahasa Indonesia.
+
+### Windows 10 dan 11
+
+Buka **PowerShell**, bukan sebagai administrator, lalu jalankan:
+
+```powershell
+irm https://github.com/0xDxTz/gapura/releases/latest/download/install.ps1 | iex
+```
+
+Panelnya terbuka di browser. Setelah itu *Gapura* ada di menu Start. [Rincian dan pilihan lain](docs/install.md#windows)
+
+### macOS
+
+Buka **Terminal**, lalu jalankan tanpa `sudo`:
 
 ```sh
 curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh
 ```
 
-Ganti `sh` dengan `sudo sh` untuk memasangnya sebagai layanan sistem; isolasi gamenya lebih kuat. Buka alamat yang muncul, masukkan
-kode penyiapan (setup code), pilih game. `sh -s -- --dry-run` menunjukkan dulu apa yang akan dilakukannya.
+[Rincian dan pilihan lain](docs/install.md#macos)
 
-**Di NAS, atau di Docker:** ada [image yang bisa dipakai](docs/install.md#docker-nas-unraid-casaos-and-mac). Isolasi gamenya lebih lemah, jadi pakai pemasang biasa kalau bisa.
+### Linux
+
+```sh
+# untuk akunmu sendiri; butuh paket bubblewrap
+curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh
+
+# atau untuk seluruh sistem, dengan isolasi yang lebih kuat
+curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sudo sh
+```
+
+Untuk x86-64 dan arm64, dengan systemd. Di Ubuntu 23.10 ke atas, bubblewrap juga butuh [sebuah profil](docs/install.md#normal-user-or-root).
+[Rincian dan pilihan lain](docs/install.md#one-machine)
+
+### Docker
+
+Ada image opsional untuk NAS dan mesin tanpa systemd. [Cara memakainya, dan isolasi apa yang hilang](docs/install.md#docker-nas-unraid-casaos-and-mac)
+
+### Setelah terpasang
+
+1. Buka alamat yang ditampilkan pemasang, `http://localhost:8420` di komputermu sendiri, lalu masukkan kode penyiapannya.
+2. Buat akunmu.
+3. Klik *Buat server*, pilih game, lalu kirim teks di *Undang teman* ke teman-temanmu.
+
+## Apa yang berjalan di mana
+
+| | Linux | Windows | macOS |
+|---|---|---|---|
+| Minecraft: Java Edition, dengan Paper, Fabric, Forge, dan lainnya | ya | ya | ya |
+| Minecraft: Bedrock Edition | x86-64 | ya | tidak |
+| Valheim, Terraria, Palworld, Factorio, Rust, dan [lainnya](templates) | ya, kebanyakan hanya x86-64 | tidak | tidak |
+| Game terisolasi dari berkasmu | ya | **tidak** | **tidak** |
+| Batas memori tiap server | ya | ya | tidak |
+
+Di Windows dan macOS, game berjalan dengan hak akses akunmu. Pasang plugin hanya dari sumber tepercaya, dan beri akses hanya ke orang yang kamu percaya.
+
+## Cara kerjanya
+
+```mermaid
+flowchart LR
+  B[Browser] --> P[Panel]
+  S[Klien SFTP] --> P
+  P --- L[Node bawaan] --> G1[Game]
+  N[Node di mesin lain] -- menghubungi --> P
+  N --> G2[Game]
+  F[Pemain] --> G1
+  F --> G2
+```
+
+`gapura serve` menjalankan panel beserta node bawaannya, dan itu cukup untuk satu komputer. Dengan `gapura serve --no-local-node` dan
+`gapura node`, keduanya berjalan di mesin yang berbeda. [Arsitektur](docs/architecture.md)
+
+## Pilihan lain
+
+Kalau kamu butuh yang sudah terbukti bertahun-tahun, lihat [MCSManager](https://mcsmanager.com), [Crafty Controller](https://craftycontrol.com), atau
+[PufferPanel](https://pufferpanel.com). Untuk usaha hosting dengan banyak pelanggan, [Pterodactyl](https://pterodactyl.io),
+[Pelican](https://pelican.dev), dan [Calagopus](https://calagopus.com) lebih cocok. Di [perbandingan](docs/comparison.md) tertulis di mana masing-masing lebih unggul.
+
+## Dokumentasi
+
+Berbahasa Inggris.
+
+| | |
+|---|---|
+| [Pemasangan dan perawatan](docs/install.md) | semua sistem, node, HTTPS, pembaruan, cadangan, pemecahan masalah |
+| [Relay](docs/relay.md) | supaya teman bisa masuk saat koneksimu tidak bisa dijangkau |
+| [Templat game](docs/templates.md) | menambah game dengan satu berkas YAML |
+| [Arsitektur](docs/architecture.md) | susunan bagiannya, model keamanan, API HTTP |
+| [Peristiwa](docs/events.md) | webhook dan catatan aktivitas |
+| [Status](docs/status.md) · [Rencana](docs/roadmap.md) · [Catatan perubahan](CHANGELOG.md) | yang teruji, yang direncanakan, dan yang baru |
+
+## Ikut membantu
+
+Bantuan sekecil apa pun berguna, dan banyak yang tidak perlu menulis kode: mencoba templat game, menerjemahkan antarmuka, atau mengabarkan hasil
+pemasangan di sistemmu. Mulai dari [issue untuk pemula](https://github.com/0xDxTz/gapura/labels/good%20first%20issue) dan
+[CONTRIBUTING.md](CONTRIBUTING.md). Issue berbahasa Indonesia dipersilakan.
 
 <details>
-<summary>Dari kode sumber</summary>
+<summary>Membangun dari kode sumber</summary>
 
 Siapkan [Go](https://go.dev/dl/) 1.26.12 dan [Node.js](https://nodejs.org) 22, atau yang lebih baru.
 
@@ -49,102 +150,17 @@ make build
 ./bin/gapura serve
 ```
 
-`Ctrl+C` menutup panelnya saja, game tetap jalan, jadi hentikan dulu gamenya lewat panel. Semua data ada di `~/.local/share/gapura`.
+`make dev` menjalankan panel yang langsung berubah saat kodenya diubah. `Ctrl+C` menutup panel tetapi tidak menghentikan game; hentikan dulu gamenya lewat panel.
 
 </details>
 
-## Kenapa dibuat
+Untuk celah keamanan, [laporkan secara tertutup](SECURITY.md), jangan lewat issue.
 
-Mau bikin server Minecraft buat main bareng teman, masa harus mulai dari memasang web server, database, dan Docker dulu?
-Atau memberi akses root ke sebuah daemon? Padahal Linux sudah punya bekalnya: systemd bisa menjalankan server dan
-membatasi memorinya, namespace bisa mengurungnya. Gapura tinggal menaruh panel di atasnya.
-
-- **Satu program.** Panel, antarmuka web, database, dan node jadi satu berkas. Memperbarui berarti mengganti satu berkas.
-- **Jalan sebagai pengguna biasa.** Root itu pilihan untuk isolasi yang lebih kuat, bukan syarat.
-- **Node di balik router rumah.** Node yang menghubungi panel, jadi tidak perlu domain, sertifikat, atau port terbuka
-  untuk itu. Cocok untuk koneksi yang kena CGNAT, dan [relay](docs/relay.md) milikmu sendiri bisa mengantar pemain ke gamenya.
-- **Teman bisa masuk.** *Undang teman* menuliskan pesan yang siap dikirim, dan bisa meminta routermu membuka port gamenya. Fitur ini baru: sudah dicoba di satu router sungguhan (MikroTik, UPnP) dan satu router tiruan.
-- **Pemain tidak ikut terputus.** Game tetap berjalan saat panel atau node dimulai ulang maupun diperbarui.
-- **Jujur soal keamanan.** Setiap node melaporkan seberapa kuat ia bisa mengisolasi game, dan apa yang kurang.
-- **Egg lama masih terpakai, sebagian besar.** Egg Pterodactyl dan Pelican bisa diimpor; yang tidak bisa dikonversi
-  disebutkan satu per satu.
-
-![Konsol server yang sedang berjalan](docs/images/console-dark.png)
-
-| Plugin dari Modrinth dan Hangar | Halaman publik sebuah server |
-|---|---|
-| ![Daftar plugin terpasang, pembaruan, dan sakelarnya](docs/images/plugins-dark.png) | ![Halaman status dengan emblem, pemain, dan alamat](docs/images/status-dark.png) |
-
-## Cara kerjanya
-
-```
- browser ─────────▶ ┌─────────┐ ◀── menghubungi ── node di rumah ──▶ game, game
-                    │  panel  │
- klien SFTP ──────▶ └────┬────┘ ◀── menghubungi ── node di pusat data ──▶ game
-                         │
-                    node bawaan ──▶ game, game
-```
-
-`gapura serve` adalah panel yang sudah membawa satu node, semuanya di satu mesin. Keduanya juga bisa dipisah: `gapura serve --no-local-node` hanya
-panelnya, dan `gapura node` menjadikan mesin lain sebagai node. Tiap game punya
-unit systemd dan sandbox sendiri, ditemani proses kecil yang memegang konsolnya, jadi panel boleh mati tanpa membawa
-game ikut mati. Pemain tersambung langsung ke game. Selengkapnya di [docs/architecture.md](docs/architecture.md).
-
-## Status
-
-Yang sudah jalan:
-
-- **Server.** Pasang dan jalankan, konsol langsung, pengelola berkas dengan editor, SFTP dengan kata sandi atau kunci SSH, jadwal, sampai
-  memindahkan server ke node lain. Server Minecraft: Java Edition bisa tidur saat sepi dan bangun begitu ada yang masuk;
-  pemain pertama itu diminta masuk lagi sebentar kemudian.
-- **Plugin dan mod** Minecraft: cari, pasang, dan perbarui dari Modrinth dan Hangar.
-- **Cadangan** di node atau di penyimpanan yang kompatibel dengan S3.
-- **Database** untuk server, di server MySQL atau MariaDB yang kamu sediakan.
-- **Orang lain.** Anggota dengan izin satuan, kuota agar pengguna bisa membuat server sendiri, login dua langkah, kunci API, catatan aktivitas.
-- **Kabar ke luar.** Halaman status publik dan lencana untuk tiap server, webhook, pesan ke Discord dan Telegram.
-- **Pindahan.** Ambil pengguna, server, dan berkas dari panel Pterodactyl atau Pelican yang masih menyala.
-
-Antarmukanya berbahasa Indonesia dan Inggris, dengan tema terang dan gelap.
-
-Yang tidak ada: ekstensi untuk panel, login dengan passkey atau OAuth, dan jaringan terpisah untuk tiap game.
-Untuk saat ini Gapura butuh Linux, x86-64 atau arm64.
-
-Semuanya masih baru, dan baru dicoba sejauh ini:
-
-| | Sudah dicoba dengan | Belum |
-|---|---|---|
-| Tanpa root | dicoba langsung di Ubuntu 24.04, dengan profil bubblewrap yang [dibutuhkan Ubuntu](docs/install.md) | distribusi lain |
-| Mode root | pengujian otomatis di Ubuntu 24.04 dan 26.04: isolasi, batas sumber daya, pembaruan saat game berjalan | distribusi lain, pemakaian berbulan-bulan |
-| Image Docker | x86-64 di Ubuntu 24.04, dengan Luanti dan Minecraft (Paper) | arm64, sistem NAS, Mac, game dari Steam |
-| arm64 | node di server sewaan dengan Ubuntu 24.04, tanpa root, menjalankan Minecraft (Paper) dan Luanti | isolasi game dan mode root di sana |
-| Game | pemasangan sungguhan; panel menandai templat yang lulus, sekarang sudah sebagian besar | templat tanpa tanda, yang mengikuti petunjuk pembuat game dan mungkin perlu perbaikan |
-| Cadangan di S3 | MinIO | AWS, Cloudflare R2, Backblaze |
-| Database | MariaDB 10.11 dan 11.8, MySQL 8.0 dan 8.4 | |
-| Memindahkan server | dua node di satu mesin, diputus di setiap langkahnya; laptop dan server sewaan, x86-64 dan arm64, lewat koneksi yang sering tersendat. Pemindahan yang terputus diulang dari awal | server berukuran puluhan GB lewat koneksi seperti itu |
-| Impor | Pterodactyl 1.15.3 dan 2.0.0, Pelican 1.0.1, dengan tiruan perangkat lunak node-nya | instalasi utuh yang sudah lama dipakai |
-| Server tidur | Minecraft: Java Edition | di belakang proxy seperti Velocity |
-| Telegram | tiruan antarmukanya | layanan aslinya |
-
-**Kodenya belum pernah diaudit.** Target kami tertulis di [model keamanan](docs/architecture.md#security-model).
-
-Kalau kamu butuh yang sudah terbukti, atau komputermu memakai Windows, lihat [MCSManager](https://mcsmanager.com) dan
-[Crafty Controller](https://craftycontrol.com). [PufferPanel](https://pufferpanel.com) juga satu program untuk Linux seperti Gapura, dan jauh lebih lama ada.
-[Pterodactyl](https://pterodactyl.io), [Pelican](https://pelican.dev), dan [Calagopus](https://calagopus.com) dibuat untuk banyak server, dengan tiap game di kontainer. Di
-[perbandingan](docs/comparison.md) kami tulis di mana mereka lebih unggul, dan untuk tiga yang terakhir [bebannya saat menganggur](docs/benchmarks.md) sudah kami ukur.
-
-## Ikut membantu
-
-`make dev` menjalankan panel yang langsung berubah saat kodenya kamu ubah; [CONTRIBUTING.md](CONTRIBUTING.md) cuma satu halaman.
-Awal yang bagus: uji templat yang belum terverifikasi, tidak perlu menulis kode sama sekali. Menambah game baru juga cukup
-[satu berkas YAML](docs/templates.md). Issue berbahasa Indonesia boleh. Untuk celah keamanan, tolong
-[laporkan secara tertutup](SECURITY.md).
-
-Sebagian besar kodenya ditulis dengan agen AI, dengan arahan satu orang. Itu satu alasan lagi mengapa pengujian,
-[benchmark](docs/benchmarks.md), dan daftar yang belum teruji kami buka semua. Kalau kamu mau ikut memeriksa kodenya, silakan.
+Sebagian besar kodenya ditulis dengan agen AI, dengan arahan satu orang. Pengujian, benchmark, dan daftar yang belum teruji dibuka semua
+supaya siapa pun bisa memeriksa hasilnya.
 
 ## Lisensi
 
-[MIT](LICENSE). Programnya juga memuat karya orang lain, antara lain font Plus Jakarta Sans dan JetBrains Mono (SIL Open Font License)
-serta ikon Lucide (ISC). Lisensi mereka disertakan di setiap rilis dalam `THIRD_PARTY_NOTICES.txt`.
+[MIT](LICENSE). Lisensi perangkat lunak yang disertakan ada di setiap rilis, dalam `THIRD_PARTY_NOTICES.txt`.
 
-Gapura adalah gerbang di pintu masuk pekarangan Jawa atau Bali.
+*Gapura* adalah gerbang di pintu masuk pekarangan Jawa atau Bali.
