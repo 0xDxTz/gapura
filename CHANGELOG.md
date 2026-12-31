@@ -10,6 +10,12 @@ change between minor versions. A release needs a section here named like its tag
 - A new server gets the usual port of its game when that is free, for example 19132 for Minecraft: Bedrock Edition, which phones and consoles suggest. That holds as long as the
   node has its default range of ports, 25565 to 28564. **If you opened exactly that range in a firewall**, also allow the port of the new server, or set the range once more a
   little narrower: a range of your own is never left. Servers you have keep their ports.
+- *Invite friends* also tells how to join: address and port for people on the same Wi-Fi and for friends elsewhere, each to copy, and what to press in Minecraft, Valheim,
+  Terraria and other games. An address that only works at home is no longer offered to friends elsewhere. Below it is a list to go through when somebody cannot join.
+- The page of a server says when it is ready, when Minecraft runs but does not answer on its port, and in plain words when it ended because the port is taken, the memory or
+  disk is full, or the version of Java is wrong.
+- Creating a server asks for less. Versions, limits and ports are folded away with values that fit, and the choice between Bedrock and Java Edition is explained.
+- In Indonesian the descriptions of all games and the settings of the Minecraft servers are translated, too.
 
 **Fixed**
 

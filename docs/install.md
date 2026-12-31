@@ -292,7 +292,8 @@ A machine runs either the panel or a node; a [relay](relay.md) can run beside th
 
 ## Friends from the internet
 
-*Invite friends*, next to the address of a server, writes the message to send and says what is known about reaching it. "Friends can connect" only
+*Invite friends*, next to the address of a server, shows how to join: the address for people on the same Wi-Fi and the one for everybody else, what to press in the
+game, a message to send, and a list to go through when somebody cannot get in. It says what is known about reaching the server. "Friends can connect" only
 appears after somebody or something got through from the internet. Otherwise it says that nobody has tried, or what is in the way and what helps.
 
 **On a rented machine** with a public address, enter that address under *Nodes* and allow the ports in the firewall. That is all.
