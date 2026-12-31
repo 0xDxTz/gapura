@@ -1,0 +1,17 @@
+[Unit]
+Description=Gapura relay
+Documentation=https://github.com/0xDxTz/gapura/blob/main/docs/relay.md
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/gapura relay
+EnvironmentFile=-%E/gapura/relay.env
+Restart=always
+RestartSec=5
+# Exit code 2 is a mistake in the settings; trying again does not fix it.
+RestartPreventExitStatus=2
+NoNewPrivileges=yes
+LimitNOFILE=16384
+
+[Install]
+WantedBy=default.target

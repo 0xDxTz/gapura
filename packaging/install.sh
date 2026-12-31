@@ -26,6 +26,9 @@ Usage: install.sh [options]
   --token TOKEN        token of the node, shown by the panel; needed once.
                        The environment variable GAPURA_TOKEN works too and does
                        not show up in the process list
+  --relay              install a relay instead: a machine with a public address
+                       that passes players on to nodes at home. Takes
+                       --public-host
   --version VERSION    a release such as v0.1.0; the newest one if left out
   --uninstall          stop games, remove the program and service, keep the data
   --dry-run            only say what would be done
@@ -100,7 +103,9 @@ choose_paths() {
 		data=$HOME/.local/share/gapura
 		sys='systemctl --user'
 	fi
-	if [ "$node" = 1 ]; then
+	if [ "$relay" = 1 ]; then
+		service=gapura-relay other='' env=$config/relay.env data=$data-relay
+	elif [ "$node" = 1 ]; then
 		service=gapura-node other=gapura env=$config/node.env
 	else
 		service=gapura other=gapura-node env=$config/gapura.env
@@ -216,6 +221,15 @@ GAPURA_SFTP_LISTEN=127.0.0.1:2022
 #GAPURA_PUBLIC_URL=https://panel.example.com
 #GAPURA_PUBLIC_HOST=play.example.com
 EOF
+	elif [ "$relay" = 1 ]; then
+		cat >"$env.new" <<'EOF'
+# Settings of "gapura relay". Every flag has a variable: --public-host is
+# GAPURA_PUBLIC_HOST. "gapura relay --help" lists them. Restart to apply.
+#GAPURA_LISTEN=:8421
+#GAPURA_PORTS=25565-25664
+#GAPURA_MBIT=100
+#GAPURA_PUBLIC_HOST=relay.example.com
+EOF
 	else
 		cat >"$env.new" <<'EOF'
 # Settings of "gapura serve". Every flag has a variable: --public-url is
@@ -237,7 +251,7 @@ EOF
 protect_settings() {
 	[ "$dry" = 0 ] && [ -d "$config" ] || return 0
 	chmod 700 "$config"
-	for f in "$config/gapura.env" "$config/node.env"; do
+	for f in "$config/gapura.env" "$config/node.env" "$config/relay.env"; do
 		[ ! -f "$f" ] || chmod 600 "$f"
 	done
 }
@@ -277,7 +291,9 @@ start() {
 	fi
 	printf '%s\n' "$out" | grep -E 'is running at|create the first admin|Setup code|onnected to the panel|level=ERROR' ||
 		warn "it is not ready yet. The address and the setup code will be in: $see"
-	if [ "$node" = 0 ] && ! grep -q '^GAPURA_PUBLIC_HOST=' "$env"; then
+	if [ "$relay" = 1 ]; then
+		case $out in *'only knows a private address'*) warn "this machine only knows a private address. Run this again with --public-host and its public name or IP address." ;; esac
+	elif [ "$node" = 0 ] && ! grep -q '^GAPURA_PUBLIC_HOST=' "$env"; then
 		case $out in *'is running at http://'10.* | *'is running at http://'192.168.* | *'is running at http://'172.1[6-9].* | *'is running at http://'172.2[0-9].* | *'is running at http://'172.3[01].*)
 			warn "this is a private address. If players come from the internet, run this again with --public-host and the public name or IP address."
 			;;
@@ -375,7 +391,7 @@ check_isolation() {
 
 install_gapura() {
 	detect_arch
-	if [ -f "$units/$other.service" ] || [ -f "$(agent "$other")" ]; then
+	if [ -n "$other" ] && { [ -f "$units/$other.service" ] || [ -f "$(agent "$other")" ]; }; then
 		fail "$other is installed here, and one machine runs either the panel or a node. Run --uninstall first; it keeps the data."
 	fi
 	write_settings
@@ -396,7 +412,7 @@ install_gapura() {
 	replace "${tmp:-}/systemd/$unit" "$units/$service.service" 644
 	keep_running_after_logout
 	start
-	[ "$root" = 1 ] || check_isolation
+	if [ "$root" = 0 ] && [ "$relay" = 0 ]; then check_isolation; fi
 	finish "$sys restart $service"
 }
 
@@ -406,6 +422,7 @@ finish() { # how to restart it
 	say "  settings   $env"
 	say "  data       $data"
 	say "  restart    $1"
+	[ "$relay" = 0 ] || say "  next       gapura relay add NAME prints the code for a machine at home"
 	case :$PATH: in *":${bin%/*}:"*) ;; *) warn "${bin%/*} is not in your PATH." ;; esac
 }
 
@@ -420,7 +437,7 @@ uninstall() {
 		say "Stopping games. Large worlds can take a few minutes to save."
 		run "$bin" stop-games
 	elif has_systemd; then
-		for s in gapura gapura-node; do
+		for s in gapura gapura-node gapura-relay; do
 			[ -f "$units/$s.service" ] || continue
 			run ctl disable --now "$s.service"
 			run rm -f "$units/$s.service"
@@ -446,7 +463,7 @@ uninstall() {
 }
 
 main() {
-	node=0 dry=0 remove=0 panel='' token='' version='' host='' tmp='' changed=0
+	node=0 relay=0 dry=0 remove=0 panel='' token='' version='' host='' tmp='' changed=0
 	while [ $# -gt 0 ]; do
 		case $1 in
 		--panel | --token | --version | --public-host)
@@ -460,6 +477,7 @@ main() {
 			shift
 			;;
 		--node) node=1 ;;
+		--relay) relay=1 ;;
 		--uninstall) remove=1 ;;
 		--dry-run) dry=1 ;;
 		-h | --help)
@@ -470,6 +488,7 @@ main() {
 		esac
 		shift
 	done
+	if [ "$node$relay" = 11 ]; then fail "--node and --relay are two installations; run this once for each."; fi
 	if [ "$node" = 1 ] && [ -n "$panel" ]; then token=${token:-${GAPURA_TOKEN:-}}; fi
 	choose_paths
 	if [ "$remove" = 1 ]; then uninstall; else install_gapura; fi
