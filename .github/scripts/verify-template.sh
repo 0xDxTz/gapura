@@ -3,9 +3,9 @@
 # API, the way its owner would. It needs root, a machine to throw away and up to
 # 70 GB of disk, so it runs on CI and not on a laptop.
 #
-#   sudo .github/scripts/verify-template.sh ./gapura valheim
+#   sudo JOIN=./join .github/scripts/verify-template.sh ./gapura valheim
 #
-# WORK is where the servers go, OUT where logs and result.md are left.
+# JOIN is the program from tests/joins/join, which comes in as a player would. WORK is where the servers go, OUT where logs and result.md are left.
 set -euo pipefail
 
 gapura=$1 id=$2
@@ -18,6 +18,7 @@ mkdir -p "$work" "$out"
 
 vars='{}'            # settings that differ from the defaults
 memory=32768         # limit in MB, more than a runner has: it is measured, not enforced
+password=''          # that players need
 command='' answer='' # typed into the console, and what must come back
 save=''              # must exist after a stop, relative to the server directory
 install_wait=1500 ready_wait=600
@@ -36,6 +37,10 @@ palworld)
 	vars='{"ADMIN_PASSWORD": "only-for-this-run", "SERVER_PASSWORD": "a,b c"}'
 	command=players answer='"players"'
 	save='Pal/Saved/SaveGames/0/*/Level.sav'
+	;;
+terraria | terraria-tshock | mumble)
+	password=only-for-this-run
+	vars='{"SERVER_PASSWORD": "only-for-this-run"}'
 	;;
 garrys-mod) command=status answer='hostname: Gapura CI' ;;
 counter-strike-2) command=status answer='Gapura CI' install_wait=2100 ;;
@@ -61,7 +66,8 @@ minecraft-*)
 		echo "Minecraft servers only start for people who accept https://aka.ms/MinecraftEULA; whoever runs this has to say so."
 		exit 1
 	fi
-	vars='{"EULA": "true"}'
+	# Our players have no account at Mojang or Microsoft.
+	vars='{"EULA": "true", "ONLINE_MODE": "false"}'
 	memory=4096
 	command=list answer='players online'
 	save='world/level.dat'
@@ -91,6 +97,24 @@ power() { api POST "/servers/$server/power" "{\"action\": \"$1\"}"; }
 console() { jq -r .text "$work/node/run/$server/console.log" 2>/dev/null || true; }
 lines() { console | wc -l; }
 keep_log() { cp "$work/node/run/$server/console.log" "$out/$1.jsonl" 2>/dev/null && console >"$out/$1.log"; }
+
+# somebody_plays WHEN: a client comes in as a player does, or as far as one gets
+# without an account. A template counts as tested only when that works.
+somebody_plays() {
+	local line args=() java=''
+	[ -n "${JOIN:-}" ] || return 0
+	while read -r line; do args+=(-port "$line"); done < <(api GET "/servers/$server" | jq -r '.ports[] | "\(.name)=\(.port)"')
+	java=$(compgen -G "$work/node/runtimes/java-*/bin/java" | tail -n 1 || true)
+	# Not over loopback, where some games keep silent.
+	if "$JOIN" -template "$id" -host "$(hostname -I | cut -d' ' -f1)" "${args[@]}" -password "$password" ${java:+-java "$java"} >"$out/join.txt" 2>&1; then
+		while read -r line; do pass "$1: $line"; done <"$out/join.txt"
+	elif [ "$id" = minecraft-bedrock ] && [ "$1" = 'started again at once' ] && ! console | tail -n +"$again" | grep -q 'Accepting clients on'; then
+		# Expected until the branch fix-bedrock-port is in; see tests/joins/bedrock_test.go.
+		note "- expected failure: $1, Bedrock runs without its TCP port: $(tail -n 1 "$out/join.txt" | cut -c1-200)"
+	else
+		while read -r line; do bad "$1: $line"; done <"$out/join.txt"
+	fi
+}
 
 # shellcheck disable=SC2317,SC2329 # called by the trap below
 finish() {
@@ -269,6 +293,8 @@ if [ "$id" = satisfactory ]; then
 	note "- claimed it and began a game: $(jq -c '.data.serverGameState | {activeSessionName, isGameRunning, playerLimit, totalGameDuration}' "$out/state.json")"
 fi
 
+somebody_plays 'first start'
+
 memory_peak=$(cat "/sys/fs/cgroup$(systemctl show "gapura-$server.service" --property=ControlGroup --value 2>/dev/null)/memory.peak" 2>/dev/null || echo 0)
 note "- peak memory with file cache $((memory_peak >> 20)) MB, uses $(api GET "/servers/$server" | jq -r '"\(.stats.memory_mb) MB, \(.stats.processes) processes"')"
 
@@ -298,9 +324,12 @@ fi
 
 # ---------- and again ----------
 
+again=$(($(lines) + 1))
 power start
 took=$(until_state "$ready_wait" running) || die "second start: $took"
 pass "second start ready after $took s"
+sleep 5
+somebody_plays 'started again at once'
 if [ "$id" = satisfactory ]; then
 	sleep 60 # loads the world
 	touch "$out/.stop"

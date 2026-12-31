@@ -1,14 +1,19 @@
 name: Verify templates
 
-# Installs and boots real game servers. They download up to 70 GB each, so this
-# only runs when somebody asks for it: by hand, or with a commit on v2 whose
-# message contains [verify: valheim rust].
+# Installs and boots real game servers, and comes in as a player would. They
+# download up to 70 GB each, so this runs once a week, when somebody asks for it,
+# or with a commit on v2 whose message contains [verify: valheim rust].
 on:
+  schedule:
+    - cron: '17 3 * * 1'
   workflow_dispatch:
     inputs:
       templates:
         description: Template ids, separated by spaces
-        required: true
+      everyday:
+        description: Everyday situations too, with real clients (needs the Minecraft EULA)
+        type: boolean
+        default: false
       settings:
         description: 'Settings to try, as JSON: {"CROSSPLAY": "true"}'
       accept_minecraft_eula:
@@ -23,7 +28,7 @@ permissions:
 
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[verify:')
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[verify:')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -36,8 +41,16 @@ jobs:
         env:
           ASKED: ${{ inputs.templates }}
           MESSAGE: ${{ github.event.head_commit.message }}
+          EVENT: ${{ github.event_name }}
+          # Not every week: counter-strike-2 (90 GB, needs a token), seven-days-to-die (Epic refuses the
+          # runners) and teamspeak (its license is for a person to accept).
+          WEEKLY: >-
+            minecraft-paper minecraft-vanilla minecraft-fabric minecraft-forge minecraft-neoforge minecraft-purpur minecraft-velocity
+            minecraft-bedrock terraria terraria-tshock mumble luanti factorio valheim garrys-mod project-zomboid palworld rust satisfactory
+            ark-survival-evolved
         run: |
           ids=${ASKED:-$(sed -n 's/.*\[verify: *\([a-z0-9 -]*\)\].*/\1/p' <<< "$MESSAGE" | head -n 1)}
+          [ "$EVENT" != schedule ] || ids=$WEEKLY
           read -ra ids <<< "$ids"
           for id in "${ids[@]}"; do
             [[ $id =~ ^[a-z0-9-]+$ ]] && [ -f "templates/$id.yaml" ] || { echo "There is no template $id."; exit 1; }
@@ -45,12 +58,26 @@ jobs:
           jq -cn '"templates=\($ARGS.positional)"' -r --args "${ids[@]}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: { go-version-file: go.mod }
-      - run: go build -trimpath -o gapura ./cmd/gapura
+      - run: |
+          go build -trimpath -o gapura ./cmd/gapura
+          go build -trimpath -ldflags '-X github.com/0xDxTz/gapura/internal/version.Version=v0.0.0-newer' -o gapura-newer ./cmd/gapura
+          cd tests/joins
+          go vet ./...
+          CGO_ENABLED=0 go build -trimpath -o ../../join-as-player ./join
+          CGO_ENABLED=0 go test -c -trimpath -o ../../everyday .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: gapura, path: gapura, retention-days: 1 }
+        with:
+          name: gapura
+          retention-days: 1
+          path: |
+            gapura
+            gapura-newer
+            join-as-player
+            everyday
 
   verify:
     needs: build
+    if: needs.build.outputs.templates != '[]'
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -94,13 +121,14 @@ jobs:
         env:
           TEMPLATE: ${{ matrix.template }}
           SETTINGS: ${{ inputs.settings }}
-          ACCEPT_MINECRAFT_EULA: ${{ inputs.accept_minecraft_eula }}
+          # The owner of this repository accepts https://aka.ms/MinecraftEULA for the weekly run.
+          ACCEPT_MINECRAFT_EULA: ${{ inputs.accept_minecraft_eula || github.event_name == 'schedule' }}
         run: |
           # Larger games than this machine's memory still get through with swap.
           sudo fallocate -l 8G /verify.swap && sudo chmod 600 /verify.swap
           sudo mkswap -q /verify.swap && sudo swapon /verify.swap
-          chmod +x gapura
-          sudo OUT="$PWD/out" SETTINGS="$SETTINGS" \
+          chmod +x gapura join-as-player
+          sudo OUT="$PWD/out" JOIN="$PWD/join-as-player" SETTINGS="$SETTINGS" \
             ACCEPT_MINECRAFT_EULA="$ACCEPT_MINECRAFT_EULA" .github/scripts/verify-template.sh ./gapura "$TEMPLATE"
       - name: Result
         if: always()
@@ -110,3 +138,35 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: "${{ matrix.template }}", path: out, retention-days: 5 }
+
+  # What happens to the servers of friends: they play, somebody restarts it or
+  # changes its port, the panel is updated, it sleeps. See tests/joins.
+  everyday:
+    needs: build
+    if: github.event_name == 'schedule' || (inputs.everyday && inputs.accept_minecraft_eula)
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        test: [Java, JavaSleep, JavaRelay, Velocity, Bedrock, Terraria, TShock, Mumble, Luanti]
+    name: everyday, ${{ matrix.test }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: gapura }
+      - env:
+          TEST: ${{ matrix.test }}
+        run: |
+          chmod +x gapura gapura-newer everyday
+          sudo mkdir -m 755 /srv/joins
+          sudo env CI=true TMPDIR=/srv/joins GAPURA_DRIVER=systemd-system GAPURA_BIN="$PWD/gapura" GAPURA_BIN_NEW="$PWD/gapura-newer" \
+            GAPURA_TEST_MINECRAFT_EULA=true ./everyday -test.v -test.timeout 28m -test.run "^Test$TEST\$" | tee log.txt
+          exit "${PIPESTATUS[0]}"
+      - name: Result
+        if: always()
+        run: |
+          {
+            echo "## everyday, ${{ matrix.test }}"
+            grep -E '^ *--- |EXPECTED FAILURE|NOT NEEDED' log.txt | sed -E 's/^ *(--- )?/- /' || true
+          } >> "$GITHUB_STEP_SUMMARY"

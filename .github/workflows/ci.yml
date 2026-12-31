@@ -26,9 +26,9 @@ jobs:
         with: { go-version-file: go.mod }
       - name: gofmt
         run: |
-          unformatted=$(gofmt -l cmd internal templates web/*.go)
+          unformatted=$(gofmt -l cmd internal templates tests web/*.go)
           [ -z "$unformatted" ] || { echo "Run gofmt -w on:"; echo "$unformatted"; exit 1; }
-      - run: go vet ./...
+      - run: go vet ./... && go -C tests/joins vet ./...
       - run: go test -race ./...
 
   databases:
