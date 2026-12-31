@@ -4,8 +4,9 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Mod loader for large modern modpacks (Minecraft 1.20.5 and newer). Players need the same mods.
 website: https://neoforged.net
-version: 2
+version: 3
 color: "#c46a2d"
+systems: [linux, macos, windows]
 verified: true
 runtime: { java: "{{JAVA_VERSION}}" }
 variables:
@@ -117,7 +118,9 @@ install:
     java -Xmx512M -jar installer.jar --installServer
     rm -f installer.jar installer.jar.log
     # The path contains the version; the start command needs a fixed one.
-    ln -sfn "libraries/net/neoforged/neoforge/$version/unix_args.txt" neoforge-args.txt
+    args=unix_args.txt
+    [ "${OS:-}" != Windows_NT ] || args=win_args.txt
+    ln -sfn "libraries/net/neoforged/neoforge/$version/$args" neoforge-args.txt
     mkdir -p mods
     # The add-on installer needs the Minecraft version, which the number contains.
     IFS=. read -r a b c _ <<< "$version"

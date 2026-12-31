@@ -4,8 +4,9 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Runs Paper plugins and adds hundreds of extra gameplay options, such as rideable mobs.
 website: https://purpurmc.org
-version: 2
+version: 3
 color: "#8a4fbf"
+systems: [linux, macos, windows]
 verified: true
 runtime: { java: "{{JAVA_VERSION}}" }
 variables:

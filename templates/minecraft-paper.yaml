@@ -4,8 +4,9 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Fast server with plugin support, for Java Edition players. The best choice for most Minecraft servers.
 website: https://papermc.io/software/paper
-version: 2
+version: 3
 color: "#3f8f5b"
+systems: [linux, macos, windows]
 verified: true
 runtime: { java: "{{JAVA_VERSION}}" }
 variables:

@@ -4,8 +4,9 @@ game: "Minecraft: Bedrock Edition"
 category: minecraft
 description: The official server for players on phones, consoles and Windows.
 website: https://www.minecraft.net/download/server/bedrock
-version: 1
+version: 2
 color: "#6b7f8f"
+systems: [linux, windows]
 verified: true
 variables:
   - key: EULA
@@ -89,10 +90,16 @@ install:
     # minecraft.net hangs up on programs that say they are curl.
     fetch() { curl -fsSL --http1.1 --retry 3 -A gapura-panel "$@"; }
 
+    system=Linux
+    [ "${OS:-}" != Windows_NT ] || system=Windows
     case $VERSION in
-      latest) kind=serverBedrockLinux ;;
-      preview) kind=serverBedrockPreviewLinux ;;
-      *) url=https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-$VERSION.zip ;;
+      latest) kind=serverBedrock$system ;;
+      preview) kind=serverBedrockPreview$system ;;
+      *)
+        dir=bin-linux
+        [ "$system" = Linux ] || dir=bin-win
+        url=https://www.minecraft.net/bedrockdedicatedserver/$dir/bedrock-server-$VERSION.zip
+        ;;
     esac
     if [ -n "${kind:-}" ]; then
       links=$(fetch https://net-secondary.web.minecraft-services.net/api/v1.0/download/links)
@@ -113,7 +120,7 @@ install:
     done
     unzip -qo server.zip ${keep[@]:+-x "${keep[@]}"}
     rm server.zip headers
-    chmod +x bedrock_server
+    [ "$system" != Linux ] || chmod +x bedrock_server
 env: { LD_LIBRARY_PATH: . }
 start: exec ./bedrock_server
 stop: { command: stop, timeout_seconds: 60 }

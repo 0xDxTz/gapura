@@ -4,8 +4,9 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: The classic mod loader, for older modpacks (Minecraft 1.12.2 and newer). Players need the same mods.
 website: https://files.minecraftforge.net
-version: 2
+version: 3
 color: "#4a5f86"
+systems: [linux, macos, windows]
 verified: true
 runtime: { java: "{{JAVA_VERSION}}" }
 variables:
@@ -109,8 +110,10 @@ install:
     java -Xmx512M -jar installer.jar --installServer
     rm -f installer.jar installer.jar.log
     # Forge starts from a file with arguments or, in older versions, from a jar.
-    if [ -e "libraries/net/minecraftforge/forge/$version/unix_args.txt" ]; then
-      ln -s "libraries/net/minecraftforge/forge/$version/unix_args.txt" forge-args.txt
+    args=unix_args.txt
+    [ "${OS:-}" != Windows_NT ] || args=win_args.txt
+    if [ -e "libraries/net/minecraftforge/forge/$version/$args" ]; then
+      ln -s "libraries/net/minecraftforge/forge/$version/$args" forge-args.txt
     else
       ln -s forge-"$version"*.jar forge.jar
     fi
