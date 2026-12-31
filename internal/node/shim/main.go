@@ -9,12 +9,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime/debug"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
-
-	"golang.org/x/sys/unix"
 )
 
 // Main is the entry point of `gapura shim <run directory>`. It returns when
@@ -46,6 +43,7 @@ func run(dir string) error {
 	if err := json.Unmarshal(b, &conf); err != nil {
 		return fmt.Errorf("%s: %w", configFile, err)
 	}
+	conf.runDir = dir
 	log, err := OpenLog(filepath.Join(dir, LogFile), conf.Run)
 	if err != nil {
 		return err
@@ -58,7 +56,7 @@ func run(dir string) error {
 		}
 	}
 
-	unix.Prctl(unix.PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0)
+	adopt()
 	// Caught and dropped, not ignored: an ignored signal stays ignored in the
 	// game, where it may be the one that stops it.
 	signal.Notify(make(chan os.Signal, 1), syscall.SIGHUP, syscall.SIGINT, syscall.SIGPIPE)
@@ -67,19 +65,10 @@ func run(dir string) error {
 
 	g := &game{conf: conf}
 	st := Status{Kind: conf.Kind, Run: conf.Run, PID: os.Getpid(), StartedAt: time.Now().UTC(), Ready: ready == nil}
-	if conf.OwnCgroup {
-		g.cgroup = ownCgroup()
-		st.Cgroup = g.cgroup
-	}
+	st.Cgroup = g.confine()
 	g.hub = newHub(log, ready, st)
 
-	ln, err := viaDir(dir, func(alias string) (*net.UnixListener, error) {
-		ln, err := net.ListenUnix("unix", &net.UnixAddr{Name: alias + "/" + socketFile, Net: "unix"})
-		if err == nil {
-			ln.SetUnlinkOnClose(false) // the alias is gone by then
-		}
-		return ln, err
-	})
+	ln, err := listen(dir)
 	if err != nil {
 		return err
 	}
@@ -134,16 +123,6 @@ func farewell(e Exit, c Config) string {
 	default:
 		return fmt.Sprintf("The server ended by itself (%s).", e)
 	}
-}
-
-func ownCgroup() string {
-	b, _ := os.ReadFile("/proc/self/cgroup")
-	for line := range strings.Lines(string(b)) {
-		if p, ok := strings.CutPrefix(strings.TrimSpace(line), "0::/"); ok && p != "" {
-			return "/sys/fs/cgroup/" + p
-		}
-	}
-	return ""
 }
 
 // server answers clients on the unix socket.

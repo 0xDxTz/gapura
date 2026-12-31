@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 )
 
 func texts(lines []api.ConsoleLine) string {
@@ -167,7 +168,7 @@ func TestConfigReplacesOldRun(t *testing.T) {
 	if ReadExit(dir, 1) != nil {
 		t.Error("the old record is still there")
 	}
-	if info, _ := os.Stat(filepath.Join(dir, configFile)); info.Mode().Perm() != 0o600 {
+	if info, _ := os.Stat(filepath.Join(dir, configFile)); info.Mode().Perm() != platformtest.Mode(0o600) {
 		t.Error("the config holds secrets and is", info.Mode())
 	}
 }

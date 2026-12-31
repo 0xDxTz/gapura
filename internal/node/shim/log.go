@@ -3,11 +3,13 @@ package shim
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"slices"
 
 	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/platform"
 )
 
 // LogFile is the console history in a server's run directory: one JSON
@@ -91,10 +93,8 @@ func (l *Log) Append(lines []api.ConsoleLine) error {
 	if l.size += int64(n); l.size > maxLogBytes {
 		l.f.Close()
 		l.f = nil
-		if err := os.Rename(l.path, l.path+".1"); err != nil {
-			return err
-		}
-		return l.open()
+		// When it cannot be moved, it goes on growing until the next try.
+		return errors.Join(platform.Rename(l.path, l.path+".1"), l.open())
 	}
 	return err
 }

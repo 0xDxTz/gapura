@@ -17,9 +17,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"golang.org/x/sys/unix"
-
 	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/platform"
 	"github.com/0xDxTz/gapura/internal/template"
 )
 
@@ -58,9 +57,14 @@ type Config struct {
 	// Bubblewrap is true when Argv starts it with SandboxOptions.
 	Bubblewrap bool `json:"bubblewrap"`
 
-	Stop     template.Stop `json:"stop"`
-	Ready    string        `json:"ready"`
-	MemoryMB int           `json:"memory_mb"` // for the out-of-memory message
+	Stop  template.Stop `json:"stop"`
+	Ready string        `json:"ready"`
+	// What the node could not hand to systemd: for the out-of-memory message, and
+	// on Windows for the shim to enforce.
+	MemoryMB   int `json:"memory_mb"`
+	CPUPercent int `json:"cpu_percent,omitempty"`
+
+	runDir string // where this was read from
 }
 
 // Status is the live state of a shim.
@@ -161,61 +165,11 @@ func writeJSON(path string, v any) error {
 	if err := os.WriteFile(tmp, b, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
-}
-
-// acquire makes this process the only shim of the run directory. The previous
-// one may still be saying goodbye to slow clients; if we did not wait for it, it
-// would remove our socket on its way out. The kernel drops the lock when the
-// process ends, however it ends.
-func acquire(runDir string) (*os.File, error) {
-	f, err := os.OpenFile(filepath.Join(runDir, lockFile), os.O_CREATE|os.O_RDWR, 0o600)
-	if err != nil {
-		return nil, err
-	}
-	for {
-		err = unix.FcntlFlock(f.Fd(), unix.F_SETLKW, &unix.Flock_t{Type: unix.F_WRLCK})
-		if err == nil {
-			return f, nil
-		}
-		if !errors.Is(err, unix.EINTR) {
-			f.Close()
-			return nil, err
-		}
-	}
-}
-
-// PID returns the process id of the shim that owns the run directory, or 0.
-func PID(runDir string) int {
-	f, err := os.OpenFile(filepath.Join(runDir, lockFile), os.O_RDWR, 0)
-	if err != nil {
-		return 0
-	}
-	defer f.Close()
-	l := unix.Flock_t{Type: unix.F_WRLCK}
-	if unix.FcntlFlock(f.Fd(), unix.F_GETLK, &l) != nil || l.Type == unix.F_UNLCK {
-		return 0
-	}
-	return int(l.Pid)
-}
-
-// viaDir calls fn with a short alias of dir: socket paths are limited to 108
-// bytes, data directories are not.
-func viaDir[T any](dir string, fn func(alias string) (T, error)) (T, error) {
-	d, err := os.Open(dir)
-	if err != nil {
-		var zero T
-		return zero, err
-	}
-	defer d.Close()
-	return fn(fmt.Sprintf("/proc/self/fd/%d", d.Fd()))
+	return platform.Rename(tmp, path)
 }
 
 func open(ctx context.Context, runDir string, r Request) (net.Conn, error) {
-	c, err := viaDir(runDir, func(dir string) (net.Conn, error) {
-		var d net.Dialer
-		return d.DialContext(ctx, "unix", dir+"/"+socketFile)
-	})
+	c, err := dial(ctx, runDir)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrGone, err)
 	}
