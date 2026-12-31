@@ -3,7 +3,7 @@ module github.com/0xDxTz/gapura/tests/joins
 go 1.26.12
 
 require (
-	github.com/df-mc/go-nethernet v1.0.28-0.20261213210855-140327f78d50
+	github.com/df-mc/go-nethernet v1.0.28
 	github.com/google/uuid v1.6.0
 	github.com/sandertv/gophertunnel v1.64.2-0.20261223164004-dd47b582c155
 )
