@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/platform"
 )
 
 var ErrNodeInUse = errors.New("the node still has servers")
@@ -16,6 +17,15 @@ var ErrNodeInUse = errors.New("the node still has servers")
 type Node struct {
 	api.Node
 	TokenHash string
+}
+
+// SystemOf is what a node runs on. Those that do not say are older than nodes
+// on anything but Linux.
+func SystemOf(info *api.NodeInfo) string {
+	if info == nil || info.System == "" {
+		return platform.Linux
+	}
+	return info.System
 }
 
 const selectNode = `SELECT n.id, n.name, n.local, n.token_hash, n.public_host, n.port_start, n.port_end, n.memory_mb, n.disk_mb,
@@ -38,6 +48,7 @@ func scanNode(sc scanner) (Node, error) {
 	if info.Valid {
 		err = json.Unmarshal([]byte(info.String), &n.Info)
 	}
+	n.System = SystemOf(n.Info)
 	return n, err
 }
 

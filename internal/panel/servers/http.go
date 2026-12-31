@@ -181,7 +181,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request) error {
 	if len(fields) > 0 {
 		return httpx.Invalid("Check the highlighted fields.", fields)
 	}
-	place, err := s.place(r.Context(), a, req.NodeID)
+	place, err := s.place(r.Context(), a, t, req.NodeID)
 	if err != nil {
 		return err
 	}
@@ -284,13 +284,14 @@ func checkLimits(fields map[string]string, l template.Limits) {
 	}
 }
 
-// place collects the nodes that may take a new server.
-func (s *Service) place(ctx context.Context, a core.Actor, nodeID string) (store.Place, error) {
+// place collects the nodes that may take a new server made from t.
+func (s *Service) place(ctx context.Context, a core.Actor, t template.Template, nodeID string) (store.Place, error) {
 	p := store.Place{Admin: a.Admin, Overcommit: a.Admin && nodeID != ""}
 	list, err := s.Nodes.List(ctx)
 	if err != nil {
 		return p, err
 	}
+	unfit := "" // the system of a connected node that cannot run it
 	for _, n := range list {
 		if nodeID != "" && n.ID != nodeID {
 			continue
@@ -298,9 +299,20 @@ func (s *Service) place(ctx context.Context, a core.Actor, nodeID string) (store
 		if nodeID != "" && !n.Online {
 			return p, httpx.NodeOffline(n.Name)
 		}
+		if n.Online && !t.RunsOn(n.System) {
+			unfit = n.System
+			continue
+		}
 		if n.Online {
 			p.Candidates = append(p.Candidates, nodes.Candidate(n))
 		}
+	}
+	if len(p.Candidates) == 0 && unfit != "" {
+		var fields map[string]string
+		if nodeID != "" {
+			fields = map[string]string{"node_id": t.WhyNot(unfit)}
+		}
+		return p, httpx.Invalid(t.WhyNot(unfit), fields)
 	}
 	if len(p.Candidates) == 0 {
 		if nodeID != "" {

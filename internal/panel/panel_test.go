@@ -31,6 +31,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/panel/httpx"
 	"github.com/0xDxTz/gapura/internal/panel/servers"
 	"github.com/0xDxTz/gapura/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 	"github.com/0xDxTz/gapura/internal/template"
 	"github.com/0xDxTz/gapura/internal/tunnel"
 )
@@ -231,7 +232,7 @@ func TestSetup(t *testing.T) {
 	if p.SetupCode() != "" {
 		t.Error("the code still works")
 	}
-	if info, err := os.Stat(Dir(p.opts.DataDir) + "/gapura.db"); err != nil || info.Mode().Perm() != 0o600 {
+	if info, err := os.Stat(Dir(p.opts.DataDir) + "/gapura.db"); err != nil || info.Mode().Perm() != platformtest.Mode(0o600) {
 		t.Errorf("database mode %v, %v", info.Mode(), err)
 	}
 }

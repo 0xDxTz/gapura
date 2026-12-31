@@ -119,7 +119,7 @@ func (s *Service) placements(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	for _, n := range list {
-		out = append(out, api.Node{ID: n.ID, Name: n.Name, PublicHost: n.PublicHost, Online: n.Online,
+		out = append(out, api.Node{ID: n.ID, Name: n.Name, PublicHost: n.PublicHost, System: n.System, Online: n.Online,
 			MemoryMB: Candidate(n).MemoryMB, Reserved: api.Quota{MemoryMB: n.Reserved.MemoryMB}})
 	}
 	return httpx.OK(w, out)

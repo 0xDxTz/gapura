@@ -328,6 +328,7 @@ func (s *Service) View(n store.Node) api.Node {
 		info.Warnings = append(info.Warnings, "The panel does not know these servers, which are still on the node's disk and may be running: "+strings.Join(l.unknown, ", ")+".")
 	}
 	out.Online, out.LastSeenAt, out.Info, out.Stats = true, &now, &info, l.stats
+	out.System = store.SystemOf(out.Info)
 	return out
 }
 

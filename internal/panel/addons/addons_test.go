@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -187,8 +188,8 @@ func (n *fakeNode) Do(_ context.Context, _, p string, in, out any) error {
 		list := out.(*api.FileList)
 		u, _ := url.Parse(p)
 		for name, b := range n.files {
-			if filepath.Dir(name) == u.Query().Get("path") {
-				list.Entries = append(list.Entries, api.FileEntry{Name: filepath.Base(name), Path: name, Type: "file", Size: int64(len(b))})
+			if path.Dir(name) == u.Query().Get("path") {
+				list.Entries = append(list.Entries, api.FileEntry{Name: path.Base(name), Path: name, Type: "file", Size: int64(len(b))})
 			}
 		}
 	case nodeapi.FetchRequest:

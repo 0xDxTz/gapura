@@ -42,7 +42,7 @@ func (s *Service) CreateMoveIn(ctx context.Context, a core.Actor, m MoveIn) (id 
 	for _, msg := range fields {
 		return "", nil, httpx.Invalid(msg, fields)
 	}
-	place, err := s.place(ctx, a, m.NodeID)
+	place, err := s.place(ctx, a, m.Template, m.NodeID)
 	if err != nil {
 		return "", nil, err
 	}

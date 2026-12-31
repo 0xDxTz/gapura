@@ -67,7 +67,7 @@ func cutAll(list []string, limit int) []string {
 }
 
 func tidyInfo(i *api.NodeInfo) {
-	for _, s := range []*string{&i.Version, &i.Hostname, &i.OS, &i.Kernel, &i.Arch, &i.CPUModel, &i.Driver, &i.Isolation} {
+	for _, s := range []*string{&i.Version, &i.Hostname, &i.System, &i.OS, &i.Kernel, &i.Arch, &i.CPUModel, &i.Driver, &i.Isolation} {
 		cut(s, maxWord)
 	}
 	i.Warnings = cutAll(i.Warnings, maxText)

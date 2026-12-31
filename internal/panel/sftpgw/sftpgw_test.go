@@ -24,6 +24,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/panel/core"
 	"github.com/0xDxTz/gapura/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 )
 
 // panel fakes accounts and one server, "srv1", whose files are in dir.
@@ -421,7 +422,7 @@ func TestHostKeyIsKept(t *testing.T) {
 	if err != nil || !bytes.Equal(first.PublicKey().Marshal(), second.PublicKey().Marshal()) {
 		t.Fatalf("the key changed, %v", err)
 	}
-	if fi, err := os.Stat(path); err != nil || fi.Mode().Perm() != 0o600 {
+	if fi, err := os.Stat(path); err != nil || fi.Mode().Perm() != platformtest.Mode(0o600) {
 		t.Fatalf("mode %v, %v", fi.Mode(), err)
 	}
 	if l, _ := os.ReadDir(filepath.Dir(path)); len(l) != 1 {

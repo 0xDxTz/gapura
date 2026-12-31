@@ -144,6 +144,7 @@ type Node struct {
 	ID         string     `json:"id"`
 	Name       string     `json:"name"`
 	Local      bool       `json:"local"`       // runs inside the panel process
+	System     string     `json:"system"`      // linux|macos|windows, linux until it first connected
 	PublicHost string     `json:"public_host"` // what players connect to
 	PortStart  int        `json:"port_start"`  // automatic allocation range
 	PortEnd    int        `json:"port_end"`
@@ -162,7 +163,8 @@ type Node struct {
 type NodeInfo struct {
 	Version   string `json:"version"`
 	Hostname  string `json:"hostname"`
-	OS        string `json:"os"` // "Ubuntu 24.04"
+	System    string `json:"system"` // linux|macos|windows; empty from a node older than this field, which is on Linux
+	OS        string `json:"os"`     // "Ubuntu 24.04"
 	Kernel    string `json:"kernel"`
 	Arch      string `json:"arch"`
 	CPUModel  string `json:"cpu_model"`
@@ -517,6 +519,7 @@ type TemplateSummary struct {
 	Color       string          `json:"color"`
 	Verified    bool            `json:"verified"`
 	Builtin     bool            `json:"builtin"`
+	Systems     []string        `json:"systems"` // a node needs one of these: linux|macos|windows
 	Limits      template.Limits `json:"limits"`
 	ServerCount int             `json:"server_count"`
 }

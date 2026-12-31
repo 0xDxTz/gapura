@@ -19,6 +19,7 @@ import (
 
 	"github.com/0xDxTz/gapura/internal/brand"
 	"github.com/0xDxTz/gapura/internal/netguard"
+	"github.com/0xDxTz/gapura/internal/platform"
 	"github.com/0xDxTz/gapura/internal/version"
 )
 
@@ -349,11 +350,11 @@ func unreachable(who string, err error) error {
 		why += ": its address is not one a panel can have"
 	case errors.As(err, &dns):
 		why += ": no such host"
-	case errors.Is(err, syscall.ECONNREFUSED):
+	case errors.Is(err, platform.ErrRefused):
 		why += ": nothing listens there"
 	case errors.Is(err, context.DeadlineExceeded):
 		why = "did not answer in time"
-	case errors.Is(err, io.ErrUnexpectedEOF), errors.Is(err, io.EOF), errors.Is(err, syscall.ECONNRESET):
+	case errors.Is(err, io.ErrUnexpectedEOF), errors.Is(err, io.EOF), errors.Is(err, platform.ErrReset):
 		why = "closed the connection too early"
 	case strings.Contains(err.Error(), "tls:"), strings.Contains(err.Error(), "x509:"):
 		why += ": its certificate is not valid"

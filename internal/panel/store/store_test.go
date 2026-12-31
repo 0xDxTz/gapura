@@ -3,11 +3,16 @@ package store
 import (
 	"context"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
 func TestOpenMigratesAndReopens(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "with space?.db")
+	name := "with space?.db"
+	if runtime.GOOS == "windows" { // does not allow the question mark
+		name = "with space#.db"
+	}
+	path := filepath.Join(t.TempDir(), name)
 	for range 2 {
 		s, err := Open(context.Background(), path)
 		if err != nil {

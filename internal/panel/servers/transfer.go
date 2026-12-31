@@ -2,7 +2,9 @@ package servers
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -16,6 +18,8 @@ import (
 	"github.com/0xDxTz/gapura/internal/panel/httpx"
 	"github.com/0xDxTz/gapura/internal/panel/nodes"
 	"github.com/0xDxTz/gapura/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/platform"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 // A server moves to another node in steps that each leave it complete and
@@ -115,6 +119,22 @@ func (s *Service) startTransfer(w http.ResponseWriter, c call) error {
 		return err
 	case to.ID == c.srv.NodeID:
 		fields["node_id"] = "The server is on this node already."
+	default:
+		var t template.Template
+		if err := json.Unmarshal(c.srv.TemplateJSON, &t); err != nil {
+			return err
+		}
+		old, err := s.Store.GetNode(c.Context(), c.srv.NodeID)
+		if err != nil {
+			return err
+		}
+		// What is installed is for one system, even when the game has it for others.
+		if from, there := s.Nodes.View(old).System, s.Nodes.View(to).System; !t.RunsOn(there) {
+			fields["node_id"] = t.WhyNot(there)
+		} else if from != there {
+			fields["node_id"] = fmt.Sprintf("The server is installed for %s and this node has %s. Create it there and copy the world over.",
+				platform.Title(from), platform.Title(there))
+		}
 	}
 	for name, port := range req.Ports {
 		if !slices.ContainsFunc(c.srv.Ports, func(p api.ServerPort) bool { return p.Name == name }) {

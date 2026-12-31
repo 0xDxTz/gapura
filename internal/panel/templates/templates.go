@@ -78,7 +78,7 @@ func (s *Service) list(ctx context.Context) ([]api.TemplateSummary, error) {
 		seen[t.ID] = true
 		out = append(out, api.TemplateSummary{
 			ID: t.ID, Name: t.Name, Game: t.Game, Category: t.Category, Description: t.Description, Color: t.Color,
-			Verified: t.Verified, Builtin: builtin, Limits: t.Limits, ServerCount: counts[t.ID],
+			Verified: t.Verified, Builtin: builtin, Systems: t.On(), Limits: t.Limits, ServerCount: counts[t.ID],
 		})
 	}
 	for _, t := range builtin {
