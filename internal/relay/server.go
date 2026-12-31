@@ -41,6 +41,8 @@ type ServerOptions struct {
 	Host        string // under which homes and players reach this machine
 	First, Last int
 	Limits      Limits
+	Domain      string // see names.go; "" = no names
+	Java        string // address for the players of all Java servers, with a domain
 	Log         *slog.Logger
 	// Ready is called with the address once homes can call.
 	Ready func(net.Addr)
@@ -84,7 +86,14 @@ func RunServer(ctx context.Context, o ServerOptions) error {
 	if err := readJSON(portsFile, &ports); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	s.exit = NewExit(ExitOptions{Log: o.Log, First: o.First, Last: o.Last, Limits: o.Limits,
+	var java net.Listener
+	if o.Domain != "" && o.Java != "" {
+		if java, err = net.Listen("tcp", o.Java); err != nil {
+			return err
+		}
+		defer java.Close()
+	}
+	s.exit = NewExit(ExitOptions{Log: o.Log, First: o.First, Last: o.Last, Limits: o.Limits, Domain: strings.ToLower(o.Domain), Java: java, Label: s.label,
 		Book: NewBook(ports, func(list []Entry) {
 			if err := replaceJSON(portsFile, list); err != nil {
 				o.Log.Error("the ports are not saved", "err", err)
@@ -101,6 +110,8 @@ func RunServer(ctx context.Context, o ServerOptions) error {
 	reqCtx, end := context.WithCancel(context.Background())
 	defer end()
 	s.ctx = reqCtx
+	javaDone := make(chan struct{})
+	go func() { defer close(javaDone); s.exit.Run(reqCtx) }()
 	srv := &http.Server{Handler: s, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 10 * time.Second, MaxHeaderBytes: 8 << 10,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{cert}, NextProtos: []string{"http/1.1"}},
 		ErrorLog:  slog.NewLogLogger(o.Log.Handler(), slog.LevelDebug)}
@@ -128,7 +139,21 @@ func RunServer(ctx context.Context, o ServerOptions) error {
 	s.exit.DropAll()
 	srv.Close()
 	<-served
+	<-javaDone
 	return nil
+}
+
+// label is the name of a home under the domain. AddToken sees to it that no two
+// are the same.
+func (s *server) label(id string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, t := range s.tokens {
+		if t.ID == id {
+			return Label(t.Name)
+		}
+	}
+	return ""
 }
 
 type server struct {
@@ -281,8 +306,10 @@ func AddToken(dir, name string) (Code, error) {
 	if err != nil {
 		return Code{}, err
 	}
-	if slices.ContainsFunc(list, func(t Token) bool { return strings.EqualFold(t.Name, name) }) {
-		return Code{}, fmt.Errorf("there is a token named %q already", name)
+	if i := slices.IndexFunc(list, func(t Token) bool {
+		return strings.EqualFold(t.Name, name) || Label(name) != "" && Label(t.Name) == Label(name)
+	}); i >= 0 {
+		return Code{}, fmt.Errorf("there is a token named %q already", list[i].Name)
 	}
 	if len(list) >= maxTokens {
 		return Code{}, fmt.Errorf("there are %d tokens already", len(list))

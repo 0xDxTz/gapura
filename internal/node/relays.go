@@ -250,11 +250,16 @@ func (s *server) link() *relayLink {
 	return s.n.atPanel
 }
 
+func (s *server) speaksJava(p api.ServerPort) bool {
+	q := s.spec.Template.Query
+	return q != nil && q.Type == "minecraft" && q.Port == p.Name && p.Protocol != "udp"
+}
+
 func (s *server) offer() {
 	var list []relay.Offer
 	if s.spec.Relay && s.reachable() {
 		for _, p := range s.playerPorts() {
-			o := relay.Offer{ID: s.id + "/" + p.Name, Protocol: p.Protocol, Port: p.Port}
+			o := relay.Offer{ID: s.id + "/" + p.Name, Protocol: p.Protocol, Port: p.Port, Name: s.spec.Name, Java: s.speaksJava(p)}
 			if s.spec.Template.Follows(p.Name) {
 				o.Base = s.id + "/" + s.spec.Ports[0].Name
 			}
@@ -286,6 +291,9 @@ func (s *server) atRelay() nodeapi.RelayPort {
 	port := relay.Assigned{}
 	if len(s.spec.Ports) > 0 {
 		port = status.Ports[s.id+"/"+s.spec.Ports[0].Name]
+	}
+	if port.Host != "" && relay.ValidHost(port.Host) {
+		r.Host = port.Host
 	}
 	if r.Port = port.Port; r.Port != 0 {
 		s.relayed.host, s.relayed.port = r.Host, r.Port
@@ -335,20 +343,23 @@ func (n *Node) tryRelays() {
 		address := relayAddress(r)
 		due := r.State == "open" && time.Since(t.trying) > tryTime && (t.address != address || !t.ok && time.Since(t.at) > tryAgain)
 		var p api.ServerPort
+		var hello []byte
 		if due {
 			if t.trying = time.Now(); t.address != address {
 				t.outsideAt = nil // it was about another address
 			}
-			p = s.spec.Ports[0]
+			if p = s.spec.Ports[0]; s.speaksJava(p) { // a relay with names wants to hear one first
+				hello = relay.JavaHello(r.Host, r.Port)
+			}
 		}
 		s.mu.Unlock()
 		if due {
-			n.spawn(func() { n.tryRelay(s, address, p.Protocol) })
+			n.spawn(func() { n.tryRelay(s, address, p.Protocol, hello) })
 		}
 	}
 }
 
-func (n *Node) tryRelay(s *server, address, protocol string) {
+func (n *Node) tryRelay(s *server, address, protocol string, hello []byte) {
 	ctx, cancel := context.WithTimeout(n.ctx, tryTime)
 	defer cancel()
 	if protocol == "both" {
@@ -358,7 +369,7 @@ func (n *Node) tryRelay(s *server, address, protocol string) {
 	var d net.Dialer
 	arrived := false
 	if c, err := d.DialContext(ctx, protocol, address); err == nil {
-		c.Write(nil) //nolint:errcheck // over UDP an empty datagram, over TCP nothing
+		c.Write(hello) //nolint:errcheck // usually nothing, which over UDP is an empty datagram
 		for !arrived && pause(ctx, 100*time.Millisecond) {
 			s.mu.Lock()
 			arrived = s.relayed.at.After(start) && s.relayed.ok

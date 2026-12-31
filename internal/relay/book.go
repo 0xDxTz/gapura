@@ -70,6 +70,10 @@ func (s *sockets) close() {
 	}
 }
 
+func addrPort(l net.Listener) int { return l.Addr().(*net.TCPAddr).Port }
+
+func itoa(i int) string { return strconv.Itoa(i) }
+
 func listen(ip netip.Addr, port int, o Offer) (*sockets, error) {
 	host := ""
 	if ip.IsValid() {

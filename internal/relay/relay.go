@@ -46,6 +46,10 @@ type Offer struct {
 	// Base is the ID of the offer that this one keeps its distance to, because
 	// the game counts its other ports from the first one.
 	Base string `json:"base,omitempty"`
+	// Name of the server and Java, that it speaks the protocol of Minecraft: Java
+	// Edition, are for relays with a domain.
+	Name string `json:"name,omitempty"`
+	Java bool   `json:"java,omitempty"`
 }
 
 type offers struct {
@@ -61,6 +65,7 @@ type Status struct {
 
 type Assigned struct {
 	Port  int    `json:"port,omitempty"`  // public; 0 = not open
+	Host  string `json:"host,omitempty"`  // "" = Status.Host
 	Error string `json:"error,omitempty"` // full|limit|denied|busy
 }
 
@@ -74,7 +79,7 @@ const (
 var offerID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_./-]*$`)
 
 func (o Offer) valid() bool {
-	return len(o.ID) <= maxOfferID && offerID.MatchString(o.ID) && len(o.Base) <= maxOfferID && o.Port > 0 && o.Port <= 65535 &&
+	return len(o.ID) <= maxOfferID && offerID.MatchString(o.ID) && len(o.Base) <= maxOfferID && len(o.Name) <= maxOfferID*4 && o.Port > 0 && o.Port <= 65535 &&
 		(o.Protocol == "tcp" || o.Protocol == "udp" || o.Protocol == "both")
 }
 

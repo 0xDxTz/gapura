@@ -33,6 +33,11 @@ type ExitOptions struct {
 	First, Last int        // public ports to give out
 	Limits      Limits
 	Book        *Book
+	// Domain gives names to homes and servers, see names.go; "" = none. Label is
+	// the part for a link, Java where players of all Java servers connect.
+	Domain string
+	Label  func(link string) string
+	Java   net.Listener
 	// Allow has the last word about every offer; nil allows what fits the limits.
 	Allow func(link string, o Offer) bool
 }
@@ -44,9 +49,19 @@ type Exit struct {
 
 	mu    sync.Mutex
 	links map[string]*link
+	names map[string]*public // by host name, Java only
 }
 
-func NewExit(o ExitOptions) *Exit { return &Exit{o: o, links: map[string]*link{}} }
+func NewExit(o ExitOptions) *Exit {
+	return &Exit{o: o, links: map[string]*link{}, names: map[string]*public{}}
+}
+
+// Run serves the port that Java servers share, if there is one, until ctx ends.
+func (e *Exit) Run(ctx context.Context) {
+	if e.o.Java != nil {
+		e.serveJava(ctx, e.o.Java)
+	}
+}
 
 type link struct {
 	e      *Exit
@@ -153,7 +168,10 @@ func (e *Exit) Links() []string {
 // public is an offer that players can reach.
 type public struct {
 	offer  Offer
+	link   *link
 	socks  *sockets
+	host   string // its name, if it has one
+	ctx    context.Context
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
 }
@@ -235,6 +253,9 @@ func (l *link) tell(ctx context.Context, s Status) error {
 // apply makes the public ports what the list says and tells what became of it.
 func (l *link) apply(ctx context.Context, open map[string]*public, list []Offer) Status {
 	status := Status{Host: l.e.o.Host, Ports: map[string]Assigned{}}
+	if home := l.home(); home != "" {
+		status.Host = home
+	}
 	wanted := map[string]Offer{}
 	var order []Offer
 	for _, o := range list {
@@ -264,6 +285,12 @@ func (l *link) apply(ctx context.Context, open map[string]*public, list []Offer)
 		if open[o.ID] != nil || status.Ports[o.ID].Error != "" {
 			continue
 		}
+		if home := l.home(); home != "" && o.Java && o.Protocol == "tcp" && l.e.o.Java != nil {
+			p := l.publish(ctx, o, &sockets{port: addrPort(l.e.o.Java)})
+			p.host = l.e.takeName(p, home)
+			open[o.ID] = p
+			continue
+		}
 		var group []Offer
 		if o.Base == "" {
 			group = append(group, o)
@@ -281,7 +308,7 @@ func (l *link) apply(ctx context.Context, open map[string]*public, list []Offer)
 		l.place(ctx, open, status, group, 0)
 	}
 	for id, p := range open {
-		status.Ports[id] = Assigned{Port: p.socks.port}
+		status.Ports[id] = Assigned{Port: p.socks.port, Host: p.host}
 	}
 	return status
 }
@@ -291,6 +318,18 @@ func btoi(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// home is the name of the link under the domain.
+func (l *link) home() string {
+	if l.e.o.Domain == "" || l.e.o.Label == nil {
+		return ""
+	}
+	label := l.e.o.Label(l.name)
+	if label == "" {
+		return ""
+	}
+	return label + "." + l.e.o.Domain
 }
 
 func (l *link) key(o Offer) string { return l.name + "/" + o.ID }
@@ -346,7 +385,7 @@ func (l *link) place(ctx context.Context, open map[string]*public, status Status
 
 func (l *link) publish(ctx context.Context, o Offer, s *sockets) *public {
 	ctx, cancel := context.WithCancel(ctx)
-	p := &public{offer: o, socks: s, cancel: cancel}
+	p := &public{offer: o, link: l, socks: s, ctx: ctx, cancel: cancel}
 	context.AfterFunc(ctx, s.close)
 	if s.tcp != nil {
 		p.wg.Go(func() { l.acceptTCP(ctx, p) })
@@ -359,6 +398,9 @@ func (l *link) publish(ctx context.Context, o Offer, s *sockets) *public {
 }
 
 func (l *link) withdraw(p *public) {
+	if p.host != "" { // first, so that nobody new is counted
+		l.e.dropName(p.host)
+	}
 	p.cancel()
 	p.socks.close()
 	p.wg.Wait()
@@ -443,29 +485,34 @@ func (l *link) acceptTCP(ctx context.Context, p *public) {
 			time.Sleep(100 * time.Millisecond)
 			continue
 		}
-		from := addrOf(c.RemoteAddr())
-		leave, ok := l.admit(from.Addr())
-		if !ok {
-			reset(c)
-			continue
-		}
-		p.wg.Go(func() {
-			defer leave()
-			defer c.Close()
-			stream, err := l.open(ctx, p.offer, "tcp", from)
-			if err != nil {
-				l.log.Debug("a player could not be passed on", "offer", p.offer.ID, "from", from, "err", err)
-				reset(c)
-				return
-			}
-			stop := context.AfterFunc(ctx, func() { kill(stream); c.Close() })
-			defer stop()
-			start := time.Now()
-			out, in := splice(stream, c, l.rate)
-			l.count(in + out)
-			l.left(p, "tcp", from, start, in, out)
-		})
+		p.wg.Go(func() { l.pass(p, c, addrOf(c.RemoteAddr()), nil) })
 	}
+}
+
+// pass carries one TCP connection to the game and back. head was read from it
+// already.
+func (l *link) pass(p *public, c net.Conn, from netip.AddrPort, head []byte) {
+	defer c.Close()
+	leave, ok := l.admit(from.Addr())
+	if !ok {
+		reset(c)
+		return
+	}
+	defer leave()
+	stream, err := l.open(p.ctx, p.offer, "tcp", from)
+	if err != nil {
+		l.log.Debug("a player could not be passed on", "offer", p.offer.ID, "from", from, "err", err)
+		reset(c)
+		return
+	}
+	defer context.AfterFunc(p.ctx, func() { kill(stream); c.Close() })()
+	start := time.Now()
+	if len(head) > 0 {
+		c = buffered{c, io.MultiReader(bytes.NewReader(head), c)}
+	}
+	out, in := splice(stream, c, l.rate)
+	l.count(in + out)
+	l.left(p, "tcp", from, start, in, out)
 }
 
 // reset refuses a connection without leaving a socket in TIME_WAIT.

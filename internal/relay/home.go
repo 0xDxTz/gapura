@@ -139,7 +139,7 @@ func (h *Home) takeStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	offered, _ := h.list()
 	for id, a := range s.Ports { // only about what is really offered
-		if a.Port < 0 || a.Port > 65535 || len(a.Error) > 32 || !slices.ContainsFunc(offered, func(o Offer) bool { return o.ID == id }) {
+		if a.Port < 0 || a.Port > 65535 || len(a.Error) > 32 || a.Host != "" && !ValidHost(a.Host) || !slices.ContainsFunc(offered, func(o Offer) bool { return o.ID == id }) {
 			delete(s.Ports, id)
 		}
 	}

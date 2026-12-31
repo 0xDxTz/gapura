@@ -79,6 +79,8 @@ func serveRelay(f *flags, args []string) error {
 	listen := f.String("listen", ":8421", "`address` where the machines at home call")
 	host := f.String("public-host", "", "`host` name or IP address of this machine, for them and for players (default: detected)")
 	ports := f.String("ports", "25565-25664", "public `ports` to give out, first-last")
+	domain := f.String("domain", "", "`domain` for names such as survival.budi.play.example; needs the DNS record *.play.example\npointing to this machine")
+	java := f.String("java-listen", ":25565", "with --domain, `address` where players of all Minecraft: Java Edition servers connect;\nthe name they typed tells which one they want")
 	limits := relay.DefaultLimits
 	f.IntVar(&limits.Ports, "max-ports", limits.Ports, "`ports` for each home")
 	f.IntVar(&limits.Conns, "max-connections", limits.Conns, "`players` at a time for each home")
@@ -105,9 +107,12 @@ func serveRelay(f *flags, args []string) error {
 	if ip, err := netip.ParseAddr(*host); err == nil && netguard.IsPrivate(ip) {
 		slog.Warn("this machine only knows a private address; set --public-host to the public one, or nobody outside finds it", "address", ip)
 	}
+	if *domain != "" && (!relay.ValidHost(*domain) || !strings.Contains(*domain, ".")) {
+		return usageError("--domain must look like play.example.com")
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return relay.RunServer(ctx, relay.ServerOptions{Dir: f.data, Listen: *listen, Host: *host, First: first, Last: last, Limits: limits, Log: slog.Default(),
+	return relay.RunServer(ctx, relay.ServerOptions{Dir: f.data, Listen: *listen, Host: *host, First: first, Last: last, Limits: limits, Domain: *domain, Java: *java, Log: slog.Default(),
 		Ready: func(a net.Addr) {
 			fmt.Printf("\n  The relay is running at %s, with ports %d to %d for players.\n  Let a home use it: gapura relay add NAME\n\n", relay.Describe(*host, a), first, last)
 		}})

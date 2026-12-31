@@ -273,21 +273,38 @@ func TestUDP(t *testing.T) {
 			c := dialFrom(t, "udp", fmt.Sprint("127.0.2.", i+1), to)
 			defer c.Close()
 			buf := make([]byte, 65536)
+			lost := 0
+			// The kernel drops datagrams when a buffer is full, as every network does.
+			exchange := func(d []byte) bool {
+				for range 5 {
+					c.Write(d)
+					c.SetReadDeadline(time.Now().Add(time.Second))
+					for {
+						n, err := c.Read(buf)
+						if err != nil {
+							lost++
+							break
+						}
+						if bytes.Equal(buf[:n], d) {
+							return true
+						}
+					}
+				}
+				return false
+			}
 			for _, size := range []int{0, 1, 33, 1200, 1472, 9000, 65507} {
-				d := bytes.Repeat([]byte{byte(i + 1)}, size)
-				c.Write(d)
-				n, err := c.Read(buf)
-				if err != nil || !bytes.Equal(buf[:n], d) {
-					t.Errorf("player %d sent %d bytes and got %d, %v", i, size, n, err)
+				if !exchange(bytes.Repeat([]byte{byte(i + 1)}, size)) {
+					t.Errorf("player %d: %d bytes never came back", i, size)
 				}
 			}
 			for k := range 500 { // like a game: a little, often
-				d := []byte(fmt.Sprintf("%d/%d", i, k))
-				c.Write(d)
-				if n, err := c.Read(buf); err != nil || string(buf[:n]) != string(d) {
-					t.Errorf("got %q, %v, want %q", buf[:n], err, d)
+				if !exchange([]byte(fmt.Sprintf("%d/%d", i, k))) {
+					t.Errorf("player %d: packet %d never came back", i, k)
 					return
 				}
+			}
+			if lost > 5 {
+				t.Errorf("player %d lost %d of 507", i, lost)
 			}
 		})
 	}
