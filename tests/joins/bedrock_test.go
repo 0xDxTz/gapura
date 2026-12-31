@@ -48,33 +48,19 @@ func TestBedrock(t *testing.T) {
 	everyday(t, startPanel(t), bedrock)
 }
 
-// The server tells players to continue over UDP on the number of its own port.
-// A relay has another number, so they get no further than the first question.
+// Bedrock names its own addresses and port for UDP, and does not listen on
+// 127.0.0.1 where the node delivers. Friends would get no further than the
+// first question, so the panel does not publish it.
 func TestBedrockRelay(t *testing.T) {
 	needMinecraft(t)
 	p, g := startPanel(t), bedrock
 	g.port = 22870
 	s := g.add(p, g.port)
-	s.startUp()
-	address := startRelay(t, s, nextDoor)
-	p.step("it is in the server list", func(t testing.TB) {
-		if g.uncounted {
-			t.Skip("it does not tell without its port for the network at home")
+	p.step("the panel refuses to publish it", func(t testing.TB) {
+		if err := p.try("PATCH", "/servers/"+s.ID, map[string]any{"relay": true}, nil); err == nil || !strings.Contains(err.Error(), "409") {
+			t.Fatalf("got %v", err)
 		}
-		st, err := players.AskBedrock(soon(t, 10*time.Second), address)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Log(st)
 	})
-	p.step("at home they get in", func(t testing.TB) { g.enter(t, s, s.address(), "Bob") })
-	noWay := &flaw{
-		what: "through a relay Bedrock names a UDP port that the relay does not have",
-		is: func(message string) bool {
-			return strings.Contains(message, "login: ") && !strings.Contains(message, "refused")
-		},
-	}
-	p.expect(noWay, "a friend gets in through the relay", func(t testing.TB) { g.enter(t, s, address, "Ada") })
 }
 
 // A network of its own that stands for a machine elsewhere.
@@ -121,26 +107,6 @@ func lostUDP(what string) *flaw {
 	return &flaw{what: what, is: func(message string) bool {
 		return strings.Contains(message, "start ICE") && !strings.Contains(message, "refused")
 	}}
-}
-
-// Through a relay the same number on both sides and the address of the relay as
-// public address are not enough either.
-func TestBedrockRelaySameNumber(t *testing.T) {
-	needMinecraft(t)
-	secondNetwork(t)
-	g, s := bedrockAt(t, 22875, away)
-	address := startRelay(t, s, relayed{away, g.port, g.port, []string{"ip", "netns", "exec", elsewhere}})
-	if want := fmt.Sprintf("%s:%d", away, g.port); address != want {
-		t.Fatalf("published at %s, not %s", address, want)
-	}
-	bob := g.enter(t, s, s.address(), "Bob")
-	s.p.expect(lostUDP("the node passes UDP on to 127.0.0.1, where Bedrock does not listen"), "a friend gets in through the relay", func(t testing.TB) {
-		out, _ := exec.Command("ss", "-Hlun", fmt.Sprintf("sport = :%d", g.port)).Output()
-		t.Logf("while Bob is in, the server listens on\n%s", out)
-		ada := g.enter(t, s, address, "Ada")
-		talk(t, ada, bob, "hello home")
-		talk(t, bob, ada, "hello out there")
-	})
 }
 
 // A friend comes over the internet, and the router at home passes the port on.

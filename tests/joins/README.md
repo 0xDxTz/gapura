@@ -15,7 +15,7 @@ stops everything it started. On GitHub the workflow *Verify templates* runs the 
 | `players/` | The clients. *Joined* means: in the world and in the list of players, and heard by somebody else. For games that let nobody in without an account, the first packet of a connection. |
 | `everyday_test.go` | Two friends play; the panel is updated under them; stop and start at once; another port; a second server on a port that was just used. |
 | `java_test.go` | Also a sleeping server, `gapura relay`, and Velocity. |
-| `bedrock_test.go` | Also a home router, the same Wi-Fi, and two ways through a relay. Those that need a second network (`BedrockRelaySameNumber`, `BedrockRouter`, `BedrockHome`) only run as root on GitHub's machines. |
+| `bedrock_test.go` | Also a home router, the same Wi-Fi, and that it cannot be published through a relay. Those that need a second network (`BedrockRouter`, `BedrockHome`) only run as root on GitHub's machines. |
 | `join/` | `join -template valheim -port game=2456 -port query=2457` tries a server that runs already. |
 
 A step that fails because of a bug that is known is shown as skipped, with `EXPECTED FAILURE`. Any other failure in it still counts.
