@@ -89,10 +89,10 @@ export const en = {
   /** Words of the panel itself, for the pieces of it that the page shows. The same as in web/src/lib/i18n. */
 
   ui: {
-    running: 'Running', installing: 'Installing', starting: 'Starting', sleeping: 'Sleeping', online: 'Online',
+    running: 'Running', installing: 'Installing', sleeping: 'Sleeping', online: 'Online',
     setup: 'Set up Gapura', code: 'Setup code', filled: 'filled in', user: 'Username', create: 'Create admin account',
     choose: 'Choose a game', players: (n: number, max: number) => `${n} of ${max} players`, sendThis: 'Send this', copyMessage: 'Copy message',
-    saved: 'Saved', unsaved: 'Not saved', update: 'Update to', nightly: 'Nightly backup', command: 'Type a command', send: 'Send command',
+    saved: 'Saved', unsaved: 'Not saved', update: 'Update to', nightly: 'Nightly backup', command: 'Type a command',
     now: 'just now', yesterday: 'yesterday', address: 'Address',
   },
 
@@ -187,7 +187,7 @@ export const en = {
     instead: 'For paying customers, take [another panel](compare:).',
     head: ['Runs on', 'Games', 'Kept away from your files'],
     rows: [
-      ['Linux', 'every game', 'yes, in a sandbox'],
+      ['Linux', 'every game', 'yes, with bubblewrap'],
       ['Windows', 'Minecraft, your own programs', 'no'],
       ['macOS', 'Minecraft: Java Edition', 'no'],
     ],

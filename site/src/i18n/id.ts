@@ -84,10 +84,10 @@ export const id: Copy = {
   motion: { pause: 'Jeda animasi', play: 'Lanjutkan animasi' },
 
   ui: {
-    running: 'Berjalan', installing: 'Memasang', starting: 'Memulai', sleeping: 'Tidur', online: 'Online',
+    running: 'Berjalan', installing: 'Memasang', sleeping: 'Tidur', online: 'Online',
     setup: 'Siapkan Gapura', code: 'Kode penyiapan', filled: 'sudah terisi', user: 'Nama pengguna', create: 'Buat akun admin',
     choose: 'Pilih game', players: (n, max) => `${n} dari ${max} pemain`, sendThis: 'Kirim ini', copyMessage: 'Salin pesan',
-    saved: 'Tersimpan', unsaved: 'Belum disimpan', update: 'Perbarui ke', nightly: 'Cadangan malam', command: 'Ketik perintah', send: 'Kirim perintah',
+    saved: 'Tersimpan', unsaved: 'Belum disimpan', update: 'Perbarui ke', nightly: 'Cadangan malam', command: 'Ketik perintah',
     now: 'baru saja', yesterday: 'kemarin', address: 'Alamat',
   },
 
@@ -182,7 +182,7 @@ export const id: Copy = {
     instead: 'Untuk pelanggan yang membayar, pilih [panel lain](compare:).',
     head: ['Berjalan di', 'Game', 'Dijauhkan dari berkasmu'],
     rows: [
-      ['Linux', 'semua game', 'ya, di dalam sandbox'],
+      ['Linux', 'semua game', 'ya, dengan bubblewrap'],
       ['Windows', 'Minecraft, programmu sendiri', 'tidak'],
       ['macOS', 'Minecraft: Java Edition', 'tidak'],
     ],
