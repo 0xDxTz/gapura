@@ -42,7 +42,11 @@ func (n *Node) statsLoop() {
 	host := hostMeter{}
 	tick := time.NewTicker(statsEvery)
 	defer tick.Stop()
+	n.watchNetwork()
 	for i := 0; ; i++ {
+		if i > 0 && i%int(networkEvery/statsEvery) == 0 {
+			n.watchNetwork()
+		}
 		select {
 		case <-n.ctx.Done():
 			return
@@ -146,6 +150,7 @@ func (s *server) queryPlayers(now time.Time, run int64) {
 		}
 		if err == nil {
 			s.meter.players, s.meter.quiet = players, 0
+			s.sawVersion(players.Version)
 			s.seen(&players.Online)
 			return
 		}

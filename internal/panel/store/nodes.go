@@ -28,7 +28,7 @@ func SystemOf(info *api.NodeInfo) string {
 	return info.System
 }
 
-const selectNode = `SELECT n.id, n.name, n.local, n.token_hash, n.public_host, n.port_start, n.port_end, n.memory_mb, n.disk_mb,
+const selectNode = `SELECT n.id, n.name, n.local, n.token_hash, n.public_host, n.port_start, n.port_end, n.memory_mb, n.disk_mb, n.open_ports,
 	n.info, n.last_seen_at, n.created_at,
 	count(s.id), coalesce(sum(s.memory_mb),0), coalesce(sum(s.cpu_percent),0), coalesce(sum(s.disk_mb),0)
 	FROM nodes n LEFT JOIN servers s ON s.node_id = n.id `
@@ -38,7 +38,7 @@ func scanNode(sc scanner) (Node, error) {
 	var info sql.NullString
 	var seen sql.NullInt64
 	var created int64
-	err := sc.Scan(&n.ID, &n.Name, &n.Local, &n.TokenHash, &n.PublicHost, &n.PortStart, &n.PortEnd, &n.MemoryMB, &n.DiskMB,
+	err := sc.Scan(&n.ID, &n.Name, &n.Local, &n.TokenHash, &n.PublicHost, &n.PortStart, &n.PortEnd, &n.MemoryMB, &n.DiskMB, &n.OpenPorts,
 		&info, &seen, &created, &n.ServerCount, &n.Reserved.MemoryMB, &n.Reserved.CPUPercent, &n.Reserved.DiskMB)
 	if err != nil {
 		return n, err
@@ -86,8 +86,8 @@ func (s *Store) UpdateNode(ctx context.Context, id string, change func(*Node) er
 		if err := change(&n); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE nodes SET name=?, token_hash=?, public_host=?, port_start=?, port_end=?, memory_mb=?, disk_mb=? WHERE id=?",
-			n.Name, n.TokenHash, n.PublicHost, n.PortStart, n.PortEnd, n.MemoryMB, n.DiskMB, id)
+		_, err = tx.ExecContext(ctx, "UPDATE nodes SET name=?, token_hash=?, public_host=?, port_start=?, port_end=?, memory_mb=?, disk_mb=?, open_ports=? WHERE id=?",
+			n.Name, n.TokenHash, n.PublicHost, n.PortStart, n.PortEnd, n.MemoryMB, n.DiskMB, n.OpenPorts, id)
 		return taken(err)
 	})
 	return n, err

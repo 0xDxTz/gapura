@@ -1,0 +1,331 @@
+package servers
+
+import (
+	"context"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/netip"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/netguard"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/panel/nodes"
+	"github.com/0xDxTz/gapura/internal/panel/store"
+)
+
+// This file answers "what do I send my friends?" The rule for all of it: never
+// say that a server can be reached unless something from the internet reached it.
+
+const (
+	// Home connections change their address every day, so older proof is none.
+	proofLasts   = 24 * time.Hour
+	checkTimeout = 4 * time.Second
+	checkEvery   = 10 * time.Second // for one server
+)
+
+// facts is everything the verdict depends on.
+type facts struct {
+	host      string // public host of the node, as an admin entered it or as it was detected
+	port      int    // that players type
+	openPorts bool   // the node may ask the router
+	net       nodeapi.ServerNetwork
+	check     check
+	now       time.Time
+}
+
+// check is how the panel's own try from outside ended.
+type check struct {
+	address string
+	ok      bool
+	at      time.Time
+}
+
+type verdict struct {
+	host, way, reach, problem string
+	steps                     []string
+	proof                     *api.InviteProof
+}
+
+func (v verdict) address(port int) string { return nodes.Address(v.host, strconv.Itoa(port)) }
+
+// judge has no side effects and asks nobody.
+func judge(f facts) verdict {
+	v := verdict{host: f.host, way: "direct", reach: "unverified"}
+	router := f.net.Router
+	_, err := netip.ParseAddr(f.host)
+	literal := err == nil
+	switch {
+	case router.State == "open" && router.ExternalIP != "" && (literal || localName(f.host)):
+		// A name was chosen by a person and may follow the address by itself. A
+		// plain address was right once; the router knows today's.
+		v.host, v.way = router.ExternalIP, "router"
+	case router.State == "direct" && router.ExternalIP != "" && localName(f.host):
+		v.host = router.ExternalIP
+	case localName(f.host):
+		v.way = "local"
+	}
+	joined := f.net.OutsideAt
+	if joined != nil && f.now.Sub(*joined) > proofLasts {
+		joined = nil
+	}
+
+	if v.way == "local" {
+		v.reach = "unlikely"
+		switch {
+		case joined != nil:
+			v.problem, v.steps = "no_address", []string{"host"}
+		case !f.openPorts || router.State == "off" || router.State == "":
+			v.problem, v.steps = "lan", []string{"open_ports", "forward", "host"}
+			if f.openPorts { // it was just turned on, or the node is away
+				v.steps = v.steps[1:]
+			}
+		case router.State == "searching" || router.State == "open" || router.State == "direct":
+			v.reach, v.problem = "unverified", "searching"
+		default:
+			v.problem, v.steps = router.State, routerSteps(router.State)
+		}
+		return v
+	}
+
+	checked := f.check
+	if checked.address != v.address(f.port) || f.now.Sub(checked.at) > proofLasts {
+		checked = check{}
+	}
+	switch {
+	case !checked.at.IsZero() && !checked.ok && (joined == nil || checked.at.After(*joined)):
+		v.reach, v.problem, v.steps = "unlikely", "closed", []string{"firewall", "open_ports", "forward"}
+		if f.openPorts {
+			v.steps = []string{"firewall", "forward"}
+		}
+	case checked.ok && (joined == nil || checked.at.After(*joined)):
+		v.reach, v.proof = "proven", &api.InviteProof{Kind: "checked", At: checked.at.UTC()}
+	case joined != nil:
+		v.reach, v.proof = "proven", &api.InviteProof{Kind: "joined", At: joined.UTC()}
+	default:
+		v.steps = []string{"friend", "firewall"}
+		if v.way == "direct" {
+			// Somebody may have opened the port by hand, so this is a hint, no verdict.
+			if steps := routerSteps(router.State); steps != nil {
+				v.problem, v.steps = router.State, append([]string{"friend"}, steps...)
+			}
+		}
+	}
+	return v
+}
+
+func routerSteps(state string) []string {
+	switch state {
+	case "none", "refused":
+		return []string{"router", "forward"}
+	case "conflict":
+		return []string{"port", "forward"}
+	case "double_nat":
+		return []string{"forward", "provider"}
+	case "cgnat":
+		return []string{"provider"}
+	case "offline":
+		return []string{"online"}
+	}
+	return nil
+}
+
+// localName tells whether an address or a name only works at home.
+func localName(host string) bool {
+	if a, err := netip.ParseAddr(host); err == nil {
+		return netguard.IsPrivate(a)
+	}
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	if !strings.Contains(host, ".") {
+		return true
+	}
+	return slices.ContainsFunc([]string{".local", ".lan", ".home", ".internal", ".home.arpa", ".localdomain"}, func(end string) bool { return strings.HasSuffix(host, end) })
+}
+
+// facts gathers what is known right now.
+func (s *Service) facts(srv store.Server) facts {
+	f := facts{host: srv.PublicHost, openPorts: srv.NodeOpensPorts, now: time.Now()}
+	if len(srv.Ports) > 0 {
+		f.port = srv.Ports[0].Port
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if st := s.status[srv.ID]; st != nil && st.nodeID == srv.NodeID {
+		f.net, f.check = st.network, st.check
+	}
+	return f
+}
+
+// address is what players type, as far as the panel knows.
+func (s *Service) address(srv store.Server) string {
+	if len(srv.Ports) == 0 {
+		return ""
+	}
+	return judge(s.facts(srv)).address(srv.Ports[0].Port)
+}
+
+// networkChanged tells open pages about it. Called without locks.
+func (s *Service) networkChanged(id string) {
+	if srv, err := s.Store.GetServer(s.ctx, id, ""); err == nil {
+		s.hub.server(api.Frame{Type: "network", ServerID: id, Address: s.address(srv)})
+	}
+}
+
+var plainVersion = regexp.MustCompile(`^[0-9]+(\.[0-9A-Za-z_-]+)+$`)
+
+func (s *Service) invite(w http.ResponseWriter, c call) error {
+	srv := c.srv
+	tpl, err := srv.Template()
+	if err != nil {
+		return err
+	}
+	if len(srv.Ports) == 0 {
+		return httpx.Conflict("This server has no port that players could connect to.")
+	}
+	state, _, node := s.view(srv)
+	v := judge(s.facts(srv))
+	out := api.Invite{Address: v.address(srv.Ports[0].Port), Game: tpl.Game, Version: node.GameVersion, Way: v.way, Reach: v.reach, Proof: v.proof,
+		Problem: v.problem, Steps: v.steps, Ports: []api.ServerPort{}, NodeID: srv.NodeID, NodeName: srv.NodeName,
+		Up: state == "running" || state == "sleeping", Checkable: s.checkable(srv, v)}
+	if out.Steps == nil {
+		out.Steps = []string{}
+	}
+	if out.Version == "" && plainVersion.MatchString(srv.Variables["VERSION"]) {
+		out.Version = srv.Variables["VERSION"]
+	}
+	for _, p := range srv.Ports {
+		if tpl.ForPlayers(p.Name, p.Protocol) {
+			out.Ports = append(out.Ports, p)
+		}
+	}
+	s.mu.Lock()
+	if st := s.status[srv.ID]; st != nil {
+		out.ProblemPort = st.network.Router.Port
+	}
+	s.mu.Unlock()
+	if c.actor.Admin {
+		net, _ := s.Nodes.Network(srv.NodeID)
+		out.LocalIP = net.LocalIP
+	}
+	return httpx.OK(w, out)
+}
+
+// ---------- the panel's own try ----------
+
+// checkable: a try proves something only from outside. That is when the node
+// calls from a public address that is not ours, and this address is what
+// players use. A panel next to its node, or behind the same router, would only
+// reach what is reachable at home anyway.
+func (s *Service) checkable(srv store.Server, v verdict) bool {
+	_, ok := s.target(srv, v)
+	return ok
+}
+
+func (s *Service) target(srv store.Server, v verdict) (netip.AddrPort, bool) {
+	if len(srv.Ports) == 0 || srv.Ports[0].Protocol == "udp" || v.way == "local" {
+		return netip.AddrPort{}, false
+	}
+	home, from := s.Nodes.Network(srv.NodeID)
+	local, _ := netip.ParseAddr(home.LocalIP)
+	if a, err := netip.ParseAddr(v.host); err == nil && a.Unmap() != from { // a relay, a VPN, or it calls over IPv6
+		return netip.AddrPort{}, false
+	}
+	if !outside(from, local, routeTo(from)) {
+		return netip.AddrPort{}, false
+	}
+	return netip.AddrPortFrom(from, uint16(srv.Ports[0].Port)), true
+}
+
+// outside tells whether a machine with the address own is somewhere else than
+// a node with the address local that calls from the address from.
+func outside(from, local, own netip.Addr) bool {
+	if !from.IsValid() || !own.IsValid() || netguard.IsPrivate(from) || own == from {
+		return false
+	}
+	if !netguard.IsPrivate(own) {
+		return true
+	}
+	// In most clouds a machine only knows a private address. Two private
+	// addresses that look alike may be neighbours, though.
+	if !local.IsValid() || !local.Is4() || !own.Is4() {
+		return false
+	}
+	a, b := local.As4(), own.As4()
+	return a[0] != b[0] || a[1] != b[1]
+}
+
+// routeTo is the address this machine would use. Nothing is sent.
+func routeTo(a netip.Addr) netip.Addr {
+	if !a.IsValid() {
+		return a
+	}
+	c, err := net.Dial("udp", netip.AddrPortFrom(a, 9).String())
+	if err != nil {
+		return netip.Addr{}
+	}
+	defer c.Close()
+	return c.LocalAddr().(*net.UDPAddr).AddrPort().Addr().Unmap()
+}
+
+func (s *Service) checkInvite(w http.ResponseWriter, c call) error {
+	v := judge(s.facts(c.srv))
+	to, ok := s.target(c.srv, v)
+	if state, _, _ := s.view(c.srv); state != "running" && state != "sleeping" {
+		return httpx.Conflict("The server does not run, so there is nothing to try.")
+	}
+	if !ok {
+		return httpx.Conflict("The panel is not outside of the network of this node, so its own try would prove nothing.")
+	}
+	address := v.address(int(to.Port()))
+	s.mu.Lock()
+	st := s.status[c.srv.ID]
+	recent := st == nil || time.Since(st.tried) < checkEvery
+	if !recent {
+		st.tried = time.Now()
+	}
+	s.mu.Unlock()
+	if recent {
+		return s.invite(w, c)
+	}
+	// The name that players type has to lead there too.
+	ctx, cancel := context.WithTimeout(c.Context(), checkTimeout)
+	defer cancel()
+	if !leadsTo(ctx, v.host, to.Addr()) {
+		return httpx.Conflict("%s does not lead to the address this node calls from, so the panel cannot tell.", v.host)
+	}
+	result := check{address: address, ok: knock(ctx, to), at: time.Now()}
+	if c.Context().Err() != nil {
+		return c.Context().Err()
+	}
+	slog.Info("tried to reach a server from outside", "server", c.srv.ID, "address", address, "ok", result.ok)
+	s.mu.Lock()
+	if st := s.status[c.srv.ID]; st != nil {
+		st.check = result
+	}
+	s.mu.Unlock()
+	return s.invite(w, c)
+}
+
+func leadsTo(ctx context.Context, host string, want netip.Addr) bool {
+	if a, err := netip.ParseAddr(host); err == nil {
+		return a.Unmap() == want
+	}
+	list, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+	return err == nil && slices.ContainsFunc(list, func(a netip.Addr) bool { return a.Unmap() == want })
+}
+
+func knock(ctx context.Context, to netip.AddrPort) bool {
+	d := net.Dialer{Control: netguard.Control}
+	c, err := d.DialContext(ctx, "tcp", to.String())
+	if err != nil {
+		return false
+	}
+	c.Close()
+	return true
+}

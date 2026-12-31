@@ -38,6 +38,7 @@ type Server struct {
 	OwnerID, OwnerName    string
 	NodeID, NodeName      string
 	PublicHost            string
+	NodeOpensPorts        bool // see api.Node.OpenPorts
 	TemplateID            string
 	TemplateJSON          []byte // snapshot, decoded on demand
 	Start                 string // "" = the template's
@@ -65,7 +66,7 @@ func (s Server) Template() (t template.Template, err error) {
 // Moving tells whether the server is on its way to another node right now.
 func (s Server) Moving() bool { return s.TransferState != "" && s.TransferState != "failed" }
 
-const selectServer = `SELECT s.id, s.name, s.description, s.emblem, s.owner_id, u.username, s.node_id, n.name, n.public_host,
+const selectServer = `SELECT s.id, s.name, s.description, s.emblem, s.owner_id, u.username, s.node_id, n.name, n.public_host, n.open_ports,
 	s.template_id, s.template, s.start, s.variables, s.memory_mb, s.cpu_percent, s.disk_mb,
 	s.auto_start, s.crash_restart, s.suspended, s.install_error,
 	coalesce(s.status_slug,''), s.status_players, s.sleep_minutes,
@@ -81,7 +82,7 @@ func scanServer(sc scanner) (Server, error) {
 	var vars, ports string
 	var perms sql.NullString
 	var created int64
-	if err := sc.Scan(&s.ID, &s.Name, &s.Description, &s.Emblem, &s.OwnerID, &s.OwnerName, &s.NodeID, &s.NodeName, &s.PublicHost,
+	if err := sc.Scan(&s.ID, &s.Name, &s.Description, &s.Emblem, &s.OwnerID, &s.OwnerName, &s.NodeID, &s.NodeName, &s.PublicHost, &s.NodeOpensPorts,
 		&s.TemplateID, &s.TemplateJSON, &s.Start, &vars, &s.Limits.MemoryMB, &s.Limits.CPUPercent, &s.Limits.DiskMB,
 		&s.AutoStart, &s.CrashRestart, &s.Suspended, &s.InstallError,
 		&s.StatusSlug, &s.StatusPlayers, &s.SleepMinutes, &s.TransferState, &created, &ports, &perms); err != nil {

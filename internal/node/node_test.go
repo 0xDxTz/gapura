@@ -101,10 +101,17 @@ type harness struct {
 // forced.
 func start(t *testing.T, dir, force string) *harness {
 	t.Helper()
+	return startWith(t, Options{DataDir: dir, Driver: force})
+}
+
+func startWith(t *testing.T, o Options) *harness {
+	t.Helper()
+	dir := o.DataDir
 	if err := os.WriteFile(filepath.Join(dir, "test.pid"), []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	n, err := New(Options{DataDir: dir, Driver: force, Log: slog.New(slog.NewTextHandler(t.Output(), nil))})
+	o.Log = slog.New(slog.NewTextHandler(t.Output(), nil))
+	n, err := New(o)
 	if err != nil {
 		t.Fatal(err)
 	}

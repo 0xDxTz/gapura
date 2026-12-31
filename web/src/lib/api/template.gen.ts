@@ -93,6 +93,11 @@ export interface Port {
    * 0 = independent; not allowed on the primary port.
    */
   offset?: number /* int */;
+  /**
+   * Internal ports are for running the server (rcon, telnet, web admin), not
+   * for playing. The panel never opens them to the internet by itself.
+   */
+  internal?: boolean;
 }
 export interface Limits {
   memory_mb: number /* int */;

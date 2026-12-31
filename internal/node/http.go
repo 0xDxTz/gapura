@@ -53,6 +53,7 @@ func (n *Node) routes() http.Handler {
 		volume.JSON(w, http.StatusOK, n.sync(req))
 		return nil
 	})
+	handle("PUT /v1/settings", n.putSettings)
 	handle("PUT /v1/servers/{id}", func(w http.ResponseWriter, r *http.Request) error {
 		var spec nodeapi.ServerSpec
 		if err := readBody(w, r, &spec); err != nil {
@@ -138,6 +139,11 @@ func readBody(w http.ResponseWriter, r *http.Request, v any) error {
 // keep the others from it.
 func (n *Node) sync(req nodeapi.SyncRequest) nodeapi.SyncResponse {
 	res := nodeapi.SyncResponse{Servers: []nodeapi.ServerStatus{}, Unknown: []string{}}
+	if req.Settings != nil {
+		if err := n.configure(*req.Settings); err != nil {
+			n.log.Error("saving the settings of the node", "err", err)
+		}
+	}
 	expected := map[string]bool{}
 	for _, spec := range req.Servers {
 		expected[spec.ID] = true
@@ -166,9 +172,15 @@ func (n *Node) streamEvents(w http.ResponseWriter, r *http.Request) error {
 		rc.SetWriteDeadline(time.Now().Add(writeTimeout)) // not every transport can
 		return enc.Encode(e)
 	}
+	if err := send(nodeapi.Event{Type: "network", NodeNetwork: n.network()}); err != nil {
+		return nil
+	}
 	for _, s := range n.list() {
 		st := s.status()
-		if err := send(nodeapi.Event{Type: "state", ServerID: s.id, Status: &st}); err != nil {
+		s.mu.Lock()
+		net := s.network()
+		s.mu.Unlock()
+		if send(nodeapi.Event{Type: "state", ServerID: s.id, Status: &st}) != nil || send(nodeapi.Event{Type: "network", ServerID: s.id, Network: &net}) != nil {
 			return nil
 		}
 	}

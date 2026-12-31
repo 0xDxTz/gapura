@@ -1,11 +1,13 @@
 package nodes
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -62,7 +64,8 @@ func (s *Service) accept(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return nil // Accept has answered
 	}
-	s.follow(n, conn) //nolint:errcheck // logged there
+	from, _ := netip.ParseAddr(httpx.ClientIP(r))
+	s.follow(n, conn, from.Unmap()) //nolint:errcheck // logged there
 	return nil
 }
 
@@ -164,6 +167,7 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, a core.Actor) e
 		assign(&changed, "port_end", &n.PortEnd, req.PortEnd)
 		assign(&changed, "memory_mb", &n.MemoryMB, req.MemoryMB)
 		assign(&changed, "disk_mb", &n.DiskMB, req.DiskMB)
+		assign(&changed, "open_ports", &n.OpenPorts, req.OpenPorts)
 		return check(n)
 	})
 	if err != nil {
@@ -172,7 +176,32 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, a core.Actor) e
 	if len(changed) > 0 {
 		s.rec.Record(r.Context(), a, "node.update", nil, map[string]any{"node_id": n.ID, "name": n.Name, "changed": changed})
 	}
+	if slices.Contains(changed, "open_ports") {
+		if err := s.configure(r.Context(), n); err != nil {
+			return err
+		}
+	}
 	return httpx.OK(w, s.View(n))
+}
+
+// configure sends the settings of the machine to it. One that is away gets
+// them when it connects.
+func (s *Service) configure(ctx context.Context, n store.Node) error {
+	err := s.Push(ctx, n.ID, n.Name, infoTimeout, func(ctx context.Context, c *Client) error {
+		n, err := s.st.GetNode(ctx, n.ID)
+		if err != nil {
+			return err
+		}
+		return c.Do(ctx, "PUT", "/v1/settings", settingsOf(n), nil)
+	})
+	var e *httpx.Error
+	switch {
+	case IsOffline(err):
+		return nil
+	case errors.As(err, &e):
+		return &httpx.Error{Status: e.Status, Body: api.Error{Code: e.Body.Code, Message: "The settings are saved, but the node did not accept them: " + e.Body.Message}}
+	}
+	return err
 }
 
 func assign[T comparable](changed *[]string, name string, dst, src *T) {

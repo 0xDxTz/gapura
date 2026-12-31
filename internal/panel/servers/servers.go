@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -81,6 +80,9 @@ type status struct {
 	since      time.Time // when the game started, by the panel's clock; zero = not known
 	history    history
 	reports    core.Pace
+	network    nodeapi.ServerNetwork
+	check      check
+	tried      time.Time // last check from outside, however it ended
 }
 
 var (
@@ -300,6 +302,9 @@ func (s *Service) Online(nodeID string, statuses []nodeapi.ServerStatus) {
 	for _, st := range statuses {
 		// Specs named these servers, so they do belong to this node.
 		if have := s.status[st.ID]; have != nil {
+			if have.nodeID != nodeID { // it moved
+				have.network, have.check = nodeapi.ServerNetwork{}, check{}
+			}
 			have.nodeID, have.ServerStatus, have.since = nodeID, st, time.Time{}
 		} else {
 			s.status[st.ID] = &status{nodeID: nodeID, ServerStatus: st}
@@ -368,6 +373,13 @@ func (s *Service) Event(nodeID string, e nodeapi.Event) {
 		return
 	}
 	switch {
+	case e.Type == "network" && e.Network != nil:
+		if st.network.Router != e.Network.Router { // what a try found out is old news now
+			st.check, st.tried = check{}, time.Time{}
+		}
+		st.network = *e.Network
+		s.mu.Unlock()
+		s.networkChanged(e.ServerID)
 	case e.Type == "stats":
 		st.Stats = e.Stats
 		if e.Stats != nil && active(st.State) {
@@ -487,7 +499,7 @@ func (s *Service) server(srv store.Server, perms []string) (api.Server, error) {
 		NodeID: srv.NodeID, NodeName: srv.NodeName, TemplateID: srv.TemplateID, TemplateName: t.Name, Game: t.Game, Color: t.Color, Emblem: srv.Emblem,
 		State: state, Busy: node.Busy, Suspended: srv.Suspended, Ports: srv.Ports, Limits: srv.Limits, Stats: stats, Permissions: perms, CreatedAt: srv.CreatedAt}
 	if len(srv.Ports) > 0 {
-		out.Address = nodes.Address(srv.PublicHost, strconv.Itoa(srv.Ports[0].Port))
+		out.Address = s.address(srv)
 	}
 	return out, nil
 }

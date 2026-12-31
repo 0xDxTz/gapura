@@ -278,6 +278,95 @@ export interface ImportServerChoice {
 }
 
 //////////
+// source: invite.go
+
+/**
+ * PortStatus is what a home router does for us, or for the ports of one server.
+ * 	off         nobody allowed the node to ask the router
+ * 	searching   not known yet
+ * 	open        of a server: the router says that it passes the ports on
+ * 	direct      the machine has a public address itself; there is nothing to open
+ * 	none        no router that opens ports answered
+ * 	offline     the router is not connected to the internet
+ * 	cgnat       the provider shares one public address among many customers
+ * 	double_nat  another router stands before this one
+ * 	refused     the router does not want to open Port
+ * 	conflict    Port already leads to another device
+ */
+export interface PortStatus {
+  state: string;
+  external_ip?: string; // the router's, as it says; not public with cgnat and double_nat
+  method?: string; // upnp|nat-pmp
+  port?: number /* int */;
+  detail?: string; // technical, English
+}
+/**
+ * NodeNetwork is where a node stands.
+ */
+export interface NodeNetwork {
+  local_ip: string; // towards the internet
+  router: PortStatus;
+}
+/**
+ * Invite answers what to send to friends who should play on a server, and how
+ * sure it is that they can connect.
+ */
+export interface Invite {
+  address: string; // host:port to send
+  game: string;
+  version: string; // "" = not known
+  /**
+   * Way is how players get to the game:
+   * 	local   only within the network of the machine
+   * 	router  the home router passes the port on
+   * 	direct  to the public host of the node; how it leads here is not known
+   */
+  way: string;
+  /**
+   * Reach is what is known about friends elsewhere:
+   * 	proven      somebody or something got through from the internet, see Proof
+   * 	unverified  nothing speaks against it, but nobody has tried
+   * 	unlikely    see Problem
+   */
+  reach: string;
+  proof?: InviteProof;
+  /**
+   * Problem is why friends probably cannot connect: lan|no_address|closed, or a
+   * state of PortStatus: none|offline|cgnat|double_nat|refused|conflict.
+   */
+  problem?: string;
+  problem_port?: number /* int */;
+  /**
+   * Steps are what helps, the best first:
+   * 	open_ports  let the node open ports on the router (admin)
+   * 	forward     open Ports by hand on the router, towards LocalIP
+   * 	router      turn on UPnP or NAT-PMP in the router
+   * 	firewall    allow Ports in the firewall
+   * 	port        choose another port for the server
+   * 	host        enter the public address of the node (admin)
+   * 	friend      ask somebody to try
+   */
+  steps: string[];
+  ports: ServerPort[]; // that players need
+  local_ip?: string;
+  node_id: string;
+  node_name: string;
+  /**
+   * Up tells whether somebody could join now: the server runs or sleeps.
+   */
+  up: boolean;
+  /**
+   * Checkable means that the panel stands outside of the network of the node
+   * and can try the address itself: POST …/invite/check.
+   */
+  checkable: boolean;
+}
+export interface InviteProof {
+  kind: string; // joined: somebody was connected from the internet; checked: the panel got through
+  at: string;
+}
+
+//////////
 // source: types.go
 /*
 Package api holds every JSON type exchanged between the panel and its
@@ -407,6 +496,12 @@ export interface Node {
   disk_mb: number /* int */;
   online: boolean;
   last_seen_at?: string;
+  /**
+   * OpenPorts lets the node ask the home router to pass the ports of running
+   * servers on. Off until an admin turns it on.
+   */
+  open_ports: boolean;
+  network?: NodeNetwork; // while it is online
   info?: NodeInfo;
   stats?: NodeStats;
   /**
@@ -457,6 +552,7 @@ export interface UpdateNodeRequest {
   port_end?: number /* int */;
   memory_mb?: number /* int */;
   disk_mb?: number /* int */;
+  open_ports?: boolean;
 }
 /**
  * NodeJoin is returned once, on create or token rotation.
@@ -493,7 +589,7 @@ export interface Server {
   state: State;
   busy: string; // what keeps a stopped server from starting: ""|"restore"|"transfer"
   suspended: boolean;
-  address: string; // host:port of the primary port
+  address: string; // host:port that players use, as far as the panel knows; more in Invite
   ports: ServerPort[];
   limits: Limits;
   stats?: ServerStats; // of a stopped server: only what is on disk
@@ -775,7 +871,8 @@ export interface ImportTemplateResult {
  * 	                 addons{}: the list of add-ons changed
  * 	server ws, up:   command{command}
  * 	/api/events:     state{server_id,state,busy} stats{server_id,stats}
- * 	                 node{node_id,online,node_stats} server_deleted{server_id} server_created{server_id}
+ * 	                 node{node_id,online,node_stats,node_network} server_deleted{server_id} server_created{server_id}
+ * 	                 network{server_id,address}: the address or something else in Invite changed
  * 	                 (server_created also when what the listener may do there has changed)
  */
 export interface Frame {
@@ -787,6 +884,8 @@ export interface Frame {
   stats?: ServerStats;
   node_stats?: NodeStats;
   online?: boolean;
+  node_network?: NodeNetwork;
+  address?: string;
   lines?: ConsoleLine[];
   backup?: Backup;
   transfer?: Transfer;

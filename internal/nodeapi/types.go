@@ -38,7 +38,8 @@ type ServerStatus struct {
 	Busy          string           `json:"busy,omitempty"`       // why it may not start now: "restore"
 	RestartAt     *time.Time       `json:"restart_at,omitempty"` // the next try after a crash
 	WokenBy       string           `json:"woken_by,omitempty"`   // the player this run was started for; only what they called themselves
-	Stats         *api.ServerStats `json:"stats,omitempty"`      // of a stopped server: only what is on disk
+	GameVersion   string           `json:"game_version,omitempty"`
+	Stats         *api.ServerStats `json:"stats,omitempty"` // of a stopped server: only what is on disk
 }
 
 type Info struct {
@@ -54,7 +55,21 @@ type InstallRequest struct {
 // SyncRequest is the complete list of servers the panel expects on this node,
 // sent after every (re)connect. Servers missing from it are reported, never deleted.
 type SyncRequest struct {
-	Servers []ServerSpec `json:"servers"`
+	Servers  []ServerSpec  `json:"servers"`
+	Settings *NodeSettings `json:"settings,omitempty"`
+}
+
+// NodeSettings are about the machine. The node keeps them, also PUT
+// /v1/settings.
+type NodeSettings struct {
+	OpenPorts bool `json:"open_ports"` // see api.Node
+}
+
+// ServerNetwork is how players get to a server, as far as the node can tell.
+type ServerNetwork struct {
+	Router api.PortStatus `json:"router"`
+	// OutsideAt is when somebody was last seen connected straight from the internet.
+	OutsideAt *time.Time `json:"outside_at,omitempty"`
 }
 
 type SyncResponse struct {
@@ -76,6 +91,7 @@ type RestoreRequest struct {
 //
 //	state{server_id,status} stats{server_id,stats} node{stats} backup{server_id,backup}
 //	restore{server_id,backup}: how a restore ended; the backup itself is unchanged
+//	network{server_id,network} network{node_network}
 type Event struct {
 	Type      string           `json:"type"`
 	ServerID  string           `json:"server_id,omitempty"`
@@ -83,6 +99,9 @@ type Event struct {
 	Stats     *api.ServerStats `json:"stats,omitempty"`
 	NodeStats *api.NodeStats   `json:"node_stats,omitempty"`
 	Backup    *BackupResult    `json:"backup,omitempty"`
+
+	Network     *ServerNetwork   `json:"network,omitempty"`
+	NodeNetwork *api.NodeNetwork `json:"node_network,omitempty"`
 }
 
 type BackupResult struct {

@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -70,6 +71,8 @@ type live struct {
 	ready   bool // synced; only now does the rest of the panel see the node
 	info    *api.NodeInfo
 	stats   *api.NodeStats
+	network *api.NodeNetwork
+	from    netip.Addr // where the connection comes from; not valid for the local node
 	unknown []string
 }
 
@@ -142,7 +145,7 @@ func (s *Service) RunLocal(ctx context.Context, nodeID string, h http.Handler) {
 	for ctx.Err() == nil {
 		n, err := s.st.GetNode(ctx, nodeID)
 		if err == nil {
-			err = s.follow(n, tunnel.Local(h))
+			err = s.follow(n, tunnel.Local(h), netip.Addr{})
 		}
 		if ctx.Err() == nil {
 			slog.Error("local node stopped answering", "err", err)
@@ -155,14 +158,14 @@ func (s *Service) RunLocal(ctx context.Context, nodeID string, h http.Handler) {
 }
 
 // follow brings a freshly connected node up to date and listens to it until
-// the connection ends.
-func (s *Service) follow(n store.Node, conn *tunnel.Conn) error {
+// the connection ends. from is where a remote one calls from.
+func (s *Service) follow(n store.Node, conn *tunnel.Conn, from netip.Addr) error {
 	defer conn.Close()
 	ctx, cancel := context.WithCancel(s.ctx)
 	defer cancel()
 	defer context.AfterFunc(ctx, conn.Close)()
 
-	l := &live{conn: conn, client: newClient(n.Name, conn)}
+	l := &live{conn: conn, client: newClient(n.Name, conn), from: from}
 	s.mu.Lock()
 	old := s.live[n.ID]
 	replaced := old != nil && old.ready
@@ -221,10 +224,15 @@ func (s *Service) greet(ctx context.Context, n store.Node, l *live) error {
 	if err != nil {
 		return err
 	}
+	now, err := s.st.GetNode(ctx, n.ID) // again, now that nobody can push settings in between
+	if err != nil {
+		return err
+	}
+	settings := settingsOf(now)
 	syncCtx, cancel := context.WithTimeout(ctx, syncTimeout)
 	defer cancel()
 	var res nodeapi.SyncResponse
-	if err := l.client.Do(syncCtx, "POST", "/v1/sync", nodeapi.SyncRequest{Servers: specs}, &res); err != nil {
+	if err := l.client.Do(syncCtx, "POST", "/v1/sync", nodeapi.SyncRequest{Servers: specs, Settings: &settings}, &res); err != nil {
 		return fmt.Errorf("sync: %w", err)
 	}
 	// A node can only speak for its own servers.
@@ -265,7 +273,13 @@ func (s *Service) listen(ctx context.Context, n store.Node, l *live) error {
 			return fmt.Errorf("event: %w", err)
 		}
 		tidy(&e)
-		if e.NodeStats != nil {
+		if e.NodeNetwork != nil {
+			s.mu.Lock()
+			l.network = e.NodeNetwork
+			s.mu.Unlock()
+			online := true
+			s.hooks.Announce(api.Frame{Type: "node", NodeID: n.ID, Online: &online, Network: e.NodeNetwork})
+		} else if e.NodeStats != nil {
 			s.mu.Lock()
 			l.stats = e.NodeStats
 			s.mu.Unlock()
@@ -327,9 +341,28 @@ func (s *Service) View(n store.Node) api.Node {
 	if len(l.unknown) > 0 {
 		info.Warnings = append(info.Warnings, "The panel does not know these servers, which are still on the node's disk and may be running: "+strings.Join(l.unknown, ", ")+".")
 	}
-	out.Online, out.LastSeenAt, out.Info, out.Stats = true, &now, &info, l.stats
+	out.Online, out.LastSeenAt, out.Info, out.Stats, out.Network = true, &now, &info, l.stats, l.network
 	out.System = store.SystemOf(out.Info)
 	return out
+}
+
+// Network tells where a connected node stands: what it says itself, and the
+// address it calls from as the panel sees it.
+func (s *Service) Network(nodeID string) (net api.NodeNetwork, from netip.Addr) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	l := s.live[nodeID]
+	if l == nil || !l.ready {
+		return net, from
+	}
+	if l.network != nil {
+		net = *l.network
+	}
+	return net, l.from
+}
+
+func settingsOf(n store.Node) nodeapi.NodeSettings {
+	return nodeapi.NodeSettings{OpenPorts: n.OpenPorts}
 }
 
 func (s *Service) List(ctx context.Context) ([]api.Node, error) {

@@ -32,6 +32,8 @@ type fakeNode struct {
 	states map[string]string
 	events map[chan nodeapi.Event]struct{}
 	seen   http.Header // of the last file request
+
+	settings []nodeapi.NodeSettings // as they came, also with a sync
 	*http.ServeMux
 }
 
@@ -52,6 +54,9 @@ func newFakeNode() *fakeNode {
 		var res nodeapi.SyncResponse
 		n.mu.Lock()
 		defer n.mu.Unlock()
+		if req.Settings != nil {
+			n.settings = append(n.settings, *req.Settings)
+		}
 		for _, s := range req.Servers {
 			n.specs[s.ID] = s
 			if n.states[s.ID] == "" {
@@ -84,6 +89,14 @@ func newFakeNode() *fakeNode {
 				return
 			}
 		}
+	})
+	n.HandleFunc("PUT /v1/settings", func(w http.ResponseWriter, r *http.Request) {
+		var s nodeapi.NodeSettings
+		read(r, &s)
+		n.mu.Lock()
+		defer n.mu.Unlock()
+		n.settings = append(n.settings, s)
+		w.WriteHeader(204)
 	})
 	n.HandleFunc("PUT /v1/servers/{id}", func(w http.ResponseWriter, r *http.Request) {
 		var s nodeapi.ServerSpec

@@ -152,8 +152,12 @@ type Node struct {
 	DiskMB     int        `json:"disk_mb"`
 	Online     bool       `json:"online"`
 	LastSeenAt *time.Time `json:"last_seen_at,omitempty"`
-	Info       *NodeInfo  `json:"info,omitempty"`
-	Stats      *NodeStats `json:"stats,omitempty"`
+	// OpenPorts lets the node ask the home router to pass the ports of running
+	// servers on. Off until an admin turns it on.
+	OpenPorts bool         `json:"open_ports"`
+	Network   *NodeNetwork `json:"network,omitempty"` // while it is online
+	Info      *NodeInfo    `json:"info,omitempty"`
+	Stats     *NodeStats   `json:"stats,omitempty"`
 	// Reserved is the sum of the limits of the servers placed here.
 	Reserved    Quota     `json:"reserved"`
 	ServerCount int       `json:"server_count"`
@@ -202,6 +206,7 @@ type UpdateNodeRequest struct {
 	PortEnd    *int    `json:"port_end,omitempty"`
 	MemoryMB   *int    `json:"memory_mb,omitempty"`
 	DiskMB     *int    `json:"disk_mb,omitempty"`
+	OpenPorts  *bool   `json:"open_ports,omitempty"`
 }
 
 // NodeJoin is returned once, on create or token rotation.
@@ -240,7 +245,7 @@ type Server struct {
 	State        ServerState     `json:"state" tstype:"State"`
 	Busy         string          `json:"busy"` // what keeps a stopped server from starting: ""|"restore"|"transfer"
 	Suspended    bool            `json:"suspended"`
-	Address      string          `json:"address"` // host:port of the primary port
+	Address      string          `json:"address"` // host:port that players use, as far as the panel knows; more in Invite
 	Ports        []ServerPort    `json:"ports"`
 	Limits       template.Limits `json:"limits"`
 	Stats        *ServerStats    `json:"stats,omitempty"` // of a stopped server: only what is on disk
@@ -553,7 +558,8 @@ type ImportTemplateResult struct {
 //	                 addons{}: the list of add-ons changed
 //	server ws, up:   command{command}
 //	/api/events:     state{server_id,state,busy} stats{server_id,stats}
-//	                 node{node_id,online,node_stats} server_deleted{server_id} server_created{server_id}
+//	                 node{node_id,online,node_stats,node_network} server_deleted{server_id} server_created{server_id}
+//	                 network{server_id,address}: the address or something else in Invite changed
 //	                 (server_created also when what the listener may do there has changed)
 type Frame struct {
 	Type      string        `json:"type"`
@@ -564,6 +570,8 @@ type Frame struct {
 	Stats     *ServerStats  `json:"stats,omitempty"`
 	NodeStats *NodeStats    `json:"node_stats,omitempty"`
 	Online    *bool         `json:"online,omitempty"`
+	Network   *NodeNetwork  `json:"node_network,omitempty"`
+	Address   string        `json:"address,omitempty"`
 	Lines     []ConsoleLine `json:"lines,omitempty"`
 	Backup    *Backup       `json:"backup,omitempty"`
 	Transfer  *Transfer     `json:"transfer,omitempty"`

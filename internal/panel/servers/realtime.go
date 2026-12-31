@@ -94,7 +94,7 @@ func (h *hub) server(f api.Frame) {
 			f := f
 			f.ServerID = "" // a console knows which server it is
 			h.send(s, f)
-		} else if s.serverID == "" && (f.Type == "state" || f.Type == "stats") && (s.admin || s.visible[f.ServerID] != nil) {
+		} else if s.serverID == "" && (f.Type == "state" || f.Type == "stats" || f.Type == "network") && (s.admin || s.visible[f.ServerID] != nil) {
 			h.send(s, f)
 		}
 	}
@@ -298,7 +298,7 @@ func (s *Service) present(ctx context.Context, a core.Actor) ([]api.Frame, error
 	frames := []api.Frame{}
 	for _, srv := range list {
 		_, stats, _ := s.view(srv)
-		frames = append(frames, s.stateFrame(srv))
+		frames = append(frames, s.stateFrame(srv), api.Frame{Type: "network", ServerID: srv.ID, Address: s.address(srv)})
 		if stats == nil {
 			continue
 		}
@@ -314,7 +314,7 @@ func (s *Service) present(ctx context.Context, a core.Actor) ([]api.Frame, error
 			return nil, err
 		}
 		for _, n := range nodes {
-			frames = append(frames, api.Frame{Type: "node", NodeID: n.ID, Online: &n.Online, NodeStats: n.Stats})
+			frames = append(frames, api.Frame{Type: "node", NodeID: n.ID, Online: &n.Online, NodeStats: n.Stats, Network: n.Network})
 		}
 	}
 	return frames, nil

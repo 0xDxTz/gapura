@@ -38,6 +38,9 @@ func (s *Service) Routes(r core.Router) {
 	r.Handle("POST /api/servers/{id}/reinstall", s.on(api.PermSettingsWrite, s.reinstall))
 	r.Handle("GET /api/servers/{id}/ws", s.on(api.PermConsoleRead, s.console))
 
+	r.Handle("GET /api/servers/{id}/invite", s.on("", s.invite))
+	r.Handle("POST /api/servers/{id}/invite/check", s.on("", s.checkInvite))
+
 	r.Handle("POST /api/servers/{id}/transfer", s.on("", s.startTransfer))
 	r.Handle("DELETE /api/servers/{id}/transfer", s.on("", s.stopTransfer))
 

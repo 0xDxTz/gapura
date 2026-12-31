@@ -6,7 +6,7 @@ packages:
 
   - path: github.com/0xDxTz/gapura/internal/api
     output_path: web/src/lib/api/types.gen.ts
-    include_files: [types.go, features.go]
+    include_files: [types.go, features.go, invite.go]
     enum_style: union # Perm* constants become one Perm type
     frontmatter: |
       import type { Limits, Template } from './template'

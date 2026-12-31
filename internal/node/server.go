@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -60,6 +61,7 @@ type saved struct {
 	DiskBytes    int64           `json:"disk_bytes,omitempty"`    // as last measured
 	StartSeconds int             `json:"start_seconds,omitempty"` // how long the last start took
 	Doubt        string          `json:"doubt,omitempty"`         // see sleep.Config
+	GameVersion  string          `json:"game_version,omitempty"`  // as it said last
 	// Written holds, by file, the settings behind the keys that people also
 	// change in the game (template.ConfigFile.Keep) as of the last start. Null
 	// when it is not known: the server is older than this, or its files came
@@ -104,6 +106,10 @@ type server struct {
 
 	sleeper *sleep.Listener // holds the port while the state is sleeping
 	guests  guests          // has a lock of its own
+
+	outsideAt *time.Time             // when somebody was connected from the internet
+	external  netip.Addr             // address of the router that this is about
+	told      *nodeapi.ServerNetwork // what the panel knows
 
 	stats *api.ServerStats
 	meter meter
@@ -204,6 +210,7 @@ func (s *server) status() nodeapi.ServerStatus {
 func (s *server) statusLocked() nodeapi.ServerStatus {
 	st := nodeapi.ServerStatus{
 		ID: s.id, State: s.saved.State, InstallError: s.saved.InstallError, Stats: s.stats, Busy: s.busyWith(), RestartAt: s.retryAt,
+		GameVersion: s.saved.GameVersion,
 	}
 	if op := s.saved.Op; op != nil {
 		st.WokenBy = op.Visitor
@@ -227,6 +234,7 @@ func (s *server) update(spec nodeapi.ServerSpec) error {
 		if before != s.statusLocked() {
 			s.publish()
 		}
+		s.expose() // the ports may be new
 	}
 	switch op := s.saved.Op; {
 	case s.saved.State == sleeping && spec.Suspended:
@@ -404,6 +412,7 @@ func (s *server) retire(ctx context.Context) error {
 	}
 	s.retired = true
 	s.attend()
+	s.expose()
 	s.dropRetry()
 	if op := s.saved.Op; op != nil {
 		s.saved.Wanted, op.Again, op.Start = false, false, false
@@ -426,6 +435,7 @@ func (s *server) retire(ctx context.Context) error {
 			s.mu.Lock()
 			s.retired = false
 			s.attend()
+			s.expose()
 			s.mu.Unlock()
 			return volume.Conflict("The server could not be stopped, so it was not deleted.")
 		}
@@ -521,7 +531,7 @@ func (s *server) finish(exit shim.Exit) {
 
 	switch {
 	case op.Kind == shim.KindInstall && exit.Code == 0 && exit.Error == "" && exit.Reason == shim.ByItself:
-		s.saved.State, s.saved.Installed = offline, true
+		s.saved.State, s.saved.Installed, s.saved.GameVersion = offline, true, ""
 		if op.Start {
 			s.save()
 			if err := s.start(); err == nil {
@@ -643,6 +653,7 @@ func (s *server) save() error {
 // publish tells everyone who listens about the current state.
 func (s *server) publish() {
 	s.attend()
+	s.expose()
 	s.wake()
 	if !s.retired {
 		st := s.statusLocked()

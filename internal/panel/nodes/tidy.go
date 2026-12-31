@@ -1,6 +1,7 @@
 package nodes
 
 import (
+	"net/netip"
 	"regexp"
 	"slices"
 	"unicode/utf8"
@@ -21,7 +22,10 @@ const (
 
 var (
 	// Every state of api.ServerState that a node can report; others become "unknown".
-	states = []api.ServerState{"installing", "install_failed", "offline", "starting", "running", "stopping", "crashed", "sleeping"}
+	states      = []api.ServerState{"installing", "install_failed", "offline", "starting", "running", "stopping", "crashed", "sleeping"}
+	portStates  = []string{"off", "searching", "open", "direct", "none", "offline", "cgnat", "double_nat", "refused", "conflict"}
+	gameVersion = regexp.MustCompile(`^[0-9][0-9A-Za-z.+_-]{0,31}$`)
+
 	hexSum = regexp.MustCompile(`^[0-9a-f]{1,64}$`)
 )
 
@@ -44,6 +48,13 @@ func tidy(v any) {
 			tidyStatus(v.Status)
 		}
 		tidyStats(v.Stats)
+		if v.Network != nil {
+			tidyPorts(&v.Network.Router)
+		}
+		if v.NodeNetwork != nil {
+			tidyIP(&v.NodeNetwork.LocalIP)
+			tidyPorts(&v.NodeNetwork.Router)
+		}
 		if b := v.Backup; b != nil {
 			cut(&b.BackupID, maxWord)
 			cut(&b.Error, maxText)
@@ -79,7 +90,31 @@ func tidyStatus(s *nodeapi.ServerStatus) {
 	}
 	cut(&s.InstallError, maxText)
 	cut(&s.Busy, maxWord)
+	if !gameVersion.MatchString(s.GameVersion) {
+		s.GameVersion = ""
+	}
 	tidyStats(s.Stats)
+}
+
+// tidyIP leaves nothing but an address: people are told to send it to friends.
+func tidyIP(s *string) {
+	if a, err := netip.ParseAddr(*s); err == nil {
+		*s = a.WithZone("").String()
+	} else {
+		*s = ""
+	}
+}
+
+func tidyPorts(p *api.PortStatus) {
+	if !slices.Contains(portStates, p.State) {
+		p.State = "searching"
+	}
+	tidyIP(&p.ExternalIP)
+	cut(&p.Method, maxWord)
+	cut(&p.Detail, maxText)
+	if p.Port < 0 || p.Port > 65535 {
+		p.Port = 0
+	}
 }
 
 func tidyStats(s *api.ServerStats) {
