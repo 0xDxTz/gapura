@@ -5,6 +5,7 @@ package runtimes
 
 import (
 	"archive/tar"
+	"archive/zip"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -24,7 +25,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/klauspost/compress/zstd"
+
 	"github.com/0xDxTz/gapura/internal/brand"
+	"github.com/0xDxTz/gapura/internal/platform"
 	"github.com/0xDxTz/gapura/internal/version"
 )
 
@@ -42,6 +46,7 @@ type Store struct {
 	client      *http.Client
 	adoptiumURL string
 	steamCMDURL string
+	shellURL    string
 
 	mu    sync.Mutex
 	locks map[string]chan struct{} // one download at a time per runtime
@@ -61,7 +66,7 @@ func New(dir string) (*Store, error) {
 	t.IdleConnTimeout = 30 * time.Second
 	return &Store{
 		dir: dir, client: &http.Client{Transport: t, CheckRedirect: keepTLS},
-		adoptiumURL: adoptiumURL, steamCMDURL: steamCMDURL,
+		adoptiumURL: adoptiumURL, steamCMDURL: steamCMDURL, shellURL: shellURL,
 		locks: map[string]chan struct{}{},
 	}, nil
 }
@@ -118,7 +123,7 @@ func (s *Store) ensure(ctx context.Context, name string, say func(string), fetch
 	if err := fetch(tmp); err != nil {
 		return err
 	}
-	return os.Rename(tmp, final)
+	return platform.Rename(tmp, final)
 }
 
 var majorVersion = regexp.MustCompile(`^[1-9][0-9]?$`)
@@ -140,7 +145,7 @@ func (s *Store) Java(ctx context.Context, major string, say func(string)) (strin
 		if err != nil {
 			return err
 		}
-		return s.fetch(ctx, "Java "+major+" (Temurin "+strings.TrimPrefix(release, "jdk-")+")", pkg.Link, pkg.Checksum, 1, dir, say)
+		return s.fetch(ctx, "Java "+major+" (Temurin "+strings.TrimPrefix(release, "jdk-")+")", pkg.Link, pkg.Checksum, inJava, dir, say)
 	})
 	if err != nil {
 		return "", fmt.Errorf("Java %s could not be installed: %w", major, err)
@@ -148,33 +153,38 @@ func (s *Store) Java(ctx context.Context, major string, say func(string)) (strin
 	return name, nil
 }
 
+// javaBuild names a build as Adoptium does.
+type javaBuild struct{ os, arch string }
+
+// adoptiumArch is the name of our processor there.
+func adoptiumArch() string {
+	return map[string]string{"amd64": "x64", "arm64": "aarch64", "arm": "arm", "ppc64le": "ppc64le", "s390x": "s390x", "riscv64": "riscv64"}[runtime.GOARCH]
+}
+
 func (s *Store) findJava(ctx context.Context, major string) (string, javaPackage, error) {
-	arch := map[string]string{"amd64": "x64", "arm64": "aarch64", "arm": "arm", "ppc64le": "ppc64le", "s390x": "s390x", "riscv64": "riscv64"}[runtime.GOARCH]
-	goos := "linux"
-	if m, _ := filepath.Glob("/lib/ld-musl-*"); len(m) > 0 {
-		goos = "alpine-linux"
-	}
-	for _, image := range []string{"jre", "jdk"} { // some versions come only as JDK
-		u := fmt.Sprintf("%s/v3/assets/latest/%s/hotspot?architecture=%s&image_type=%s&os=%s&vendor=eclipse",
-			s.adoptiumURL, major, arch, image, goos)
-		var found []struct {
-			Binary struct {
-				Package javaPackage `json:"package"`
-			} `json:"binary"`
-			Release string `json:"release_name"`
-		}
-		if err := s.getJSON(ctx, u, &found); err != nil {
-			return "", javaPackage{}, err
-		}
-		if len(found) > 0 {
-			p := found[0].Binary.Package
-			if len(p.Checksum) != 64 {
-				return "", p, errors.New("Adoptium sent no checksum")
+	for _, b := range javaBuilds() {
+		for _, image := range []string{"jre", "jdk"} { // some versions come only as JDK
+			u := fmt.Sprintf("%s/v3/assets/latest/%s/hotspot?architecture=%s&image_type=%s&os=%s&vendor=eclipse",
+				s.adoptiumURL, major, b.arch, image, b.os)
+			var found []struct {
+				Binary struct {
+					Package javaPackage `json:"package"`
+				} `json:"binary"`
+				Release string `json:"release_name"`
 			}
-			return found[0].Release, p, nil
+			if err := s.getJSON(ctx, u, &found); err != nil {
+				return "", javaPackage{}, err
+			}
+			if len(found) > 0 {
+				p := found[0].Binary.Package
+				if len(p.Checksum) != 64 {
+					return "", p, errors.New("Adoptium sent no checksum")
+				}
+				return found[0].Release, p, nil
+			}
 		}
 	}
-	return "", javaPackage{}, fmt.Errorf("Adoptium has no build for %s/%s", goos, runtime.GOARCH)
+	return "", javaPackage{}, errors.New("Adoptium has no build for " + noJava)
 }
 
 func (s *Store) get(ctx context.Context, url string) (*http.Response, error) {
@@ -223,6 +233,9 @@ exec "$dir/steamcmd.sh" "$@"
 // SteamCMD makes SteamCMD available. Valve publishes no checksum, so its
 // integrity rests on TLS.
 func (s *Store) SteamCMD(ctx context.Context, say func(string)) error {
+	if platform.Name != platform.Linux {
+		return errors.New("games from Steam only run on Linux nodes so far, this machine has " + platform.Title(platform.Name))
+	}
 	if runtime.GOARCH != "amd64" {
 		return errors.New("SteamCMD only exists for x86-64 processors, this machine is " + runtime.GOARCH)
 	}
@@ -236,7 +249,7 @@ func (s *Store) SteamCMD(ctx context.Context, say func(string)) error {
 		if err := os.Mkdir(dist, 0o755); err != nil {
 			return err
 		}
-		if err := s.fetch(ctx, "SteamCMD", s.steamCMDURL, "", 0, dist, say); err != nil {
+		if err := s.fetch(ctx, "SteamCMD", s.steamCMDURL, "", whole, dist, say); err != nil {
 			return err
 		}
 		return os.WriteFile(filepath.Join(dir, "steamcmd"), []byte(steamWrapper), 0o755)
@@ -271,8 +284,21 @@ func Wine() error {
 	return errors.New("this game needs Wine, which is not installed on the node")
 }
 
-// fetch downloads a .tar.gz, checks it and unpacks it into dir.
-func (s *Store) fetch(ctx context.Context, title, url, sha string, strip int, dir string, say func(string)) error {
+// place decides where an entry of an archive goes, by its cleaned name. An empty
+// answer leaves it out.
+type place func(name string) string
+
+// whole keeps every entry where it is.
+func whole(name string) string { return name }
+
+// belowFirst drops the directory that contains everything else.
+func belowFirst(name string) string {
+	_, name, _ = strings.Cut(name, "/")
+	return name
+}
+
+// fetch downloads an archive, checks it and unpacks it into dir.
+func (s *Store) fetch(ctx context.Context, title, url, sha string, to place, dir string, say func(string)) error {
 	if !strings.HasPrefix(url, "https://") && s.adoptiumURL == adoptiumURL {
 		return errors.New("refusing a download without TLS")
 	}
@@ -285,7 +311,7 @@ func (s *Store) fetch(ctx context.Context, title, url, sha string, strip int, di
 	if res.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s answered %s", host(res), res.Status)
 	}
-	f, err := os.CreateTemp(s.dir, ".new-*.tar.gz")
+	f, err := os.CreateTemp(s.dir, ".new-*.archive")
 	if err != nil {
 		return err
 	}
@@ -306,7 +332,73 @@ func (s *Store) fetch(ctx context.Context, title, url, sha string, strip int, di
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
-	return untar(ctx, f, dir, strip)
+	return unpack(ctx, f, n, dir, to)
+}
+
+// unpack recognises the archive by its first bytes.
+func unpack(ctx context.Context, f *os.File, size int64, dir string, to place) error {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	magic := make([]byte, 4)
+	if _, err := f.ReadAt(magic, 0); err != nil {
+		return errors.New("the archive is empty")
+	}
+	switch string(magic) {
+	case "PK\x03\x04":
+		return unzip(ctx, f, size, root, to)
+	case "\x28\xb5\x2f\xfd":
+		zr, err := zstd.NewReader(f, zstd.WithDecoderConcurrency(1))
+		if err != nil {
+			return err
+		}
+		defer zr.Close()
+		return untar(ctx, zr, root, to)
+	}
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		return err
+	}
+	return untar(ctx, gz, root, to)
+}
+
+var errTooLarge = errors.New("the archive is larger than expected")
+
+func unzip(ctx context.Context, f io.ReaderAt, size int64, root *os.Root, to place) error {
+	zr, err := zip.NewReader(f, size)
+	if err != nil {
+		return err
+	}
+	if len(zr.File) > maxFiles {
+		return errTooLarge
+	}
+	var total uint64
+	for _, e := range zr.File {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if total += e.UncompressedSize64; e.UncompressedSize64 > maxUnpackedBytes || total > maxUnpackedBytes {
+			return errTooLarge
+		}
+		name := to(path.Clean(strings.TrimPrefix(e.Name, "/")))
+		if name == "" || name == "." || !e.Mode().IsRegular() {
+			continue // directories come with their files
+		}
+		if err := root.MkdirAll(path.Dir(name), 0o755); err != nil {
+			return err
+		}
+		r, err := e.Open()
+		if err != nil {
+			return err
+		}
+		err = writeFile(root, name, r, e.Mode().Perm()&0o755|0o644)
+		if err = errors.Join(err, r.Close()); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // progress reports a slow download every few seconds.
@@ -328,19 +420,9 @@ func (p *progress) Read(b []byte) (int, error) {
 	return n, err
 }
 
-// untar unpacks into dir, dropping the first strip path elements. os.Root
-// keeps entries and links from leaving it.
-func untar(ctx context.Context, r io.Reader, dir string, strip int) error {
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return err
-	}
-	defer root.Close()
-	gz, err := gzip.NewReader(r)
-	if err != nil {
-		return err
-	}
-	tr := tar.NewReader(gz)
+// untar unpacks into root, which keeps entries and links from leaving it.
+func untar(ctx context.Context, r io.Reader, root *os.Root, to place) error {
+	tr := tar.NewReader(r)
 	var total int64
 	for files := 0; ; files++ {
 		h, err := tr.Next()
@@ -357,12 +439,9 @@ func untar(ctx context.Context, r io.Reader, dir string, strip int) error {
 			return err
 		}
 		if total += h.Size; total > maxUnpackedBytes || files > maxFiles {
-			return errors.New("the archive is larger than expected")
+			return errTooLarge
 		}
-		name := path.Clean(strings.TrimPrefix(h.Name, "/"))
-		for range strip {
-			_, name, _ = strings.Cut(name, "/")
-		}
+		name := to(path.Clean(strings.TrimPrefix(h.Name, "/")))
 		if name == "" || name == "." {
 			continue
 		}
@@ -375,13 +454,9 @@ func untar(ctx context.Context, r io.Reader, dir string, strip int) error {
 		case tar.TypeReg:
 			err = writeFile(root, name, tr, h.FileInfo().Mode().Perm()&0o755|0o444)
 		case tar.TypeSymlink:
-			err = root.Symlink(h.Linkname, name)
+			err = root.Symlink(filepath.FromSlash(h.Linkname), name)
 		case tar.TypeLink:
-			target := path.Clean(h.Linkname)
-			for range strip {
-				_, target, _ = strings.Cut(target, "/")
-			}
-			err = root.Link(target, name)
+			err = root.Link(to(path.Clean(h.Linkname)), name)
 		}
 		if err != nil {
 			return err
