@@ -108,7 +108,7 @@ ports:
   - { name: game, protocol: both, default: 26900 }
   - { name: game1, protocol: udp, default: 26901, offset: 1 }
   - { name: game2, protocol: udp, default: 26902, offset: 2 }
-  - { name: telnet, protocol: tcp, default: 8081 }
+  - { name: telnet, protocol: tcp, default: 8081, internal: true }
 limits: { memory_mb: 10240, disk_mb: 40960 }
 install:
   script: |

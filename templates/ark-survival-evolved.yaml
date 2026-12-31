@@ -63,7 +63,7 @@ ports:
   - { name: game, protocol: udp, default: 7777 }
   - { name: raw, protocol: udp, default: 7778, offset: 1 }
   - { name: query, protocol: udp, default: 27015 }
-  - { name: rcon, protocol: tcp, default: 27020 }
+  - { name: rcon, protocol: tcp, default: 27020, internal: true }
 limits: { memory_mb: 10240, disk_mb: 40960 }
 install:
   script: |

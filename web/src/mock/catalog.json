@@ -203,7 +203,8 @@
    {
     "name": "telnet",
     "protocol": "tcp",
-    "default": 8081
+    "default": 8081,
+    "internal": true
    }
   ],
   "limits": {
@@ -364,7 +365,8 @@
    {
     "name": "rcon",
     "protocol": "tcp",
-    "default": 27020
+    "default": 27020,
+    "internal": true
    }
   ],
   "limits": {
@@ -2947,7 +2949,8 @@
    {
     "name": "rest",
     "protocol": "tcp",
-    "default": 8212
+    "default": 8212,
+    "internal": true
    }
   ],
   "limits": {
@@ -3301,7 +3304,8 @@
    {
     "name": "rcon",
     "protocol": "tcp",
-    "default": 28016
+    "default": 28016,
+    "internal": true
    },
    {
     "name": "app",
@@ -3518,7 +3522,8 @@
    {
     "name": "query",
     "protocol": "tcp",
-    "default": 10022
+    "default": 10022,
+    "internal": true
    }
   ],
   "limits": {

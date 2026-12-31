@@ -80,6 +80,9 @@ type Port struct {
 	// primary+Offset. For games that compute further ports themselves.
 	// 0 = independent; not allowed on the primary port.
 	Offset int `yaml:"offset,omitempty" json:"offset,omitempty"`
+	// Internal ports are for running the server (rcon, telnet, web admin), not
+	// for playing. The panel never opens them to the internet by itself.
+	Internal bool `yaml:"internal,omitempty" json:"internal,omitempty"`
 }
 
 type Limits struct {

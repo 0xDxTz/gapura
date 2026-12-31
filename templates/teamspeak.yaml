@@ -32,7 +32,7 @@ variables:
 ports:
   - { name: voice, protocol: udp, default: 9987 }
   - { name: files, protocol: tcp, default: 30033 }
-  - { name: query, protocol: tcp, default: 10022 }
+  - { name: query, protocol: tcp, default: 10022, internal: true }
 limits: { memory_mb: 512, disk_mb: 2048 }
 install:
   script: |

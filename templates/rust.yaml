@@ -76,7 +76,7 @@ variables:
 ports:
   - { name: game, protocol: udp, default: 28015 }
   - { name: query, protocol: udp, default: 28017 }
-  - { name: rcon, protocol: tcp, default: 28016 }
+  - { name: rcon, protocol: tcp, default: 28016, internal: true }
   - { name: app, protocol: tcp, default: 28082 }
 limits: { memory_mb: 12288, disk_mb: 20480 }
 install:

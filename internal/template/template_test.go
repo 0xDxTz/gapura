@@ -288,3 +288,28 @@ func TestCheckVariables(t *testing.T) {
 		t.Error("a member could reset an admin-only value")
 	}
 }
+
+func TestPortsForPlayers(t *testing.T) {
+	list, err := Catalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// What a stranger must not be able to knock on, in the whole catalog.
+	internal := map[string]bool{"ark-survival-evolved rcon": true, "palworld rest": true, "rust rcon": true, "seven-days-to-die telnet": true, "teamspeak query": true}
+	for _, tpl := range list {
+		for _, p := range tpl.Ports {
+			if got := tpl.ForPlayers(p.Name, p.Protocol); got == internal[tpl.ID+" "+p.Name] {
+				t.Errorf("%s %s: for players = %v", tpl.ID, p.Name, got)
+			}
+		}
+	}
+	old := Template{Ports: []Port{{Name: "game"}, {Name: "rcon"}, {Name: "web_admin"}, {Name: "query"}, {Name: "steam"}}} // made before ports could be internal
+	for name, want := range map[string]bool{"game": true, "rcon": false, "web_admin": false, "steam": true} {
+		if old.ForPlayers(name, "both") != want {
+			t.Errorf("%s: want %v", name, want)
+		}
+	}
+	if old.ForPlayers("query", "tcp") || !old.ForPlayers("query", "udp") {
+		t.Error("query is for server lists over UDP and an admin console over TCP")
+	}
+}

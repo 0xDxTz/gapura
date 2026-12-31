@@ -214,6 +214,9 @@ func (t Template) checkPorts(c *checker, known map[string]bool) {
 		if p.Default < 1 || p.Default > 65535 {
 			c.add(at+".default", "must be between 1 and 65535")
 		}
+		if i == 0 && p.Internal {
+			c.add(at+".internal", "is not allowed on the first port, which players connect to")
+		}
 		switch {
 		case p.Offset == 0:
 		case i == 0:

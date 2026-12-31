@@ -341,6 +341,7 @@ Never accept it for them.
 | `protocol` | `tcp`, `udp` or `both`. |
 | `default` | The port the game normally uses. The panel picks another one when it is taken. |
 | `offset` | Ties the port to the first one: it always is the first port plus this number. For games that count their other ports themselves. `default` must match. Not allowed on the first port. |
+| `internal` | `true` for ports that run the server instead of the game: rcon, telnet, web admin. They are never opened on the router or published through a relay. Not allowed on the first port. |
 
 Name every port the game opens to the outside, even if people rarely need it, or two servers on one machine
 will fight over it.
