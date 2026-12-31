@@ -172,10 +172,16 @@ func (t tour) knock(ctx context.Context, port string, first players.FirstPacket,
 	var proof []string
 	var errs []error
 	if port != "" {
-		if b, err := first.Knock(ctx, t.at(port)); err != nil {
+		begin := time.Now()
+		b, err := first.Knock(ctx, t.at(port))
+		// Satisfactory says that it is ready before it has loaded its world.
+		for err != nil && time.Since(begin) < 2*time.Minute {
+			b, err = first.Knock(ctx, t.at(port))
+		}
+		if err != nil {
 			errs = append(errs, fmt.Errorf("port %s, %s: %w", port, first.Name, err))
 		} else {
-			proof = append(proof, fmt.Sprintf("ANSWERED: port %s, %s, with %d bytes", port, first.Name, len(b)))
+			proof = append(proof, fmt.Sprintf("ANSWERED: port %s, %s, with %d bytes, after %s", port, first.Name, len(b), time.Since(begin).Round(time.Second)))
 		}
 	}
 	for _, port := range queries {
