@@ -1,7 +1,7 @@
 <script lang="ts">
   import BadgeCheck from '@lucide/svelte/icons/badge-check'
   import type { Node, TemplateSummary } from '$lib/api'
-  import { t } from '$lib/i18n'
+  import { i18n, t } from '$lib/i18n'
   import { session } from '$lib/live/session.svelte'
   import { href, router } from '$lib/router/router.svelte'
   import { search } from '$lib/search'
@@ -16,11 +16,16 @@
   let { templates, nodes }: { templates: TemplateSummary[]; nodes: Node[] } = $props()
 
   const query = $derived(router.query.get('q') ?? '')
-  const found = $derived(search(templates, query, (x) => [x.name, x.game, t(categoryKey(x.category)), x.description]))
+  const found = $derived(search(templates, query, (x) => [x.name, x.game, t(categoryKey(x.category)), x.description, i18n.game(x.description)]))
   const usable = $derived(found.filter((x) => fitsSome(x.systems, nodes)))
   const elsewhere = $derived(found.filter((x) => !fitsSome(x.systems, nodes)))
   // While searching the best match comes first, so there are no groups to break the order.
   const groups = $derived(query ? [{ category: '', rows: usable }] : byCategory(usable))
+
+  /** Two games with one name: the first question of everybody who is new here. */
+  const pick = (id: string) => usable.find((x) => x.id === id)
+  const bedrock = $derived(pick('minecraft-bedrock'))
+  const paper = $derived(pick('minecraft-paper'))
 
   /** Enter opens the first match. */
   function submit(e: Event) {
@@ -49,6 +54,13 @@
 {#each groups as { category, rows } (category)}
   <section>
     {#if category}<h2>{t(categoryKey(category))}</h2>{/if}
+    {#if category === 'minecraft' && bedrock && paper}
+      <p class="why">
+        {t('create.which.phone')} <a href={href('server.create', undefined, { template: bedrock.id })}>{bedrock.name}</a>.
+        {t('create.which.java')} <a href={href('server.create', undefined, { template: paper.id })}>{paper.name}</a>.
+        {t('create.which.apart')}
+      </p>
+    {/if}
     <ul>
       {#each rows as template (template.id)}<li><Swatch {template} /></li>{/each}
     </ul>

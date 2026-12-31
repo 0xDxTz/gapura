@@ -71,7 +71,7 @@
 </script>
 
 <PageHeader title={t('home.title')}>
-  {#if session.admin}<Fleet />{/if}
+  {#if session.admin && (list.length || !servers.list)}<Fleet />{/if}
   {#snippet actions()}
     {#if session.canCreate && list.length}
       <Button variant="primary" icon={Plus} href={href('server.create')}>{t('home.create')}</Button>

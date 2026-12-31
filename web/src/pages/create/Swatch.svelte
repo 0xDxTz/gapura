@@ -1,7 +1,7 @@
 <script lang="ts">
   import BadgeCheck from '@lucide/svelte/icons/badge-check'
   import type { TemplateSummary } from '$lib/api'
-  import { t } from '$lib/i18n'
+  import { i18n, t } from '$lib/i18n'
   import { href } from '$lib/router/router.svelte'
   import { systemNames } from '$lib/server/systems'
   import Emblem from '$ui/Emblem.svelte'
@@ -13,6 +13,7 @@
     unfit?: boolean
   }
   let { template, unfit = false }: Props = $props()
+  const text = $derived(i18n.game(template.description))
 </script>
 
 <svelte:element this={unfit ? 'div' : 'a'} class={{ swatch: true, unfit }} href={unfit ? undefined : href('server.create', undefined, { template: template.id })}>
@@ -32,7 +33,7 @@
       {#if unfit}
         <small>{t('create.needs', { systems: systemNames(template.systems) })}</small>
       {:else}
-        <small class={{ long: template.game === template.name }} title={template.description}>{template.description}</small>
+        <small class={{ long: template.game === template.name }} title={text}>{text}</small>
       {/if}
     </span>
   </span>
@@ -117,16 +118,14 @@
   }
   small {
     display: -webkit-box;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     font-size: var(--t-13);
     color: var(--ink-3);
   }
   .long {
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
     color: var(--ink-2);
   }
   @media (hover: hover) {

@@ -1,11 +1,12 @@
 <script lang="ts">
   import ScrollText from '@lucide/svelte/icons/scroll-text'
-  import { api, ApiError, type Limits, type Node, type Template, type TemplateSummary, type User, type Variable } from '$lib/api'
+  import { api, ApiError, type Limits, type Node, type Template, type TemplateSummary, type User } from '$lib/api'
   import { Form } from '$lib/form.svelte'
-  import { fmt, t } from '$lib/i18n'
+  import { fmt, i18n, t } from '$lib/i18n'
   import { events } from '$lib/live/events.svelte'
   import { session } from '$lib/live/session.svelte'
   import { href, router } from '$lib/router/router.svelte'
+  import { blank, choices } from '$lib/server/choices'
   import { freeDisk, freeMemory, limitProblems, nodeDisk, nodeMemory, quotaRoom, startLimits, type Room } from '$lib/server/limits'
   import LimitsFields from '$lib/server/LimitsFields.svelte'
   import PortFields from '$lib/server/PortFields.svelte'
@@ -43,6 +44,7 @@
   let ports = $state<Record<string, number | null>>({})
   let startAfter = $state(true)
   let moreOpen = $state(false)
+  let resourcesOpen = $state(false)
   let advancedOpen = $state(false)
 
   const form = new Form()
@@ -106,17 +108,18 @@
   /** A ticked box the template insists on is an agreement, not a setting: it stands at the top. */
   const consents = $derived(template?.variables.filter((v) => v.type === 'bool' && v.required) ?? [])
   const settings = $derived(template?.variables.filter((v) => !consents.includes(v) && (session.admin || !v.admin_only)) ?? [])
-  /** Has to be filled in: nothing sensible can be assumed, as for a password. */
-  const blank = (v: Variable) => v.required && !v.default
-  /** Those come first whatever their place; then the template's own order, up to four in all. */
-  const first = $derived.by(() => {
-    if (settings.length <= 5) return settings // nothing worth hiding
-    const others = settings.filter((v) => !blank(v)).slice(0, Math.max(0, 4 - settings.filter(blank).length))
-    return settings.filter((v) => blank(v) || others.includes(v))
+  const asked = $derived(choices(settings))
+  // Folded away as long as the recommendation fits; otherwise there is something to decide.
+  $effect(() => {
+    if (blocked || tight) resourcesOpen = true
   })
-  const rest = $derived(settings.filter((v) => !first.includes(v)))
+  const resources = $derived(
+    limits.disk_mb
+      ? t('create.resources.text', { memory: fmt.megabytes(limits.memory_mb), disk: fmt.megabytes(limits.disk_mb) })
+      : t('create.resources.text.free', { memory: fmt.megabytes(limits.memory_mb) }),
+  )
 
-  const names = (list: { name: string }[]) => list.map((x) => x.name).join(', ')
+  const names = (list: { name: string }[]) => list.map((x) => i18n.game(x.name)).join(', ')
 
   async function create() {
     const ok = await form.run(async () => {
@@ -138,7 +141,8 @@
     })
     if (ok) return
     const wrong = Object.keys(form.fields)
-    if (rest.some((v) => wrong.includes(`variables.${v.key}`))) moreOpen = true
+    if (asked.rest.some((v) => wrong.includes(`variables.${v.key}`))) moreOpen = true
+    if (wrong.some((f) => f.startsWith('limits.'))) resourcesOpen = true
     if (wrong.some((f) => /^(node_id|owner_id|description|ports\.)/.test(f))) advancedOpen = true
     await tick()
     const field = element?.querySelector<HTMLElement>('[aria-invalid="true"]')
@@ -164,7 +168,7 @@
         {#if template.notices?.length || consents.length}
           <section class="terms">
             <h2><ScrollText size={18} strokeWidth={1.9} />{t('create.notices')}</h2>
-            {#each template.notices ?? [] as notice (notice)}<p><Linked text={notice} /></p>{/each}
+            {#each template.notices ?? [] as notice (notice)}<p><Linked text={i18n.game(notice)} /></p>{/each}
             {#each consents as variable (variable.key)}
               <VariableField {variable} bind:value={values[variable.key]!} error={form.fields[`variables.${variable.key}`]} />
             {/each}
@@ -174,16 +178,18 @@
         {#if settings.length}
           <section>
             <h2>{t('create.settings')}</h2>
-            <div class="fields">
-              {#each first as variable (variable.key)}
-                <VariableField {variable} note={blank(variable) ? t('create.required') : undefined} bind:value={values[variable.key]!} error={form.fields[`variables.${variable.key}`]} />
-              {/each}
-            </div>
-            {#if rest.length}
-              <div class="fold">
-                <Fold title={t('create.more', { n: rest.length })} text={names(rest)} bind:open={moreOpen}>
+            {#if asked.first.length}
+              <div class="fields">
+                {#each asked.first as variable (variable.key)}
+                  <VariableField {variable} note={blank(variable) ? t('create.required') : undefined} bind:value={values[variable.key]!} error={form.fields[`variables.${variable.key}`]} />
+                {/each}
+              </div>
+            {/if}
+            {#if asked.rest.length}
+              <div class={{ fold: asked.first.length }}>
+                <Fold title={t('create.more', { n: asked.rest.length })} text={names(asked.rest)} bind:open={moreOpen}>
                   <div class="fields">
-                    {#each rest as variable (variable.key)}
+                    {#each asked.rest as variable (variable.key)}
                       <VariableField {variable} bind:value={values[variable.key]!} error={form.fields[`variables.${variable.key}`]} />
                     {/each}
                   </div>
@@ -194,14 +200,16 @@
         {/if}
 
         <section>
-          <h2>{t('create.resources')}</h2>
-          <LimitsFields bind:limits {room} recommended={template.limits} errors={form.fields} {memoryHint} strict={online.length > 0} />
+          <Fold title={t('create.resources')} text={resources} bind:open={resourcesOpen}>
+            <LimitsFields bind:limits {room} recommended={template.limits} errors={form.fields} {memoryHint} strict={online.length > 0} />
+          </Fold>
         </section>
 
         <section>
           <Fold title={t('create.advanced')} text={t(session.admin ? 'create.advanced.admin' : 'create.advanced.text')} bind:open={advancedOpen}>
             <div class="stack">
-              <NodeChoice {nodes} systems={summary.systems} {automatic} bind:value={nodeId} error={form.fields.node_id} />
+              {#if nodes.length > 1}<NodeChoice {nodes} systems={summary.systems} {automatic} bind:value={nodeId} error={form.fields.node_id} />{/if}
+              <Checkbox bind:checked={startAfter} label={t('create.start')} hint={t('create.start.hint')} />
               <fieldset>
                 <legend>{t('create.ports')}</legend>
                 <p class="hint">{t('create.ports.text')}</p>
@@ -224,9 +232,9 @@
 
       <div class="side">
         <div class="about">
-          <p>{template.description}</p>
+          <p>{i18n.game(template.description)}</p>
           {#if !summary.verified}<p>{t('template.unverified.text')}</p>{/if}
-          {#if online.length && node}<p>{t('create.goes', { node: node.name })}</p>{/if}
+          {#if nodes.length > 1 && online.length && node}<p>{t('create.goes', { node: node.name })}</p>{/if}
         </div>
         {#if !session.admin}
           <div class="quota">
@@ -234,7 +242,6 @@
             <QuotaMeter quota={session.user!.quota} usage={session.user!.usage} adding={{ servers: 1, databases: 0, ...limits }} />
           </div>
         {/if}
-        <Checkbox bind:checked={startAfter} label={t('create.start')} hint={t('create.start.hint')} />
         <div class="go">
           {#if unfit}<FormError message={t('create.needs', { systems: systemNames(summary.systems) })} />
           {:else if !online.length}<FormError message={t(session.admin ? 'create.no_node.admin' : 'create.no_node')} />{/if}
@@ -332,6 +339,10 @@
     gap: 10px;
   }
   @media (max-width: 999px) {
+    /* What has the focus must not hide behind the button at the bottom. */
+    form :global(:is(input, select, summary, button)) {
+      scroll-margin-block: 72px 96px;
+    }
     .split {
       grid-template-columns: minmax(0, 1fr);
       gap: 24px;
