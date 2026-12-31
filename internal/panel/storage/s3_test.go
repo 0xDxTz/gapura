@@ -161,7 +161,7 @@ func TestMinIO(t *testing.T) {
 	must(t, cmd.Start())
 	defer func() { cmd.Process.Kill(); cmd.Wait() }()
 	for range 100 {
-		if res, err := http.Get("http://" + addr + "/minio/health/live"); err == nil {
+		if res, err := http.Get("http://" + addr + "/minio/health/cluster"); err == nil {
 			res.Body.Close()
 			if res.StatusCode == 200 {
 				break
