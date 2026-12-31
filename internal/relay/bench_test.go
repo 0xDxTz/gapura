@@ -105,7 +105,7 @@ func setUp(b *testing.B, o lineOptions) (relayed string, direct string) {
 	ctx, cancel := context.WithCancel(context.Background())
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if c, err := tunnel.AcceptMany(w, r); err == nil {
-			exit.Serve(ctx, "home", c)
+			exit.Serve(ctx, "home", c, nil)
 		}
 	}))
 	var port int

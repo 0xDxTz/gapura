@@ -18,6 +18,7 @@ import (
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -73,7 +74,7 @@ func newRig(t *testing.T, change func(*ExitOptions)) *rig {
 		serving.Add(1)
 		defer serving.Done()
 		r.conns <- c
-		r.exit.Serve(ctx, "home", c)
+		r.exit.Serve(ctx, "home", c, nil)
 	}))
 	r.home = NewHome(HomeOptions{Log: log, Arrived: func(_ string, from netip.Addr) { r.mu.Lock(); r.came = append(r.came, from); r.mu.Unlock() },
 		Dial: func(ctx context.Context, offer, protocol string, from netip.AddrPort) (net.Conn, error) {
@@ -431,6 +432,13 @@ func TestTakesOver(t *testing.T) {
 	<-done
 }
 
+func TestRevokedWhileConnecting(t *testing.T) {
+	r := newRig(t, nil)
+	if err := r.exit.Serve(t.Context(), "x", tunnel.Local(http.NotFoundHandler()), func() bool { return len(r.exit.Links()) == 0 }); err == nil || !strings.Contains(err.Error(), "token") {
+		t.Errorf("asked before Drop could find the link, or not at all: %v", err)
+	}
+}
+
 func TestLimits(t *testing.T) {
 	r, g := newRig(t, func(o *ExitOptions) { o.Limits = Limits{Ports: 2, Conns: 6, PerIP: 4, Mbit: 0} }), newEcho(t)
 	r.offer("a", Offer{ID: "a/1", Protocol: "tcp", Port: g.port}, Offer{ID: "a/2", Protocol: "udp", Port: g.port}, Offer{ID: "a/3", Protocol: "tcp", Port: g.port})
@@ -548,7 +556,7 @@ func TestHostileHome(t *testing.T) {
 		"nothing":  func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(500) },
 	} {
 		done := make(chan error, 1)
-		go func() { done <- r.exit.Serve(t.Context(), "bad "+name, tunnel.Local(h)) }()
+		go func() { done <- r.exit.Serve(t.Context(), "bad "+name, tunnel.Local(h), nil) }()
 		select {
 		case err := <-done:
 			if err == nil {

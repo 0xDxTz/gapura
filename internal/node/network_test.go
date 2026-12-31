@@ -267,7 +267,7 @@ func exit(t *testing.T, first int) (panel *tunnel.Options, e *relay.Exit) {
 		serving.Add(1)
 		defer serving.Done()
 		if c, err := tunnel.AcceptMany(w, r); err == nil {
-			e.Serve(ctx, "home", c)
+			e.Serve(ctx, "home", c, nil)
 		}
 	}))
 	t.Cleanup(func() { cancel(); srv.CloseClientConnections(); serving.Wait(); srv.Close() })

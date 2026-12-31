@@ -438,6 +438,7 @@ func (s *Service) transfer(ctx context.Context, m *move) (kept, error) {
 		m.mu.Unlock()
 		return out, err
 	}
+	s.Nodes.RecheckRelay() // the old node has no say in it any more
 	for _, b := range out.damaged {
 		if err := s.Store.LoseBackup(ctx, b, "The file was missing or damaged when the server moved to another node."); err != nil {
 			slog.Error("saving that a backup is lost failed", "backup", b, "err", err)

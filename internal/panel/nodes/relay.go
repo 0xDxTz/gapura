@@ -137,12 +137,11 @@ func (s *Service) acceptRelay(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return nil // AcceptMany has answered
 	}
-	// The token may have been replaced, or the relay turned off, while it connected.
-	if now, err := s.st.GetNode(s.ctx, n.ID); err != nil || now.TokenHash != n.TokenHash || s.relay.get() != exit {
-		conn.Close()
-		return nil
-	}
-	exit.Serve(s.ctx, n.ID, conn) //nolint:errcheck // it only says that the connection ended
+	exit.Serve(s.ctx, n.ID, conn, func() bool { //nolint:errcheck // it only says that the connection ended
+		// The token may have been replaced, or the relay turned off, while it connected.
+		now, err := s.st.GetNode(s.ctx, n.ID)
+		return err == nil && now.TokenHash == n.TokenHash && s.relay.get() == exit
+	})
 	return nil
 }
 

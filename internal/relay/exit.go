@@ -82,8 +82,10 @@ type link struct {
 
 // Serve publishes what the other end of conn offers until the connection ends.
 // There is one link of a name at a time: a new one takes over, because the old
-// one is usually a connection that broke without a word.
-func (e *Exit) Serve(ctx context.Context, name string, conn *tunnel.Conn) error {
+// one is usually a connection that broke without a word. valid tells whether the
+// token is still good; it is asked once Drop can find the link, so that no
+// revocation slips in between.
+func (e *Exit) Serve(ctx context.Context, name string, conn *tunnel.Conn, valid func() bool) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer conn.Close()
@@ -117,6 +119,9 @@ func (e *Exit) Serve(ctx context.Context, name string, conn *tunnel.Conn) error 
 		defer l.mu.Unlock()
 		l.log.Info("relay link closed", "seconds", int(time.Since(start).Seconds()), "bytes", l.bytes)
 	}()
+	if valid != nil && !valid() {
+		return errors.New("its token is no longer valid")
+	}
 	return l.follow(ctx)
 }
 

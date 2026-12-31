@@ -41,7 +41,7 @@ web admin.
   Minecraft](https://zap-hosting.com/en/advice/minecraft-server-at-home-or-rented), and more for a moment when a world loads. The limit is 100 Mbit/s for each node, unless you
   change it.
 - **UDP waits.** The link is TCP. When a packet is lost on the way, all that comes after it waits until it was sent again, about one round trip, for all players of that link. Over
-  a line of 40 ms and with 1% of its packets lost, 7 of 100 game packets came more than 25 ms late, the worst about 40 ms, and none was lost. With a direct connection 1 of 100 is
+  a simulated line of 40 ms with 1% of its packets lost, 7 of 100 game packets came more than 25 ms late, mostly by that round trip, and none was lost. With a direct connection 1 of 100 is
   lost and nothing waits. On a good line there is no difference. When the line is too slow, the oldest packets are dropped instead of piling up. QUIC would not have the waiting; it would
   add a large dependency, and some networks block it.
 - **Real addresses.** The game sees each player under a stand-in address of its own machine (`127.64.0.0` to `127.127.255.255`), always the same one for the same player.
@@ -49,7 +49,7 @@ web admin.
   name only.) Plugins that look up a country, or block VPNs, see nothing useful. The logs of node and relay say which address is whose. The PROXY protocol, which
   would hand the real address to the game, is not supported: with it switched on, games refuse every connection without it, among them those at home and the player count of the panel.
 
-| Measured on one laptop, i5-11400H, limited to two cores | |
+| Measured on one laptop, i5-11400H, limited to two cores; lines are simulated | |
 |---|---|
 | Added to a round trip, TCP / UDP | 0.08 ms / 0.09 ms in the middle, 0.17 ms at the 99th percentile |
 | Throughput, both directions at the same time | 137 MB/s each way, with one or eight players |

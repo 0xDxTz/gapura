@@ -227,12 +227,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	if _, still := s.find(token); !still { // revoked while it connected
-		conn.Close()
-		return
-	}
 	s.o.Log.Info("a home has called", "name", t.Name, "id", t.ID, "from", r.RemoteAddr)
-	err = s.exit.Serve(s.ctx, t.ID, conn)
+	err = s.exit.Serve(s.ctx, t.ID, conn, func() bool { _, ok := s.find(token); return ok })
 	s.o.Log.Info("a home has gone", "name", t.Name, "id", t.ID, "why", err)
 }
 
