@@ -2,20 +2,24 @@
   import type { Node } from '$lib/api'
   import { fmt, t } from '$lib/i18n'
   import { freeMemory } from '$lib/server/limits'
+  import { fits, systemNames } from '$lib/server/systems'
 
   /** Which machine the server goes to. */
   interface Props {
     nodes: Node[]
+    /** What the game runs on. */
+    systems: string[]
     /** Where it goes when nobody chooses. */
     automatic?: Node
     /** "" is automatic. */
     value: string
     error?: string
   }
-  let { nodes, automatic, value = $bindable(), error }: Props = $props()
+  let { nodes, systems, automatic, value = $bindable(), error }: Props = $props()
   const name = $props.id()
 
   const free = (node: Node) => {
+    if (!fits(systems, node)) return t('create.needs', { systems: systemNames(systems) })
     if (!node.online) return t('nodes.offline')
     const memory = freeMemory(node)
     return Number.isFinite(memory) ? t('create.node.free', { memory: fmt.megabytes(memory) }) : t('nodes.online')
@@ -35,7 +39,7 @@
   <legend>{t('create.node')}</legend>
   <div>
     {@render choice('', t('create.automatic'), automatic ? t('create.node.auto', { node: automatic.name }) : '')}
-    {#each nodes as node (node.id)}{@render choice(node.id, node.name, free(node), !node.online)}{/each}
+    {#each nodes as node (node.id)}{@render choice(node.id, node.name, free(node), !node.online || !fits(systems, node))}{/each}
   </div>
   {#if error}<p role="alert">{error}</p>{/if}
 </fieldset>

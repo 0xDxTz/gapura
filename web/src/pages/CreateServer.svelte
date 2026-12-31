@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, ApiError, type TemplateSummary } from '$lib/api'
+  import { api, ApiError, type Node, type TemplateSummary } from '$lib/api'
   import { t } from '$lib/i18n'
   import { session } from '$lib/live/session.svelte'
   import { href, router } from '$lib/router/router.svelte'
@@ -17,6 +17,8 @@
   const chosen = $derived(router.query.get('template'))
 
   let templates = $state.raw<TemplateSummary[] | null>(null)
+  /** Where servers can go. Some games have no server for some systems. */
+  let nodes = $state.raw<Node[]>([])
   let error = $state('')
   /** Survives a change of mind about the game. */
   let name = $state('')
@@ -24,8 +26,9 @@
   async function load() {
     try {
       // Usage changes whenever a server is made or deleted, so the quota is asked for again.
-      const [list, user] = await Promise.all([api.templates.list(), api.account.get()])
+      const [list, user, places] = await Promise.all([api.templates.list(), api.account.get(), api.placements()])
       session.user = user
+      nodes = places
       templates = list
       error = ''
     } catch (e) {
@@ -65,5 +68,5 @@
     </EmptyState>
   {/if}
 {:else}
-  <Catalog {templates} />
+  <Catalog {templates} {nodes} />
 {/if}

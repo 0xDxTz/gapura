@@ -25,27 +25,27 @@ export const users: User[] = [
 ]
 
 const node = (id: string, name: string, host: string, more: Partial<Node>): Node => ({
-  id, name, local: false, public_host: host, port_start: 25500, port_end: 27999, memory_mb: 0, disk_mb: 0, online: true,
+  id, name, system: 'linux', local: false, public_host: host, port_start: 25500, port_end: 27999, memory_mb: 0, disk_mb: 0, online: true,
   last_seen_at: ago(0), reserved: NONE, server_count: 0, created_at: ago(121 * 1440), ...more,
 })
 
 export const nodes: Node[] = [
   node('n-jkt', 'jakarta-1', 'play.gapura.example', {
     local: true,
-    info: { version: VERSION, hostname: 'jkt1', os: 'Ubuntu 24.04', kernel: '6.8.0-90-generic', arch: 'amd64', cpu_model: 'AMD Ryzen 9 7950X', cpu_cores: 32, memory_mb: 65536, disk_mb: 1907348, driver: 'systemd-system', isolation: 'strong', warnings: [] },
+    info: { version: VERSION, system: 'linux', hostname: 'jkt1', os: 'Ubuntu 24.04', kernel: '6.8.0-90-generic', arch: 'amd64', cpu_model: 'AMD Ryzen 9 7950X', cpu_cores: 32, memory_mb: 65536, disk_mb: 1907348, driver: 'systemd-system', isolation: 'strong', warnings: [] },
     stats: { cpu_percent: 0, memory_used_mb: 0, disk_used_mb: 0, load1: 0, uptime_seconds: 3921000, at: ago(0) },
   }),
   node('n-home', 'living-room', 'home.gapura.example', {
     memory_mb: 12288,
     created_at: ago(40 * 1440),
-    info: { version: VERSION, hostname: 'nuc', os: 'Fedora 43', kernel: '6.17.8', arch: 'amd64', cpu_model: 'Intel Core i5-1240P', cpu_cores: 16, memory_mb: 15820, disk_mb: 476837, driver: 'systemd-user', isolation: 'sandbox', warnings: [
+    info: { version: VERSION, system: 'linux', hostname: 'nuc', os: 'Fedora 43', kernel: '6.17.8', arch: 'amd64', cpu_model: 'Intel Core i5-1240P', cpu_cores: 16, memory_mb: 15820, disk_mb: 476837, driver: 'systemd-user', isolation: 'sandbox', warnings: [
       "CPU limits are not enforced because systemd does not delegate them to users here. To fix it run: sudo mkdir -p /etc/systemd/system/user@.service.d && printf '[Service]\\nDelegate=cpu memory pids\\n' | sudo tee /etc/systemd/system/user@.service.d/delegate.conf && sudo systemctl daemon-reload, then log in again.",
     ] },
     stats: { cpu_percent: 0, memory_used_mb: 0, disk_used_mb: 0, load1: 0, uptime_seconds: 1391000, at: ago(0) },
   }),
   node('n-sgp', 'singapore-1', 'sgp.gapura.example', {
     created_at: ago(82 * 1440),
-    info: { version: VERSION, hostname: 'sgp1', os: 'Debian 13', kernel: '6.12.57', arch: 'amd64', cpu_model: 'Intel Xeon E-2388G', cpu_cores: 16, memory_mb: 65536, disk_mb: 953674, driver: 'systemd-system', isolation: 'strong', warnings: [] },
+    info: { version: VERSION, system: 'linux', hostname: 'sgp1', os: 'Debian 13', kernel: '6.12.57', arch: 'amd64', cpu_model: 'Intel Xeon E-2388G', cpu_cores: 16, memory_mb: 65536, disk_mb: 953674, driver: 'systemd-system', isolation: 'strong', warnings: [] },
     stats: { cpu_percent: 0, memory_used_mb: 0, disk_used_mb: 0, load1: 0, uptime_seconds: 8112000, at: ago(0) },
   }),
 ]
@@ -66,7 +66,7 @@ const variable = (key: string, name: string, type: string, value: string, more: 
   key, name, type, default: value, required: false, admin_only: false, reinstall: false, ...more,
 })
 const template = (id: string, name: string, game: string, category: string, color: string, description: string, more: Partial<Template> = {}): Template => ({
-  id, name, game, category, color, description, version: 1, verified: true, runtime: {}, variables: [],
+  id, name, game, category, color, description, systems: ['linux'], version: 1, verified: true, runtime: {}, variables: [],
   ports: [{ name: 'game', protocol: 'both', default: 27015 }],
   limits: { memory_mb: 4096, cpu_percent: 200, disk_mb: 20480 },
   install: { script: 'curl -fsSLo server.jar "$DOWNLOAD_URL"' }, start: './start.sh', tty: false, stop: { signal: 'SIGINT', timeout_seconds: 30 }, ready: {}, files: [], ...more,
@@ -77,7 +77,7 @@ export const templates = structuredClone(catalog) as unknown as Template[]
 const IMPORTED = new Set<string>()
 export const summary = (t: Template, count: number): TemplateSummary => ({
   id: t.id, name: t.name, game: t.game, category: t.category, description: t.description, color: t.color ?? '', verified: t.verified,
-  builtin: !IMPORTED.has(t.id), limits: t.limits, server_count: count,
+  builtin: !IMPORTED.has(t.id), systems: t.systems ?? ['linux'], limits: t.limits, server_count: count,
 })
 export const markImported = (id: string) => IMPORTED.add(id)
 export const isBuiltin = (id: string) => templates.some((t) => t.id === id) && !IMPORTED.has(id)

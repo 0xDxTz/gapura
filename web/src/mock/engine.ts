@@ -574,7 +574,7 @@ export function joinSoon(node: Node) {
   setTimeout(() => {
     node.last_seen_at = nowIso()
     node.info ??= {
-      version: VERSION, hostname: node.name, os: 'Debian 13', kernel: '6.12.57', arch: 'amd64', cpu_model: 'AMD EPYC 4464P', cpu_cores: 24,
+      version: VERSION, system: 'linux', hostname: node.name, os: 'Debian 13', kernel: '6.12.57', arch: 'amd64', cpu_model: 'AMD EPYC 4464P', cpu_cores: 24,
       memory_mb: 65536, disk_mb: 953674, driver: 'systemd-system', isolation: 'strong', warnings: [],
     }
     node.stats ??= { cpu_percent: 5, memory_used_mb: 1430, disk_used_mb: 21000, load1: 0.2, uptime_seconds: 412, at: nowIso() }

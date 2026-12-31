@@ -30,6 +30,11 @@ export interface Template {
    * Verified is true only when maintainers have really installed and booted it.
    */
   verified?: boolean;
+  /**
+   * Systems lists where the game's server runs: linux, macos, windows. Left
+   * out it is linux alone, which is what every egg was written for.
+   */
+  systems?: string[];
   runtime?: Runtime;
   variables?: Variable[];
   ports: Port[];

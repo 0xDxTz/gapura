@@ -399,6 +399,7 @@ export interface Node {
   id: string;
   name: string;
   local: boolean; // runs inside the panel process
+  system: string; // linux|macos|windows, linux until it first connected
   public_host: string; // what players connect to
   port_start: number /* int */; // automatic allocation range
   port_end: number /* int */;
@@ -418,6 +419,7 @@ export interface Node {
 export interface NodeInfo {
   version: string;
   hostname: string;
+  system: string; // linux|macos|windows; empty from a node older than this field, which is on Linux
   os: string; // "Ubuntu 24.04"
   kernel: string;
   arch: string;
@@ -745,6 +747,7 @@ export interface TemplateSummary {
   color: string;
   verified: boolean;
   builtin: boolean;
+  systems: string[]; // a node needs one of these: linux|macos|windows
   limits: Limits;
   server_count: number /* int */;
 }

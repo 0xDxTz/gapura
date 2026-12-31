@@ -1,28 +1,31 @@
 <script lang="ts">
   import BadgeCheck from '@lucide/svelte/icons/badge-check'
-  import type { TemplateSummary } from '$lib/api'
+  import type { Node, TemplateSummary } from '$lib/api'
   import { t } from '$lib/i18n'
   import { session } from '$lib/live/session.svelte'
   import { href, router } from '$lib/router/router.svelte'
   import { search } from '$lib/search'
   import { byCategory, categoryKey } from '$lib/server/categories'
+  import { fitsSome } from '$lib/server/systems'
   import Button from '$ui/Button.svelte'
   import EmptyState from '$ui/EmptyState.svelte'
   import PageHeader from '$ui/PageHeader.svelte'
   import SearchInput from '$ui/SearchInput.svelte'
   import Swatch from './Swatch.svelte'
 
-  let { templates }: { templates: TemplateSummary[] } = $props()
+  let { templates, nodes }: { templates: TemplateSummary[]; nodes: Node[] } = $props()
 
   const query = $derived(router.query.get('q') ?? '')
   const found = $derived(search(templates, query, (x) => [x.name, x.game, t(categoryKey(x.category)), x.description]))
+  const usable = $derived(found.filter((x) => fitsSome(x.systems, nodes)))
+  const elsewhere = $derived(found.filter((x) => !fitsSome(x.systems, nodes)))
   // While searching the best match comes first, so there are no groups to break the order.
-  const groups = $derived(query ? [{ category: '', rows: found }] : byCategory(found))
+  const groups = $derived(query ? [{ category: '', rows: usable }] : byCategory(usable))
 
   /** Enter opens the first match. */
   function submit(e: Event) {
     e.preventDefault()
-    if (query && found[0]) void router.go(href('server.create', undefined, { template: found[0].id }))
+    if (query && usable[0]) void router.go(href('server.create', undefined, { template: usable[0].id }))
   }
 </script>
 
@@ -51,6 +54,15 @@
     </ul>
   </section>
 {/each}
+{#if elsewhere.length}
+  <section>
+    <h2>{t('create.elsewhere')}</h2>
+    <p class="why">{t('create.elsewhere.text')}</p>
+    <ul>
+      {#each elsewhere as template (template.id)}<li><Swatch {template} unfit /></li>{/each}
+    </ul>
+  </section>
+{/if}
 {#if !found.length}
   <EmptyState text={t(session.admin ? 'create.nothing.admin' : 'create.nothing', { query })}>
     <div class="ways">
@@ -81,6 +93,12 @@
   h2 {
     margin-bottom: 10px;
     font-weight: 650;
+  }
+  .why {
+    max-width: 70ch;
+    margin: -6px 0 12px;
+    font-size: var(--t-13);
+    color: var(--ink-2);
   }
   ul {
     display: grid;

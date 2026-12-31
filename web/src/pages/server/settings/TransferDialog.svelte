@@ -31,7 +31,10 @@
 
   async function load() {
     try {
-      nodes = (await api.nodes.list()).filter((n) => n.id !== detail.node_id)
+      const all = await api.nodes.list()
+      // What is installed runs on one system only.
+      const here = all.find((n) => n.id === detail.node_id)?.system
+      nodes = all.filter((n) => n.id !== detail.node_id && (!here || n.system === here))
       // The one with most room, as when creating a server.
       target = nodes.filter((n) => n.online).sort((a, b) => freeMemory(b) - freeMemory(a))[0]?.id ?? ''
     } catch (e) {

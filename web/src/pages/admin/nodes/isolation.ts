@@ -10,7 +10,8 @@ export const isolationOf = (info: NodeInfo): Isolation =>
 export function promises(info: NodeInfo): { kept: boolean; text: PlainKey }[] {
   const level = isolationOf(info)
   // The node says so in a sentence when systemd cannot enforce limits for it.
-  const limited = info.driver !== 'process' && !info.warnings.some((w) => /limits are not enforced/i.test(w))
+  // Windows needs no systemd for that, it has job objects.
+  const limited = (info.driver !== 'process' || info.system === 'windows') && !info.warnings.some((w) => /limits are not enforced/i.test(w))
   return [
     level === 'none' ? { kept: false, text: 'nodes.promise.files.no' } : { kept: true, text: 'nodes.promise.files' },
     level === 'strong' ? { kept: true, text: 'nodes.promise.users' } : { kept: false, text: 'nodes.promise.users.no' },

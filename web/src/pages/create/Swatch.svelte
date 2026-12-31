@@ -3,13 +3,19 @@
   import type { TemplateSummary } from '$lib/api'
   import { t } from '$lib/i18n'
   import { href } from '$lib/router/router.svelte'
+  import { systemNames } from '$lib/server/systems'
   import Emblem from '$ui/Emblem.svelte'
 
   /** One bolt of cloth on the shelf: a small version of the band the server will wear. */
-  let { template }: { template: TemplateSummary } = $props()
+  interface Props {
+    template: TemplateSummary
+    /** No node can run it: it says what it needs instead of leading anywhere. */
+    unfit?: boolean
+  }
+  let { template, unfit = false }: Props = $props()
 </script>
 
-<a href={href('server.create', undefined, { template: template.id })}>
+<svelte:element this={unfit ? 'div' : 'a'} class={{ swatch: true, unfit }} href={unfit ? undefined : href('server.create', undefined, { template: template.id })}>
   <span class="cloth"><Emblem kind="band" seed={template.id} color={template.color} /></span>
   <span class="stone">
     <Emblem seed={template.id} color={template.color} size={44} />
@@ -23,13 +29,17 @@
         {/if}
       </span>
       {#if template.game !== template.name}<span class="game clip">{template.game}</span>{/if}
-      <small class={{ long: template.game === template.name }} title={template.description}>{template.description}</small>
+      {#if unfit}
+        <small>{t('create.needs', { systems: systemNames(template.systems) })}</small>
+      {:else}
+        <small class={{ long: template.game === template.name }} title={template.description}>{template.description}</small>
+      {/if}
     </span>
   </span>
-</a>
+</svelte:element>
 
 <style>
-  a {
+  .swatch {
     position: relative;
     display: flex;
     height: 104px;
@@ -39,6 +49,12 @@
     color: var(--ink);
     text-decoration: none;
     transition: border-color var(--quick);
+  }
+  .unfit {
+    color: var(--ink-3);
+  }
+  .unfit .cloth {
+    opacity: 0.35;
   }
   .cloth {
     position: absolute;
@@ -114,10 +130,10 @@
     color: var(--ink-2);
   }
   @media (hover: hover) {
-    a:hover {
+    a.swatch:hover {
       border-color: var(--edge);
     }
-    a:hover .stone {
+    a.swatch:hover .stone {
       clip-path: polygon(
         0 0,
         calc(100% - 4.6 * var(--step)) 0,

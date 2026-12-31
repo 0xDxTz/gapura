@@ -361,7 +361,7 @@ export const routes: Record<string, Handler> = {
     joinSoon(target)
     return { node: target, token, command: joinCommand(token) }
   },
-  'GET /api/placements': () => (user(), refresh(), db.nodes.map(({ id, name, public_host, online, memory_mb, local, reserved, info }) => ({ id, name, public_host, online, memory_mb: memory_mb || info?.memory_mb || 0, local, reserved, port_start: 0, port_end: 0, disk_mb: 0, server_count: 0, created_at: nowIso() }))),
+  'GET /api/placements': () => (user(), refresh(), db.nodes.map(({ id, name, system, public_host, online, memory_mb, local, reserved, info }) => ({ id, name, system, public_host, online, memory_mb: memory_mb || info?.memory_mb || 0, local, reserved, port_start: 0, port_end: 0, disk_mb: 0, server_count: 0, created_at: nowIso() }))),
 
   // activity, webhooks, templates
   'GET /api/activity': (r) => (admin(), page(activity, r)),

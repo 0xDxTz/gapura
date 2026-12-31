@@ -10,6 +10,7 @@
   import LimitsFields from '$lib/server/LimitsFields.svelte'
   import PortFields from '$lib/server/PortFields.svelte'
   import QuotaMeter from '$lib/server/QuotaMeter.svelte'
+  import { fits, fitsSome, systemNames } from '$lib/server/systems'
   import VariableField from '$lib/server/VariableField.svelte'
   import Button from '$ui/Button.svelte'
   import Checkbox from '$ui/Checkbox.svelte'
@@ -74,7 +75,9 @@
     }),
   )
 
-  const online = $derived(nodes.filter((n) => n.online))
+  const online = $derived(nodes.filter((n) => n.online && fits(summary.systems, n)))
+  /** Somebody followed a link to a game that none of the machines can run. */
+  const unfit = $derived(!fitsSome(summary.systems, nodes))
   /** Where "automatic" puts it: the panel picks the node with the most free memory. */
   const automatic = $derived(online.toSorted((a, b) => freeMemory(b) - freeMemory(a))[0])
   const node = $derived(nodes.find((n) => n.id === nodeId) ?? automatic)
@@ -198,7 +201,7 @@
         <section>
           <Fold title={t('create.advanced')} text={t(session.admin ? 'create.advanced.admin' : 'create.advanced.text')} bind:open={advancedOpen}>
             <div class="stack">
-              <NodeChoice {nodes} {automatic} bind:value={nodeId} error={form.fields.node_id} />
+              <NodeChoice {nodes} systems={summary.systems} {automatic} bind:value={nodeId} error={form.fields.node_id} />
               <fieldset>
                 <legend>{t('create.ports')}</legend>
                 <p class="hint">{t('create.ports.text')}</p>
@@ -233,7 +236,8 @@
         {/if}
         <Checkbox bind:checked={startAfter} label={t('create.start')} hint={t('create.start.hint')} />
         <div class="go">
-          {#if !online.length}<FormError message={t(session.admin ? 'create.no_node.admin' : 'create.no_node')} />{/if}
+          {#if unfit}<FormError message={t('create.needs', { systems: systemNames(summary.systems) })} />
+          {:else if !online.length}<FormError message={t(session.admin ? 'create.no_node.admin' : 'create.no_node')} />{/if}
           <FormError message={form.message || (blocked || Object.keys(form.fields).length ? t('create.check') : '')} />
           <Button type="submit" variant="primary" wide busy={form.busy} disabled={!online.length || blocked}>{t('home.create')}</Button>
         </div>

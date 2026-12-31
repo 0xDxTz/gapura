@@ -9,6 +9,9 @@
   "version": 1,
   "color": "#a11d1d",
   "verified": false,
+  "systems": [
+   "linux"
+  ],
   "runtime": {
    "steamcmd": true
   },
@@ -243,6 +246,9 @@
   "version": 1,
   "color": "#3e8e7e",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {
    "steamcmd": true
   },
@@ -394,6 +400,9 @@
   "version": 1,
   "color": "#d9a03c",
   "verified": false,
+  "systems": [
+   "linux"
+  ],
   "runtime": {
    "steamcmd": true
   },
@@ -538,6 +547,9 @@
   "version": 1,
   "color": "#c9762b",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {},
   "variables": [
    {
@@ -725,6 +737,9 @@
   "version": 1,
   "color": "#1f7ae0",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {
    "steamcmd": true
   },
@@ -852,6 +867,9 @@
   "version": 1,
   "color": "#5a9bd4",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {},
   "variables": [
    {
@@ -1025,9 +1043,13 @@
   "category": "minecraft",
   "description": "The official server for players on phones, consoles and Windows.",
   "website": "https://www.minecraft.net/download/server/bedrock",
-  "version": 1,
+  "version": 2,
   "color": "#6b7f8f",
   "verified": true,
+  "systems": [
+   "linux",
+   "windows"
+  ],
   "runtime": {},
   "variables": [
    {
@@ -1183,7 +1205,7 @@
    "disk_mb": 5120
   },
   "install": {
-   "script": "[ \"$(uname -m)\" = x86_64 ] || { echo \"Mojang offers this server only for x86-64 processors.\"; exit 1; }\n# minecraft.net hangs up on programs that say they are curl.\nfetch() { curl -fsSL --http1.1 --retry 3 -A gapura-panel \"$@\"; }\n\ncase $VERSION in\n  latest) kind=serverBedrockLinux ;;\n  preview) kind=serverBedrockPreviewLinux ;;\n  *) url=https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-$VERSION.zip ;;\nesac\nif [ -n \"${kind:-}\" ]; then\n  links=$(fetch https://net-secondary.web.minecraft-services.net/api/v1.0/download/links)\n  [[ $links =~ \\\"$kind\\\",\\\"downloadUrl\\\":\\\"([^\\\"]+)\\\" ]] || { echo \"Mojang's list of downloads has changed.\"; exit 1; }\n  url=${BASH_REMATCH[1]}\nfi\necho \"Downloading ${url##*/}.\"\nfetch -D headers -o server.zip \"$url\" || { echo \"There is no server version $VERSION.\"; exit 1; }\n# The only checksum Mojang gives is this header: the MD5 sum in base64.\nwant=$(tr -d '\\r' < headers | sed -n 's/^content-md5: *//Ip')\ngot=$(printf \"$(md5sum server.zip | cut -c1-32 | sed 's/../\\\\x&/g')\" | base64)\n[ -z \"$want\" ] || [ \"$want\" = \"$got\" ] || { echo \"The download is damaged.\"; exit 1; }\n\n# An update must not reset what people changed.\nkeep=()\nfor f in server.properties allowlist.json permissions.json; do\n  [ ! -e \"$f\" ] || keep+=(\"$f\")\ndone\nunzip -qo server.zip ${keep[@]:+-x \"${keep[@]}\"}\nrm server.zip headers\nchmod +x bedrock_server\n"
+   "script": "[ \"$(uname -m)\" = x86_64 ] || { echo \"Mojang offers this server only for x86-64 processors.\"; exit 1; }\n# minecraft.net hangs up on programs that say they are curl.\nfetch() { curl -fsSL --http1.1 --retry 3 -A gapura-panel \"$@\"; }\n\nsystem=Linux\n[ \"${OS:-}\" != Windows_NT ] || system=Windows\ncase $VERSION in\n  latest) kind=serverBedrock$system ;;\n  preview) kind=serverBedrockPreview$system ;;\n  *)\n    dir=bin-linux\n    [ \"$system\" = Linux ] || dir=bin-win\n    url=https://www.minecraft.net/bedrockdedicatedserver/$dir/bedrock-server-$VERSION.zip\n    ;;\nesac\nif [ -n \"${kind:-}\" ]; then\n  links=$(fetch https://net-secondary.web.minecraft-services.net/api/v1.0/download/links)\n  [[ $links =~ \\\"$kind\\\",\\\"downloadUrl\\\":\\\"([^\\\"]+)\\\" ]] || { echo \"Mojang's list of downloads has changed.\"; exit 1; }\n  url=${BASH_REMATCH[1]}\nfi\necho \"Downloading ${url##*/}.\"\nfetch -D headers -o server.zip \"$url\" || { echo \"There is no server version $VERSION.\"; exit 1; }\n# The only checksum Mojang gives is this header: the MD5 sum in base64.\nwant=$(tr -d '\\r' < headers | sed -n 's/^content-md5: *//Ip')\ngot=$(printf \"$(md5sum server.zip | cut -c1-32 | sed 's/../\\\\x&/g')\" | base64)\n[ -z \"$want\" ] || [ \"$want\" = \"$got\" ] || { echo \"The download is damaged.\"; exit 1; }\n\n# An update must not reset what people changed.\nkeep=()\nfor f in server.properties allowlist.json permissions.json; do\n  [ ! -e \"$f\" ] || keep+=(\"$f\")\ndone\nunzip -qo server.zip ${keep[@]:+-x \"${keep[@]}\"}\nrm server.zip headers\n[ \"$system\" != Linux ] || chmod +x bedrock_server\n"
   },
   "start": "exec ./bedrock_server",
   "tty": false,
@@ -1235,9 +1257,14 @@
   "category": "minecraft",
   "description": "Lightweight mod loader for Java Edition. Put mods into the mods folder; players need most of them too.",
   "website": "https://fabricmc.net",
-  "version": 2,
+  "version": 3,
   "color": "#a8916a",
   "verified": true,
+  "systems": [
+   "linux",
+   "macos",
+   "windows"
+  ],
   "runtime": {
    "java": "{{JAVA_VERSION}}"
   },
@@ -1464,9 +1491,14 @@
   "category": "minecraft",
   "description": "The classic mod loader, for older modpacks (Minecraft 1.12.2 and newer). Players need the same mods.",
   "website": "https://files.minecraftforge.net",
-  "version": 2,
+  "version": 3,
   "color": "#4a5f86",
   "verified": true,
+  "systems": [
+   "linux",
+   "macos",
+   "windows"
+  ],
   "runtime": {
    "java": "{{JAVA_VERSION}}"
   },
@@ -1620,7 +1652,7 @@
    "disk_mb": 20480
   },
   "install": {
-   "script": "fetch() { curl -fsSL --retry 3 \"$@\"; }\n\nif [ \"$FORGE_VERSION\" != latest ]; then\n  version=$FORGE_VERSION\nelse\n  promos=$(fetch https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json)\n  v=$VERSION\n  if [ \"$v\" = latest ]; then\n    v=$(grep -oE '\"[0-9.]+-recommended\"' <<< \"$promos\" | tail -n 1 | tr -d '\"')\n    v=${v%-recommended}\n  fi\n  for kind in recommended latest; do\n    [[ $promos =~ \\\"${v//./\\\\.}-$kind\\\":\\ *\\\"([^\\\"]+)\\\" ]] && break\n  done\n  [ -n \"${BASH_REMATCH[1]:-}\" ] || { echo \"There is no Forge for Minecraft $v.\"; exit 1; }\n  version=$v-${BASH_REMATCH[1]}\nfi\n\ninstaller=\"https://maven.minecraftforge.net/net/minecraftforge/forge/$version/forge-$version-installer.jar\"\necho \"Downloading Forge $version.\"\nfetch -o installer.jar \"$installer\" || { echo \"There is no Forge $version.\"; exit 1; }\necho \"$(fetch \"$installer.sha1\")  installer.jar\" | sha1sum -c --quiet\nrm -rf libraries forge.jar forge-args.txt forge-*.jar\njava -Xmx512M -jar installer.jar --installServer\nrm -f installer.jar installer.jar.log\n# Forge starts from a file with arguments or, in older versions, from a jar.\nif [ -e \"libraries/net/minecraftforge/forge/$version/unix_args.txt\" ]; then\n  ln -s \"libraries/net/minecraftforge/forge/$version/unix_args.txt\" forge-args.txt\nelse\n  ln -s forge-\"$version\"*.jar forge.jar\nfi\nmkdir -p mods\n# The add-on installer needs the Minecraft version, which comes first.\necho \"${version%%-*}\" > .game-version\n"
+   "script": "fetch() { curl -fsSL --retry 3 \"$@\"; }\n\nif [ \"$FORGE_VERSION\" != latest ]; then\n  version=$FORGE_VERSION\nelse\n  promos=$(fetch https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json)\n  v=$VERSION\n  if [ \"$v\" = latest ]; then\n    v=$(grep -oE '\"[0-9.]+-recommended\"' <<< \"$promos\" | tail -n 1 | tr -d '\"')\n    v=${v%-recommended}\n  fi\n  for kind in recommended latest; do\n    [[ $promos =~ \\\"${v//./\\\\.}-$kind\\\":\\ *\\\"([^\\\"]+)\\\" ]] && break\n  done\n  [ -n \"${BASH_REMATCH[1]:-}\" ] || { echo \"There is no Forge for Minecraft $v.\"; exit 1; }\n  version=$v-${BASH_REMATCH[1]}\nfi\n\ninstaller=\"https://maven.minecraftforge.net/net/minecraftforge/forge/$version/forge-$version-installer.jar\"\necho \"Downloading Forge $version.\"\nfetch -o installer.jar \"$installer\" || { echo \"There is no Forge $version.\"; exit 1; }\necho \"$(fetch \"$installer.sha1\")  installer.jar\" | sha1sum -c --quiet\nrm -rf libraries forge.jar forge-args.txt forge-*.jar\njava -Xmx512M -jar installer.jar --installServer\nrm -f installer.jar installer.jar.log\n# Forge starts from a file with arguments or, in older versions, from a jar.\nargs=unix_args.txt\n[ \"${OS:-}\" != Windows_NT ] || args=win_args.txt\nif [ -e \"libraries/net/minecraftforge/forge/$version/$args\" ]; then\n  ln -s \"libraries/net/minecraftforge/forge/$version/$args\" forge-args.txt\nelse\n  ln -s forge-\"$version\"*.jar forge.jar\nfi\nmkdir -p mods\n# The add-on installer needs the Minecraft version, which comes first.\necho \"${version%%-*}\" > .game-version\n"
   },
   "start": "if [ -e forge.jar ]; then set -- -jar forge.jar; else set -- @user_jvm_args.txt @forge-args.txt; fi\nexec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M \"$@\" nogui\n",
   "tty": false,
@@ -1682,9 +1714,14 @@
   "category": "minecraft",
   "description": "Mod loader for large modern modpacks (Minecraft 1.20.5 and newer). Players need the same mods.",
   "website": "https://neoforged.net",
-  "version": 2,
+  "version": 3,
   "color": "#c46a2d",
   "verified": true,
+  "systems": [
+   "linux",
+   "macos",
+   "windows"
+  ],
   "runtime": {
    "java": "{{JAVA_VERSION}}"
   },
@@ -1836,7 +1873,7 @@
    "disk_mb": 20480
   },
   "install": {
-   "script": "maven=https://maven.neoforged.net\nfetch() { curl -fsSL --retry 3 \"$@\"; }\n\nif [ \"$NEOFORGE_VERSION\" != latest ]; then\n  version=$NEOFORGE_VERSION\nelse\n  # NeoForge numbers follow Minecraft: 1.21.1 is 21.1.x, 26.3 is 26.3.0.x.\n  prefix=\n  if [ \"$VERSION\" != latest ]; then\n    IFS=. read -r a b c <<< \"$VERSION\"\n    [ \"$a\" = 1 ] && prefix=\"$b.${c:-0}.\" || prefix=\"$a.$b.${c:-0}.\"\n  fi\n  # Oldest first. A beta is only taken when there is nothing else.\n  all=$(fetch \"$maven/api/maven/versions/releases/net/neoforged/neoforge?filter=$prefix\" | grep -oE '\"[0-9][^\"]*\"' | tr -d '\"') || true\n  version=$(grep -v -e - <<< \"$all\" | tail -n 1) || true\n  [ -n \"$version\" ] || version=$(tail -n 1 <<< \"$all\")\n  [ -n \"$version\" ] || { echo \"There is no NeoForge for Minecraft $VERSION.\"; exit 1; }\nfi\n\nneed=21\n[ \"${version%%.*}\" -lt 26 ] || need=25\nif [ \"$JAVA_VERSION\" -lt \"$need\" ]; then\n  echo \"NeoForge $version needs Java $need or newer. Change the Java version and reinstall.\"\n  exit 1\nfi\n\ninstaller=\"$maven/releases/net/neoforged/neoforge/$version/neoforge-$version-installer.jar\"\necho \"Downloading NeoForge $version.\"\nfetch -o installer.jar \"$installer\" || { echo \"There is no NeoForge $version.\"; exit 1; }\necho \"$(fetch \"$installer.sha256\")  installer.jar\" | sha256sum -c --quiet\nrm -rf libraries\njava -Xmx512M -jar installer.jar --installServer\nrm -f installer.jar installer.jar.log\n# The path contains the version; the start command needs a fixed one.\nln -sfn \"libraries/net/neoforged/neoforge/$version/unix_args.txt\" neoforge-args.txt\nmkdir -p mods\n# The add-on installer needs the Minecraft version, which the number contains.\nIFS=. read -r a b c _ <<< \"$version\"\n[ \"$a\" -lt 26 ] && v=1.$a.$b || v=$a.$b.$c\necho \"${v%.0}\" > .game-version\n"
+   "script": "maven=https://maven.neoforged.net\nfetch() { curl -fsSL --retry 3 \"$@\"; }\n\nif [ \"$NEOFORGE_VERSION\" != latest ]; then\n  version=$NEOFORGE_VERSION\nelse\n  # NeoForge numbers follow Minecraft: 1.21.1 is 21.1.x, 26.3 is 26.3.0.x.\n  prefix=\n  if [ \"$VERSION\" != latest ]; then\n    IFS=. read -r a b c <<< \"$VERSION\"\n    [ \"$a\" = 1 ] && prefix=\"$b.${c:-0}.\" || prefix=\"$a.$b.${c:-0}.\"\n  fi\n  # Oldest first. A beta is only taken when there is nothing else.\n  all=$(fetch \"$maven/api/maven/versions/releases/net/neoforged/neoforge?filter=$prefix\" | grep -oE '\"[0-9][^\"]*\"' | tr -d '\"') || true\n  version=$(grep -v -e - <<< \"$all\" | tail -n 1) || true\n  [ -n \"$version\" ] || version=$(tail -n 1 <<< \"$all\")\n  [ -n \"$version\" ] || { echo \"There is no NeoForge for Minecraft $VERSION.\"; exit 1; }\nfi\n\nneed=21\n[ \"${version%%.*}\" -lt 26 ] || need=25\nif [ \"$JAVA_VERSION\" -lt \"$need\" ]; then\n  echo \"NeoForge $version needs Java $need or newer. Change the Java version and reinstall.\"\n  exit 1\nfi\n\ninstaller=\"$maven/releases/net/neoforged/neoforge/$version/neoforge-$version-installer.jar\"\necho \"Downloading NeoForge $version.\"\nfetch -o installer.jar \"$installer\" || { echo \"There is no NeoForge $version.\"; exit 1; }\necho \"$(fetch \"$installer.sha256\")  installer.jar\" | sha256sum -c --quiet\nrm -rf libraries\njava -Xmx512M -jar installer.jar --installServer\nrm -f installer.jar installer.jar.log\n# The path contains the version; the start command needs a fixed one.\nargs=unix_args.txt\n[ \"${OS:-}\" != Windows_NT ] || args=win_args.txt\nln -sfn \"libraries/net/neoforged/neoforge/$version/$args\" neoforge-args.txt\nmkdir -p mods\n# The add-on installer needs the Minecraft version, which the number contains.\nIFS=. read -r a b c _ <<< \"$version\"\n[ \"$a\" -lt 26 ] && v=1.$a.$b || v=$a.$b.$c\necho \"${v%.0}\" > .game-version\n"
   },
   "start": "exec java -Xms256M -Xmx$((MEMORY_MB * 9 / 10 - 256))M @user_jvm_args.txt @neoforge-args.txt nogui",
   "tty": false,
@@ -1898,9 +1935,14 @@
   "category": "minecraft",
   "description": "Fast server with plugin support, for Java Edition players. The best choice for most Minecraft servers.",
   "website": "https://papermc.io/software/paper",
-  "version": 2,
+  "version": 3,
   "color": "#3f8f5b",
   "verified": true,
+  "systems": [
+   "linux",
+   "macos",
+   "windows"
+  ],
   "runtime": {
    "java": "{{JAVA_VERSION}}"
   },
@@ -2109,9 +2151,14 @@
   "category": "minecraft",
   "description": "Runs Paper plugins and adds hundreds of extra gameplay options, such as rideable mobs.",
   "website": "https://purpurmc.org",
-  "version": 2,
+  "version": 3,
   "color": "#8a4fbf",
   "verified": true,
+  "systems": [
+   "linux",
+   "macos",
+   "windows"
+  ],
   "runtime": {
    "java": "{{JAVA_VERSION}}"
   },
@@ -2321,9 +2368,14 @@
   "category": "minecraft",
   "description": "The original server from Mojang, exactly as in single player. No plugins or mods.",
   "website": "https://www.minecraft.net/download/server",
-  "version": 1,
+  "version": 2,
   "color": "#6f9a3a",
   "verified": true,
+  "systems": [
+   "linux",
+   "macos",
+   "windows"
+  ],
   "runtime": {
    "java": "{{JAVA_VERSION}}"
   },
@@ -2521,9 +2573,14 @@
   "category": "minecraft",
   "description": "Proxy that joins several Minecraft servers into one network with a single address.",
   "website": "https://papermc.io/software/velocity",
-  "version": 2,
+  "version": 3,
   "color": "#2f9fb5",
   "verified": true,
+  "systems": [
+   "linux",
+   "macos",
+   "windows"
+  ],
   "runtime": {
    "java": "25"
   },
@@ -2661,6 +2718,9 @@
   "version": 1,
   "color": "#5e6b78",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {},
   "variables": [
    {
@@ -2798,6 +2858,9 @@
   "version": 1,
   "color": "#2f9fd0",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {
    "steamcmd": true
   },
@@ -2920,6 +2983,9 @@
   "version": 1,
   "color": "#8c3b32",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {
    "steamcmd": true
   },
@@ -3097,6 +3163,9 @@
   "version": 1,
   "color": "#cd412b",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {
    "steamcmd": true
   },
@@ -3276,6 +3345,9 @@
   "version": 1,
   "color": "#e8923a",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {
    "steamcmd": true
   },
@@ -3393,6 +3465,9 @@
   "version": 1,
   "color": "#2580c3",
   "verified": false,
+  "systems": [
+   "linux"
+  ],
   "runtime": {},
   "variables": [
    {
@@ -3481,6 +3556,9 @@
   "version": 1,
   "color": "#3f7fb5",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {},
   "variables": [
    {
@@ -3647,6 +3725,9 @@
   "version": 1,
   "color": "#4f9e4a",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {},
   "variables": [
    {
@@ -3832,6 +3913,9 @@
   "version": 1,
   "color": "#b5552f",
   "verified": true,
+  "systems": [
+   "linux"
+  ],
   "runtime": {
    "steamcmd": true
   },
@@ -3980,9 +4064,14 @@
   "game": "Anything",
   "category": "generic",
   "description": "Runs any program you upload. Start here when there is no template for your game.",
-  "version": 1,
+  "version": 2,
   "color": "#8a9a90",
   "verified": true,
+  "systems": [
+   "linux",
+   "macos",
+   "windows"
+  ],
   "runtime": {},
   "variables": [],
   "ports": [
@@ -3998,7 +4087,7 @@
    "disk_mb": 0
   },
   "install": {
-   "script": "test -f start.sh || printf '#!/bin/sh\\necho \"Upload your files, then edit start.sh\"\\nsleep infinity\\n' > start.sh\n"
+   "script": "test -f start.sh || printf '#!/bin/sh\\necho \"Upload your files, then edit start.sh\"\\nwhile :; do sleep 60; done\\n' > start.sh\n"
   },
   "start": "exec sh ./start.sh",
   "tty": false,
