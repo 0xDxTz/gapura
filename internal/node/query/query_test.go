@@ -245,6 +245,18 @@ func TestBedrockRemembersWhatWorked(t *testing.T) {
 	}
 }
 
+// As 1.26.71 answers. With enable-lan-visibility=false it says 200 and nothing
+// else, and its game port does not answer a ping either.
+func TestBedrockToday(t *testing.T) {
+	const answer = `{"name":"Dedicated Server","protocol":2259,"version":"1.26.71","level":"w","players":0,"maxPlayers":10,"gameType":0}`
+	b := startBedrock(t, func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, answer) }, false)
+	check(t, "bedrock", b.port, &api.Players{Max: 10, Version: "1.26.71"})
+	hidden := startBedrock(t, func(http.ResponseWriter, *http.Request) {}, false)
+	if p, err := players(t, "bedrock", hidden.port); err == nil {
+		t.Error("made up", p)
+	}
+}
+
 func TestBedrockIgnoresHostileHTTP(t *testing.T) {
 	t.Setenv("HTTP_PROXY", "http://127.0.0.1:1")
 	var elsewhere atomic.Int32

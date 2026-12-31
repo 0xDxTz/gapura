@@ -283,13 +283,20 @@ func parseMinecraft(body []byte) (*api.Players, error) {
 
 // bedrockHTTP is how servers since 1.26.70 or so tell their players. The
 // request is written on our own connection instead of through http.Client, so
-// neither a redirect nor a proxy setting can lead it anywhere else.
+// neither a redirect nor a proxy setting can lead it anywhere else. The answer is
+// empty when enable-lan-visibility is off; nobody knows the players then.
 func bedrockHTTP(c net.Conn, _ time.Time) (*api.Players, error) {
 	req, err := http.NewRequest(http.MethodGet, "http://"+c.RemoteAddr().String()+"/v1/join", nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Close = true
+	// The server hangs up first. Its end of the connection would linger on the
+	// game's port for a minute, and a restart in that time could not open the
+	// port (template.Port.MustBeFree). Closing with a reset leaves nothing.
+	if tcp, ok := c.(*net.TCPConn); ok {
+		tcp.SetLinger(0) //nolint:errcheck // then the node waits before the next start
+	}
 	if err := req.Write(c); err != nil {
 		return nil, err
 	}
@@ -310,13 +317,14 @@ func bedrockHTTP(c net.Conn, _ time.Time) (*api.Players, error) {
 
 func parseJoin(body []byte) (*api.Players, error) {
 	var j struct {
-		Players    *int `json:"players"`
-		MaxPlayers *int `json:"maxPlayers"`
+		Players    *int   `json:"players"`
+		MaxPlayers *int   `json:"maxPlayers"`
+		Version    string `json:"version"`
 	}
 	if json.Unmarshal(body, &j) != nil || j.Players == nil || j.MaxPlayers == nil {
 		return nil, errMalformed
 	}
-	return &api.Players{Online: *j.Players, Max: *j.MaxPlayers}, nil
+	return &api.Players{Online: *j.Players, Max: *j.MaxPlayers, Version: GameVersion(j.Version)}, nil
 }
 
 var raknetMagic = []byte{0x00, 0xff, 0xff, 0x00, 0xfe, 0xfe, 0xfe, 0xfe, 0xfd, 0xfd, 0xfd, 0xfd, 0x12, 0x34, 0x56, 0x78}
