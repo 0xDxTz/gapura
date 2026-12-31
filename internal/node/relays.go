@@ -9,10 +9,12 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/brand"
+	"github.com/0xDxTz/gapura/internal/netguard"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
 	"github.com/0xDxTz/gapura/internal/relay"
 	"github.com/0xDxTz/gapura/internal/tunnel"
@@ -335,6 +337,7 @@ func sameRelay(a, b nodeapi.RelayPort) bool {
 // tryRelays connects to each public port as a player would, over the internet,
 // and waits for that to arrive here again. A firewall in front of the relay is
 // the usual reason why it does not, and nobody else would notice before friends do.
+// The address comes from the relay, so it is only tried when it is on the internet.
 func (n *Node) tryRelays() {
 	for _, s := range n.list() {
 		s.mu.Lock()
@@ -366,9 +369,15 @@ func (n *Node) tryRelay(s *server, address, protocol string, hello []byte) {
 		protocol = "tcp"
 	}
 	start := time.Now()
-	var d net.Dialer
+	d := net.Dialer{Control: func(_, to string, _ syscall.RawConn) error { // after names were looked up
+		if ap, err := netip.ParseAddrPort(to); err != nil || n.private(ap.Addr()) {
+			return netguard.ErrPrivate
+		}
+		return nil
+	}}
 	arrived := false
-	if c, err := d.DialContext(ctx, protocol, address); err == nil {
+	c, err := d.DialContext(ctx, protocol, address)
+	if err == nil {
 		c.Write(hello) //nolint:errcheck // usually nothing, which over UDP is an empty datagram
 		for !arrived && pause(ctx, 100*time.Millisecond) {
 			s.mu.Lock()
@@ -383,7 +392,10 @@ func (n *Node) tryRelay(s *server, address, protocol string, hello []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.relayed.trying, s.relayed.address = time.Time{}, address
-	if !arrived {
+	switch {
+	case errors.Is(err, netguard.ErrPrivate): // not tried, so nothing is wrong with it either
+		s.relayed.ok, s.relayed.at = true, time.Now()
+	case !arrived:
 		s.relayed.ok, s.relayed.at = false, time.Now()
 		n.log.Warn("the public port of a server at the relay does not answer; a firewall may be in the way", "server", s.id, "address", address)
 	}

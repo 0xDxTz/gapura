@@ -255,8 +255,13 @@ func TestParsePeer(t *testing.T) {
 // exit is the public side of a relay in this process, as the panel runs it.
 func exit(t *testing.T, first int) (panel *tunnel.Options, e *relay.Exit) {
 	t.Helper()
-	log := slog.New(slog.NewTextHandler(t.Output(), nil))
-	e = relay.NewExit(relay.ExitOptions{Log: log, Host: "127.0.0.1", First: first, Last: first + 9, Limits: relay.DefaultLimits, Book: relay.NewBook(nil, nil)})
+	return exitAt(t, relay.ExitOptions{Host: "127.0.0.1", First: first, Last: first + 9})
+}
+
+func exitAt(t *testing.T, o relay.ExitOptions) (panel *tunnel.Options, e *relay.Exit) {
+	t.Helper()
+	o.Log, o.Limits, o.Book = slog.New(slog.NewTextHandler(t.Output(), nil)), relay.DefaultLimits, relay.NewBook(nil, nil)
+	e = relay.NewExit(o)
 	ctx, cancel := context.WithCancel(context.Background())
 	var serving sync.WaitGroup
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -340,6 +345,57 @@ func TestWakesThroughARelay(t *testing.T) {
 	}
 	if listening(r.Port) {
 		t.Error("the public port is still open")
+	}
+}
+
+// The relay says where players connect, and the node tries that address. One in
+// the wrong hands must not send it to the other machines at home.
+func TestTriesNothingAtHome(t *testing.T) {
+	const port = 22480
+	for name, home := range map[string]bool{"router": true, "relay": false} {
+		t.Run(name, func(t *testing.T) {
+			panel, _ := exitAt(t, relay.ExitOptions{Host: "127.0.0.2", Listen: netip.MustParseAddr("127.0.0.1"), First: port, Last: port})
+			other, err := net.Listen("tcp", fmt.Sprint("127.0.0.2:", port))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer other.Close()
+			visited := make(chan struct{}, 1)
+			go func() {
+				if c, err := other.Accept(); err == nil {
+					c.Close()
+					visited <- struct{}{}
+				}
+			}()
+			h := startWith(t, Options{DataDir: t.TempDir(), Driver: driver.Process, Panel: panel})
+			defer h.finish()
+			h.n.private = func(netip.Addr) bool { return home }
+			id := newID("try")
+			sp := javaSpec(t, id, 22481)
+			sp.SleepMinutes, sp.Relay = 0, true
+			h.create(sp)
+			w := h.watchNetwork()
+			h.power(id, "start")
+			w.waitRelay(t, id, "open")
+			s, _ := h.n.server(id)
+			tried := func() bool { s.mu.Lock(); defer s.mu.Unlock(); return s.relayed.address != "" }
+			if home {
+				eventually(t, "the end of the try", tried, func() string { return "" })
+				if w.of(id).Relay.Closed {
+					t.Error("a firewall is blamed for what was not even tried")
+				}
+			}
+			select {
+			case <-visited:
+				if home {
+					t.Error("the node connected to a machine at home because the relay said so")
+				}
+			case <-time.After(time.Second):
+				if !home {
+					t.Error("a public address was not tried")
+				}
+			}
+		})
 	}
 }
 
