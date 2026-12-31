@@ -41,7 +41,7 @@ also right after a restart; [how it works](../tests/joins/README.md).
 |---|---|---|
 | Minecraft: Java Edition with Paper, Purpur, Fabric, Forge, NeoForge and without mods | **Joined.** Two clients log in, are in the list of players and read each other's chat | with a real account; mods that players need too |
 | Velocity | **Joined**: two clients on a Paper server behind it | several servers, other kinds of forwarding |
-| Minecraft: Bedrock Edition 1.26.71 | **Joined.** The same, over HTTP and WebRTC as phones do it, also through a (simulated) home router | a real phone or console, an Xbox account |
+| Minecraft: Bedrock Edition 1.26.71 | **Joined.** The same, over HTTP and WebRTC as phones do it. Through a (simulated) home router only with *Public IP address* in its settings | a real phone or console, an Xbox account, a friend on another network |
 | Terraria, TShock | **Joined.** Two clients in the world, with password and chat | |
 | Luanti | **Joined.** Two clients in the world, with chat | mods |
 | Mumble | **Joined.** Two clients with password, messages, and an answer over UDP | voice |
