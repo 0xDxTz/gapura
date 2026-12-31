@@ -20,10 +20,6 @@ env:
   GAPURA_TEST_MINECRAFT_EULA: 'true'
 
 jobs:
-  linux: # only while this is on a branch of its own
-    if: ${{ github.ref_name == 'platforms' }}
-    uses: ./.github/workflows/ci.yml
-
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -60,6 +56,7 @@ jobs:
           New-Item -ItemType Directory C:\t | Out-Null
           $env:TMP = $env:TEMP = 'C:\t'
           go test ./...
+          if ($env:GITHUB_REF_NAME -eq 'platforms') { go test ./internal/node -run 'Stop|Lifecycle' -count 12 }
 
   windows:
     needs: build
