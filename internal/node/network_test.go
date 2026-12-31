@@ -117,7 +117,7 @@ func TestRouterFollowsTheServer(t *testing.T) {
 		t.Errorf("only the ports for players may be open: %+v", table)
 	}
 	status := func() bool { // through the router, as a friend
-		c, err := net.DialTimeout("tcp", net.JoinHostPort(r.WAN.String(), fmt.Sprint(port)), time.Second)
+		c, err := net.DialTimeout("tcp", igdtest.Outside(port), time.Second)
 		if err != nil {
 			return false
 		}
@@ -149,7 +149,7 @@ func TestRouterFollowsTheServer(t *testing.T) {
 	if len(r.Table()) != 2 {
 		t.Errorf("a sleeping server must stay reachable: %+v", r.Table())
 	}
-	c, err := net.Dial("tcp", net.JoinHostPort(r.WAN.String(), fmt.Sprint(port)))
+	c, err := net.Dial("tcp", igdtest.Outside(port))
 	if err != nil {
 		t.Fatal(err)
 	}

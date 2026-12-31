@@ -132,7 +132,7 @@ func TestOpensAndCloses(t *testing.T) {
 		t.Run(method, func(t *testing.T) {
 			g := newRig(t, func(r *igdtest.Router) { r.PMP, r.UPnP = method == "nat-pmp", method == "upnp" })
 			port := game(t)
-			outside := net.JoinHostPort(g.r.WAN.String(), fmt.Sprint(port))
+			outside := igdtest.Outside(port)
 			g.m.Set("a", []Port{{"tcp", port}, {"udp", port}})
 			time.Sleep(300 * time.Millisecond)
 			if calls := g.r.Calls(); len(calls) != 0 || g.m.Router().State != Off {

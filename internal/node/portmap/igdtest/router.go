@@ -29,7 +29,6 @@ type Entry struct {
 
 type Router struct {
 	LAN netip.Addr // of the router in the local network, where it is asked
-	WAN netip.Addr // where players connect
 
 	SSDP    netip.AddrPort
 	PMPPort uint16
@@ -50,9 +49,9 @@ type Router struct {
 	pmp net.PacketConn
 }
 
-// New starts a router on 127.0.0.1 whose other side is 127.0.0.2.
+// New starts a router on 127.0.0.1.
 func New() (*Router, error) {
-	r := &Router{LAN: netip.MustParseAddr("127.0.0.1"), WAN: netip.MustParseAddr("127.0.0.2"), External: "8.8.4.4", UPnP: true, PMP: true, table: map[string]Entry{}}
+	r := &Router{LAN: netip.MustParseAddr("127.0.0.1"), External: "8.8.4.4", UPnP: true, PMP: true, table: map[string]Entry{}}
 	var err error
 	if r.udp, err = net.ListenPacket("udp4", "127.0.0.1:0"); err != nil {
 		return nil, err
@@ -118,6 +117,15 @@ func (r *Router) Calls() []string {
 	return append([]string{}, r.calls...)
 }
 
+// Outside is where players find an external port. Games listen on every address
+// of this machine, so the number is another one: only the router leads there.
+func Outside(port int) string {
+	if port += 20000; port > 65535 {
+		port -= 40000
+	}
+	return net.JoinHostPort("127.0.0.2", strconv.Itoa(port))
+}
+
 func key(protocol string, port int) string {
 	return strings.ToLower(protocol) + " " + strconv.Itoa(port)
 }
@@ -129,7 +137,7 @@ func (r *Router) add(protocol string, port int, e Entry) {
 		old.stop()
 	}
 	target := net.JoinHostPort(e.Client, strconv.Itoa(e.Port))
-	outside := net.JoinHostPort(r.WAN.String(), strconv.Itoa(port))
+	outside := Outside(port)
 	if strings.EqualFold(protocol, "tcp") {
 		e.stop = forwardTCP(outside, target)
 	} else {
