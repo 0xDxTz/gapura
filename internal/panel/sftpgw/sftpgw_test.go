@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -438,6 +439,9 @@ func TestHostKeyIsKept(t *testing.T) {
 
 // TestOpenSSH runs the sftp command most people have.
 func TestOpenSSH(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("askpass is a shell script")
+	}
 	bin, err := exec.LookPath("sftp")
 	if err != nil {
 		t.Skip("no sftp command here")
