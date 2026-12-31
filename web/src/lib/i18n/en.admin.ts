@@ -398,7 +398,7 @@ export const admin = {
   'relay.cost.address':
     'Games see a stand-in address for each player, always the same one. Bans by address work, but the real address is only in the logs of the relay and the node.',
   'relay.cost.traffic':
-    'Everything players send and receive passes through this machine. Plan with 10 to 100 kbit/s for each player, more while a world loads.',
+    'Everything players send and receive passes through this machine. For Minecraft that is mostly less than 1 Mbit/s for each player, and more for a moment when a world loads.',
   'relay.cost.udp':
     'Games that use UDP wait for lost packets here, because the way to the node is one TCP connection. On a poor line that shows as short freezes.',
   'relay.enabled': 'Pass players on to nodes that cannot be reached',

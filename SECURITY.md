@@ -18,7 +18,8 @@ The [security model](docs/architecture.md#security-model) says what Gapura promi
 - a game or a template reaches files of other servers, the data directory or your home on a node with `sandbox` or `strong` isolation;
 - a member does something without the permission for it, or a user acts as an administrator;
 - a file of a game server runs as a page of the panel;
-- somebody signs in, joins as a node or finishes the setup without the secret for it.
+- somebody signs in, joins as a node or finishes the setup without the secret for it;
+- somebody reaches more through a [relay](docs/relay.md#threat-model) than the published port of a game.
 
 Known limits, no need to report them:
 

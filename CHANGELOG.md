@@ -5,10 +5,20 @@ change between minor versions. A release needs a section here named like its tag
 
 ## Unreleased
 
+**Windows and macOS**
+
 - Gapura runs on **Windows** 10 and 11 and on **macOS**, to host a game for friends on the computer you have. Installers that need no
   administrator set it up. Games are not isolated there, and the panel says so. Minecraft works; games whose makers only offer a Linux server are
   listed as such. [Windows](docs/install.md#windows), [macOS](docs/install.md#macos).
 - Templates name the systems they run on with `systems`. Without it that is Linux, so your own templates stay as they are.
+
+**Friends from the internet**
+
+- *Invite friends* on a server: a message to copy with address, game and version, in English or Indonesian, and what is known about reaching it. It only says that friends can
+  connect after something from the internet got through.
+- Nodes can open ports on the home router (UPnP or NAT-PMP) while a server runs, if an admin allows it, and recognise when the provider shares one address among customers.
+- A [relay](docs/relay.md) for homes that cannot be reached: the panel on a rented machine, or `gapura relay` on one of its own. For TCP and UDP, off until you turn it on.
+  Sleeping servers still wake.
 
 ## 0.1.1 – 29 December 2026
 

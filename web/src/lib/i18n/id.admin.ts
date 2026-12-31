@@ -402,7 +402,7 @@ export const admin: AdminMessages = {
   'relay.cost.address':
     'Game melihat alamat pengganti untuk setiap pemain, selalu sama. Ban lewat alamat tetap jalan, tetapi alamat aslinya hanya ada di log relay dan node.',
   'relay.cost.traffic':
-    'Semua yang dikirim dan diterima pemain lewat mesin ini. Hitung 10 sampai 100 kbit/s per pemain, lebih banyak saat dunia dimuat.',
+    'Semua yang dikirim dan diterima pemain lewat mesin ini. Untuk Minecraft umumnya kurang dari 1 Mbit/s per pemain, dan lebih banyak sesaat ketika dunia dimuat.',
   'relay.cost.udp':
     'Game yang memakai UDP harus menunggu paket yang hilang, karena jalur ke node adalah satu sambungan TCP. Di jaringan buruk itu terasa sebagai macet sesaat.',
   'relay.enabled': 'Teruskan pemain ke node yang tidak bisa dicapai',

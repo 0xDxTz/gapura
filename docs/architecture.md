@@ -7,6 +7,7 @@ One Go binary, `gapura`, plays every part:
 | `gapura serve` | Panel **and** a built-in local node. The default; one process, zero configuration. |
 | `gapura serve --no-local-node` | Panel only. |
 | `gapura node --panel URL --token T` | A remote node. Dials **out** to the panel; needs no open port, domain or certificate, so it works behind NAT/CGNAT. |
+| `gapura relay` | A machine with a public address that passes players on to nodes at home. Knows no panel. See [relay.md](relay.md). |
 | `gapura shim` | Internal. Parent process of one game server. |
 
 ```
@@ -35,6 +36,7 @@ internal/nodeapi      panel ⇄ node types                      (imports api, te
 internal/template     template format, catalog, egg importer  (imports platform)
 internal/platform     what differs between Linux, macOS and Windows (imports nothing internal)
 internal/tunnel       yamux over WebSocket                    (imports nothing internal)
+internal/relay        both sides of a relay, `gapura relay`   (imports tunnel)
 internal/netguard     refuses connections to private addresses (imports nothing internal)
 internal/panel/core   interfaces between panel packages       (imports api)
 internal/panel/httpx  handler helpers      internal/panel/store   SQLite
@@ -112,6 +114,7 @@ GET    /api/bootstrap                         → Bootstrap
 POST   /api/setup            SetupRequest     → User (signs in)
 POST   /api/auth/login       LoginRequest     → User; 401 code totp_required
 GET    /api/node/tunnel                       WebSocket, Authorization: Bearer <node token>
+GET    /api/node/relay                        the same, a second connection for players; 403 while the relay is off
 GET    /metrics                               Prometheus, Authorization: Bearer <--metrics-token>; 404 without that flag
 
 account
@@ -131,6 +134,7 @@ GET/POST /api/users          []User / CreateUserRequest → User     GET/PATCH/D
 GET/POST /api/nodes          []Node / CreateNodeRequest → NodeJoin
 GET/PATCH/DELETE /api/nodes/{nid}             DELETE refuses while servers exist
 POST   /api/nodes/{nid}/token → NodeJoin      rotates the token
+GET/PUT /api/relay           Relay            the panel as a relay
 GET    /api/activity         Page[Activity]
 GET/POST /api/webhooks       []Webhook / SaveWebhookRequest → CreatedWebhook
 PATCH/DELETE /api/webhooks/{wid}  (PATCH takes SaveWebhookRequest)   POST /api/webhooks/{wid}/test → Webhook
@@ -279,6 +283,11 @@ The router is not trusted: it is only ever the default gateway, answers of other
 not followed, sizes and times are limited, and its texts are never shown. The external address it reports tells CGNAT (`100.64.0.0/10`) and double NAT
 (other private ranges) apart from a public one without asking a third party.
 
+With `ServerSpec.relay` players come through a relay instead: the one in `NodeSettings.relay_code`, else the panel's. [relay.md](relay.md) has its costs and
+threat model. The node (`internal/node/relays.go`) opens a connection of its own for it, answers three routes on it (`internal/relay/relay.go`) and nothing of its API, and
+connects to the public port once by itself, as a player would: when that arrives from a public address, the way is proven, and when it does not, the firewall of the relay
+is the likely reason. For a sleeping server the connection is handed to the listener directly, with the real address of the player.
+
 ### Backups in object storage
 
 An admin sets up one S3-compatible bucket (`internal/panel/storage`, a small Signature V4 client). The panel starts the
@@ -341,4 +350,6 @@ A person who can write files or install plugins on a server runs arbitrary code 
   redirects, and a file appears in the server's folder only when its published checksum matches. That proves where it comes
   from, not that it is harmless: a plugin runs with everything the game may do. Their pictures go through the panel under
   signed addresses, so the route cannot be used to fetch anything else.
+- A relay can name a port that a node offers, never an address, and the panel publishes only what an admin allowed for a server. Tokens of `gapura relay` are stored as SHA-256;
+  codes in the panel are sealed. The whole [threat model](relay.md#threat-model).
 - Webhooks refuse loopback, link-local and private targets unless `--webhook-allow-private`.

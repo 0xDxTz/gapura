@@ -288,7 +288,7 @@ add `--insecure`. If a token leaks, create a new one on the page of the node; th
 
 While the panel cannot be reached, a node keeps its games running, restarts crashed ones and starts them after a reboot.
 
-A machine runs either the panel or a node. Do you want a panel that runs no games itself? Set `GAPURA_NO_LOCAL_NODE=true`.
+A machine runs either the panel or a node; a [relay](relay.md) can run beside them if their ports differ. Do you want a panel that runs no games itself? Set `GAPURA_NO_LOCAL_NODE=true`.
 
 ## Friends from the internet
 
@@ -309,7 +309,8 @@ Opening a port means that anybody on the internet can try to connect. Use a whit
 
 **When the provider shares addresses** (carrier-grade NAT, common on mobile connections and with many providers), neither helps, because the router has no
 public address itself. Gapura sees that in the address the router reports and tells you, without asking anybody else. Many providers give you a public IPv4
-address when you ask.
+address when you ask. If not, a [relay](relay.md) helps: a small rented machine that passes players on. If your panel runs on such a machine already, it can be
+the relay.
 
 Only IPv4 is handled. A home address changes from time to time; the panel then shows the new one if it may ask the router.
 
@@ -406,6 +407,8 @@ SFTP does not go through the web proxy. It has its own port and its own encrypti
 | 8420 TCP | panel | web interface, API and nodes; with a proxy, 443 instead and this one closed |
 | 2022 TCP | panel | SFTP to the files of all servers, also those on nodes |
 | 25565–28564 TCP and UDP | every machine with games | default range for new servers; each node can have another one |
+| 30000–30099 TCP and UDP | panel, if it is a [relay](relay.md) | players of nodes that cannot be reached; you choose the range |
+| 8421 TCP, 25565–25664 TCP and UDP | `gapura relay` | nodes at home, and their players |
 
 A node needs nothing else open. With `ufw`, on a machine with panel and games:
 
