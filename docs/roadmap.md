@@ -15,14 +15,10 @@ The last features came quickly. Before new ones, they have to survive real use. 
 - The templates that nobody has installed yet. Counter-Strike 2, for one, needs more disk space than our test machines have.
 - A security review by somebody who did not write the code.
 
-## In progress
-
-- **Windows and macOS.** So that the computer you already have is enough, whatever it runs. How well games can be isolated there is
-  not settled. Until it works, nodes need Linux.
-
 ## After that
 
 - **More of an import**: schedules and members, which people set up again by hand today.
+- **More games on Windows and macOS**, where only Minecraft works today, and some isolation there.
 - **More games**, and sleep for others than Minecraft: Java Edition where the game allows it.
 - **More languages.** The interface is prepared for it: one file per language, checked by the compiler.
 - **Translated catalog.** Names and descriptions in templates, the warnings about a node and the rarer messages of the

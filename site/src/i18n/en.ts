@@ -24,14 +24,14 @@ export const en = {
     noteSoon: 'Preview of a first alpha. It will be free and open source.',
   },
 
-  platforms: { label: 'Runs on', works: 'works today', progress: 'in progress' },
+  platforms: { label: 'Runs on', works: 'with every game', minecraft: 'with Minecraft, new', progress: 'in progress' },
 
   proof: {
     title: 'What it asks of your computer',
     list: (memory: string, disk: string) => [
       ['One file', `Panel, web page and database are one program. It takes ${disk} on the disk.`],
       [`${memory} of memory`, 'That is Gapura itself, [measured](#measured) with nobody using it and no game running. Each game needs its own on top.'],
-      ['No Docker', 'Games run in a sandbox made from what Linux has, with the help of the small package `bubblewrap`.'],
+      ['No Docker', 'On Linux, games run in a sandbox made from what the system has, with the help of the small package `bubblewrap`.'],
       ['No root', 'It works as your normal user. As root it can isolate games more strongly, if you want that.'],
       ['Sleeps when empty', 'A Minecraft: Java Edition server can stop when nobody plays, and wake up when [somebody joins](#light).'],
     ],
@@ -275,7 +275,7 @@ export const en = {
     gapura: ['first alpha', '{systems}', 'systemd; bubblewrap without root', 'not used', 'yes', 'systemd sandbox or bubblewrap; the network is shared with the machine', 'yes; the node calls the panel', '{games} games, {tried} of them tried, and {voice} voice servers; imports eggs, with limits', 'built in, from Modrinth and Hangar', 'password, two-factor', 'English, Indonesian', 'MIT'],
     others: {
       mcsmanager: {
-        theirs: ['your computer runs Windows', 'you want something that has been in use for years', 'you need mods from CurseForge or plugins from SpigotMC', 'you want to run any program or Docker image beside your games'],
+        theirs: ['your computer runs Windows, where we are new and they are not', 'you want something that has been in use for years', 'you need mods from CurseForge or plugins from SpigotMC', 'you want to run any program or Docker image beside your games'],
         ours: ['you want games locked in without setting up Docker', 'you do not want to install or run a panel as root', 'you need SFTP or backups, which we did not find in MCSManager'],
         cells: [
           '[releases since 2017](https://github.com/MCSManager/MCSManager/releases), 10.22 stable',
@@ -293,7 +293,7 @@ export const en = {
         ],
       },
       crafty: {
-        theirs: ['your computer runs Windows or macOS', 'you only want Minecraft, or Hytale', 'you want something that has been in use for years', 'you use Unraid or CasaOS, where it is in the app store', 'you want to sign in with a passkey'],
+        theirs: ['your computer runs Windows or macOS, where we are new and they are not', 'you only want Minecraft, or Hytale', 'you want something that has been in use for years', 'you use Unraid or CasaOS, where it is in the app store', 'you want to sign in with a passkey'],
         ours: ['you want to play other games than Minecraft and Hytale', 'you want each game locked in', 'your games should run on more than one machine', 'you want to install plugins from the panel, which we did not find in Crafty'],
         cells: [
           '[version 4 since 2022](https://gitlab.com/crafty-controller/crafty-4/-/blob/v4.11.2/CHANGELOG.md), 4.11 stable',
@@ -410,10 +410,12 @@ export const en = {
     soon: 'The repository is not public yet. Until it is, these commands and all links to the source and the documentation lead nowhere. The demo works.',
     title: 'One command installs it',
     warning: 'Use this alpha for servers you can afford to lose, and keep your own backups.',
-    user: { title: 'For your own account, without root', text: 'Needs the package `bubblewrap`, which keeps games away from your files. Ubuntu 24.04 also needs [a profile for it](repo:docs/install.md#normal-user-or-root).' },
-    system: { title: 'For the whole system', text: 'Installed as root. Each server gets a user id of its own, which isolates more strongly.' },
+    user: { title: 'On Linux, for your own account', text: 'Needs the package `bubblewrap`, which keeps games away from your files. Ubuntu 24.04 also needs [a profile for it](repo:docs/install.md#normal-user-or-root).' },
+    system: { title: 'On Linux, for the whole system', text: 'Installed as root. Each server gets a user id of its own, which isolates more strongly.' },
+    windows: { title: 'On Windows 10 or 11', text: 'Paste this into PowerShell, not as administrator. New, and so far for Minecraft and your own programs. Games are not isolated from your files there. [What is different](repo:docs/install.md#windows).' },
+    mac: { title: 'On a Mac', text: 'In the Terminal, without `sudo`. For Minecraft: Java Edition, also without isolation. [What is different](repo:docs/install.md#macos).' },
     docker: { title: 'On a NAS, or in Docker', text: 'There is an optional image. In it, games are not isolated from each other, and an update stops them, so take it only where the installer does not work. [What to know first](repo:docs/install.md#docker-nas-unraid-casaos-and-mac)' },
-    needs: 'Linux on x86-64 or arm64 with systemd, and `curl`. Games from Steam, Bedrock and Terraria need x86-64.',
+    needs: 'On Linux: x86-64 or arm64 with systemd, and `curl`. Games from Steam, Bedrock and Terraria need x86-64.',
     then: 'The installer checks the SHA-256 of the download, sets up a service, and prints an address and a setup code. Open the address, enter the code, choose a game.',
     dry: 'To see first what it would do:',
     source: 'From source',

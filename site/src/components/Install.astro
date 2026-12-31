@@ -17,7 +17,7 @@ const source = `git clone ${REPO} gapura && cd gapura\nmake build\n./bin/gapura 
       {!PUBLIC && <p class="soon">{t.soon}</p>}
       <p class="warning">{t.warning}</p>
     </div>
-    {[{ ...t.user, code: `${get} | sh` }, { ...t.system, code: `${get} | sudo sh` }].map((way) => (
+    {[{ ...t.user, code: `${get} | sh` }, { ...t.system, code: `${get} | sudo sh` }, { ...t.windows, code: `irm ${RELEASES}/install.ps1 | iex` }, { ...t.mac, code: `${get} | sh` }].map((way) => (
       <div class="way">
         <div>
           <h3>{way.title}</h3>

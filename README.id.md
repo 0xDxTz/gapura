@@ -11,7 +11,7 @@ dan temanmu bisa ikut membantu.
 Isinya satu berkas, dengan memori 30 MB [saat menganggur](docs/benchmarks.md). Tidak perlu Docker atau root, dan server Minecraft bisa tidur
 saat tidak ada yang bermain.
 
-**Berjalan di** Linux untuk saat ini. Windows dan macOS sedang dikerjakan.
+**Berjalan di** Linux untuk semua game. Baru: Minecraft di [Windows](docs/install.md#windows) dan [macOS](docs/install.md#macos), di sana tanpa isolasi.
 
 ![Daftar server di Gapura, tema gelap](docs/images/home-dark.png)
 

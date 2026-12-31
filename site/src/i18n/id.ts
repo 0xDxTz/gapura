@@ -22,14 +22,14 @@ export const id: Copy = {
     noteSoon: 'Pratinjau versi alfa pertama. Nantinya gratis dan sumber terbuka.',
   },
 
-  platforms: { label: 'Berjalan di', works: 'sudah bisa', progress: 'sedang dikerjakan' },
+  platforms: { label: 'Berjalan di', works: 'untuk semua game', minecraft: 'untuk Minecraft, baru', progress: 'sedang dikerjakan' },
 
   proof: {
     title: 'Yang diminta dari komputermu',
     list: (memory, disk) => [
       ['Satu berkas', `Panel, halaman web, dan databasenya jadi satu program. Di disk hanya ${disk}.`],
       [`Memori ${memory}`, 'Itu untuk Gapura sendiri, [diukur](#measured) saat tidak ada yang memakai dan tidak ada game yang berjalan. Tiap game butuh memorinya sendiri.'],
-      ['Tanpa Docker', 'Game berjalan di sandbox dari bekal yang sudah ada di Linux, dibantu paket kecil `bubblewrap`.'],
+      ['Tanpa Docker', 'Di Linux, game berjalan di sandbox dari bekal yang sudah ada di sistemnya, dibantu paket kecil `bubblewrap`.'],
       ['Tanpa root', 'Gapura berjalan sebagai pengguna biasa. Sebagai root isolasi gamenya bisa lebih kuat, kalau kamu mau.'],
       ['Tidur saat sepi', 'Server Minecraft: Java Edition bisa berhenti saat tidak ada yang bermain, lalu bangun begitu [ada yang masuk](#light).'],
     ],
@@ -278,7 +278,7 @@ export const id: Copy = {
     gapura: ['alfa pertama', '{systems}', 'systemd; bubblewrap bila tanpa root', 'tidak dipakai', 'ya', 'sandbox systemd atau bubblewrap; jaringannya sama dengan mesin', 'bisa; node yang menghubungi panel', '{games} game, {tried} di antaranya sudah dicoba, dan {voice} server suara; bisa mengimpor egg, dengan batasan', 'bawaan, dari Modrinth dan Hangar', 'kata sandi, dua langkah', 'Inggris, Indonesia', 'MIT'],
     others: {
       mcsmanager: {
-        theirs: ['komputermu memakai Windows', 'kamu mau yang sudah dipakai bertahun-tahun', 'kamu butuh mod dari CurseForge atau plugin dari SpigotMC', 'kamu mau menjalankan program atau image Docker lain di samping game'],
+        theirs: ['komputermu memakai Windows, tempat Gapura masih baru', 'kamu mau yang sudah dipakai bertahun-tahun', 'kamu butuh mod dari CurseForge atau plugin dari SpigotMC', 'kamu mau menjalankan program atau image Docker lain di samping game'],
         ours: ['kamu mau gamenya terkurung tanpa menyiapkan Docker', 'kamu tidak mau memasang atau menjalankan panel sebagai root', 'kamu butuh SFTP atau cadangan, yang tidak kami temukan di MCSManager'],
         cells: [
           '[rilis sejak 2017](https://github.com/MCSManager/MCSManager/releases), 10.22 stabil',
@@ -296,7 +296,7 @@ export const id: Copy = {
         ],
       },
       crafty: {
-        theirs: ['komputermu memakai Windows atau macOS', 'kamu hanya butuh Minecraft, atau Hytale', 'kamu mau yang sudah dipakai bertahun-tahun', 'kamu memakai Unraid atau CasaOS, karena ada di toko aplikasinya', 'kamu mau masuk dengan passkey'],
+        theirs: ['komputermu memakai Windows atau macOS, tempat Gapura masih baru', 'kamu hanya butuh Minecraft, atau Hytale', 'kamu mau yang sudah dipakai bertahun-tahun', 'kamu memakai Unraid atau CasaOS, karena ada di toko aplikasinya', 'kamu mau masuk dengan passkey'],
         ours: ['kamu mau bermain selain Minecraft dan Hytale', 'kamu mau tiap game terkurung sendiri', 'gamemu perlu berjalan di lebih dari satu mesin', 'kamu mau memasang plugin dari panel, yang tidak kami temukan di Crafty'],
         cells: [
           '[versi 4 sejak 2022](https://gitlab.com/crafty-controller/crafty-4/-/blob/v4.11.2/CHANGELOG.md), 4.11 stabil',
@@ -413,10 +413,12 @@ export const id: Copy = {
     soon: 'Repositorinya belum dibuka untuk umum. Sampai saat itu, perintah ini serta semua tautan ke kode dan dokumentasi belum berfungsi. Demonya sudah bisa dicoba.',
     title: 'Cukup satu perintah untuk memasang',
     warning: 'Pakai versi alfa ini untuk server yang tidak apa-apa kalau hilang, dan simpan cadanganmu sendiri.',
-    user: { title: 'Untuk akun Linuxmu, tanpa root', text: 'Butuh paket `bubblewrap`, supaya game tidak bisa menyentuh berkas pribadimu. Di Ubuntu 24.04 perlu juga [profil untuknya](repo:docs/install.md#normal-user-or-root).' },
-    system: { title: 'Untuk seluruh sistem', text: 'Dipasang sebagai root. Tiap server mendapat user id sendiri, jadi isolasinya lebih kuat.' },
+    user: { title: 'Di Linux, untuk akunmu sendiri', text: 'Butuh paket `bubblewrap`, supaya game tidak bisa menyentuh berkas pribadimu. Di Ubuntu 24.04 perlu juga [profil untuknya](repo:docs/install.md#normal-user-or-root).' },
+    system: { title: 'Di Linux, untuk seluruh sistem', text: 'Dipasang sebagai root. Tiap server mendapat user id sendiri, jadi isolasinya lebih kuat.' },
+    windows: { title: 'Di Windows 10 atau 11', text: 'Tempel ini di PowerShell, bukan sebagai administrator. Masih baru, dan sejauh ini untuk Minecraft dan programmu sendiri. Di sana game tidak terisolasi dari berkasmu. [Apa bedanya](repo:docs/install.md#windows) (bahasa Inggris).' },
+    mac: { title: 'Di Mac', text: 'Di Terminal, tanpa `sudo`. Untuk Minecraft: Java Edition, juga tanpa isolasi. [Apa bedanya](repo:docs/install.md#macos) (bahasa Inggris).' },
     docker: { title: 'Di NAS, atau di Docker', text: 'Ada image yang bisa dipakai. Di dalamnya, game tidak terisolasi satu sama lain, dan pembaruan menghentikan semuanya, jadi pakai hanya kalau pemasang biasa tidak bisa dipakai. [Yang perlu diketahui dulu](repo:docs/install.md#docker-nas-unraid-casaos-and-mac) (bahasa Inggris)' },
-    needs: 'Linux di x86-64 atau arm64 dengan systemd, dan `curl`. Game dari Steam, Bedrock, dan Terraria butuh x86-64.',
+    needs: 'Di Linux: x86-64 atau arm64 dengan systemd, dan `curl`. Game dari Steam, Bedrock, dan Terraria butuh x86-64.',
     then: 'Pemasang memeriksa SHA-256 unduhannya, membuat layanan, lalu menampilkan alamat dan kode penyiapan. Buka alamatnya, masukkan kodenya, pilih game.',
     dry: 'Untuk melihat dulu apa yang akan dilakukannya:',
     source: 'Dari kode sumber',

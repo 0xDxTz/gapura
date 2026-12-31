@@ -11,7 +11,7 @@ your friends can help.
 It is one file and takes 30 MB of memory [at rest](docs/benchmarks.md). It needs no Docker and no root, and a Minecraft server can sleep while
 nobody plays.
 
-**Runs on** Linux today. Windows and macOS are in progress.
+**Runs on** Linux with every game. New: Minecraft on [Windows](docs/install.md#windows) and [macOS](docs/install.md#macos), without isolation there.
 
 ![The server list of Gapura in the dark theme](docs/images/home-dark.png)
 
