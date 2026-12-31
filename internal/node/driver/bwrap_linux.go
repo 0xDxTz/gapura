@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"syscall"
 
@@ -24,10 +23,6 @@ var etcFiles = []string{
 
 // suseCertificates is where the links in /etc/ssl of SUSE lead.
 const suseCertificates = "/var/lib/ca-certificates"
-
-// PasswdFile in the run directory becomes the game's /etc/passwd. Programs
-// such as Java take the home directory from there and not from $HOME.
-const PasswdFile = "passwd"
 
 // bwrapArgs builds an empty root and adds the little that games need, so a
 // new secret on the host is invisible by default.
@@ -155,12 +150,4 @@ func (d *Driver) probeBwrap(ctx context.Context) string {
 		hint = " AppArmor restricts user namespaces on this machine; bubblewrap needs a profile that allows them."
 	}
 	return "bubblewrap does not work here (" + err.Error() + ")." + hint
-}
-
-// Passwd is the content of PasswdFile for a game running as uid.
-func Passwd(uid, gid int, home string) string {
-	id := strconv.Itoa(uid) + ":" + strconv.Itoa(gid)
-	return "root:x:0:0:root:/root:/usr/sbin/nologin\n" +
-		"nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n" +
-		"game:x:" + id + ":game:" + home + ":/bin/sh\n"
 }
