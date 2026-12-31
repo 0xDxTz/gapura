@@ -178,11 +178,7 @@ func (o Options) serveOnce(ctx context.Context, u string, client *http.Client) e
 		}
 		return err
 	}
-	window := uint32(wideWindow)
-	if o.Many {
-		window = narrowWindow
-	}
-	s, err := newSession(ws, yamux.Server, window)
+	s, err := newSession(ws, yamux.Server, windowFor(o.Many))
 	if err != nil {
 		return err
 	}
@@ -194,6 +190,12 @@ func (o Options) serveOnce(ctx context.Context, u string, client *http.Client) e
 	}
 	srv := newServer(o.Handler)
 	defer srv.Close()
-	srv.Serve(s) //nolint:errcheck // reports only that the session ended
+	var ln net.Listener = s
+	if o.Many {
+		ln, srv.MaxHeaderBytes = counted{s}, 8<<10
+	}
+	if err := srv.Serve(ln); errors.Is(err, errTooMany) {
+		return err
+	}
 	return errors.New("connection to the panel lost")
 }

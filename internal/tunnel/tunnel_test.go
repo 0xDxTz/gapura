@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/hashicorp/yamux"
 )
 
 func TestMain(m *testing.M) {
@@ -354,4 +355,74 @@ func TestPinnedKey(t *testing.T) {
 	if err := Run(t.Context(), o); err == nil {
 		t.Error("a pin without encryption was accepted")
 	}
+}
+
+// raw is a hostile end of a connection: it does what it likes with its streams.
+func raw(t *testing.T, public bool) (hostile *yamux.Session) {
+	t.Helper()
+	sessions := make(chan *yamux.Session, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !public {
+			AcceptMany(w, r)
+			return
+		}
+		ws, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		if s, err := newSession(ws, yamux.Client, narrowWindow); err == nil {
+			sessions <- s
+		}
+	}))
+	t.Cleanup(srv.Close)
+	if public {
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			Run(ctx, Options{Panel: srv.URL, Many: true, Token: "x", Handler: http.NotFoundHandler(), Log: slog.New(slog.DiscardHandler)})
+		}()
+		t.Cleanup(func() { cancel(); <-done })
+		return <-sessions
+	}
+	ws, _, err := websocket.Dial(t.Context(), srv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := newSession(ws, yamux.Server, narrowWindow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	return s
+}
+
+// Every stream may fill a window at the other end, so their number has a limit.
+func TestTooManyStreams(t *testing.T) {
+	s := raw(t, true)
+	var err error
+	opened := 0
+	for ; opened < 2*maxStreams && err == nil; opened++ {
+		var c net.Conn
+		if c, err = s.Open(); err == nil {
+			_, err = c.Write([]byte("G")) // and nothing more
+		}
+	}
+	if err == nil {
+		t.Errorf("%d streams that say nothing are fine", opened)
+	}
+}
+
+// Only the public side opens streams. What the other one opens would wait, with
+// a full window each, for somebody to accept it.
+func TestStreamsFromTheWrongSide(t *testing.T) {
+	s := raw(t, false)
+	for deadline := time.Now().Add(time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if c, err := s.Open(); errors.Is(err, yamux.ErrRemoteGoAway) {
+			return
+		} else if err == nil {
+			c.Close()
+		}
+	}
+	t.Error("the public side takes streams that nobody will read")
 }

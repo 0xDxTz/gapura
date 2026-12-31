@@ -82,24 +82,60 @@ const (
 	narrowWindow = 256 << 10 // the smallest that yamux knows
 )
 
+// maxStreams is for connections with a stream for every player, whose ends do not
+// trust each other: whoever opens a stream can fill a window with it, also for a
+// while after it was closed.
+const maxStreams = 1280
+
+var errTooMany = errors.New("too many streams in one connection")
+
+// counted is the end of such a connection that accepts. One stream too many
+// ends all of it, because a stream that is refused still has its window.
+type counted struct{ *yamux.Session }
+
+func (s counted) Accept() (net.Conn, error) {
+	c, err := s.Session.Accept()
+	if err == nil && s.NumStreams() > maxStreams {
+		s.Close()
+		return nil, errTooMany
+	}
+	return c, err
+}
+
 // Accept upgrades an already authenticated request from a node.
-func Accept(w http.ResponseWriter, r *http.Request) (*Conn, error) { return accept(w, r, wideWindow) }
+func Accept(w http.ResponseWriter, r *http.Request) (*Conn, error) { return accept(w, r, false) }
 
 // AcceptMany is Accept for a connection with a stream for every player.
 func AcceptMany(w http.ResponseWriter, r *http.Request) (*Conn, error) {
-	return accept(w, r, narrowWindow)
+	return accept(w, r, true)
 }
 
-func accept(w http.ResponseWriter, r *http.Request, window uint32) (*Conn, error) {
+func windowFor(many bool) uint32 {
+	if many {
+		return narrowWindow
+	}
+	return wideWindow
+}
+
+func accept(w http.ResponseWriter, r *http.Request, many bool) (*Conn, error) {
 	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true}) // not a browser
 	if err != nil {
 		return nil, err
 	}
-	s, err := newSession(ws, yamux.Client, window)
+	s, err := newSession(ws, yamux.Client, windowFor(many))
 	if err != nil {
 		return nil, err
 	}
-	c := newConn(func(context.Context) (net.Conn, error) { return s.Open() }, func() { s.Close() })
+	if err := s.GoAway(); err != nil { // refuses streams from the node: nobody would read them
+		s.Close()
+		return nil, err
+	}
+	c := newConn(func(context.Context) (net.Conn, error) {
+		if many && s.NumStreams() >= maxStreams {
+			return nil, errTooMany
+		}
+		return s.Open()
+	}, func() { s.Close() })
 	go func() {
 		<-s.CloseChan()
 		c.Close()
