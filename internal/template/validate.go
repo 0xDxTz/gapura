@@ -10,6 +10,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/0xDxTz/gapura/internal/platform"
 )
 
 // Categories lists the allowed values of Template.Category.
@@ -53,6 +55,23 @@ func (c *checker) oneOf(path, value string, allowed ...string) {
 	}
 }
 
+// checkSystems finds what a system named in the template cannot do.
+func (t Template) checkSystems(c *checker) {
+	for i, system := range t.Systems {
+		path := fmt.Sprintf("systems[%d]", i)
+		c.oneOf(path, system, platform.Linux, platform.MacOS, platform.Windows)
+		if system != platform.Linux && (t.Runtime.SteamCMD || t.Runtime.Wine) {
+			c.add(path, "SteamCMD and Wine are only provided on linux")
+		}
+		if system == platform.Windows && t.TTY {
+			c.add(path, "tty does not work on windows")
+		}
+		if system == platform.Windows && t.Stop.Command == "" && t.Stop.Signal != "SIGINT" {
+			c.add(path, "on windows a server is stopped with a command or with SIGINT")
+		}
+	}
+}
+
 // Validate checks everything that can be known without running the template.
 // The error is of type Problems.
 func (t Template) Validate() error {
@@ -70,6 +89,8 @@ func (t Template) Validate() error {
 	if t.Color != "" && !colorRe.MatchString(t.Color) {
 		c.add("color", "must look like #3c8f5a")
 	}
+
+	t.checkSystems(&c)
 
 	known := map[string]bool{}
 	for _, k := range Builtins {

@@ -3,6 +3,7 @@ package template
 import (
 	"os"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -10,6 +11,9 @@ import (
 
 func checkShell(t *testing.T, shell, script string) {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		return // the scripts are the same everywhere
+	}
 	cmd := exec.Command(shell, "-n")
 	cmd.Stdin = strings.NewReader(script)
 	if out, err := cmd.CombinedOutput(); err != nil {

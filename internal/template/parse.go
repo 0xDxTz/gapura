@@ -5,12 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/goccy/go-yaml"
 	"github.com/goccy/go-yaml/ast"
 	"github.com/goccy/go-yaml/parser"
 	"github.com/goccy/go-yaml/token"
+
+	"github.com/0xDxTz/gapura/internal/platform"
 )
 
 const maxTemplateBytes = 256 << 10
@@ -72,6 +75,7 @@ func Parse(b []byte) (Template, error) {
 // withLists makes missing lists empty instead of nil, because API clients
 // expect [] and not null.
 func (t Template) withLists() Template {
+	t.Systems = slices.Clone(t.On())
 	t.Variables = append([]Variable{}, t.Variables...)
 	t.Ports = append([]Port{}, t.Ports...)
 	t.Files = append([]ConfigFile{}, t.Files...)
@@ -80,6 +84,9 @@ func (t Template) withLists() Template {
 
 // Marshal writes a template as YAML that a person would enjoy editing.
 func Marshal(t Template) ([]byte, error) {
+	if slices.Equal(t.Systems, []string{platform.Linux}) {
+		t.Systems = nil // goes without saying
+	}
 	b, err := yaml.MarshalWithOptions(t,
 		yaml.Indent(2),
 		yaml.IndentSequence(true),

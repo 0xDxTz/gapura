@@ -24,6 +24,10 @@ type Template struct {
 	// Verified is true only when maintainers have really installed and booted it.
 	Verified bool `yaml:"verified,omitempty" json:"verified"`
 
+	// Systems lists where the game's server runs: linux, macos, windows. Left
+	// out it is linux alone, which is what every egg was written for.
+	Systems []string `yaml:"systems,omitempty" json:"systems"`
+
 	Runtime   Runtime    `yaml:"runtime,omitempty" json:"runtime"`
 	Variables []Variable `yaml:"variables,omitempty" json:"variables"`
 	Ports     []Port     `yaml:"ports" json:"ports"`
