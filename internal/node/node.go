@@ -58,6 +58,8 @@ type Node struct {
 	crash    crashPolicy
 	// Shortened by tests.
 	sleepMinute, queryEvery time.Duration
+	portPatience            time.Duration         // see awaitPorts
+	listenPatience          time.Duration         // see checkPorts
 	private                 func(netip.Addr) bool // not on the internet
 	reserved                []int
 	handler                 http.Handler
@@ -94,7 +96,7 @@ func New(o Options) (*Node, error) {
 		return nil, err
 	}
 	n := &Node{
-		log: o.Log, dir: filepath.Join(data, "node"), events: newEventHub(), crash: defaultCrashPolicy, sleepMinute: time.Minute, queryEvery: queryEvery, private: netguard.IsPrivate, reserved: o.Reserved,
+		log: o.Log, dir: filepath.Join(data, "node"), events: newEventHub(), crash: defaultCrashPolicy, sleepMinute: time.Minute, queryEvery: queryEvery, portPatience: portPatience, listenPatience: listenPatience, private: netguard.IsPrivate, reserved: o.Reserved,
 		attached: make(chan struct{}), diskWalk: make(chan struct{}, 1), servers: map[string]*server{},
 	}
 	// Games of a root node run under their own uids and must be able to walk

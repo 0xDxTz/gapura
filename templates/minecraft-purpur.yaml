@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Runs Paper plugins and adds hundreds of extra gameplay options, such as rideable mobs.
 website: https://purpurmc.org
-version: 3
+version: 4
 color: "#8a4fbf"
 systems: [linux, macos, windows]
 verified: true
@@ -72,7 +72,7 @@ variables:
     type: bool
     default: "true"
 ports:
-  - { name: game, protocol: tcp, default: 25565 }
+  - { name: game, protocol: tcp, default: 25565, listens: tcp }
 limits: { memory_mb: 3072, disk_mb: 10240 }
 install:
   script: |

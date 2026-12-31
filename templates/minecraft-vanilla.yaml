@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: The original server from Mojang, exactly as in single player. No plugins or mods.
 website: https://www.minecraft.net/download/server
-version: 2
+version: 3
 color: "#6f9a3a"
 systems: [linux, macos, windows]
 verified: true
@@ -72,7 +72,7 @@ variables:
     type: bool
     default: "true"
 ports:
-  - { name: game, protocol: tcp, default: 25565 }
+  - { name: game, protocol: tcp, default: 25565, listens: tcp }
 limits: { memory_mb: 3072, disk_mb: 10240 }
 install:
   script: |

@@ -4,7 +4,7 @@ game: Luanti
 category: sandbox
 description: Free voxel games, formerly Minetest. Runs any game from content.luanti.org, such as Minetest Game or Mineclonia.
 website: https://docs.luanti.org/for-server-hosts/
-version: 1
+version: 2
 color: "#5a9bd4"
 verified: true
 variables:
@@ -76,7 +76,7 @@ variables:
     type: bool
     default: "false"
 ports:
-  - { name: game, protocol: udp, default: 30000 }
+  - { name: game, protocol: udp, default: 30000, listens: udp }
 limits: { memory_mb: 1024, disk_mb: 4096 }
 install:
   script: |

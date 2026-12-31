@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Proxy that joins several Minecraft servers into one network with a single address.
 website: https://papermc.io/software/velocity
-version: 3
+version: 4
 color: "#2f9fb5"
 systems: [linux, macos, windows]
 verified: true
@@ -51,7 +51,7 @@ variables:
     default: modern
     required: true
 ports:
-  - { name: game, protocol: tcp, default: 25565 }
+  - { name: game, protocol: tcp, default: 25565, listens: tcp }
 limits: { memory_mb: 1024, disk_mb: 2048 }
 install:
   script: |

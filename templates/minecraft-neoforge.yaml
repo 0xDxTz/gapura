@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Mod loader for large modern modpacks (Minecraft 1.20.5 and newer). Players need the same mods.
 website: https://neoforged.net
-version: 3
+version: 4
 color: "#c46a2d"
 systems: [linux, macos, windows]
 verified: true
@@ -80,7 +80,7 @@ variables:
     type: bool
     default: "true"
 ports:
-  - { name: game, protocol: tcp, default: 25565 }
+  - { name: game, protocol: tcp, default: 25565, listens: tcp }
 limits: { memory_mb: 6144, disk_mb: 20480 }
 install:
   script: |

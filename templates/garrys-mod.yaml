@@ -4,7 +4,7 @@ game: Garry's Mod
 category: sandbox
 description: Sandbox, Trouble in Terrorist Town and every other gamemode, with addons from a Steam Workshop collection.
 website: https://wiki.facepunch.com/gmod/Downloading_a_Dedicated_Server
-version: 1
+version: 2
 color: "#1f7ae0"
 verified: true
 runtime: { steamcmd: true }
@@ -53,7 +53,7 @@ variables:
     type: secret
     min: 8
 ports:
-  - { name: game, protocol: both, default: 27015 }
+  - { name: game, protocol: both, default: 27015, listens: udp }
 limits: { memory_mb: 4096, disk_mb: 20480 }
 install:
   script: |

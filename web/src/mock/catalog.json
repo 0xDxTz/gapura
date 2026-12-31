@@ -244,7 +244,7 @@
   "category": "survival",
   "description": "The native Linux server of the original ARK. Survival Ascended has none. With an admin password the console takes admin commands.",
   "website": "https://ark.wiki.gg/wiki/Dedicated_server_setup",
-  "version": 1,
+  "version": 2,
   "color": "#3e8e7e",
   "verified": true,
   "systems": [
@@ -349,7 +349,8 @@
    {
     "name": "game",
     "protocol": "udp",
-    "default": 7777
+    "default": 7777,
+    "listens": "udp"
    },
    {
     "name": "raw",
@@ -546,7 +547,7 @@
   "category": "survival",
   "description": "The official headless server. The map is created during installation and saved whenever the server stops.",
   "website": "https://wiki.factorio.com/Multiplayer",
-  "version": 1,
+  "version": 2,
   "color": "#c9762b",
   "verified": true,
   "systems": [
@@ -688,7 +689,8 @@
    {
     "name": "game",
     "protocol": "udp",
-    "default": 34197
+    "default": 34197,
+    "listens": "udp"
    }
   ],
   "limits": {
@@ -736,7 +738,7 @@
   "category": "sandbox",
   "description": "Sandbox, Trouble in Terrorist Town and every other gamemode, with addons from a Steam Workshop collection.",
   "website": "https://wiki.facepunch.com/gmod/Downloading_a_Dedicated_Server",
-  "version": 1,
+  "version": 2,
   "color": "#1f7ae0",
   "verified": true,
   "systems": [
@@ -830,7 +832,8 @@
    {
     "name": "game",
     "protocol": "both",
-    "default": 27015
+    "default": 27015,
+    "listens": "udp"
    }
   ],
   "limits": {
@@ -866,7 +869,7 @@
   "category": "sandbox",
   "description": "Free voxel games, formerly Minetest. Runs any game from content.luanti.org, such as Minetest Game or Mineclonia.",
   "website": "https://docs.luanti.org/for-server-hosts/",
-  "version": 1,
+  "version": 2,
   "color": "#5a9bd4",
   "verified": true,
   "systems": [
@@ -999,7 +1002,8 @@
    {
     "name": "game",
     "protocol": "udp",
-    "default": 30000
+    "default": 30000,
+    "listens": "udp"
    }
   ],
   "limits": {
@@ -1045,7 +1049,7 @@
   "category": "minecraft",
   "description": "The official server for players on phones, consoles and Windows.",
   "website": "https://www.minecraft.net/download/server/bedrock",
-  "version": 2,
+  "version": 3,
   "color": "#6b7f8f",
   "verified": true,
   "systems": [
@@ -1198,7 +1202,9 @@
    {
     "name": "game",
     "protocol": "both",
-    "default": 19132
+    "default": 19132,
+    "listens": "tcp",
+    "must_be_free": true
    }
   ],
   "limits": {
@@ -1259,7 +1265,7 @@
   "category": "minecraft",
   "description": "Lightweight mod loader for Java Edition. Put mods into the mods folder; players need most of them too.",
   "website": "https://fabricmc.net",
-  "version": 3,
+  "version": 4,
   "color": "#a8916a",
   "verified": true,
   "systems": [
@@ -1422,7 +1428,8 @@
    {
     "name": "game",
     "protocol": "tcp",
-    "default": 25565
+    "default": 25565,
+    "listens": "tcp"
    }
   ],
   "limits": {
@@ -1493,7 +1500,7 @@
   "category": "minecraft",
   "description": "The classic mod loader, for older modpacks (Minecraft 1.12.2 and newer). Players need the same mods.",
   "website": "https://files.minecraftforge.net",
-  "version": 3,
+  "version": 4,
   "color": "#4a5f86",
   "verified": true,
   "systems": [
@@ -1645,7 +1652,8 @@
    {
     "name": "game",
     "protocol": "tcp",
-    "default": 25565
+    "default": 25565,
+    "listens": "tcp"
    }
   ],
   "limits": {
@@ -1716,7 +1724,7 @@
   "category": "minecraft",
   "description": "Mod loader for large modern modpacks (Minecraft 1.20.5 and newer). Players need the same mods.",
   "website": "https://neoforged.net",
-  "version": 3,
+  "version": 4,
   "color": "#c46a2d",
   "verified": true,
   "systems": [
@@ -1866,7 +1874,8 @@
    {
     "name": "game",
     "protocol": "tcp",
-    "default": 25565
+    "default": 25565,
+    "listens": "tcp"
    }
   ],
   "limits": {
@@ -1937,7 +1946,7 @@
   "category": "minecraft",
   "description": "Fast server with plugin support, for Java Edition players. The best choice for most Minecraft servers.",
   "website": "https://papermc.io/software/paper",
-  "version": 3,
+  "version": 4,
   "color": "#3f8f5b",
   "verified": true,
   "systems": [
@@ -2079,7 +2088,8 @@
    {
     "name": "game",
     "protocol": "tcp",
-    "default": 25565
+    "default": 25565,
+    "listens": "tcp"
    }
   ],
   "limits": {
@@ -2153,7 +2163,7 @@
   "category": "minecraft",
   "description": "Runs Paper plugins and adds hundreds of extra gameplay options, such as rideable mobs.",
   "website": "https://purpurmc.org",
-  "version": 3,
+  "version": 4,
   "color": "#8a4fbf",
   "verified": true,
   "systems": [
@@ -2295,7 +2305,8 @@
    {
     "name": "game",
     "protocol": "tcp",
-    "default": 25565
+    "default": 25565,
+    "listens": "tcp"
    }
   ],
   "limits": {
@@ -2370,7 +2381,7 @@
   "category": "minecraft",
   "description": "The original server from Mojang, exactly as in single player. No plugins or mods.",
   "website": "https://www.minecraft.net/download/server",
-  "version": 2,
+  "version": 3,
   "color": "#6f9a3a",
   "verified": true,
   "systems": [
@@ -2512,7 +2523,8 @@
    {
     "name": "game",
     "protocol": "tcp",
-    "default": 25565
+    "default": 25565,
+    "listens": "tcp"
    }
   ],
   "limits": {
@@ -2575,7 +2587,7 @@
   "category": "minecraft",
   "description": "Proxy that joins several Minecraft servers into one network with a single address.",
   "website": "https://papermc.io/software/velocity",
-  "version": 3,
+  "version": 4,
   "color": "#2f9fb5",
   "verified": true,
   "systems": [
@@ -2659,7 +2671,8 @@
    {
     "name": "game",
     "protocol": "tcp",
-    "default": 25565
+    "default": 25565,
+    "listens": "tcp"
    }
   ],
   "limits": {
@@ -2717,7 +2730,7 @@
   "category": "voice",
   "description": "Free voice chat with low delay and good sound. Set a SuperUser password to manage it from the Mumble client.",
   "website": "https://www.mumble.info/documentation/",
-  "version": 1,
+  "version": 2,
   "color": "#5e6b78",
   "verified": true,
   "systems": [
@@ -2809,7 +2822,8 @@
    {
     "name": "voice",
     "protocol": "both",
-    "default": 64738
+    "default": 64738,
+    "listens": "tcp"
    }
   ],
   "limits": {
@@ -2857,7 +2871,7 @@
   "category": "survival",
   "description": "The official server for up to 32 players. Type save, players, announce or stop in the console once an admin password is set.",
   "website": "https://docs.palworldgame.com",
-  "version": 1,
+  "version": 2,
   "color": "#2f9fd0",
   "verified": true,
   "systems": [
@@ -2939,7 +2953,8 @@
    {
     "name": "game",
     "protocol": "udp",
-    "default": 8211
+    "default": 8211,
+    "listens": "udp"
    },
    {
     "name": "query",
@@ -2983,7 +2998,7 @@
   "category": "survival",
   "description": "The official server. Settings, sandbox rules and saves are in the Zomboid directory; the console takes admin commands.",
   "website": "https://pzwiki.net/wiki/Dedicated_server",
-  "version": 1,
+  "version": 2,
   "color": "#8c3b32",
   "verified": true,
   "systems": [
@@ -3106,7 +3121,8 @@
    {
     "name": "game",
     "protocol": "udp",
-    "default": 16261
+    "default": 16261,
+    "listens": "udp"
    },
    {
     "name": "direct",
@@ -3163,7 +3179,7 @@
   "category": "survival",
   "description": "The official server for Facepunch's survival game. The first start builds the map and takes several minutes.",
   "website": "https://wiki.facepunch.com/rust/Creating-a-server",
-  "version": 1,
+  "version": 2,
   "color": "#cd412b",
   "verified": true,
   "systems": [
@@ -3294,7 +3310,8 @@
    {
     "name": "game",
     "protocol": "udp",
-    "default": 28015
+    "default": 28015,
+    "listens": "udp"
    },
    {
     "name": "query",
@@ -3346,7 +3363,7 @@
   "category": "survival",
   "description": "The official server. Add it in the game's Server Manager right after the first start to claim it, name it and set passwords.",
   "website": "https://www.satisfactorygame.com",
-  "version": 1,
+  "version": 2,
   "color": "#e8923a",
   "verified": true,
   "systems": [
@@ -3424,7 +3441,8 @@
    {
     "name": "game",
     "protocol": "both",
-    "default": 7777
+    "default": 7777,
+    "listens": "both"
    },
    {
     "name": "reliable",
@@ -3558,7 +3576,7 @@
   "category": "sandbox",
   "description": "Terraria with accounts, permissions, anti-cheat and plugins. On the first start the console shows a /setup code; type it in the game to become the owner.",
   "website": "https://tshock.co",
-  "version": 1,
+  "version": 2,
   "color": "#3f7fb5",
   "verified": true,
   "systems": [
@@ -3669,7 +3687,8 @@
    {
     "name": "game",
     "protocol": "tcp",
-    "default": 7777
+    "default": 7777,
+    "listens": "tcp"
    }
   ],
   "limits": {
@@ -3727,7 +3746,7 @@
   "category": "sandbox",
   "description": "The official server, without mods. Creates its world on the first start and saves it when it stops.",
   "website": "https://terraria.wiki.gg/wiki/Server",
-  "version": 1,
+  "version": 2,
   "color": "#4f9e4a",
   "verified": true,
   "systems": [
@@ -3867,7 +3886,8 @@
    {
     "name": "game",
     "protocol": "tcp",
-    "default": 7777
+    "default": 7777,
+    "listens": "tcp"
    }
   ],
   "limits": {

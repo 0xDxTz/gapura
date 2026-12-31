@@ -98,6 +98,18 @@ export interface Port {
    * for playing. The panel never opens them to the internet by itself.
    */
   internal?: boolean;
+  /**
+   * Listens is what of the protocol is open from the moment the game is
+   * ready: tcp|udp|both. The node looks, and warns when it is not. Left out,
+   * nobody knows, and nobody looks.
+   */
+  listens?: string;
+  /**
+   * MustBeFree marks a port that the game cannot open while connections of
+   * its last run are still expiring there (it does not set SO_REUSEADDR). The
+   * node then waits for them before it starts the game.
+   */
+  must_be_free?: boolean;
 }
 export interface Limits {
   memory_mb: number /* int */;

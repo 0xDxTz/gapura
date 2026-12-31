@@ -44,6 +44,20 @@ func (t Template) ForPlayers(name, protocol string) bool {
 		!slices.ContainsFunc(strings.Split(name, "_"), func(part string) bool { return slices.Contains(adminNames, part) })
 }
 
+// WithPortsOf returns a copy that knows about its ports what a newer version of
+// the same template says about how the game opens them.
+func (t Template) WithPortsOf(newer Template) Template {
+	t.Ports = slices.Clone(t.Ports)
+	for i, p := range t.Ports {
+		for _, n := range newer.Ports {
+			if n.Name == p.Name && n.Protocol == p.Protocol {
+				t.Ports[i].Listens, t.Ports[i].MustBeFree = n.Listens, n.MustBeFree
+			}
+		}
+	}
+	return t
+}
+
 // Follows tells whether the port keeps a fixed distance to the first one.
 func (t Template) Follows(name string) bool {
 	return slices.ContainsFunc(t.Ports, func(p Port) bool { return p.Name == name && p.Offset != 0 })

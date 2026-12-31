@@ -42,7 +42,8 @@ type ServerStatus struct {
 	RestartAt     *time.Time       `json:"restart_at,omitempty"` // the next try after a crash
 	WokenBy       string           `json:"woken_by,omitempty"`   // the player this run was started for; only what they called themselves
 	GameVersion   string           `json:"game_version,omitempty"`
-	Stats         *api.ServerStats `json:"stats,omitempty"` // of a stopped server: only what is on disk
+	ClosedPort    int              `json:"closed_port,omitempty"` // see api.Server
+	Stats         *api.ServerStats `json:"stats,omitempty"`       // of a stopped server: only what is on disk
 }
 
 type Info struct {

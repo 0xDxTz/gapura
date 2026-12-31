@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Fast server with plugin support, for Java Edition players. The best choice for most Minecraft servers.
 website: https://papermc.io/software/paper
-version: 3
+version: 4
 color: "#3f8f5b"
 systems: [linux, macos, windows]
 verified: true
@@ -72,7 +72,7 @@ variables:
     type: bool
     default: "true"
 ports:
-  - { name: game, protocol: tcp, default: 25565 }
+  - { name: game, protocol: tcp, default: 25565, listens: tcp }
 limits: { memory_mb: 3072, disk_mb: 10240 }
 install:
   script: |

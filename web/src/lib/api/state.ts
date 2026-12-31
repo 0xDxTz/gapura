@@ -11,7 +11,8 @@ export type State =
   | 'sleeping'
   | 'unknown'
 
-/** What a person sees: suspension hides whatever state is underneath, and so does work on a stopped server's files. */
-export type Phase = State | 'suspended' | 'restoring' | 'moving'
+/** What a person sees: suspension hides whatever state is underneath, and so does work on a stopped server's files.
+ * A server is `closed` when the game runs, but does not listen on the port that players need. */
+export type Phase = State | 'suspended' | 'restoring' | 'moving' | 'closed'
 
 export type PowerAction = 'start' | 'stop' | 'restart' | 'kill'

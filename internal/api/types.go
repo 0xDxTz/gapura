@@ -247,7 +247,8 @@ type Server struct {
 	Color        string          `json:"color"`
 	Emblem       string          `json:"emblem"` // seed of the generated picture; random unless someone chose one
 	State        ServerState     `json:"state" tstype:"State"`
-	Busy         string          `json:"busy"` // what keeps a stopped server from starting: ""|"restore"|"transfer"
+	Busy         string          `json:"busy"`                  // what keeps a stopped server from starting: ""|"restore"|"transfer"
+	ClosedPort   int             `json:"closed_port,omitempty"` // of a running server: players need it and nothing listens on it
 	Suspended    bool            `json:"suspended"`
 	Address      string          `json:"address"` // host:port that players use, as far as the panel knows; more in Invite
 	Ports        []ServerPort    `json:"ports"`
@@ -558,32 +559,33 @@ type ImportTemplateResult struct {
 // Frame is one message on GET /api/servers/{id}/ws (both directions) and the
 // data of each SSE message on GET /api/events. Type decides which field is set.
 //
-//	server ws, down: hello{state,busy,stats,lines} line{lines} state{state,busy} stats{stats}
+//	server ws, down: hello{state,busy,closed_port,stats,lines} line{lines} state{state,busy,closed_port} stats{stats}
 //	                 install{lines} backup{backup} backup_deleted{backup} error{message}
 //	                 restore{backup,message}: a restore ended; message says why it failed, empty = it worked
 //	                 transfer{transfer}: progress; without transfer it ended well
 //	                 addons{}: the list of add-ons changed
 //	server ws, up:   command{command}
-//	/api/events:     state{server_id,state,busy} stats{server_id,stats}
+//	/api/events:     state{server_id,state,busy,closed_port} stats{server_id,stats}
 //	                 node{node_id,online,node_stats,node_network} server_deleted{server_id} server_created{server_id}
 //	                 network{server_id,address}: the address or something else in Invite changed
 //	                 (server_created also when what the listener may do there has changed)
 type Frame struct {
-	Type      string        `json:"type"`
-	ServerID  string        `json:"server_id,omitempty"`
-	NodeID    string        `json:"node_id,omitempty"`
-	State     ServerState   `json:"state,omitempty" tstype:"State"`
-	Busy      string        `json:"busy,omitempty"` // as in Server, whenever there is a state
-	Stats     *ServerStats  `json:"stats,omitempty"`
-	NodeStats *NodeStats    `json:"node_stats,omitempty"`
-	Online    *bool         `json:"online,omitempty"`
-	Network   *NodeNetwork  `json:"node_network,omitempty"`
-	Address   string        `json:"address,omitempty"`
-	Lines     []ConsoleLine `json:"lines,omitempty"`
-	Backup    *Backup       `json:"backup,omitempty"`
-	Transfer  *Transfer     `json:"transfer,omitempty"`
-	Command   string        `json:"command,omitempty"`
-	Message   string        `json:"message,omitempty"`
+	Type       string        `json:"type"`
+	ServerID   string        `json:"server_id,omitempty"`
+	NodeID     string        `json:"node_id,omitempty"`
+	State      ServerState   `json:"state,omitempty" tstype:"State"`
+	Busy       string        `json:"busy,omitempty"`        // as in Server, whenever there is a state
+	ClosedPort int           `json:"closed_port,omitempty"` // likewise
+	Stats      *ServerStats  `json:"stats,omitempty"`
+	NodeStats  *NodeStats    `json:"node_stats,omitempty"`
+	Online     *bool         `json:"online,omitempty"`
+	Network    *NodeNetwork  `json:"node_network,omitempty"`
+	Address    string        `json:"address,omitempty"`
+	Lines      []ConsoleLine `json:"lines,omitempty"`
+	Backup     *Backup       `json:"backup,omitempty"`
+	Transfer   *Transfer     `json:"transfer,omitempty"`
+	Command    string        `json:"command,omitempty"`
+	Message    string        `json:"message,omitempty"`
 }
 
 // ConsoleLine is one finished line. Text keeps SGR colour codes; every other

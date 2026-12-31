@@ -83,6 +83,14 @@ type Port struct {
 	// Internal ports are for running the server (rcon, telnet, web admin), not
 	// for playing. The panel never opens them to the internet by itself.
 	Internal bool `yaml:"internal,omitempty" json:"internal,omitempty"`
+	// Listens is what of the protocol is open from the moment the game is
+	// ready: tcp|udp|both. The node looks, and warns when it is not. Left out,
+	// nobody knows, and nobody looks.
+	Listens string `yaml:"listens,omitempty" json:"listens,omitempty"`
+	// MustBeFree marks a port that the game cannot open while connections of
+	// its last run are still expiring there (it does not set SO_REUSEADDR). The
+	// node then waits for them before it starts the game.
+	MustBeFree bool `yaml:"must_be_free,omitempty" json:"must_be_free,omitempty"`
 }
 
 type Limits struct {

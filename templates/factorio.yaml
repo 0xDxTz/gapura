@@ -4,7 +4,7 @@ game: Factorio
 category: survival
 description: The official headless server. The map is created during installation and saved whenever the server stops.
 website: https://wiki.factorio.com/Multiplayer
-version: 1
+version: 2
 color: "#c9762b"
 verified: true
 variables:
@@ -79,7 +79,7 @@ variables:
     description: Copy it from your profile on factorio.com.
     type: secret
 ports:
-  - { name: game, protocol: udp, default: 34197 }
+  - { name: game, protocol: udp, default: 34197, listens: udp }
 limits: { memory_mb: 2048, disk_mb: 4096 }
 install:
   script: |

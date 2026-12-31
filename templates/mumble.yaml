@@ -4,7 +4,7 @@ game: Mumble
 category: voice
 description: Free voice chat with low delay and good sound. Set a SuperUser password to manage it from the Mumble client.
 website: https://www.mumble.info/documentation/
-version: 1
+version: 2
 color: "#5e6b78"
 verified: true
 variables:
@@ -55,7 +55,7 @@ variables:
     type: bool
     default: "false"
 ports:
-  - { name: voice, protocol: both, default: 64738 }
+  - { name: voice, protocol: both, default: 64738, listens: tcp }
 limits: { memory_mb: 512, disk_mb: 2048 }
 install:
   script: |

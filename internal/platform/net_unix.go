@@ -9,3 +9,6 @@ const (
 	ErrRefused = syscall.ECONNREFUSED
 	ErrReset   = syscall.ECONNRESET
 )
+
+// ErrInUse is why a port cannot be opened when it is taken.
+const ErrInUse = syscall.EADDRINUSE

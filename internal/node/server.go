@@ -84,6 +84,11 @@ type operation struct {
 	WokenBy     string `json:"woken_by,omitempty"` // address of who it was started for
 	Visitor     string `json:"visitor,omitempty"`  // and the name they gave
 
+	// ClosedPort is one that players need and nothing listens on.
+	ClosedPort int `json:"closed_port,omitempty"`
+	// Blocked: it was never launched, because a port did not become free.
+	Blocked bool `json:"-"`
+
 	// Ports it started with; nil when that was before they were noted.
 	Ports []api.ServerPort `json:"ports,omitempty"`
 }
@@ -218,6 +223,9 @@ func (s *server) statusLocked() nodeapi.ServerStatus {
 	}
 	if op := s.saved.Op; op != nil {
 		st.WokenBy = op.Visitor
+		if s.saved.State == running {
+			st.ClosedPort = op.ClosedPort
+		}
 		st.RestartNeeded = op.Kind == shim.KindRun && op.Fingerprint != s.print
 	}
 	return st
@@ -597,7 +605,7 @@ func (s *server) crash(op operation, exit shim.Exit) {
 	s.saved.Crashes++
 	delays := s.n.crash.delays
 	switch {
-	case !op.Launched:
+	case !op.Launched && !op.Blocked:
 		return // it could not even be prepared; a retry would fail the same way
 	case s.wrongProcessor(exit):
 		s.note(fmt.Sprintf("The game's program is made for another kind of processor, this machine has %s. It probably came from another node. "+
@@ -700,6 +708,7 @@ func (s *server) operate(ctx context.Context, op operation) {
 		if s.saved.Op.Asked != "" {
 			s.note("Cancelled.")
 		} else {
+			s.saved.Op.Blocked = errors.As(err, new(portTaken))
 			s.note(exit.Error)
 		}
 		s.finish(exit)
@@ -776,6 +785,9 @@ func (s *server) onStatus(st shim.Status) {
 		state = running
 	default:
 		state = starting
+	}
+	if state == running && (first || state != s.saved.State) {
+		s.checkPorts(op)
 	}
 	if state != s.saved.State {
 		if state == running {

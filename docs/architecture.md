@@ -252,6 +252,13 @@ How a run ends decides what follows. Stopped through the API, or by itself with 
 and it stays that way. By itself with another code or a signal, or with any code before it was ready:
 `crashed`, and restarted a few times with growing delays when `crash_restart` is set.
 
+Running does not mean that anybody can join. `Port.must_be_free` in a template makes the node wait, before it launches the game, until the port
+can be bound without `SO_REUSEADDR` (`internal/node/ports.go`). The state is `starting` meanwhile. After three minutes the start fails instead of going
+on, because such a game would run without a listener and look healthy; `crash_restart` tries again. `Port.listens` makes the node check, once the
+game says it is ready, that something listens there: in the tables of the kernel on Linux, by connecting on macOS and Windows, where UDP
+cannot be checked. If nothing does for 30 seconds, the status carries `closed_port` until it does, and it travels like `busy`. Servers keep the template
+they were created with, except for these two: the panel takes them from its catalog.
+
 With `sleep_minutes` set, a Minecraft: Java Edition server on which nobody was for that long is stopped and
 becomes `sleeping`. "Nobody" is only a fresh answer of zero; when the server does not tell, it stays up, and
 console commands count as activity. The node then answers server lists on the game's port, and starts the

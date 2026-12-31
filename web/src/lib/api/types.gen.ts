@@ -632,6 +632,7 @@ export interface Server {
   emblem: string; // seed of the generated picture; random unless someone chose one
   state: State;
   busy: string; // what keeps a stopped server from starting: ""|"restore"|"transfer"
+  closed_port?: number /* int */; // of a running server: players need it and nothing listens on it
   suspended: boolean;
   address: string; // host:port that players use, as far as the panel knows; more in Invite
   ports: ServerPort[];
@@ -913,13 +914,13 @@ export interface ImportTemplateResult {
 /**
  * Frame is one message on GET /api/servers/{id}/ws (both directions) and the
  * data of each SSE message on GET /api/events. Type decides which field is set.
- * 	server ws, down: hello{state,busy,stats,lines} line{lines} state{state,busy} stats{stats}
+ * 	server ws, down: hello{state,busy,closed_port,stats,lines} line{lines} state{state,busy,closed_port} stats{stats}
  * 	                 install{lines} backup{backup} backup_deleted{backup} error{message}
  * 	                 restore{backup,message}: a restore ended; message says why it failed, empty = it worked
  * 	                 transfer{transfer}: progress; without transfer it ended well
  * 	                 addons{}: the list of add-ons changed
  * 	server ws, up:   command{command}
- * 	/api/events:     state{server_id,state,busy} stats{server_id,stats}
+ * 	/api/events:     state{server_id,state,busy,closed_port} stats{server_id,stats}
  * 	                 node{node_id,online,node_stats,node_network} server_deleted{server_id} server_created{server_id}
  * 	                 network{server_id,address}: the address or something else in Invite changed
  * 	                 (server_created also when what the listener may do there has changed)
@@ -930,6 +931,7 @@ export interface Frame {
   node_id?: string;
   state?: State;
   busy?: string; // as in Server, whenever there is a state
+  closed_port?: number /* int */; // likewise
   stats?: ServerStats;
   node_stats?: NodeStats;
   online?: boolean;

@@ -3,6 +3,7 @@ package template
 import (
 	"encoding/json"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -182,6 +183,47 @@ func TestValidatePorts(t *testing.T) {
 		if err := tpl.Validate(); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%v: got %v, want %q", ports, err, want)
 		}
+	}
+}
+
+func TestValidateWhatIsKnownAboutPorts(t *testing.T) {
+	tpl, err := Parse([]byte(sample))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tpl.Ready.Regex = "Done"
+	for _, c := range []struct {
+		protocol, listens string
+		free              bool
+		want              string
+	}{
+		{"both", "tcp", true, ""},
+		{"both", "both", false, ""},
+		{"udp", "udp", false, ""},
+		{"tcp", "", true, ""},
+		{"tcp", "udp", false, "ports[0].listens: must be tcp"},
+		{"tcp", "both", false, "ports[0].listens: must be tcp"},
+		{"both", "yes", false, "ports[0].listens: must be one of"},
+		{"udp", "", true, "ports[0].must_be_free: is only for tcp"},
+	} {
+		tpl.Ports = []Port{{Name: "game", Protocol: c.protocol, Default: 1, Listens: c.listens, MustBeFree: c.free}}
+		if err := tpl.Validate(); (err == nil) != (c.want == "") || err != nil && !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%+v: %v", c, err)
+		}
+	}
+	tpl.Ready.Regex = ""
+	tpl.Ports = []Port{{Name: "game", Protocol: "tcp", Default: 1, Listens: "tcp"}}
+	if err := tpl.Validate(); err == nil || !strings.Contains(err.Error(), "ports[0].listens: needs ready.regex") {
+		t.Error(err)
+	}
+}
+
+func TestWithPortsOf(t *testing.T) {
+	old := Template{Ports: []Port{{Name: "game", Protocol: "both", Default: 5}, {Name: "query", Protocol: "udp"}}}
+	got := old.WithPortsOf(Template{Ports: []Port{{Name: "query", Protocol: "tcp", Listens: "tcp"}, {Name: "game", Protocol: "both", Default: 9, Listens: "tcp", MustBeFree: true}}})
+	want := []Port{{Name: "game", Protocol: "both", Default: 5, Listens: "tcp", MustBeFree: true}, {Name: "query", Protocol: "udp"}}
+	if !slices.Equal(got.Ports, want) || old.Ports[0].MustBeFree {
+		t.Errorf("%+v, %+v", got.Ports, old.Ports)
 	}
 }
 

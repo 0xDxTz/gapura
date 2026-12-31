@@ -4,7 +4,7 @@ game: Satisfactory
 category: survival
 description: The official server. Add it in the game's Server Manager right after the first start to claim it, name it and set passwords.
 website: https://www.satisfactorygame.com
-version: 1
+version: 2
 color: "#e8923a"
 verified: true
 runtime: { steamcmd: true }
@@ -50,7 +50,7 @@ variables:
     type: bool
     default: "true"
 ports:
-  - { name: game, protocol: both, default: 7777 }
+  - { name: game, protocol: both, default: 7777, listens: both }
   - { name: reliable, protocol: tcp, default: 8888 }
 limits: { memory_mb: 8192, disk_mb: 20480 }
 install:

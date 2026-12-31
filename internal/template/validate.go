@@ -217,6 +217,18 @@ func (t Template) checkPorts(c *checker, known map[string]bool) {
 		if i == 0 && p.Internal {
 			c.add(at+".internal", "is not allowed on the first port, which players connect to")
 		}
+		if p.Listens != "" {
+			c.oneOf(at+".listens", p.Listens, "tcp", "udp", "both")
+			if p.Protocol != "both" && p.Listens != p.Protocol {
+				c.add(at+".listens", "must be %s like the protocol of the port, or be left out", p.Protocol)
+			}
+			if t.Ready.Regex == "" {
+				c.add(at+".listens", "needs ready.regex, which tells when to look")
+			}
+		}
+		if p.MustBeFree && p.Protocol == "udp" {
+			c.add(at+".must_be_free", "is only for tcp: udp has no connections that could be left over")
+		}
 		switch {
 		case p.Offset == 0:
 		case i == 0:

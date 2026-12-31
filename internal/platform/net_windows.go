@@ -7,3 +7,6 @@ const (
 	ErrRefused = windows.WSAECONNREFUSED
 	ErrReset   = windows.WSAECONNRESET
 )
+
+// ErrInUse is why a port cannot be opened when it is taken.
+const ErrInUse = windows.WSAEADDRINUSE

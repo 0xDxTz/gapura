@@ -4,7 +4,7 @@ game: Rust
 category: survival
 description: The official server for Facepunch's survival game. The first start builds the map and takes several minutes.
 website: https://wiki.facepunch.com/rust/Creating-a-server
-version: 1
+version: 2
 color: "#cd412b"
 verified: true
 runtime: { steamcmd: true }
@@ -74,7 +74,7 @@ variables:
     min: 8
     pattern: '[A-Za-z0-9._-]+'
 ports:
-  - { name: game, protocol: udp, default: 28015 }
+  - { name: game, protocol: udp, default: 28015, listens: udp }
   - { name: query, protocol: udp, default: 28017 }
   - { name: rcon, protocol: tcp, default: 28016, internal: true }
   - { name: app, protocol: tcp, default: 28082 }

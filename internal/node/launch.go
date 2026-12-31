@@ -165,6 +165,11 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 		return fail(err)
 	}
 	conf.Argv = s.n.drv.Wrap(unit, argv)
+	if !install { // last, so that nothing slow follows
+		if err := s.awaitPorts(ctx, spec); err != nil {
+			return fail(err)
+		}
+	}
 	return unit, conf, nil
 }
 

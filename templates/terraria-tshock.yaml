@@ -4,7 +4,7 @@ game: Terraria
 category: sandbox
 description: Terraria with accounts, permissions, anti-cheat and plugins. On the first start the console shows a /setup code; type it in the game to become the owner.
 website: https://tshock.co
-version: 1
+version: 2
 color: "#3f7fb5"
 verified: true
 variables:
@@ -65,7 +65,7 @@ variables:
     type: string
     max: 100
 ports:
-  - { name: game, protocol: tcp, default: 7777 }
+  - { name: game, protocol: tcp, default: 7777, listens: tcp }
 limits: { memory_mb: 2048, disk_mb: 3072 }
 install:
   script: |

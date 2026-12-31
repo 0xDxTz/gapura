@@ -4,7 +4,7 @@ game: Project Zomboid
 category: survival
 description: The official server. Settings, sandbox rules and saves are in the Zomboid directory; the console takes admin commands.
 website: https://pzwiki.net/wiki/Dedicated_server
-version: 1
+version: 2
 color: "#8c3b32"
 verified: true
 runtime: { steamcmd: true }
@@ -67,7 +67,7 @@ variables:
     description: The Mod ID shown on each workshop page, separated by semicolons.
     type: string
 ports:
-  - { name: game, protocol: udp, default: 16261 }
+  - { name: game, protocol: udp, default: 16261, listens: udp }
   - { name: direct, protocol: udp, default: 16262 }
 limits: { memory_mb: 8192, disk_mb: 16384 }
 install:

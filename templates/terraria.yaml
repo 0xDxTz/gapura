@@ -4,7 +4,7 @@ game: Terraria
 category: sandbox
 description: The official server, without mods. Creates its world on the first start and saves it when it stops.
 website: https://terraria.wiki.gg/wiki/Server
-version: 1
+version: 2
 color: "#4f9e4a"
 verified: true
 variables:
@@ -80,7 +80,7 @@ variables:
     default: "1"
     required: true
 ports:
-  - { name: game, protocol: tcp, default: 7777 }
+  - { name: game, protocol: tcp, default: 7777, listens: tcp }
 limits: { memory_mb: 1536, disk_mb: 2048 }
 install:
   script: |

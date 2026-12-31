@@ -4,7 +4,7 @@ game: "Minecraft: Java Edition"
 category: minecraft
 description: Lightweight mod loader for Java Edition. Put mods into the mods folder; players need most of them too.
 website: https://fabricmc.net
-version: 3
+version: 4
 color: "#a8916a"
 systems: [linux, macos, windows]
 verified: true
@@ -86,7 +86,7 @@ variables:
     type: bool
     default: "true"
 ports:
-  - { name: game, protocol: tcp, default: 25565 }
+  - { name: game, protocol: tcp, default: 25565, listens: tcp }
 limits: { memory_mb: 3072, disk_mb: 10240 }
 install:
   script: |

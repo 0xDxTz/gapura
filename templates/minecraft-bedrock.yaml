@@ -4,7 +4,7 @@ game: "Minecraft: Bedrock Edition"
 category: minecraft
 description: The official server for players on phones, consoles and Windows.
 website: https://www.minecraft.net/download/server/bedrock
-version: 2
+version: 3
 color: "#6b7f8f"
 systems: [linux, windows]
 verified: true
@@ -81,8 +81,9 @@ variables:
     type: string
     pattern: '[0-9a-fA-F.:]+'
 ports:
-  # Players connect over TCP and then play over UDP on the same number.
-  - { name: game, protocol: both, default: 19132 }
+  # Players connect over TCP and then play over UDP on the same number, which is only opened when somebody comes. When
+  # the TCP port has connections left from the last run, the server cannot open it, says nothing and starts all the same.
+  - { name: game, protocol: both, default: 19132, listens: tcp, must_be_free: true }
 limits: { memory_mb: 2048, disk_mb: 5120 }
 install:
   script: |

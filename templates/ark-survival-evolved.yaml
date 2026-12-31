@@ -4,7 +4,7 @@ game: "ARK: Survival Evolved"
 category: survival
 description: The native Linux server of the original ARK. Survival Ascended has none. With an admin password the console takes admin commands.
 website: https://ark.wiki.gg/wiki/Dedicated_server_setup
-version: 1
+version: 2
 color: "#3e8e7e"
 verified: true
 runtime: { steamcmd: true }
@@ -60,7 +60,7 @@ variables:
     type: bool
     default: "true"
 ports:
-  - { name: game, protocol: udp, default: 7777 }
+  - { name: game, protocol: udp, default: 7777, listens: udp }
   - { name: raw, protocol: udp, default: 7778, offset: 1 }
   - { name: query, protocol: udp, default: 27015 }
   - { name: rcon, protocol: tcp, default: 27020, internal: true }

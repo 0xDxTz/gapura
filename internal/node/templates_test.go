@@ -16,10 +16,13 @@ import (
 )
 
 // Installs, starts and stops every template that says it runs on this system,
-// macOS or Windows. On Linux the workflow "Verify templates" does more.
+// macOS or Windows. On Linux the workflow "Verify templates" does more. The
+// second start is on ports where somebody was connected a moment ago, and has to
+// open what the template promises all the same.
 func TestRealTemplates(t *testing.T) {
-	if os.Getenv("GAPURA_TEST_TEMPLATES") == "" || os.Getenv("GAPURA_TEST_MINECRAFT_EULA") != "true" {
-		t.Skip("set GAPURA_TEST_TEMPLATES=1 and GAPURA_TEST_MINECRAFT_EULA=true to download and run many real servers")
+	only := strings.Fields(os.Getenv("GAPURA_TEST_TEMPLATES"))
+	if len(only) == 0 || os.Getenv("GAPURA_TEST_MINECRAFT_EULA") != "true" {
+		t.Skip("set GAPURA_TEST_TEMPLATES=1, or to some ids, and GAPURA_TEST_MINECRAFT_EULA=true to download and run many real servers")
 	}
 	catalog, err := template.Catalog()
 	if err != nil {
@@ -28,7 +31,7 @@ func TestRealTemplates(t *testing.T) {
 	h := start(t, t.TempDir(), driver.Process)
 	defer h.finish()
 	for i, tpl := range catalog {
-		if !tpl.RunsOn(platform.Name) {
+		if !tpl.RunsOn(platform.Name) || only[0] != "1" && !slices.Contains(only, tpl.ID) {
 			continue
 		}
 		t.Run(tpl.ID, func(t *testing.T) {
@@ -48,7 +51,7 @@ func TestRealTemplates(t *testing.T) {
 				}
 			}
 			h.must("PUT", "/v1/servers/"+id, sp)
-			h.must("POST", "/v1/servers/"+id+"/install", nodeapi.InstallRequest{StartAfter: true})
+			h.must("POST", "/v1/servers/"+id+"/install", nodeapi.InstallRequest{})
 			s, _ := h.n.server(id)
 			reach := func(want string, patience time.Duration) {
 				t.Helper()
@@ -59,7 +62,31 @@ func TestRealTemplates(t *testing.T) {
 					}
 				}
 			}
+			reach(offline, 6*time.Minute)
+			h.power(id, "start") // may take minutes to create a world
 			reach(running, 6*time.Minute)
+			h.power(id, "stop")
+			reach(offline, 2*time.Minute)
+			for _, p := range sp.Ports {
+				if p.Protocol != "udp" && platform.Name != platform.Windows { // it does not mind there
+					leaveConnection(t, p.Port)
+				}
+			}
+			begin := time.Now()
+			h.power(id, "start")
+			reach(running, 6*time.Minute)
+			t.Logf("ready %s after somebody was connected", time.Since(begin).Round(time.Second)) // Linux forgets it after 60 s
+			eventually(t, "its ports to be open", func() bool {
+				for _, p := range sp.Ports {
+					want := tpl.Ports[slices.IndexFunc(tpl.Ports, func(o template.Port) bool { return o.Name == p.Name })].Listens
+					for _, protocol := range protocols(want) {
+						if open, known := listens(t.Context(), protocol, p.Port); want != "" && known && !open {
+							return false
+						}
+					}
+				}
+				return true
+			}, func() string { return strings.Join(h.log(id), "\n") })
 			h.power(id, "stop")
 			reach(offline, 2*time.Minute)
 			if log := h.log(id); slices.ContainsFunc(log, func(l string) bool { return strings.Contains(l, "killing it") }) {

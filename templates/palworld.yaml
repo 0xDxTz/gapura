@@ -4,7 +4,7 @@ game: Palworld
 category: survival
 description: The official server for up to 32 players. Type save, players, announce or stop in the console once an admin password is set.
 website: https://docs.palworldgame.com
-version: 1
+version: 2
 color: "#2f9fd0"
 verified: true
 runtime: { steamcmd: true }
@@ -45,7 +45,7 @@ variables:
     type: bool
     default: "false"
 ports:
-  - { name: game, protocol: udp, default: 8211 }
+  - { name: game, protocol: udp, default: 8211, listens: udp }
   - { name: query, protocol: udp, default: 27015 }
   - { name: rest, protocol: tcp, default: 8212, internal: true }
 limits: { memory_mb: 16384, disk_mb: 20480 }
