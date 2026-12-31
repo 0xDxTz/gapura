@@ -7,6 +7,7 @@ import (
 
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 func TestInvite(t *testing.T) {
@@ -93,4 +94,48 @@ func TestNodesCannotWriteInvitations(t *testing.T) {
 	if i.Address != "192.0.2.1:27015" || i.Version != "" || i.Reach == "proven" || i.ProblemPort != 0 {
 		t.Errorf("%+v", i)
 	}
+}
+
+// An open port is not enough for Bedrock, and the API says so, not only the page.
+func TestInviteToBedrock(t *testing.T) {
+	e := start(t, true)
+	req := api.CreateServerRequest{Name: "pocket", TemplateID: "minecraft-bedrock", Limits: template.Limits{MemoryMB: 256}, Variables: map[string]string{"EULA": "true"}}
+	var d api.ServerDetail
+	e.admin.must(201, "POST", "/api/servers", req, &d)
+	e.eventually("installed", func() bool { return e.state(d.ID) == "offline" })
+	path, at := "/api/servers/"+d.ID, time.Now().UTC()
+	router := api.PortStatus{State: "open", ExternalIP: "8.8.4.4"}
+	e.node.set(d.ID, "running")
+	e.node.emit(nodeapi.Event{Type: "network", NodeNetwork: &api.NodeNetwork{LocalIP: "192.168.1.5", Router: router}})
+	e.node.emit(nodeapi.Event{Type: "network", ServerID: d.ID, Network: &nodeapi.ServerNetwork{Router: router, OutsideAt: &at}})
+	var i api.Invite
+	e.eventually("the way through the router", func() bool {
+		i = api.Invite{}
+		e.admin.must(200, "GET", path+"/invite", nil, &i)
+		return i.Way == "router"
+	})
+	if i.Reach != "unlikely" || i.Problem != "public_ip" || i.PublicIP != "8.8.4.4" || i.Proof != nil || i.Steps[0] != "public_ip" {
+		t.Errorf("%+v", i)
+	}
+
+	told := func(ip string) api.Invite {
+		t.Helper()
+		e.admin.must(200, "PATCH", path, api.UpdateServerRequest{Variables: map[string]string{"PUBLIC_IP": ip}}, nil)
+		var i api.Invite
+		e.admin.must(200, "GET", path+"/invite", nil, &i)
+		return i
+	}
+	if i := told("8.8.8.8"); i.Problem != "public_ip_changed" || i.PublicIP != "8.8.4.4" {
+		t.Errorf("%+v", i)
+	}
+	if i := told("8.8.4.4"); i.Reach != "proven" || i.Problem != "" {
+		t.Errorf("%+v", i)
+	}
+
+	on := true
+	if err := e.admin.must(409, "PATCH", path, api.UpdateServerRequest{Relay: &on}, nil); !strings.Contains(err.Message, "relay") {
+		t.Errorf("%+v", err)
+	}
+	other := e.server(e.admin, "other")
+	e.admin.must(200, "PATCH", "/api/servers/"+other.ID, api.UpdateServerRequest{Relay: &on}, nil)
 }

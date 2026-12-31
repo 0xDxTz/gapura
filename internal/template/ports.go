@@ -58,6 +58,13 @@ func (t Template) WithPortsOf(newer Template) Template {
 	return t
 }
 
+// Bedrock tells whether this is a server of Minecraft: Bedrock Edition, whoever
+// wrote the template. Its players connect over TCP, and the server then names the
+// addresses where it listens for them over UDP. So a connection over TCP is no
+// proof that somebody got in, a server behind a router has to be told its public
+// address, and a relay, which passes on ports of its own, cannot help.
+func (t Template) Bedrock() bool { return t.Query != nil && t.Query.Type == "bedrock" }
+
 // Follows tells whether the port keeps a fixed distance to the first one.
 func (t Template) Follows(name string) bool {
 	return slices.ContainsFunc(t.Ports, func(p Port) bool { return p.Name == name && p.Offset != 0 })

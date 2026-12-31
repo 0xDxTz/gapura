@@ -83,6 +83,60 @@ func TestJudge(t *testing.T) {
 	}
 }
 
+// The server of Bedrock tells players itself where to go on over UDP. So an
+// open TCP port is no proof, and the public address has to be in its settings.
+func TestJudgeBedrock(t *testing.T) {
+	now := time.Now()
+	hour := now.Add(-time.Hour)
+	const here, before = "8.8.4.4", "8.8.8.8"
+	open := nodeapi.ServerNetwork{Router: api.PortStatus{State: "open", ExternalIP: here}, OutsideAt: &hour}
+	home := func(told string) *bedrock { return &bedrock{local: "192.168.1.5", told: told, setting: true} }
+	seen := nodeapi.ServerNetwork{OutsideAt: &hour}
+	for name, c := range map[string]struct {
+		f                    facts
+		reach, problem, tell string
+		steps                []string
+	}{
+		"somebody connected, nobody got in": {facts{host: "192.168.1.5", openPorts: true, net: open, bedrock: home("")}, "unlikely", "public_ip", here, []string{"public_ip"}},
+		"nobody tried yet": {facts{host: "192.168.1.5", openPorts: true, net: nodeapi.ServerNetwork{Router: open.Router}, bedrock: home("")},
+			"unlikely", "public_ip", here, []string{"public_ip", "friend", "firewall"}},
+		"told, and somebody connected":   {facts{host: "192.168.1.5", openPorts: true, net: open, bedrock: home(here)}, "proven", "", here, nil},
+		"the address of last week":       {facts{host: "192.168.1.5", openPorts: true, net: open, bedrock: home(before)}, "unlikely", "public_ip_changed", here, []string{"public_ip"}},
+		"told the address at home":       {facts{host: "192.168.1.5", openPorts: true, net: open, bedrock: home("192.168.1.5")}, "unlikely", "public_ip", here, []string{"public_ip"}},
+		"told its IPv6 address":          {facts{host: "192.168.1.5", openPorts: true, net: open, bedrock: home("2001:4860:4860::8888")}, "proven", "", here, nil},
+		"told, but not restarted":        {facts{host: "192.168.1.5", openPorts: true, net: open, bedrock: &bedrock{"192.168.1.5", here, true, true}}, "unverified", "public_ip_restart", here, []string{"restart"}},
+		"forwarded by hand":              {facts{host: here, net: seen, bedrock: home("")}, "unlikely", "public_ip", here, []string{"public_ip"}},
+		"a name, address unknown":        {facts{host: "home.example.com", net: seen, bedrock: home("")}, "unlikely", "public_ip", "", []string{"public_ip"}},
+		"a name, told something":         {facts{host: "home.example.com", net: seen, bedrock: home(before)}, "proven", "", "", nil},
+		"the router knows it":            {facts{host: "home.example.com", openPorts: true, net: open, bedrock: home(before)}, "unlikely", "public_ip_changed", here, []string{"public_ip"}},
+		"the port is closed as well":     {facts{host: here, check: check{here + ":19132", false, hour}, bedrock: home("")}, "unlikely", "closed", here, []string{"firewall", "open_ports", "forward", "public_ip", "rented"}},
+		"the machine is public itself":   {facts{host: here, net: seen, bedrock: &bedrock{local: here, setting: true}}, "proven", "", "", nil},
+		"where it stands is not known":   {facts{host: here, net: seen, bedrock: &bedrock{setting: true}}, "unverified", "", "", nil},
+		"a template without the setting": {facts{host: here, net: seen, bedrock: &bedrock{local: "10.0.0.4"}}, "unverified", "", "", nil},
+
+		// No relay is ever offered, although there is one.
+		"nothing done yet":       {facts{host: "192.168.1.5", relays: true, bedrock: home("")}, "unlikely", "lan", "", []string{"open_ports", "forward", "host", "rented"}},
+		"shared by the provider": {facts{host: "192.168.1.5", relays: true, openPorts: true, net: nodeapi.ServerNetwork{Router: api.PortStatus{State: "cgnat"}}, bedrock: home("")}, "unlikely", "cgnat", "", []string{"provider", "rented"}},
+		"published through one": {facts{host: "192.168.1.5", relay: true, relays: true, bedrock: home(here),
+			net: nodeapi.ServerNetwork{Relay: nodeapi.RelayPort{State: "open", Host: "vps.example.com", Port: 30001, OutsideAt: &hour}}}, "unlikely", "relay_game", "", []string{"relay_leave"}},
+	} {
+		c.f.port, c.f.now = 19132, now
+		v := judge(c.f)
+		if v.reach != c.reach || v.problem != c.problem || v.publicIP != c.tell || !slices.Equal(v.steps, c.steps) {
+			t.Errorf("%s: got %s %q %q %q, want %s %q %q %q", name, v.reach, v.problem, v.publicIP, v.steps, c.reach, c.problem, c.tell, c.steps)
+		}
+		if (v.reach == "proven") != (v.proof != nil) {
+			t.Errorf("%s: %s with proof %v", name, v.reach, v.proof)
+		}
+		// What the server list says must not depend on the game.
+		plain := c.f
+		plain.bedrock = nil
+		if got, want := v.address(), judge(plain).address(); got != want {
+			t.Errorf("%s: %s, elsewhere %s", name, got, want)
+		}
+	}
+}
+
 func TestOutside(t *testing.T) {
 	for _, c := range []struct {
 		from, local, own string

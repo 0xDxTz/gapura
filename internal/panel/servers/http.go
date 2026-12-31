@@ -456,6 +456,9 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 	if err != nil {
 		return err
 	}
+	if req.Relay != nil && *req.Relay && !c.srv.Relay && t.Bedrock() {
+		return httpx.Conflict("Minecraft: Bedrock Edition cannot be played through a relay.")
+	}
 	fields := map[string]string{}
 	if req.Name != nil {
 		name, msg := httpx.CleanName(*req.Name)

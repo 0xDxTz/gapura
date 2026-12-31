@@ -18,6 +18,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/panel/httpx"
 	"github.com/0xDxTz/gapura/internal/panel/nodes"
 	"github.com/0xDxTz/gapura/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/template"
 )
 
 // This file answers "what do I send my friends?" The rule for all of it: never
@@ -28,6 +29,8 @@ const (
 	proofLasts   = 24 * time.Hour
 	checkTimeout = 4 * time.Second
 	checkEvery   = 10 * time.Second // for one server
+
+	publicIPVariable = "PUBLIC_IP" // of the template for Bedrock
 )
 
 // facts is everything the verdict depends on.
@@ -40,6 +43,16 @@ type facts struct {
 	net       nodeapi.ServerNetwork
 	check     check
 	now       time.Time
+	bedrock   *bedrock // for that game only
+}
+
+// bedrock is what matters because this server names its own addresses to its
+// players, see template.Template.Bedrock.
+type bedrock struct {
+	local   string // address of the machine in its network; "" = not known
+	told    string // the public address in the settings of the server
+	setting bool   // there is such a setting
+	restart bool   // the running game does not have the saved settings yet
 }
 
 // check is how the panel's own try from outside ended.
@@ -54,6 +67,7 @@ type verdict struct {
 	port                      int
 	steps                     []string
 	proof                     *api.InviteProof
+	publicIP                  string // to enter in the settings
 }
 
 func (v verdict) address() string { return nodes.Address(v.host, strconv.Itoa(v.port)) }
@@ -61,9 +75,16 @@ func (v verdict) address() string { return nodes.Address(v.host, strconv.Itoa(v.
 // judge has no side effects and asks nobody.
 func judge(f facts) verdict {
 	if f.relay {
-		return judgeRelay(f)
+		v := judgeRelay(f)
+		if f.bedrock != nil {
+			v.reach, v.problem, v.steps, v.proof = "unlikely", "relay_game", []string{"relay_leave"}, nil
+		}
+		return v
 	}
 	v := judgeDirect(f)
+	if f.bedrock != nil {
+		v = judgeBedrock(f, v)
+	}
 	if v.reach == "proven" || v.problem == "searching" || v.problem == "no_address" || v.problem == "offline" {
 		return v
 	}
@@ -73,8 +94,10 @@ func judge(f facts) verdict {
 		step, at = "relay", min(1, at)
 	}
 	switch {
-	case v.reach == "unverified" && v.problem == "":
+	case v.reach == "unverified" && v.problem == "", strings.HasPrefix(v.problem, "public_ip"):
 		return v
+	case f.bedrock != nil:
+		step, at = "rented", len(v.steps)
 	case f.relays && (v.problem == "cgnat" || v.problem == "double_nat"):
 		at = 0
 	case v.problem == "closed":
@@ -180,6 +203,56 @@ func judgeDirect(f facts) verdict {
 	return v
 }
 
+// judgeBedrock corrects what was found out about the port: behind a router,
+// friends only get in when the server knows the public address.
+func judgeBedrock(f facts, v verdict) verdict {
+	local, err := netip.ParseAddr(f.bedrock.local)
+	if v.way == "local" || err == nil && !netguard.IsPrivate(local) && v.way != "router" {
+		return v // nobody elsewhere has an address yet, or the machine has a public one itself
+	}
+	if (err != nil && v.way != "router") || !f.bedrock.setting {
+		if f.bedrock.told == "" && v.reach == "proven" { // the port is open, and more is not known
+			v.reach, v.proof = "unverified", nil
+		}
+		return v
+	}
+	v.publicIP = publicIP(v.host, f.net.Router.ExternalIP)
+	now, _ := netip.ParseAddr(v.publicIP)
+	told, _ := netip.ParseAddr(f.bedrock.told)
+	now, told = now.Unmap(), told.Unmap()
+	problem := ""
+	switch {
+	case !told.IsValid() || netguard.IsPrivate(told):
+		problem = "public_ip"
+	case now.IsValid() && now.Is4() == told.Is4() && now != told:
+		problem = "public_ip_changed"
+	case f.bedrock.restart:
+		// It may be another setting that waits for the restart, so nothing is claimed.
+		v.reach, v.problem, v.proof, v.steps = "unverified", "public_ip_restart", nil, []string{"restart"}
+		return v
+	default:
+		return v
+	}
+	if v.problem == "closed" { // first things first
+		v.steps = append(v.steps, "public_ip")
+		return v
+	}
+	v.reach, v.problem, v.proof = "unlikely", problem, nil
+	v.steps = append([]string{"public_ip"}, v.steps...)
+	return v
+}
+
+// publicIP is the first public IP address: that friends type, or that the
+// router has when they type a name.
+func publicIP(hosts ...string) string {
+	for _, s := range hosts {
+		if a, err := netip.ParseAddr(s); err == nil && !netguard.IsPrivate(a) {
+			return a.Unmap().String()
+		}
+	}
+	return ""
+}
+
 func routerSteps(state string) []string {
 	switch state {
 	case "none", "refused":
@@ -208,7 +281,18 @@ func localName(host string) bool {
 	return slices.ContainsFunc([]string{".local", ".lan", ".home", ".internal", ".home.arpa", ".localdomain"}, func(end string) bool { return strings.HasSuffix(host, end) })
 }
 
-// facts gathers what is known right now.
+// bedrockFacts is nil for other games.
+func (s *Service) bedrockFacts(srv store.Server, t template.Template, restart bool) *bedrock {
+	if !t.Bedrock() {
+		return nil
+	}
+	home, _ := s.Nodes.Network(srv.NodeID)
+	return &bedrock{local: home.LocalIP, told: strings.TrimSpace(srv.Variables[publicIPVariable]), restart: restart,
+		setting: slices.ContainsFunc(t.Variables, func(v template.Variable) bool { return v.Key == publicIPVariable })}
+}
+
+// facts gathers what is known right now, but for what depends on the game: that
+// changes the verdict, never the address.
 func (s *Service) facts(srv store.Server) facts {
 	f := facts{host: srv.PublicHost, openPorts: srv.NodeOpensPorts, relay: srv.Relay, relays: s.Nodes.RelayFor(srv), now: time.Now()}
 	if len(srv.Ports) > 0 {
@@ -261,8 +345,9 @@ func (s *Service) invite(w http.ResponseWriter, c call) error {
 	}
 	state, _, node := s.view(srv)
 	f := s.facts(srv)
+	f.bedrock = s.bedrockFacts(srv, tpl, state == "running" && node.RestartNeeded)
 	v := judge(f)
-	out := api.Invite{Address: v.address(), Relay: f.relay, RelayReady: f.relays, Game: tpl.Game, Version: node.GameVersion, Way: v.way, Reach: v.reach, Proof: v.proof,
+	out := api.Invite{Address: v.address(), Relay: f.relay, RelayReady: f.relays && f.bedrock == nil, PublicIP: v.publicIP, Game: tpl.Game, Version: node.GameVersion, Way: v.way, Reach: v.reach, Proof: v.proof,
 		Problem: v.problem, Steps: v.steps, Ports: []api.ServerPort{}, NodeID: srv.NodeID, NodeName: srv.NodeName,
 		Up: state == "running" || state == "sleeping", Checkable: s.checkable(srv, v)}
 	if out.Steps == nil {

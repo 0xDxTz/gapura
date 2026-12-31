@@ -10,6 +10,7 @@ export const server: Record<string, string> = {
   'Sign in to continue.': 'Masuk untuk melanjutkan.',
   'Too many attempts. Wait a minute and try again.': 'Terlalu banyak percobaan. Tunggu semenit, lalu coba lagi.',
   'Only an admin can do this.': 'Hanya admin yang bisa melakukan ini.',
+  'Minecraft: Bedrock Edition cannot be played through a relay.': 'Minecraft: Bedrock Edition tidak bisa dimainkan lewat relay.',
   'You need the %q permission on this server.': 'Kamu perlu izin {1} di server ini.',
   'Node %q is not connected.': 'Node {1} tidak tersambung.',
 

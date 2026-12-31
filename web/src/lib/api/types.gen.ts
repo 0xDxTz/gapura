@@ -360,6 +360,13 @@ export interface Invite {
    * 	relay_missing     there is none to use
    * 	relay_closed      the port did not answer from the internet; probably its firewall
    * 	relay_lan         its address is not a public one
+   * 	relay_game        this game cannot be played through any relay
+   * And for games that tell players themselves where to go (Minecraft: Bedrock
+   * Edition), when the machine is behind a router:
+   * 	public_ip          the server was not told its public address, so friends
+   * 	                   reach it but do not get in
+   * 	public_ip_changed  it was told another one than the router has now
+   * 	public_ip_restart  it was told, but has not been restarted since
    */
   problem?: string;
   problem_port?: number /* int */;
@@ -378,10 +385,18 @@ export interface Invite {
    * 	relay_setup set up a relay (admin)
    * 	relay_firewall allow the public port on the relay's machine
    * 	relay_look  look at the relay (admin)
+   * 	relay_leave turn off Relay for this server (admin)
+   * 	public_ip   enter PublicIP in the variable PUBLIC_IP and restart the server
+   * 	restart     restart the server
+   * 	rented      run the server on a machine with a public address
    */
   steps: string[];
   ports: ServerPort[]; // that players need
   local_ip?: string;
+  /**
+   * PublicIP goes with the step public_ip. "" = not known.
+   */
+  public_ip?: string;
   node_id: string;
   node_name: string;
   /**
