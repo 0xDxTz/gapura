@@ -12,7 +12,7 @@ const highest = Math.max(...others)
   <div class="wrap ground">
     <div class="head">
       <h2>{t.title(Math.min(...others), highest)}</h2>
-      <p class="lead">{t.lead}</p>
+      <p class="lead" set:html={rich(t.lead)} />
     </div>
     {t.stacks.map((s, i) => (
       <div class:list={['stack', { own: i === 0, tower: s.parts.length === highest }]}>

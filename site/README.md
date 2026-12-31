@@ -16,6 +16,8 @@ cd site && npm run preview
 | `src/i18n/en.ts`, `id.ts` | every word. Both files have the same keys, or `npm run check` fails |
 | `src/components/` | one file for each section, in the order of `Landing.astro` |
 | `src/lib/` | the only JavaScript: theme, copy buttons, the demo inside the page, and the emblem one can type |
+| `src/data/platforms.ts` | where Gapura runs: the row under the headline, the comparison and the description for search engines. A finished port is one word here, then a look over `install` in the copy |
+| `src/data/compare.ts` | who is in the comparison. The words are in `compare` of the copy, one cell for each aspect; the page shows one panel beside Gapura at a time |
 | `src/data/benchmark.json` | measured numbers; the text around the charts is computed from them |
 | `src/data/shots.json`, `public/shots/` | screenshots `<name>-<dark or light>-<en or id>.avif` and `.webp` |
 | `scripts/` | cuts the fonts, draws the social image, adds the demo, allows only our own scripts, checks links and size |
@@ -64,7 +66,8 @@ SITE_URL=https://0xdxtz.github.io SITE_BASE=/gapura SITE_PUBLIC=1 make site
 - [ ] The commands of the page were run once on a fresh machine, as a user and with `sudo`.
 - [ ] `benchmark.json` has `"sample": false`, and `docs/benchmarks.md` is on `main`.
 - [ ] All screenshots exist and show the current interface.
-- [ ] `docs/comparison.md` was checked again, and the dates on the page (`29 December 2026`) were updated.
+- [ ] `docs/comparison.md` was checked again, and the dates on the page (`29 December 2026` and `31 December 2026`) were updated.
+- [ ] After the first release from the public repository: the package `gapura` on ghcr.io is public, and `docs/install.md` no longer says to build the image.
 - [ ] The *Status* section says the same as the README.
 - [ ] Private vulnerability reporting is switched on, as `SECURITY.md` promises.
 - [ ] `SITE_URL=… SITE_PUBLIC=1 make site` succeeds, and the social image shows up when the address is pasted into a chat.

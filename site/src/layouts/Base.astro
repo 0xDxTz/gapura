@@ -3,21 +3,23 @@ import '../styles/site.css'
 import sans from '../generated/plus-jakarta-sans.woff2?url'
 import favicon from '../../../web/public/favicon.svg?url'
 import { LANGS, copy, type Lang } from '../i18n'
+import { operatingSystem, systems } from '../data/platforms'
 import { PUBLIC, REPO, at, page } from '../data/site'
 
 interface Props { lang: Lang; title?: string; plain?: boolean }
 const { lang, title, plain = false } = Astro.props
 const t = copy(lang)
 const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href : null)
+const description = t.meta.description(systems(lang))
 const canonical = plain ? null : absolute(page(lang))
 const social = absolute(at(`social-${lang}.png`))
 const app = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Gapura',
-  description: t.meta.description,
+  description,
   applicationCategory: 'UtilitiesApplication',
-  operatingSystem: 'Linux',
+  operatingSystem,
   license: 'https://spdx.org/licenses/MIT.html',
   downloadUrl: `${REPO}/releases`,
   sameAs: REPO,
@@ -33,7 +35,7 @@ const app = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title ?? t.meta.title}</title>
-    <meta name="description" content={t.meta.description} />
+    <meta name="description" content={description} />
     {(!PUBLIC || plain) && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#edf0ec" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e1412" media="(prefers-color-scheme: dark)" />
@@ -44,7 +46,7 @@ const app = {
     {canonical && <link rel="alternate" hreflang="x-default" href={absolute(page('en'))} />}
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title ?? t.meta.title} />
-    <meta property="og:description" content={t.meta.description} />
+    <meta property="og:description" content={description} />
     <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'id_ID'} />
     {canonical && <meta property="og:url" content={canonical} />}
     {social && (

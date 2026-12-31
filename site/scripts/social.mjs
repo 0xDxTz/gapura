@@ -42,7 +42,7 @@ const logo = '<path d="M14.2 2.5 11.6 6.4V10H8.8v4.7H6.2v5H3.8v4.8H1.5v5h12.7z"/
 
 for (const lang of ['en', 'id']) {
   const { [lang]: copy } = await import(`../src/i18n/${lang}.ts`)
-  const [first, second] = copy.meta.social
+  const lines = copy.meta.social
   const [l, r] = [W / 2 - open, W / 2 + open]
   const steps = [[0, 78], [98, 116], [196, 154]]
   const cloth = `M${l} 0H${r}V${steps[0][1]}H${r - 98}V${steps[1][1]}H${r - 196}V${steps[2][1]}H${l + 196}V${steps[1][1]}H${l + 98}V${steps[0][1]}H${l}z`
@@ -53,10 +53,9 @@ for (const lang of ['en', 'id']) {
     <path fill="${ink.ground}" d="${cloth}"/><path fill="url(#b)" d="${cloth}"/>
     <g transform="translate(${r} 14) scale(${scale})">${half}</g>
     <g transform="translate(${l} 14) scale(${-scale} ${scale})">${half}</g>
-    ${line(first, { y: 318, size: 77, weight: 700, tracking: -0.04, fill: '#eaf0ea' })}
-    ${line(second, { y: 402, size: 77, weight: 700, tracking: -0.04, fill: '#eaf0ea' })}
-    <g transform="translate(503 494) scale(1.55)" fill="#dcb25a">${logo}</g>
-    <g transform="translate(40 0)">${line('Gapura', { y: 533, size: 40, weight: 700, tracking: -0.025, fill: '#eaf0ea' })}</g>
+    ${lines.map((text, i) => line(text, { y: 246 + i * 68, size: 66, weight: 700, tracking: -0.04, fill: '#eaf0ea' })).join('')}
+    <g transform="translate(503 514) scale(1.55)" fill="#dcb25a">${logo}</g>
+    <g transform="translate(40 0)">${line('Gapura', { y: 553, size: 40, weight: 700, tracking: -0.025, fill: '#eaf0ea' })}</g>
   </svg>`
   await sharp(Buffer.from(svg)).png({ palette: true, quality: 90 }).toFile(at(`public/social-${lang}.png`))
 }

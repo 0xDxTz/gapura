@@ -10,6 +10,10 @@ const t = copy(lang).home
     <div>
       <h2>{t.title}</h2>
       <p>{t.text}</p>
+      <dl>
+        {t.commands.map(([command, what]) => <div><dt set:html={rich(command!)} /><dd>{what}</dd></div>)}
+      </dl>
+      <p>{t.reach}</p>
       <p class="limit">{t.limit}</p>
     </div>
     <figure>
@@ -60,6 +64,20 @@ const t = copy(lang).home
   }
   h2 + p {
     margin-top: 24px;
+  }
+  dl {
+    margin-block: 24px;
+  }
+  dl div {
+    padding-block: 11px;
+    border-top: 1px solid var(--line);
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    font-size: var(--small);
+    color: var(--ink-2);
   }
   .limit {
     margin-top: 12px;

@@ -27,6 +27,10 @@ const source = `git clone ${REPO} gapura && cd gapura\nmake build\n./bin/gapura 
       </div>
     ))}
     <div class="way">
+      <h3>{t.docker.title}</h3>
+      <p set:html={rich(t.docker.text)} />
+    </div>
+    <div class="way">
       <p>{t.then}</p>
       <div>
         <p>{t.dry}</p>

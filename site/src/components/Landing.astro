@@ -12,25 +12,29 @@ import Install from './Install.astro'
 import Measured from './Measured.astro'
 import Moving from './Moving.astro'
 import Parts from './Parts.astro'
+import Proof from './Proof.astro'
 import Restart from './Restart.astro'
 import RootSleep from './RootSleep.astro'
 import Status from './Status.astro'
+import Steps from './Steps.astro'
 import Tools from './Tools.astro'
 const { lang } = Astro.props as { lang: Lang }
 ---
 
 <Base lang={lang}>
   <Hero lang={lang}>
+    <Proof lang={lang} />
+    <Steps lang={lang} />
+    <Games lang={lang} />
+    <Tools lang={lang} />
+    <RootSleep lang={lang} />
+    <Home lang={lang} />
+    <Restart lang={lang} />
+    <Emblems lang={lang} />
     <Parts lang={lang} />
     <Measured lang={lang} />
-    <Games lang={lang} />
-    <Restart lang={lang} />
-    <Home lang={lang} />
-    <RootSleep lang={lang} />
-    <Tools lang={lang} />
-    <Moving lang={lang} />
-    <Emblems lang={lang} />
     <Compare lang={lang} />
+    <Moving lang={lang} />
     <Status lang={lang} />
     <Install lang={lang} />
     <Contribute lang={lang} />
