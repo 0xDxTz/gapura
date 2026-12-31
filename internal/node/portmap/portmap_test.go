@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/0xDxTz/gapura/internal/node/portmap/igdtest"
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 )
 
 type rig struct {
@@ -128,6 +129,7 @@ func reach(network, addr string) string {
 }
 
 func TestOpensAndCloses(t *testing.T) {
+	platformtest.Loopback(t, "127.0.0.2")
 	for _, method := range []string{"upnp", "nat-pmp"} {
 		t.Run(method, func(t *testing.T) {
 			g := newRig(t, func(r *igdtest.Router) { r.PMP, r.UPnP = method == "nat-pmp", method == "upnp" })

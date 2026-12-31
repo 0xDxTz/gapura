@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"os"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -25,6 +26,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/node/portmap/igdtest"
 	"github.com/0xDxTz/gapura/internal/node/query"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 	"github.com/0xDxTz/gapura/internal/relay"
 	"github.com/0xDxTz/gapura/internal/template"
 	"github.com/0xDxTz/gapura/internal/tunnel"
@@ -96,6 +98,7 @@ func router(t *testing.T) *igdtest.Router {
 
 // From switching it on to playing from outside, sleeping and waking included.
 func TestRouterFollowsTheServer(t *testing.T) {
+	platformtest.Loopback(t, "127.0.0.2")
 	r := router(t)
 	dir := t.TempDir()
 	h := atHome(t, dir, r)
@@ -184,7 +187,7 @@ func TestSettingsSurvive(t *testing.T) {
 	h.must("POST", "/v1/sync", nodeapi.SyncRequest{Settings: &nodeapi.NodeSettings{OpenPorts: true}})
 	h.must("POST", "/v1/sync", nodeapi.SyncRequest{}) // an older panel says nothing about it
 	h.leave()
-	if i, err := os.Stat(h.n.path("settings.json")); err != nil || i.Mode().Perm() != 0o600 {
+	if i, err := os.Stat(h.n.path("settings.json")); err != nil || runtime.GOOS != "windows" && i.Mode().Perm() != 0o600 {
 		t.Errorf("%v %v", i, err)
 	}
 	h = atHome(t, dir, r)
@@ -199,6 +202,9 @@ func TestSettingsSurvive(t *testing.T) {
 }
 
 func TestSeesWhoComesFromOutside(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("only Linux tells who is connected")
+	}
 	h := start(t, t.TempDir(), driver.Process)
 	defer h.finish()
 	outside := netip.MustParseAddr("127.0.0.9")
@@ -265,6 +271,7 @@ func (w *watch) waitRelay(t *testing.T, id, want string) nodeapi.RelayPort {
 }
 
 func TestWakesThroughARelay(t *testing.T) {
+	platformtest.Loopback(t, "127.0.0.9")
 	panel, e := exit(t, 22450)
 	h := startWith(t, Options{DataDir: t.TempDir(), Driver: driver.Process, Panel: panel})
 	defer func() { h.finish() }()
@@ -330,6 +337,7 @@ func TestWakesThroughARelay(t *testing.T) {
 // The relay says where players connect, and the node tries that address. One in
 // the wrong hands must not send it to the other machines at home.
 func TestTriesNothingAtHome(t *testing.T) {
+	platformtest.Loopback(t, "127.0.0.2")
 	const port = 22480
 	for name, home := range map[string]bool{"router": true, "relay": false} {
 		t.Run(name, func(t *testing.T) {

@@ -147,6 +147,8 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: desktop, path: dist }
       # The addresses of unix sockets are short, the usual temporary directory is not.
+      - name: More addresses, to play the friends who come from elsewhere
+        run: for ip in 127.0.0.{2..9} 127.0.1.{1..8} 127.0.2.{1..5} 127.0.3.{1..5}; do sudo ifconfig lo0 alias "$ip"; done
       - run: mkdir /tmp/t && TMPDIR=/tmp/t go test ./...
       - name: Install
         if: ${{ !cancelled() }}

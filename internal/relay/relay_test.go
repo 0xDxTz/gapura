@@ -24,6 +24,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 	"github.com/0xDxTz/gapura/internal/tunnel"
 )
 
@@ -227,6 +228,7 @@ func answers(network, to string) bool {
 }
 
 func TestTCP(t *testing.T) {
+	platformtest.Loopback(t, "127.0.1.1", "127.0.1.8")
 	r, g := newRig(t, nil), newEcho(t)
 	r.offer("a", Offer{ID: "a/game", Protocol: "tcp", Port: g.port})
 	to := r.public("a/game")
@@ -246,7 +248,9 @@ func TestTCP(t *testing.T) {
 	}
 	wg.Wait()
 	seen := g.visitors()
-	if len(seen) != 8 {
+	if runtime.GOOS == "darwin" { // no stand-in addresses there, docs/relay.md
+		seen = nil
+	} else if len(seen) != 8 {
 		t.Errorf("the game tells %d of 8 players apart: %v", len(seen), seen)
 	}
 	for _, ip := range seen {
@@ -262,6 +266,7 @@ func TestTCP(t *testing.T) {
 }
 
 func TestUDP(t *testing.T) {
+	platformtest.Loopback(t, "127.0.2.1", "127.0.2.5")
 	r, g := newRig(t, nil), newEcho(t)
 	r.offer("a", Offer{ID: "a/game", Protocol: "both", Port: g.port})
 	to := r.public("a/game")
@@ -440,6 +445,7 @@ func TestRevokedWhileConnecting(t *testing.T) {
 }
 
 func TestLimits(t *testing.T) {
+	platformtest.Loopback(t, "127.0.3.1", "127.0.3.5")
 	r, g := newRig(t, func(o *ExitOptions) { o.Limits = Limits{Ports: 2, Conns: 6, PerIP: 4, Mbit: 0} }), newEcho(t)
 	r.offer("a", Offer{ID: "a/1", Protocol: "tcp", Port: g.port}, Offer{ID: "a/2", Protocol: "udp", Port: g.port}, Offer{ID: "a/3", Protocol: "tcp", Port: g.port})
 	to := r.public("a/1")
