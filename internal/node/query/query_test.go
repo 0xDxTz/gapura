@@ -73,7 +73,7 @@ func TestMinecraft(t *testing.T) {
 			c.Write([]byte{b})
 		}
 	}()
-	check(t, "minecraft", portOf(t, ln.Addr()), &api.Players{Online: 3, Max: 20, Names: []string{"dxtz", "bob"}})
+	check(t, "minecraft", portOf(t, ln.Addr()), &api.Players{Online: 3, Max: 20, Names: []string{"dxtz", "bob"}, Version: "1.21"})
 }
 
 // udp answers each datagram with answer(request); nil is a lost packet.
@@ -106,7 +106,7 @@ func bedrockAnswer(text string) []byte {
 	return append(b, text...)
 }
 
-const sourceInfo = "\xff\xff\xff\xffI\x11name\x00map\x00folder\x00game\x00\x0a\x00\x05\x10\x02dl"
+const sourceInfo = "\xff\xff\xff\xffI\x11name\x00map\x00folder\x00game\x00\x0a\x00\x05\x10\x02dl\x00\x011.40.4.1/14041\x00"
 
 func TestBedrockSurvivesALostPacket(t *testing.T) {
 	addr := udp(t, func(n int, _ []byte) []byte {
@@ -115,7 +115,7 @@ func TestBedrockSurvivesALostPacket(t *testing.T) {
 		}
 		return bedrockAnswer(`MCPE;Hi\; there;800;1.21;7;30;123;world`)
 	})
-	check(t, "bedrock", addr, &api.Players{Online: 7, Max: 30})
+	check(t, "bedrock", addr, &api.Players{Online: 7, Max: 30, Version: "1.21"})
 }
 
 func TestSourceWithChallenge(t *testing.T) {
@@ -238,7 +238,7 @@ func TestBedrockRemembersWhatWorked(t *testing.T) {
 		t.Error("one failure asks nothing else", err)
 	}
 	for range 3 { // the next one looks again, then stays with the ping
-		ask(api.Players{Online: 4, Max: 40})
+		ask(api.Players{Online: 4, Max: 40, Version: "1"})
 	}
 	if b.gets.Load() != 5 || b.pings.Load() != 3 {
 		t.Errorf("%d gets and %d pings", b.gets.Load(), b.pings.Load())
@@ -364,4 +364,13 @@ func FuzzParsers(f *testing.F) {
 		}
 		ReadVarint(bytes.NewReader(b))
 	})
+}
+
+func TestGameVersion(t *testing.T) {
+	for in, want := range map[string]string{"1.21.8": "1.21.8", "Paper 1.21.8": "1.21.8", "Velocity 1.7.2-1.21.8": "1.7.2-1.21.8", "24w14a": "24w14a",
+		"v0.12.1": "0.12.1", "§4Under maintenance": "", "Requires MC 1.8 / 1.21": "", "": "", "1.2\x00<b>": "", "1" + strings.Repeat("0", 60): ""} {
+		if got := GameVersion(in); got != want {
+			t.Errorf("%q gave %q, want %q", in, got, want)
+		}
+	}
 }

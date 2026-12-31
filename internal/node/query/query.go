@@ -14,6 +14,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -251,6 +252,9 @@ func ReadVarint(r io.ByteReader) (uint32, error) {
 
 func parseMinecraft(body []byte) (*api.Players, error) {
 	var s struct {
+		Version struct {
+			Name string `json:"name"`
+		} `json:"version"`
 		Players *struct {
 			Online int `json:"online"`
 			Max    int `json:"max"`
@@ -265,7 +269,7 @@ func parseMinecraft(body []byte) (*api.Players, error) {
 	if s.Players == nil { // the server hides them
 		return nil, errors.New("the server does not tell its players")
 	}
-	p := &api.Players{Online: s.Players.Online, Max: s.Players.Max}
+	p := &api.Players{Online: s.Players.Online, Max: s.Players.Max, Version: GameVersion(s.Version.Name)}
 	for _, e := range s.Players.Sample {
 		// Plugins use the sample for advertising lines.
 		if name := cleanName(e.Name); name != "" && !strings.ContainsAny(name, "§ ") && len(p.Names) < maxNames {
@@ -345,7 +349,7 @@ func parseBedrock(b []byte) (*api.Players, error) {
 	if err1 != nil || err2 != nil {
 		return nil, errMalformed
 	}
-	return &api.Players{Online: online, Max: limit}, nil
+	return &api.Players{Online: online, Max: limit, Version: GameVersion(f[3])}, nil
 }
 
 // ---------- Source engine and relatives, A2S_INFO ----------
@@ -383,7 +387,12 @@ func parseSource(b []byte) (*api.Players, error) {
 		return nil, errMalformed
 	}
 	// Bots are counted as players by the game, not by people.
-	return &api.Players{Online: max(int(b[2])-int(b[4]), 0), Max: int(b[3])}, nil
+	p := &api.Players{Online: max(int(b[2])-int(b[4]), 0), Max: int(b[3])}
+	if len(b) > 9 { // server type, system, password, anti-cheat, version
+		version, _, _ := bytes.Cut(b[9:], []byte{0})
+		p.Version = GameVersion(string(version))
+	}
+	return p, nil
 }
 
 // ask sends a datagram and returns the answer, trying once more when it got lost.
@@ -411,6 +420,17 @@ func ask(c net.Conn, msg []byte, deadline time.Time) ([]byte, error) {
 }
 
 func cleanName(s string) string { return clean(s, maxNameLen) }
+
+var version = regexp.MustCompile(`^(?:[A-Za-z+]+ )?v?([0-9][0-9A-Za-z.+_-]{0,31})$`)
+
+// GameVersion takes the number out of what a server calls its version, "Paper
+// 1.21.8" for example. Some show other text there; that is no version.
+func GameVersion(s string) string {
+	if m := version.FindStringSubmatch(clean(s, maxNameLen)); m != nil {
+		return m[1]
+	}
+	return ""
+}
 
 func clean(s string, limit int) string {
 	s = strings.Map(func(r rune) rune {

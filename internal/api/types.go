@@ -302,6 +302,9 @@ type Players struct {
 	Online int      `json:"online"`
 	Max    int      `json:"max"`
 	Names  []string `json:"names,omitempty"` // may be partial
+	// Version of the game, as it told together with its players. It travels in
+	// nodeapi.ServerStatus.
+	Version string `json:"-"`
 }
 
 type CreateServerRequest struct {
