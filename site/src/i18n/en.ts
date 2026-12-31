@@ -142,7 +142,7 @@ export const en = {
     ways: {
       home: ['Same house', 'They join with the address at home.'],
       port: ['Opened port', 'Gapura can ask your router to let players in.'],
-      relay: ['Relay', 'Behind any router, over a small rented server.'],
+      relay: ['Relay', 'Behind any router, over a small rented server. Not for Bedrock yet.'],
     },
     outside: 'Internet', inside: 'Your home', friend: 'Friend', router: 'Your router', computer: 'Your computer', relay: 'Relay',
   },

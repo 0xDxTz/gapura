@@ -13,7 +13,8 @@ const t = copy(lang).tools
 const { ui } = copy(lang)
 const paper = template('minecraft-paper')
 const survival = [{ id: 'survival', color: paper.color }]
-const said = t.log.slice(0, 9)
+// Enough to fill the console from the start.
+const said = Array.from({ length: 13 }, (_, i) => t.log[i % t.log.length]!)
 const at = (time: string) => { const [h, m] = time.split(':').map(Number); return (h! + m! / 60) / 24 }
 const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
 ---
@@ -576,6 +577,7 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     .log {
       height: 100%;
       min-height: 300px;
+      contain: size; /* or every new line would make the card, and with it the whole row, taller */
     }
   }
   @media (max-width: 639px) {

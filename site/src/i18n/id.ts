@@ -137,7 +137,7 @@ export const id: Copy = {
     ways: {
       home: ['Serumah', 'Cukup pakai alamat di jaringan rumah.'],
       port: ['Port terbuka', 'Gapura bisa meminta routermu meloloskan pemain.'],
-      relay: ['Relay', 'Kena CGNAT pun bisa, lewat server sewaan kecil.'],
+      relay: ['Relay', 'Kena CGNAT pun bisa, lewat server sewaan kecil. Bedrock belum.'],
     },
     outside: 'Internet', inside: 'Rumahmu', friend: 'Teman', router: 'Routermu', computer: 'Komputermu', relay: 'Relay',
   },
