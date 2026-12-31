@@ -9,8 +9,9 @@
   import { Form } from '$lib/form.svelte'
   import { i18n, t } from '$lib/i18n'
   import { events } from '$lib/live/events.svelte'
-  import type { LiveServer } from '$lib/live/servers.svelte'
+  import type { OpenServer } from '$lib/live/server.svelte'
   import { session } from '$lib/live/session.svelte'
+  import { power } from '$lib/server/power'
   import Button from '$ui/Button.svelte'
   import Copy from '$ui/Copy.svelte'
   import Dialog from '$ui/Dialog.svelte'
@@ -23,23 +24,46 @@
   import { untrack } from 'svelte'
   import { invitation, TONGUES, type Tongue } from './invitation'
   import InviteSteps from './InviteSteps.svelte'
+  import JoinChecks from './JoinChecks.svelte'
+  import JoinHow from './JoinHow.svelte'
+  import { addresses, bedrockVersion, guideFor, parts, type Facts, type Place } from './joining'
 
-  /** What to send to friends, and an honest answer to whether they can connect. */
-  let { server, onclose }: { server: LiveServer; onclose: () => void } = $props()
+  /** How to join, what to send to friends, and an honest answer to whether they can connect. */
+  let { server, onclose }: { server: OpenServer; onclose: () => void } = $props()
+  const live = $derived(server.live!)
 
   let invite = $state.raw<Invite | null>(null)
   let error = $state.raw<ApiError | null>(null)
   let tongue = $state<Tongue>(i18n.locale)
   let copied = $state(false)
   const admin = $derived(session.admin)
-  const message = $derived(invite ? invitation(tongue, server.info.name, invite) : '')
-  const home = $derived(
-    invite?.local_ip && invite.way !== 'local' && invite.ports[0] ? `${invite.local_ip}:${invite.ports[0].port}` : '',
-  )
+  const guide = $derived(guideFor(invite?.game ?? ''))
+  const known = $derived(invite ? addresses(invite) : {})
+  /** Those at home first while nobody else could join anyway. */
+  let chosen = $state<Place | null>(null)
+  const place = $derived<Place>(!invite || !known.home ? 'away' : (chosen ?? (known.away ? 'away' : 'home')))
+  const address = $derived(known[place] ?? '')
+  const typed = $derived(guide.apart && address ? parts(address) : null)
+  const message = $derived(invite && address ? invitation(tongue, live.info.name, { ...invite, address }, place) : '')
 
+  const facts = $derived.by((): Facts => {
+    const settings = server.detail?.variables ?? {}
+    const players = live.stats?.players
+    return {
+      place, guide, players,
+      port: Number(parts(address || invite!.address).port),
+      up: invite!.up,
+      answers: players ? true : server.silent ? false : undefined,
+      invitedOnly: [settings.WHITELIST, settings.ALLOWLIST].includes('true'),
+    }
+  })
+
+  function show(found: Invite) {
+    invite = { ...found, version: found.version || (/bedrock/i.test(found.game) ? bedrockVersion(server.console.lines) : '') }
+  }
   async function load() {
     try {
-      invite = await api.servers.invite(server.id)
+      show(await api.servers.invite(server.id))
       error = null
     } catch (e) {
       if (!(e instanceof ApiError)) throw e
@@ -50,7 +74,7 @@
   // The panel may be able to look from outside. It costs a moment, so the answer comes in two steps.
   const checking = new Form()
   const check = checking.submit(async () => {
-    invite = await api.servers.checkInvite(server.id)
+    show(await api.servers.checkInvite(server.id))
   })
   $effect(() =>
     untrack(() => {
@@ -91,17 +115,45 @@
     <Skeleton height={96} count={2} gap={14} />
   {:else}
     <div class="stack">
-      <div class="message">
-        <div class="head">
-          <h3>{t('invite.message')}</h3>
-          <Segmented label={t('invite.language')} bind:value={tongue} options={TONGUES} />
+      {#if known.home}
+        <div class="place">
+          <Segmented
+            label={t('join.where')}
+            bind:value={() => place, (v) => (chosen = v)}
+            options={[
+              { value: 'home', label: t('join.home') },
+              { value: 'away', label: t('join.away') },
+            ]}
+          />
+          <p>{t(place === 'home' ? 'join.home.text' : 'join.away.text')}</p>
         </div>
-        <p class="text" lang={tongue}>{message}</p>
-      </div>
+      {/if}
 
-      <div aria-live="polite">
+      {#if typed}
+        <dl class="apart">
+          <div><dt>{t('join.address')}</dt><dd><Copy block value={typed.host} name={t('join.address')} /></dd></div>
+          <div><dt>{t('join.port')}</dt><dd><Copy block value={typed.port} name={t('join.port')} /></dd></div>
+        </dl>
+      {:else if address}
+        <dl><div><dt>{t('join.address')}</dt><dd><Copy block value={address} name={t('join.address')} /></dd></div></dl>
+      {/if}
+
+      <div class={{ silent: place === 'home' && invite.up && !server.silent && !checking.message }} aria-live="polite">
         {#if !invite.up}
-          <Notice icon={Moon} title={t('invite.stopped')}><p>{t('invite.stopped.text')}</p></Notice>
+          <Notice icon={Moon} title={t('invite.stopped')}>
+            <p>{t('invite.stopped.text')}</p>
+            {#snippet actions()}
+              {#if live.can('power') && (live.phase === 'offline' || live.phase === 'crashed')}
+                <Button busy={live.asked === 'start'} onclick={() => power(live, 'start')}>{t('power.start')}</Button>
+              {/if}
+            {/snippet}
+          </Notice>
+        {:else if server.silent}
+          <Notice icon={TriangleAlert} tone="warn" title={t('notice.silent')}>
+            <p>{t('notice.silent.body', { port: String(live.info.ports[0]?.port ?? '') })}</p>
+          </Notice>
+        {:else if place === 'home'}
+          <!-- Nothing stands between them and the server but what the list below names. -->
         {:else if invite.reach === 'proven' && invite.proof}
           <Notice icon={CircleCheck} tone="ok" title={t('invite.proven')}>
             <p>{t(invite.proof.kind === 'checked' ? 'invite.proven.checked' : 'invite.proven.joined')} <Time at={invite.proof.at} />.</p>
@@ -120,31 +172,45 @@
             </p>
           </Notice>
         {/if}
+        {#if checking.message}<div class="failed"><FormError message={checking.message} /></div>{/if}
       </div>
-      <FormError message={checking.message} />
 
-      {#if invite.reach !== 'proven' && invite.steps.length}
-        <InviteSteps {invite} {admin} server={server.id} onchange={load} />
+      {#if place === 'away'}
+        {#if invite.reach !== 'proven' && invite.steps.length}
+          <InviteSteps {invite} {admin} server={server.id} onchange={load} />
+        {/if}
+        {#if !address}<p class="note">{t('join.away.none')}</p>{/if}
+        {#if invite.way === 'router' && invite.reach !== 'unlikely'}<p class="note">{t('invite.changes')}</p>{/if}
+        {#if invite.relay}
+          <div class="note">
+            <p>{t('invite.relay.note')}</p>
+            {#if admin}
+              <FormError message={relaying.message} />
+              <Button size="small" busy={relaying.busy} onclick={leave}>{t('invite.relay.stop')}</Button>
+            {/if}
+          </div>
+        {/if}
       {/if}
-      {#if invite.way === 'router' && invite.reach !== 'unlikely'}<p class="note">{t('invite.changes')}</p>{/if}
-      {#if invite.relay}
-        <div class="note">
-          <p>{t('invite.relay.note')}</p>
-          {#if admin}
-            <FormError message={relaying.message} />
-            <Button size="small" busy={relaying.busy} onclick={leave}>{t('invite.relay.stop')}</Button>
-          {/if}
+
+      {#if address}
+        <JoinHow {guide} />
+        <div class="message">
+          <div class="head">
+            <h3>{t('invite.message')}</h3>
+            <Segmented label={t('invite.language')} bind:value={tongue} options={TONGUES} />
+          </div>
+          <p class="text" lang={tongue}>{message}</p>
         </div>
+        <JoinChecks {facts} {invite} />
       {/if}
-      {#if home}<p class="note">{t('invite.home')} <Copy value={home} /></p>{/if}
     </div>
   {/if}
   {#snippet actions()}
-    {#if invite?.checkable && invite.up}
+    {#if invite?.checkable && invite.up && place === 'away'}
       <Button busy={checking.busy} onclick={check}>{t('invite.check')}</Button>
     {/if}
-    {#if sharing}<Button icon={Share} disabled={!invite} onclick={share}>{t('invite.share')}</Button>{/if}
-    <Button variant="primary" disabled={!invite} onclick={take}>{t(copied ? 'invite.copied' : 'invite.copy')}</Button>
+    {#if sharing}<Button icon={Share} disabled={!message} onclick={share}>{t('invite.share')}</Button>{/if}
+    <Button variant="primary" disabled={!message} onclick={take}>{t(copied ? 'invite.copied' : 'invite.copy')}</Button>
     <span class="sr" aria-live="polite">{copied ? t('invite.copied') : ''}</span>
   {/snippet}
 </Dialog>
@@ -155,6 +221,38 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
     padding-top: 6px;
+  }
+  .place {
+    display: grid;
+    gap: 8px;
+  }
+  .place p {
+    font-size: var(--t-13);
+    color: var(--ink-2);
+  }
+  dl {
+    display: grid;
+    gap: 10px;
+  }
+  .apart {
+    grid-template-columns: minmax(0, 1fr) 116px;
+  }
+  dt {
+    margin-bottom: 4px;
+    font-size: var(--t-13);
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  /* Large enough to be read out to somebody across the table. */
+  dd :global(.mono) {
+    font-size: var(--t-16);
+  }
+  /* Stays in the page while empty, or what appears in it would not be read aloud. */
+  .silent {
+    margin-top: -18px;
+  }
+  .failed {
+    margin-top: 10px;
   }
   .message {
     border: 1px solid var(--line);

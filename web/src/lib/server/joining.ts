@@ -1,0 +1,94 @@
+import type { Invite } from '$lib/api'
+
+/** Splits "host:port" and "[v6]:port". */
+export function parts(address: string): { host: string; port: string } {
+  const at = address.lastIndexOf(':')
+  return { host: address.slice(0, at).replace(/^\[(.*)\]$/, '$1'), port: address.slice(at + 1) }
+}
+
+export type GuideId = 'bedrock' | 'java' | 'valheim' | 'terraria' | 'factorio' | 'palworld' | 'rust' | 'other'
+
+/** How players get into a game. The words are `join.<id>.<step>`. */
+export interface Guide {
+  id: GuideId
+  steps: number
+  /** The game asks for address and port in two fields. */
+  apart?: boolean
+  /** The port that the game assumes. */
+  usual?: number
+}
+
+const GUIDES: (Guide & { game: RegExp })[] = [
+  { game: /bedrock/i, id: 'bedrock', steps: 4, apart: true, usual: 19132 },
+  { game: /minecraft/i, id: 'java', steps: 3, usual: 25565 },
+  { game: /^valheim$/i, id: 'valheim', steps: 3 },
+  { game: /^terraria$/i, id: 'terraria', steps: 3, apart: true, usual: 7777 },
+  { game: /^factorio$/i, id: 'factorio', steps: 2 },
+  { game: /^palworld$/i, id: 'palworld', steps: 2 },
+  { game: /^rust$/i, id: 'rust', steps: 2 },
+]
+
+export function guideFor(game: string): Guide {
+  return GUIDES.find((g) => g.game.test(game)) ?? { id: 'other', steps: 2 }
+}
+
+/** An address that only means something inside one home or office. */
+export const isPrivate = (host: string): boolean =>
+  /^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|f[cd][0-9a-f]{2}:|fe80:)/i.test(host)
+
+export type Place = 'home' | 'away'
+
+/** What people type, by where they are. Missing: nothing would work there, or it is not known. */
+export function addresses(invite: Pick<Invite, 'address' | 'way' | 'local_ip' | 'ports'>): Partial<Record<Place, string>> {
+  if (invite.way === 'local') return { home: invite.address }
+  const port = invite.ports[0]?.port
+  if (!invite.local_ip || !isPrivate(invite.local_ip) || !port) return { away: invite.address }
+  return { home: `${invite.local_ip}:${port}`, away: invite.address }
+}
+
+/**
+ * Bedrock no longer tells its version to whoever asks, but writes it down when it starts. Phones update by
+ * themselves, so that is the first thing to compare.
+ */
+export function bedrockVersion(lines: readonly { text: string }[]): string {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const found = /\bVersion:? (\d+(?:\.\d+){2,3})\b/.exec(lines[i]!.text)
+    if (found) return found[1]!
+  }
+  return ''
+}
+
+export type CheckId = 'up' | 'answers' | 'full' | 'invited' | 'version' | 'edition' | 'port' | 'wifi' | 'account' | 'firewall'
+/** ok and bad: the panel knows. look: only a person can tell. */
+export type Check = { id: CheckId; state: 'ok' | 'bad' | 'look' }
+
+export interface Facts {
+  place: Place
+  guide: Guide
+  port: number
+  up: boolean
+  /** The game said how many play. Undefined: it was not asked, or not long enough ago. */
+  answers?: boolean
+  players?: { online: number; max: number }
+  /** Only listed players may join. */
+  invitedOnly: boolean
+}
+
+/** What to go through when somebody cannot join: known trouble first, then what only people can see. */
+export function checks(f: Facts): Check[] {
+  const minecraft = f.guide.id === 'bedrock' || f.guide.id === 'java'
+  const list: (Check | false)[] = [
+    { id: 'up', state: f.up ? 'ok' : 'bad' },
+    f.up && f.answers !== undefined && { id: 'answers', state: f.answers ? 'ok' : 'bad' },
+    f.up && !!f.players?.max && f.players.online >= f.players.max && { id: 'full', state: 'bad' },
+    f.invitedOnly && { id: 'invited', state: 'look' },
+    f.place === 'home' && { id: 'wifi', state: 'look' },
+    { id: 'version', state: 'look' },
+    minecraft && { id: 'edition', state: 'look' },
+    !!f.guide.usual && f.guide.usual !== f.port && { id: 'port', state: 'look' },
+    f.guide.id === 'bedrock' && { id: 'account', state: 'look' },
+    f.place === 'home' && { id: 'firewall', state: 'look' },
+  ]
+  const order = { bad: 0, look: 1, ok: 2 }
+  return list.filter((c) => !!c).sort((a, b) => order[a.state] - order[b.state])
+}

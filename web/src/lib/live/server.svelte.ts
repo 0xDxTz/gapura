@@ -20,6 +20,8 @@ export class OpenServer {
   /** The backup being put back, as far as we know. Set it when asking for a restore. */
   restoring = $state<string | null>(null)
   readonly console = new ConsoleBuffer()
+  /** The dialog that says how to join. */
+  inviting = $state(false)
   /** The console has told what it had: when it is empty now, there is nothing. */
   heard = $state(false)
   #addons = new Set<() => void>()
@@ -31,6 +33,14 @@ export class OpenServer {
 
   constructor(readonly id: string) {
     this.live = servers.get(id) ?? null
+  }
+
+  /**
+   * The game runs but does not answer on its port, so most likely nobody can join. Only for Minecraft, which answers
+   * unless somebody turned that off; others say nothing when they are not in a public list.
+   */
+  get silent(): boolean {
+    return /^(minecraft|bedrock)$/.test(this.detail?.template.query?.type ?? '') && !!this.live?.quiet
   }
 
   /** Of the console socket. Without console.read there is none and state comes from /api/events. */

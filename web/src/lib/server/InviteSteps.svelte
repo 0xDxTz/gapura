@@ -5,13 +5,13 @@
   import { href } from '$lib/router/router.svelte'
   import Button from '$ui/Button.svelte'
   import FormError from '$ui/FormError.svelte'
-  import { parts } from './invitation'
+  import { parts } from './joining'
+  import { portWords } from './ports'
 
   /** What helps when friends cannot connect, the best first. Steps come from the panel, see api.Invite. */
   let { invite, admin, server, onchange }: { invite: Invite; admin: boolean; server: string; onchange: () => Promise<void> } = $props()
 
-  const WORDS = { tcp: 'TCP', udp: 'UDP', both: 'TCP + UDP' } as Record<string, string>
-  const ports = $derived(invite.ports.map((p) => `${p.port} ${WORDS[p.protocol]}`).join(', '))
+  const ports = $derived(portWords(invite.ports))
   /** Only an admin can change the node, so others learn whom to ask. */
   const FOR_ADMINS = ['open_ports', 'host', 'router', 'forward', 'firewall', 'provider', 'online', 'relay', 'relay_setup', 'relay_firewall', 'relay_look']
   const mine = $derived(invite.steps.filter((s) => admin || !FOR_ADMINS.includes(s)))

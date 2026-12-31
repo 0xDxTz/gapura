@@ -100,6 +100,7 @@
     line-height: 1.3;
   }
   .body {
+    position: relative; /* holds the texts for screen readers, or they would make the dialog itself scroll */
     overflow: auto;
     padding: 10px 24px 24px;
     overscroll-behavior: contain;

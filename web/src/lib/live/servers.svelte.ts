@@ -4,6 +4,8 @@ import { toasts } from '$lib/toasts.svelte'
 import { events } from './events.svelte'
 
 export const HISTORY = 60
+/** Samples without an answer, one every two seconds. The game is asked every 15. */
+const QUIET = 18
 
 const BUSY: Record<string, Phase> = { restore: 'restoring', transfer: 'moving' }
 
@@ -20,6 +22,18 @@ export class LiveServer {
   #samples = $state.raw<ServerStats[]>([])
   readonly cpu = $derived(this.#samples.map((s) => s.cpu_percent))
   readonly memory = $derived(this.#samples.map((s) => s.memory_mb))
+  /** When this page saw the server begin to run; 0 if it ran before. */
+  #since = 0
+  /**
+   * It has run for a while, and the game has not said once who plays. Means nothing for a game that nobody asks;
+   * see OpenServer.silent.
+   */
+  readonly quiet = $derived.by(() => {
+    const last = this.#samples.slice(-QUIET)
+    const now = last.at(-1)
+    if (this.state !== 'running' || last.length < QUIET || !now || now.uptime_seconds < 60) return false
+    return Date.parse(now.at) - this.#since > 30_000 && !last.some((s) => s.players)
+  })
   /** A power action was asked for and its effect has not arrived yet. */
   asked = $state<PowerAction | null>(null)
 
@@ -44,7 +58,10 @@ export class LiveServer {
   }
 
   setState(state: State) {
-    if (state !== this.state) this.asked = null
+    if (state !== this.state) {
+      this.asked = null
+      if (state === 'running') this.#since = this.state === 'unknown' ? 0 : Date.now()
+    }
     this.state = state
     if (this.up) return
     this.#samples = []

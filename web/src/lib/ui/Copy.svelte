@@ -11,8 +11,10 @@
     text?: string
     /** Commands and secrets: a full-width block that wraps instead of clipping. */
     block?: boolean
+    /** What it is, for people who cannot see the label beside it. */
+    name?: string
   }
-  let { value, text = value, block = false }: Props = $props()
+  let { value, text = value, block = false, name }: Props = $props()
 
   // In a narrow place an address loses the end of its host, never its port.
   const tail = $derived(block ? '' : (/:\d+$/.exec(text)?.[0] ?? ''))
@@ -27,7 +29,7 @@
   }
 </script>
 
-<button type="button" class={{ block, copied }} onclick={run} title={t('ui.copy')}>
+<button type="button" class={{ block, copied }} onclick={run} title={t('ui.copy')} aria-label={name ? `${t('ui.copy')}: ${name}, ${text}` : undefined}>
   <span class="mono">{head}</span>{#if tail}<span class="mono tail">{tail}</span>{/if}
   {#if copied}<Check size={14} strokeWidth={2.4} />{:else}<CopyIcon size={14} />{/if}
   <span class="sr" aria-live="polite">{copied ? t('ui.copied') : ''}</span>

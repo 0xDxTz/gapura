@@ -2,16 +2,19 @@
   import Ban from '@lucide/svelte/icons/ban'
   import CloudOff from '@lucide/svelte/icons/cloud-off'
   import Hammer from '@lucide/svelte/icons/hammer'
+  import Gamepad from '@lucide/svelte/icons/gamepad-2'
   import Moon from '@lucide/svelte/icons/moon'
   import RefreshCw from '@lucide/svelte/icons/refresh-cw'
   import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
   import { api } from '$lib/api'
-  import { t } from '$lib/i18n'
+  import { causeBefore, causeOf, type Cause } from '$lib/console/causes'
+  import { fmt, t } from '$lib/i18n'
   import { Form } from '$lib/form.svelte'
   import { useServer } from '$lib/live/server.svelte'
   import { href } from '$lib/router/router.svelte'
   import { power } from '$lib/server/power'
+  import { load, save } from '$lib/storage'
   import Button from '$ui/Button.svelte'
   import FormError from '$ui/FormError.svelte'
   import Notice from '$ui/Notice.svelte'
@@ -33,9 +36,32 @@
     return () => clearInterval(timer)
   })
 
+  /** Why it ended, in plain words. The buffer is no state, so it says when something new arrived. */
+  let cause = $state<Cause | null>(null)
+  $effect(() => {
+    const { phase } = live
+    if (phase !== 'crashed' && phase !== 'starting') return void (cause = null)
+    const look = () => (cause = phase === 'crashed' ? causeOf(server.console.lines) : causeBefore(server.console.lines))
+    look()
+    return server.console.on(look)
+  })
+  const port = $derived(String(live.info.ports[0]?.port ?? ''))
+
+  /** The first days of a server, until somebody plays on it or says that they know. */
+  const NEW = 2 * 86_400_000
+  let known = $state(load(`join.${server.id}`, false))
+  const played = $derived(!!live.stats?.players?.online)
+  $effect(() => {
+    if (played) known = true
+    if (known) save(`join.${server.id}`, true)
+  })
+  const fresh = $derived(live.phase === 'running' && !known && !!live.info.ports.length && Date.now() - Date.parse(live.info.created_at) < NEW)
+
   // Reinstalling keeps the files, so trying again is always safe.
   const retry = new Form()
 </script>
+
+{#snippet toSettings()}<Button href={href('server.settings', { id: server.id })}>{t('notice.settings')}</Button>{/snippet}
 
 <div class="notices">
   {#if live.phase === 'suspended'}
@@ -64,10 +90,17 @@
     <Notice icon={Moon} title={t('notice.sleeping')}>
       <p>{t('notice.sleeping.body')}</p>
     </Notice>
-  {:else if live.phase === 'crashed'}
-    <Notice icon={TriangleAlert} tone="bad" title={t('notice.crashed')}>
+  {:else if live.phase === 'crashed' || (live.phase === 'starting' && cause)}
+    <Notice icon={TriangleAlert} tone="bad" actions={cause && live.can('settings.write') ? toSettings : undefined} title={cause ? t(`notice.cause.${cause}`, { port }) : t('notice.crashed')}>
+      {#if cause === 'memory'}
+        {const limits = $derived(live.info.limits)}
+        <p>{t('notice.cause.memory.text', { now: fmt.megabytes(limits.memory_mb), name: live.info.template_name, wanted: fmt.megabytes(detail?.template.limits.memory_mb ?? limits.memory_mb) })}</p>
+      {:else if cause}<p>{t(`notice.cause.${cause}.text`)}</p>{/if}
       <p>
-        {#if detail?.restart_at}{again > 0 ? t('notice.crashed.again', { n: again }) : t('notice.crashed.now')}
+        {#if live.phase === 'starting'}{t('notice.trying')}
+        {:else if cause && detail?.restart_at}{again > 0 ? t('notice.again', { n: again }) : t('notice.trying')}
+        {:else if cause}{t('notice.start.again')}
+        {:else if detail?.restart_at}{again > 0 ? t('notice.crashed.again', { n: again }) : t('notice.crashed.now')}
         {:else}{t(detail?.crash_restart ? 'notice.crashed.stays' : 'notice.crashed.manual')}{/if}
       </p>
     </Notice>
@@ -95,6 +128,24 @@
             >{t('power.restart')}</Button
           >
         {/if}
+      {/snippet}
+    </Notice>
+  {:else if server.silent}
+    <Notice icon={TriangleAlert} tone="warn" title={t('notice.silent')}>
+      <p>{t('notice.silent.body', { port })}</p>
+      {#snippet actions()}
+        {#if live.can('settings.write')}{@render toSettings()}{/if}
+        {#if live.can('power')}
+          <Button icon={RotateCw} busy={live.asked === 'restart'} onclick={() => power(live, 'restart')}>{t('power.restart')}</Button>
+        {/if}
+      {/snippet}
+    </Notice>
+  {:else if fresh}
+    <Notice icon={Gamepad} tone="ok" title={t('notice.ready')}>
+      <p>{t('notice.ready.body')}</p>
+      {#snippet actions()}
+        <Button onclick={() => (known = true)}>{t('notice.dismiss')}</Button>
+        <Button variant="primary" onclick={() => (server.inviting = true)}>{t('notice.ready.do')}</Button>
       {/snippet}
     </Notice>
   {/if}
