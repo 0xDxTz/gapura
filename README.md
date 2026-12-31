@@ -60,7 +60,7 @@ systemd starts it and limits its memory, namespaces lock it in. Gapura puts a pa
 - **One program.** Panel, web interface, database and node are a single static binary. Updating means replacing one file.
 - **Works as a normal user.** Root is an option that gives stronger isolation, not a requirement.
 - **Nodes behind a home router.** A node dials out to the panel. It needs no domain, certificate or open port for that.
-- **A way in for friends.** *Invite friends* writes the message to send, and can ask your router to open the port of the game. Behind carrier-grade NAT, a small [relay](docs/relay.md) you run passes players on. New: tested with a simulated router, not yet with real ones.
+- **A way in for friends.** *Invite friends* writes the message to send, and can ask your router to open the port of the game. Behind carrier-grade NAT, a small [relay](docs/relay.md) you run passes players on. New: tried with one real router (MikroTik, UPnP) and a simulated one.
 - **Restarts do not reach the players.** Games keep running while the panel or a node restarts or updates.
 - **Honest about safety.** Each node reports how well it can isolate games, and what is missing if it cannot.
 - **Your eggs still work, mostly.** Pterodactyl and Pelican eggs can be imported; the panel lists what it could not convert.
