@@ -369,7 +369,7 @@ export const routes: Record<string, Handler> = {
   },
   'DELETE /api/users/:uid': ({ params }) => {
     const target = find(db.users, params.uid!, 'User')
-    if (target.id === admin().id) throw conflict(both('You cannot delete your own account.', 'Anda tidak bisa menghapus akun Anda sendiri.'))
+    if (target.id === admin().id) throw conflict(both('You cannot delete your own account.', 'Kamu tidak bisa menghapus akunmu sendiri.'))
     if ([...runners.values()].some((r) => r.s.detail.owner_id === target.id)) throw conflict('This user still owns servers. Delete them or give them to someone else first.')
     db.users.splice(db.users.indexOf(target), 1)
     log('user.delete', { user_id: target.id, username: target.username })
@@ -663,7 +663,7 @@ export const routes: Record<string, Handler> = {
     const path = clean(r.query.get('path') ?? '')
     const old = s.files.get(path)
     const since = r.headers.get('If-Unmodified-Since-Ms')
-    if (since && old && Date.parse(old.modified) > Number(since)) throw conflict(both('Someone changed this file after you opened it.', 'Berkas ini diubah orang lain setelah Anda membukanya.'))
+    if (since && old && Date.parse(old.modified) > Number(since)) throw conflict(both('Someone changed this file after you opened it.', 'Berkas ini diubah orang lain setelah kamu membukanya.'))
     const body = r.raw instanceof Blob ? r.raw : new Blob([r.raw ?? ''])
     mkdirs(s.files, parent(path))
     const file: MockFile = { type: 'file', size: body.size, mode: old?.mode ?? '0644', modified: nowIso(), content: body.size < 1 << 20 ? await body.text() : undefined }

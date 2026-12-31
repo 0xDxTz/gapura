@@ -10,7 +10,7 @@ export const server: Record<string, string> = {
   'Sign in to continue.': 'Masuk untuk melanjutkan.',
   'Too many attempts. Wait a minute and try again.': 'Terlalu banyak percobaan. Tunggu semenit, lalu coba lagi.',
   'Only an admin can do this.': 'Hanya admin yang bisa melakukan ini.',
-  'You need the %q permission on this server.': 'Anda perlu izin {1} di server ini.',
+  'You need the %q permission on this server.': 'Kamu perlu izin {1} di server ini.',
   'Node %q is not connected.': 'Node {1} tidak tersambung.',
 
   // names and other fields
@@ -38,7 +38,7 @@ export const server: Record<string, string> = {
   'This date never comes.': 'Tanggal ini tidak pernah tiba.',
 
   'This is required.': 'Ini wajib diisi.',
-  'You need to accept this to continue.': 'Anda harus menyetujui ini untuk melanjutkan.',
+  'You need to accept this to continue.': 'Kamu harus menyetujui ini untuk melanjutkan.',
   'This does not have the expected format.': 'Bentuknya tidak sesuai.',
   'This is too long.': 'Ini terlalu panjang.',
   'This must be a single line.': 'Ini harus satu baris.',
@@ -51,11 +51,11 @@ export const server: Record<string, string> = {
   'That username and password do not match.': 'Nama pengguna dan kata sandinya tidak cocok.',
   'That code is wrong or was already used. Wait for the next one.': 'Kode itu salah atau sudah dipakai. Tunggu kode berikutnya.',
   'That code is not right. Check that the clock of your phone is set automatically.':
-    'Kode itu salah. Pastikan jam ponsel Anda disetel otomatis.',
+    'Kode itu salah. Pastikan jam ponselmu disetel otomatis.',
   'Not the current code.': 'Bukan kode yang berlaku sekarang.',
   'Not the code from the log.': 'Bukan kode dari log.',
-  'Not your current password.': 'Bukan kata sandi Anda sekarang.',
-  'Your current password is not right.': 'Kata sandi Anda sekarang salah.',
+  'Not your current password.': 'Bukan kata sandimu sekarang.',
+  'Your current password is not right.': 'Kata sandimu sekarang salah.',
   'This account is suspended. Ask an admin.': 'Akun ini ditangguhkan. Hubungi admin.',
   'The setup code is not right. It is printed in the log each time the panel starts.':
     'Kode penyiapan salah. Kode itu dicetak di log setiap kali panel dijalankan.',
@@ -156,9 +156,9 @@ export const server: Record<string, string> = {
     'Kunci API tidak bisa mengelola akun. Masuk ke panel untuk ini.',
   'Paste the one line from the .pub file, for example ~/.ssh/id_ed25519.pub.':
     'Tempel satu baris dari berkas .pub, misalnya ~/.ssh/id_ed25519.pub.',
-  'You already added this key.': 'Kunci ini sudah Anda tambahkan.',
+  'You already added this key.': 'Kunci ini sudah kamu tambahkan.',
   'You already have %d SSH keys. Remove one you no longer use.':
-    'Anda sudah punya {1} kunci SSH. Hapus yang tidak lagi dipakai.',
+    'Kamu sudah punya {1} kunci SSH. Hapus yang tidak lagi dipakai.',
   'This link was already used or has expired. Ask an admin for a new one.':
     'Tautan ini sudah dipakai atau kedaluwarsa. Mintalah yang baru ke admin.',
   'The owner of this server may not have databases. Ask an admin.':
@@ -188,10 +188,10 @@ export const server: Record<string, string> = {
     'Node ini memakai versi {1} dan panel {2}. Perbarui yang lebih lama.',
   'The saved keys of the backup storage cannot be read on this panel. An admin has to enter them again.':
     'Kunci penyimpanan cadangan tidak bisa dibaca di panel ini. Admin harus memasukkannya lagi.',
-  'Enter the code from your authenticator app.': 'Masukkan kode dari aplikasi autentikator Anda.',
+  'Enter the code from your authenticator app.': 'Masukkan kode dari aplikasi autentikator kamu.',
   'Options in front of the key are not supported. Start with the type, such as ssh-ed25519.':
     'Opsi di depan kunci tidak didukung. Mulailah dengan jenisnya, misalnya ssh-ed25519.',
   'You cannot give the %q permission because you do not have it yourself.':
-    'Anda tidak bisa memberi izin {1} karena Anda sendiri tidak memilikinya.',
+    'Kamu tidak bisa memberi izin {1} karena kamu sendiri tidak memilikinya.',
   'Choose between 1 and 100 events.': 'Pilih 1 sampai 100 peristiwa.',
 }

@@ -30,7 +30,7 @@ export const server: Record<string, string> = {
     'Isi lagi kata sandinya, karena alamat atau nama penggunanya berubah.',
   'Enter the password of this account.': 'Isi kata sandi akun ini.',
   'Enter the secret key.': 'Isi kunci rahasianya.',
-  'Enter the token you got from @BotFather.': 'Isi token yang Anda dapat dari @BotFather.',
+  'Enter the token you got from @BotFather.': 'Isi token yang kamu dapat dari @BotFather.',
   'Everybody becomes an ordinary user here, also the administrators of the old panel.':
     'Semua orang menjadi pengguna biasa di sini, termasuk administrator panel lama.',
   'Files can only be brought over with a client key. Make a new plan with one.':
@@ -38,7 +38,7 @@ export const server: Record<string, string> = {
   'It has its own start command there, which cannot be converted. Compare the start command here before you start it.':
     'Server ini punya perintah mulai sendiri di sana yang tidak bisa diubah. Bandingkan perintah mulainya di sini sebelum menyalakannya.',
   'It has no memory limit there. Here every server has one; it gets %d MB, which you can change.':
-    'Di sana memorinya tanpa batas. Di sini tiap server punya batas; ia mendapat {1} MB, dan bisa Anda ubah.',
+    'Di sana memorinya tanpa batas. Di sini tiap server punya batas; ia mendapat {1} MB, dan bisa kamu ubah.',
   'It is running there. Files may change while they are packed, so stop it first for a clean copy.':
     'Server sedang berjalan di sana. Berkas bisa berubah saat dikemas, jadi hentikan dulu agar salinannya bersih.',
   'It is suspended there and will be suspended here.': 'Ditangguhkan di sana dan akan ditangguhkan di sini.',
@@ -59,7 +59,7 @@ export const server: Record<string, string> = {
   'Passwords cannot be taken over. New accounts get none that works; afterwards, hand out a password link for each under Users.':
     'Kata sandi tidak bisa dipindahkan. Akun baru belum punya kata sandi yang berlaku; sesudahnya, bagikan tautan kata sandi untuk masing-masing.',
   'Players need the new address of each server, unless you point its old name to this machine.':
-    'Pemain perlu alamat baru tiap server, kecuali Anda mengarahkan nama lamanya ke mesin ini.',
+    'Pemain perlu alamat baru tiap server, kecuali kamu mengarahkan nama lamanya ke mesin ini.',
   'Servers still have databases on this host. Delete those first.':
     'Masih ada server yang punya basis data di sini. Hapus dulu semuanya.',
   'Telegram does not know this bot token. Copy it again from @BotFather.':
@@ -101,7 +101,7 @@ export const server: Record<string, string> = {
     'Panel lama tidak menerima kunci {1}. Buat yang baru di sana, lalu coba lagi.',
   'The old panel does not allow this with the client key.': 'Panel lama tidak mengizinkan ini dengan kunci klien.',
   'The old panel is only read. The one exception: for each server whose files you bring over, a temporary archive is made there, downloaded and deleted again.':
-    'Panel lama hanya dibaca. Satu pengecualian: untuk tiap server yang berkasnya Anda pindahkan, sebuah arsip sementara dibuat di sana, diunduh, lalu dihapus lagi.',
+    'Panel lama hanya dibaca. Satu pengecualian: untuk tiap server yang berkasnya kamu pindahkan, sebuah arsip sementara dibuat di sana, diunduh, lalu dihapus lagi.',
   'The old panel is reached without encryption, so its keys can be read on the way. Delete them there when you are done.':
     'Panel lama dijangkau tanpa enkripsi, jadi kuncinya bisa terbaca di jalan. Hapus kunci itu di sana setelah selesai.',
   'The old panel is restoring a backup of it. Wait until that is done.':
@@ -140,7 +140,7 @@ export const server: Record<string, string> = {
   'This is a client key. The application key is made in the admin area of the old panel, Application API.':
     'Ini kunci klien. Kunci aplikasi dibuat di area admin panel lama, Application API.',
   'This is an application key. The client key is made under your account in the old panel, API Credentials.':
-    'Ini kunci aplikasi. Kunci klien dibuat di akun Anda di panel lama, API Credentials.',
+    'Ini kunci aplikasi. Kunci klien dibuat di akunmu di panel lama, API Credentials.',
   'This is not an API key.': 'Ini bukan kunci API.',
   'This key may not read allocations.': 'Kunci ini tidak boleh membaca allocations.',
   'Use letters, digits, spaces and . _ - / only.': 'Pakai huruf, angka, spasi, dan . _ - / saja.',
