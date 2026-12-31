@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -156,7 +157,11 @@ func (e *env) fill() {
 	must(e.t, os.Symlink("/", e.path("wine-z")))
 	sparse, err := os.Create(e.path("map.db"))
 	must(e.t, err)
-	_, err = sparse.WriteAt([]byte("end"), 200<<20)
+	size := int64(200 << 20)
+	if runtime.GOOS == "windows" { // which really writes all of it
+		size = 20 << 20
+	}
+	_, err = sparse.WriteAt([]byte("end"), size)
 	must(e.t, err)
 	must(e.t, sparse.Close())
 }
@@ -202,6 +207,9 @@ func TestBackupAndRestore(t *testing.T) {
 }
 
 func TestReadableByStandardTools(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("its tar does not understand every name")
+	}
 	if _, err := exec.LookPath("zstd"); err != nil {
 		t.Skip("zstd is not installed")
 	}
@@ -301,6 +309,9 @@ func TestDamagedBackupChangesNothing(t *testing.T) {
 				t.Errorf("%s: files changed", name)
 			}
 		}
+	}
+	if runtime.GOOS == "windows" {
+		return // no folder is read-only there
 	}
 	// Failing half way through the merge, here because a folder cannot be
 	// emptied, must also bring everything back.

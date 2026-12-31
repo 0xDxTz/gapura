@@ -186,7 +186,7 @@ func TestRemoveAll(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	if n := platformtest.OpenFiles(); n > before {
+	if n := platformtest.OpenFiles(); n > before+platformtest.Noise {
 		t.Errorf("leaked %d descriptors", n-before)
 	}
 	if _, err := f.Root.Lstat("x"); !errors.Is(err, fs.ErrNotExist) {

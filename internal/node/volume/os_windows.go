@@ -3,8 +3,10 @@ package volume
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"golang.org/x/sys/windows"
 
@@ -55,6 +57,19 @@ func Linked(fs.FileInfo) (FileID, bool) { return FileID{}, false }
 
 // InUse tells that another program keeps us from a file.
 func InUse(err error) bool { return platform.InUse(err) }
+
+// beingDeleted recognises what may only mean that an entry is on its way out.
+func beingDeleted(err error) bool { return errors.Is(err, fs.ErrPermission) || InUse(err) }
+
+// notADir: Windows does not find the way through something that is not a directory.
+func notADir(root *os.Root, name string, err error) error {
+	if errors.Is(err, fs.ErrNotExist) {
+		if info, serr := root.Stat(name); serr == nil && !info.IsDir() {
+			return &fs.PathError{Op: "open", Path: name, Err: syscall.ENOTDIR}
+		}
+	}
+	return err
+}
 
 func explainOS(p string, err error) *Error {
 	is := func(target error) bool { return errors.Is(err, target) }

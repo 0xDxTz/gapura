@@ -59,7 +59,11 @@ func (f *FS) Close() error { return f.Root.Close() }
 // OpenDir opens a directory without ever blocking: the "/." makes os.Root
 // treat name as an intermediate component, opened with O_DIRECTORY.
 func OpenDir(root *os.Root, name string) (*os.Root, error) {
-	return root.OpenRoot(name + "/.")
+	dir, err := root.OpenRoot(name + "/.")
+	if err != nil {
+		return nil, notADir(root, name, err)
+	}
+	return dir, nil
 }
 
 // Clean turns a path from a user into a name inside the volume.

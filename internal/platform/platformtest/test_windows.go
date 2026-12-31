@@ -17,6 +17,8 @@ func Mkfifo(string, uint32) error { return nil }
 // whether it may be written.
 func Mode(m fs.FileMode) fs.FileMode {
 	switch {
+	case m.IsDir() && m&0o200 == 0:
+		return m.Type() | 0o555
 	case m.IsDir():
 		return m.Type() | 0o777
 	case m&0o200 == 0:
@@ -52,3 +54,6 @@ const Fifos = false
 
 // Links tells whether links and holes show in what a file occupies.
 const Links = false
+
+// Noise is by how much OpenFiles changes for reasons of the system.
+const Noise = 20

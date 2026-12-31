@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -520,6 +521,9 @@ func TestExtractAttacks(t *testing.T) {
 		"link chain":  {{"d/x", "", tar.TypeReg, 0}, {"s", ".", tar.TypeSymlink, 0}, {"l", "s/s/../..", tar.TypeSymlink, 0}},
 		"slash links": {{"b", "/etc", tar.TypeSymlink, 0}, {"a", "b/", tar.TypeSymlink, 0}},
 	} {
+		if name == "link chain" && runtime.GOOS == "windows" {
+			continue // ".." goes back in the path there, not through the link, so this one stays inside
+		}
 		for kind, data := range map[string][]byte{"tar": makeTar(files...), "zip": makeZip(files...)} {
 			s := newServer(t)
 			s.write("evil.arc", string(data))

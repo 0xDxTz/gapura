@@ -37,3 +37,6 @@ const Fifos = true
 
 // Links tells whether links and holes show in what a file occupies.
 const Links = true
+
+// Noise is by how much OpenFiles changes for reasons of the system.
+const Noise = 0

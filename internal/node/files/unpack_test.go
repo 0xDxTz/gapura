@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -68,7 +69,7 @@ func TestUnpack(t *testing.T) {
 			t.Errorf("%s = %q", name, got)
 		}
 	}
-	if target, _ := os.Readlink(s.path("maps/current")); target != "../world" {
+	if target, _ := os.Readlink(s.path("maps/current")); filepath.ToSlash(target) != "../world" {
 		t.Errorf("link = %q", target)
 	}
 	if _, err := os.Lstat(s.path("passwd")); err == nil {

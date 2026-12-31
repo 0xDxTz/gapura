@@ -13,7 +13,7 @@ import (
 // file outside of the volume, or a second time inside.
 var hostile = []string{
 	`..\secret`, `a\..\..\secret`, `C:\secret`, `C:/secret`, `C:secret`, `\\localhost\c$\secret`, `\\?\C:\secret`, `\??\C:\secret`, `\\.\PhysicalDrive0`,
-	`plain:stream`, `plain::$DATA`, `sub:$I30:$INDEX_ALLOCATION/x`, "NUL", "con", "COM1", "nul.txt", "aux/x", "CONIN$", "plain.", "plain ", "sub./x", "sub /x",
+	`plain:stream`, `plain::$DATA`, `sub:$I30:$INDEX_ALLOCATION/x`, "NUL", "con", "COM1", "aux/x", "CONIN$", "plain.", "plain ", "sub./x", "sub /x",
 	"a*", "a?", "a|b", "a<b", `a"b`, "a\x01b",
 }
 

@@ -5,6 +5,7 @@ package volume
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -45,6 +46,13 @@ func Linked(info fs.FileInfo) (FileID, bool) {
 
 // InUse tells that another program keeps us from a file, which only Windows does.
 func InUse(error) bool { return false }
+
+// beingDeleted recognises what may only mean that an entry is on its way out,
+// which here it is not: a deleted entry is gone at once.
+func beingDeleted(error) bool { return false }
+
+// notADir helps where opening a file as a directory does not say what is wrong.
+func notADir(_ *os.Root, _ string, err error) error { return err }
 
 // explainOS adds what only some systems report.
 func explainOS(_ string, err error) *Error {

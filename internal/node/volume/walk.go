@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"syscall"
+	"time"
 )
 
 // MaxDepth bounds how many directories a walk holds open.
@@ -26,7 +27,13 @@ type Entry struct {
 
 // Open opens the entry as a regular file. Its FileInfo is newer than e.Info.
 func (e Entry) Open() (*os.File, fs.FileInfo, error) {
-	return e.fs.openIn(e.dir, e.name, os.O_RDONLY)
+	var h *os.File
+	var info fs.FileInfo
+	err := e.fs.unlessGone(e.Path, func() (err error) {
+		h, info, err = e.fs.openIn(e.dir, e.name, os.O_RDONLY)
+		return err
+	})
+	return h, info, err
 }
 
 func (e Entry) Readlink() (string, error) {
@@ -69,7 +76,11 @@ func (e Entry) walk(ctx context.Context, fn func(Entry) error, depth int) error 
 	if depth >= MaxDepth {
 		return ErrTooDeep
 	}
-	sub, err := openSame(e.dir, e.name, e.Info)
+	var sub *os.Root
+	err := e.fs.unlessGone(e.Path, func() (err error) {
+		sub, err = openSame(e.dir, e.name, e.Info)
+		return err
+	})
 	if gone(err) {
 		return nil
 	}
@@ -77,11 +88,15 @@ func (e Entry) walk(ctx context.Context, fn func(Entry) error, depth int) error 
 		return &fs.PathError{Op: "open", Path: e.Path, Err: errors.Unwrap(err)}
 	}
 	defer sub.Close()
-	return readRoot(sub, func(de fs.DirEntry) error {
+	err = readRoot(sub, func(de fs.DirEntry) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		info, err := sub.Lstat(de.Name())
+		var info fs.FileInfo
+		err := e.fs.unlessGone(path.Join(e.Path, de.Name()), func() (err error) {
+			info, err = sub.Lstat(de.Name())
+			return err
+		})
 		if gone(err) {
 			return nil
 		}
@@ -99,6 +114,34 @@ func (e Entry) walk(ctx context.Context, fn func(Entry) error, depth int) error 
 		}
 		return nil
 	})
+	if beingDeleted(err) && e.fs.missing(e.Path) {
+		return nil // the folder itself, while we read it
+	}
+	return err
+}
+
+// unlessGone runs op on the entry at name. Windows keeps an entry that is deleted
+// until its last user has let go of it, and calls that a lack of rights; this
+// tells such an entry from one that really cannot be used.
+func (f *FS) unlessGone(name string, op func() error) error {
+	for try := 0; ; try++ {
+		err := op()
+		if !beingDeleted(err) {
+			return err
+		}
+		if f.missing(name) {
+			return &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+		}
+		if try == 5 {
+			return err
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func (f *FS) missing(name string) bool {
+	_, err := f.Root.Lstat(name)
+	return errors.Is(err, fs.ErrNotExist)
 }
 
 // readRoot calls fn for the entries of an open directory. A directory that is
@@ -194,6 +237,7 @@ func RemoveAll(ctx context.Context, root *os.Root, name string) error {
 	}
 	defer dir.Close()
 	r := remover{ctx: ctx}
+	patience := 20
 	// More than one pass is needed when trees were moved up or when the game
 	// keeps creating files; the bound ends a race the game could prolong.
 	for range 1 << 16 {
@@ -221,7 +265,10 @@ func RemoveAll(ctx context.Context, root *os.Root, name string) error {
 			return eerr
 		}
 		if r.failed != nil && !r.removed {
-			return r.failed
+			if patience--; patience < 0 || !beingDeleted(r.failed) {
+				return r.failed
+			}
+			time.Sleep(25 * time.Millisecond)
 		}
 	}
 	return err
