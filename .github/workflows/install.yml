@@ -39,3 +39,37 @@ jobs:
           if [ "${{ matrix.as }}" = root ]; then curl -fsSL "$URL" | sudo sh -s -- --uninstall
           else curl -fsSL "$URL" | sh -s -- --uninstall; fi
           if curl -fsS --max-time 3 http://127.0.0.1:8420/healthz; then echo "still running" >&2; exit 1; fi
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run: { shell: powershell }
+    steps:
+      - run: irm https://github.com/0xDxTz/gapura/releases/latest/download/install.ps1 | iex
+      - name: The panel answers
+        run: |
+          for ($i = 0; $i -lt 30; $i++) { try { irm http://127.0.0.1:8420/healthz; exit 0 } catch { Start-Sleep 1 } }
+          throw 'no answer'
+      - name: Uninstall
+        run: |
+          & ([scriptblock]::Create((irm https://github.com/0xDxTz/gapura/releases/latest/download/install.ps1))) -Uninstall
+          if (Get-Process gapura -ErrorAction SilentlyContinue) { throw 'still running' }
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      URL: https://github.com/0xDxTz/gapura/releases/latest/download/install.sh
+    steps:
+      - run: curl -fsSL "$URL" | sh
+      - name: The panel answers
+        run: curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:8420/healthz
+      - name: Uninstall
+        run: |
+          curl -fsSL "$URL" | sh -s -- --uninstall
+          if curl -fsS --max-time 3 http://127.0.0.1:8420/healthz; then echo "still running" >&2; exit 1; fi
