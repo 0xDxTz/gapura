@@ -87,7 +87,7 @@ jobs:
           $other.Stop()
           Remove-Item -Recurse "$env:LOCALAPPDATA\Gapura"
           $window = Start-Process $exe -PassThru
-          for ($i = 0; -not (Test-Path "$env:LOCALAPPDATA\Gapura\setup-code"); $i++) { if ($i -gt 40) { throw 'it did not start' }; Start-Sleep 0.5 }
+          for ($i = 0; -not (Test-Path "$env:LOCALAPPDATA\Gapura\setup-code"); $i++) { if ($i -gt 40) { throw 'it did not start' }; Start-Sleep -Milliseconds 500 }
           if ((Invoke-RestMethod http://127.0.0.1:8420/api/bootstrap).needs_setup -ne $true) { throw 'it does not wait for the first account' }
           & $exe stop
           if ($LASTEXITCODE -or -not $window.WaitForExit(10000)) { throw 'it did not stop' }
@@ -96,7 +96,7 @@ jobs:
         shell: powershell
         run: |
           Start-Process python '-m http.server --bind 127.0.0.1 --directory dist 21800' -WindowStyle Hidden
-          for ($i = 0; $i -lt 50 -and -not (Test-NetConnection 127.0.0.1 -Port 21800 -InformationLevel Quiet -WarningAction SilentlyContinue); $i++) { Start-Sleep 0.2 }
+          for ($i = 0; $i -lt 50 -and -not (Test-NetConnection 127.0.0.1 -Port 21800 -InformationLevel Quiet -WarningAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 200 }
           & ([scriptblock]::Create((Invoke-RestMethod "$env:GAPURA_DOWNLOAD_URL/install.ps1"))) -NoBrowser -Autostart
           $login = Join-Path ([Environment]::GetFolderPath('Startup')) 'Gapura.lnk'
           if (-not (Test-Path $login)) { throw 'it does not start with Windows' }
