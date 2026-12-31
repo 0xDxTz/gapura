@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 )
 
+// RelaySetting is the key of api.Relay. Its ports are not for servers.
+const RelaySetting = "relay"
+
 // GetSetting reads an instance-wide setting into v, or returns ErrNotFound.
 func (s *Store) GetSetting(ctx context.Context, key string, v any) error {
 	raw, err := one(ctx, s.R, scanString, "SELECT value FROM settings WHERE key = ?", key)

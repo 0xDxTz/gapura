@@ -51,7 +51,7 @@ export const admin = {
   'nodes.memory': 'Memory for servers',
   'nodes.missing': 'This node does not exist any more.',
   'nodes.more': 'Ports and capacity',
-  'nodes.more.text': 'Ports 25565 to 28564 and the whole machine, unless you change it.',
+  'nodes.more.text': 'The usual port of each game, otherwise 25565 to 28564, and the whole machine, unless you change it.',
   'nodes.name': 'Name',
   'nodes.name.hint': 'Where it is or what it is for, such as singapore-2.',
   'nodes.net': 'Players from the internet',

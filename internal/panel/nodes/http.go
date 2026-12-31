@@ -20,13 +20,6 @@ import (
 	"github.com/0xDxTz/gapura/internal/tunnel"
 )
 
-// The default range holds the usual ports of Minecraft, Source, Rust and
-// 7 Days to Die, so first servers get the port players expect.
-const (
-	defaultPortStart = 25565
-	defaultPortEnd   = 28564
-)
-
 // PublicRoutes has the tunnel, which authenticates with the node's token.
 func (s *Service) PublicRoutes(r core.Router) {
 	r.Handle("GET "+tunnel.Path, httpx.Handle(s.accept))
@@ -144,7 +137,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, a core.Actor) e
 		return err
 	}
 	if req.PortStart == 0 && req.PortEnd == 0 {
-		req.PortStart, req.PortEnd = defaultPortStart, defaultPortEnd
+		req.PortStart, req.PortEnd = store.DefaultPortStart, store.DefaultPortEnd
 	}
 	token, hash := newToken()
 	n := store.Node{TokenHash: hash, Node: api.Node{ID: store.NewID(), Name: req.Name, PublicHost: req.PublicHost,

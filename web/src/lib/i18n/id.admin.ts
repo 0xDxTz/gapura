@@ -53,7 +53,7 @@ export const admin: AdminMessages = {
   'nodes.memory': 'Memori untuk server',
   'nodes.missing': 'Node ini sudah tidak ada.',
   'nodes.more': 'Port dan kapasitas',
-  'nodes.more.text': 'Port 25565 sampai 28564 dan seluruh mesin, kecuali kamu ubah.',
+  'nodes.more.text': 'Port lazim tiap game, kalau tidak 25565 sampai 28564, dan seluruh mesin, kecuali kamu ubah.',
   'nodes.name': 'Nama',
   'nodes.name.hint': 'Lokasi atau kegunaannya, misalnya singapore-2.',
   'nodes.net': 'Pemain dari internet',

@@ -25,7 +25,6 @@ import (
 // node asks for is only compared with it.
 
 const (
-	relaySetting = "relay"
 	relayPorts   = "relay_ports"
 	maxRelaySpan = 1000 // ports; each has a listener when it is used
 )
@@ -54,7 +53,7 @@ func (s *Service) Relay(ctx context.Context) (api.Relay, error) {
 	if u, err := url.Parse(s.publicURL); err == nil {
 		out.Host = u.Hostname()
 	}
-	err := s.st.GetSetting(ctx, relaySetting, &out)
+	err := s.st.GetSetting(ctx, store.RelaySetting, &out)
 	if errors.Is(err, store.ErrNotFound) {
 		err = nil
 	}
@@ -175,13 +174,21 @@ func (s *Service) putRelay(w http.ResponseWriter, r *http.Request, a core.Actor)
 		fields["mbit"] = "Must be 0 (no limit) or more."
 	}
 	// Games of the node on this machine would find their ports taken.
-	if n, err := s.st.LocalNode(r.Context()); err == nil && len(fields) == 0 && set.Enabled && set.PortStart <= n.PortEnd && n.PortStart <= set.PortEnd {
-		fields["port_start"] = fmt.Sprintf("The node on this machine uses %d to %d for its own servers. Choose other ports.", n.PortStart, n.PortEnd)
+	if n, err := s.st.LocalNode(r.Context()); err == nil && len(fields) == 0 && set.Enabled {
+		used, err := s.st.PortsOn(r.Context(), n.ID)
+		if err != nil {
+			return err
+		}
+		if set.PortStart <= n.PortEnd && n.PortStart <= set.PortEnd {
+			fields["port_start"] = fmt.Sprintf("The node on this machine uses %d to %d for its own servers. Choose other ports.", n.PortStart, n.PortEnd)
+		} else if i := slices.IndexFunc(used, func(p int) bool { return set.PortStart <= p && p <= set.PortEnd }); i >= 0 {
+			fields["port_start"] = fmt.Sprintf("A server on this machine already uses %d. Choose other ports.", used[i])
+		}
 	}
 	if len(fields) > 0 {
 		return httpx.Invalid("Check the highlighted fields.", fields)
 	}
-	if err := s.st.SetSetting(r.Context(), relaySetting, set); err != nil {
+	if err := s.st.SetSetting(r.Context(), store.RelaySetting, set); err != nil {
 		return err
 	}
 	if err := s.runRelay(r.Context(), set); err != nil {

@@ -273,3 +273,64 @@ func TestOffsetPorts(t *testing.T) {
 	moved, err = move(map[string]int{"rcon": 30017})
 	expect(moved, err, 30013, 30014, 30017)
 }
+
+// Who sets a node up without a word about ports expects each game where its players look for it.
+func TestUsualPorts(t *testing.T) {
+	ctx := context.Background()
+	bedrock := PortWish{Name: "game", Default: 19132}
+	java := PortWish{Name: "game", Default: 25565}
+	valheim := []PortWish{{Name: "game", Default: 2456}, {Name: "query", Default: 9999, Offset: 1}}
+	for _, tc := range []struct {
+		name       string
+		start, end int
+		local      bool
+		servers    [][]PortWish
+		want       [][]int
+	}{
+		{"nobody chose a range", DefaultPortStart, DefaultPortEnd, false,
+			[][]PortWish{{bedrock}, {bedrock}, {java}, {java}, valheim, valheim},
+			[][]int{{19132}, {25566}, {25565}, {25567}, {2456, 2457}, {25568, 25569}}},
+		{"an admin chose one", 30000, 30009, false,
+			[][]PortWish{{bedrock}, {java}, valheim}, [][]int{{30000}, {30001}, {30002, 30003}}},
+		{"never a port of root", DefaultPortStart, DefaultPortEnd, false,
+			[][]PortWish{{{Name: "web", Default: 80}}}, [][]int{{25566}}},
+		{"the relay next door", DefaultPortStart, DefaultPortEnd, true,
+			[][]PortWish{{{Name: "game", Default: 31000}}, {{Name: "game", Default: 31003}}}, [][]int{{25566}, {31003}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := open(t)
+			owner, _ := seed(t, s, api.Quota{Servers: 50})
+			node := Node{Node: api.Node{ID: NewID(), Name: "fresh", PublicHost: "h", Local: tc.local, PortStart: tc.start, PortEnd: tc.end, CreatedAt: time.Now()}}
+			if err := errors.Join(s.CreateNode(ctx, node), s.SetSetting(ctx, RelaySetting, api.Relay{Enabled: true, PortStart: 31000, PortEnd: 31002})); err != nil {
+				t.Fatal(err)
+			}
+			for i, wishes := range tc.servers {
+				srv, err := s.CreateServer(ctx, newServer(owner, 10), wishes, Place{Candidates: []Candidate{{NodeID: node.ID}}})
+				var got []int
+				for _, p := range srv.Ports {
+					got = append(got, p.Port)
+				}
+				if err != nil || !slices.Equal(got, tc.want[i]) {
+					t.Errorf("server %d got %v, %v; want %v", i, got, err, tc.want[i])
+				}
+			}
+		})
+	}
+}
+
+// The range is still the limit for ports that people without admin rights ask for.
+func TestUsualPortsAreNoLicence(t *testing.T) {
+	ctx := context.Background()
+	s := open(t)
+	owner, _ := seed(t, s, api.Quota{Servers: 50})
+	node := Node{Node: api.Node{ID: NewID(), Name: "fresh", PublicHost: "h", PortStart: DefaultPortStart, PortEnd: DefaultPortEnd, CreatedAt: time.Now()}}
+	if err := s.CreateNode(ctx, node); err != nil {
+		t.Fatal(err)
+	}
+	for want, ok := range map[int]bool{19132: true, 19133: false, 26000: true} {
+		_, err := s.CreateServer(ctx, newServer(owner, 10), []PortWish{{Name: "game", Default: 19132, Want: want}}, Place{Candidates: []Candidate{{NodeID: node.ID}}})
+		if (err == nil) != ok {
+			t.Errorf("%d: %v", want, err)
+		}
+	}
+}

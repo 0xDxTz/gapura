@@ -407,6 +407,7 @@ SFTP does not go through the web proxy. It has its own port and its own encrypti
 | 8420 TCP | panel | web interface, API and nodes; with a proxy, 443 instead and this one closed |
 | 2022 TCP | panel | SFTP to the files of all servers, also those on nodes |
 | 25565–28564 TCP and UDP | every machine with games | default range for new servers; each node can have another one |
+| the game's usual port | every machine with games | such as 19132 for Minecraft: Bedrock Edition, 2456–2458 for Valheim, 7777 for Terraria |
 | 30000–30099 TCP and UDP | panel, if it is a [relay](relay.md) | players of nodes that cannot be reached; you choose the range |
 | 8421 TCP, 25565–25664 TCP and UDP | `gapura relay` | nodes at home, and their players |
 
@@ -417,7 +418,11 @@ sudo ufw allow 443/tcp
 sudo ufw allow 2022/tcp
 sudo ufw allow 25565:28564/tcp
 sudo ufw allow 25565:28564/udp
+sudo ufw allow 19132             # for Minecraft: Bedrock Edition; TCP and UDP
 ```
+
+As long as a node has the default range, a new server gets the usual port of its game when that is free, also outside of the range, because that is
+where players and their programs look for it. Set a range of your own under *Nodes*, and new servers stay inside it.
 
 You can also open only the ports of the servers you have. Gapura never changes the firewall. It can
 [ask a home router](#friends-from-the-internet) to open ports when you allow it.

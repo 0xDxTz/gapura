@@ -125,6 +125,15 @@ type Candidate struct {
 	MemoryMB, DiskMB int
 }
 
+// A node starts with this range, which holds the usual ports of Minecraft: Java
+// Edition, Source, Rust and 7 Days to Die. As long as nobody chose another one,
+// a game also gets its own usual port outside of it: phones and consoles suggest
+// 19132 for Bedrock, and a server that listens elsewhere is hard to find.
+const (
+	DefaultPortStart = 25565
+	DefaultPortEnd   = 28564
+)
+
 // PortWish asks for one port: Want when set, else Default if it is free, else
 // the first free one of the node's range. The first wish is the primary port;
 // one with an Offset always gets primary + Offset.
@@ -248,13 +257,12 @@ func setPorts(ctx context.Context, tx *sql.Tx, serverID string, node Node, wishe
 	if err != nil {
 		return err
 	}
-	list, err := all(ctx, tx, scanInt, reservedPorts, node.ID)
+	taken, err := takenPorts(ctx, tx, node)
 	if err != nil {
 		return err
 	}
-	taken := make(map[int]bool, len(list))
-	for _, p := range list {
-		taken[p] = true
+	for _, p := range had {
+		delete(taken, p)
 	}
 	ports, err := choosePorts(node, wishes, taken, had, admin)
 	if err != nil {
@@ -269,6 +277,39 @@ func setPorts(ctx context.Context, tx *sql.Tx, serverID string, node Node, wishe
 	return nil
 }
 
+// takenPorts are those that no other server on the node may get: what
+// reservedPorts says, and on the panel's own machine what its relay gives out.
+func takenPorts(ctx context.Context, tx *sql.Tx, node Node) (map[int]bool, error) {
+	list, err := all(ctx, tx, scanInt, reservedPorts, node.ID)
+	if err != nil {
+		return nil, err
+	}
+	taken := make(map[int]bool, len(list))
+	for _, p := range list {
+		taken[p] = true
+	}
+	if !node.Local {
+		return taken, nil
+	}
+	raw, err := one(ctx, tx, scanString, "SELECT value FROM settings WHERE key = ?", RelaySetting)
+	if errors.Is(err, ErrNotFound) {
+		return taken, nil
+	}
+	var relay api.Relay
+	if err == nil {
+		err = json.Unmarshal([]byte(raw), &relay)
+	}
+	for p := relay.PortStart; relay.Enabled && p <= relay.PortEnd; p++ {
+		taken[p] = true
+	}
+	return taken, err
+}
+
+// PortsOn lists the ports of the servers on a node.
+func (s *Store) PortsOn(ctx context.Context, nodeID string) ([]int, error) {
+	return all(ctx, s.R, scanInt, reservedPorts, nodeID)
+}
+
 // choosePorts returns one port per wish. had are the server's ports until now:
 // a user may keep one that an admin chose outside the node's range.
 func choosePorts(node Node, wishes []PortWish, taken map[int]bool, had []int, admin bool) ([]int, error) {
@@ -277,7 +318,20 @@ func choosePorts(node Node, wishes []PortWish, taken map[int]bool, had []int, ad
 		return ports, nil
 	}
 	primary := wishes[0]
-	inRange := func(p int) bool { return p >= node.PortStart && p <= node.PortEnd }
+	usual, first := map[int]bool{}, node.PortStart
+	if node.PortStart == DefaultPortStart && node.PortEnd == DefaultPortEnd {
+		if primary.Default != DefaultPortStart {
+			first++ // players of Minecraft: Java Edition need not type 25565, so other games take it last
+		}
+		for _, w := range wishes {
+			p := w.Default
+			if w.Offset != 0 {
+				p = primary.Default + w.Offset
+			}
+			usual[p] = p >= 1024 // below, only root may listen
+		}
+	}
+	inRange := func(p int) bool { return p >= node.PortStart && p <= node.PortEnd || usual[p] }
 	claim := func(i, port int) error {
 		w, which := wishes[i], fmt.Sprintf("Port %d", port)
 		if w.Offset != 0 {
@@ -315,10 +369,13 @@ func choosePorts(node Node, wishes []PortWish, taken map[int]bool, had []int, ad
 	if ports[0] == 0 {
 		port := primary.Default
 		if !fits(port) {
-			for port = node.PortStart; port <= node.PortEnd && !fits(port); port++ {
+			for port = first; port <= node.PortEnd && !fits(port); port++ {
+			}
+			if port > node.PortEnd && fits(node.PortStart) {
+				port = node.PortStart
 			}
 		}
-		if port > node.PortEnd {
+		if !fits(port) {
 			return nil, &PortError{primary.Name, fmt.Sprintf("The node has no free port left that suits this game between %d and %d.", node.PortStart, node.PortEnd)}
 		}
 		if err := claim(0, port); err != nil {
@@ -335,7 +392,7 @@ func choosePorts(node Node, wishes []PortWish, taken map[int]bool, had []int, ad
 			return nil, err
 		}
 	}
-	next := node.PortStart
+	next := first
 	for i, w := range wishes {
 		if ports[i] != 0 {
 			continue

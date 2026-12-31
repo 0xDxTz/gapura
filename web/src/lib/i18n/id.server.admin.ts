@@ -178,6 +178,7 @@ export const server: Record<string, string> = {
   '%s did not hand out the archive (%s).': 'Node lama tidak memberikan arsipnya ({2}).',
   'A port for the relay is a number from 1024 to 65535.': 'Port untuk relay adalah angka dari 1024 sampai 65535.',
   'Use at most %d ports.': 'Paling banyak {1} port.',
+  'A server on this machine already uses %d. Choose other ports.': 'Server di mesin ini sudah memakai {1}. Pilih port lain.',
   'The node on this machine uses %d to %d for its own servers. Choose other ports.':
     'Node di mesin ini memakai {1} sampai {2} untuk server-nya sendiri. Pilih port lain.',
 }

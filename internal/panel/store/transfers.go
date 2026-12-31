@@ -54,13 +54,9 @@ func (s *Store) StartTransfer(ctx context.Context, serverID, toNodeID string, wa
 				}
 			}
 		}
-		list, err := all(ctx, tx, scanInt, reservedPorts, node.ID)
+		taken, err := takenPorts(ctx, tx, node)
 		if err != nil {
 			return err
-		}
-		taken := make(map[int]bool, len(list))
-		for _, p := range list {
-			taken[p] = true
 		}
 		ports, err := choosePorts(node, wishes, taken, nil, true)
 		if err != nil {

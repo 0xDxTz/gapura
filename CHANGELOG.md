@@ -5,6 +5,12 @@ change between minor versions. A release needs a section here named like its tag
 
 ## Unreleased
 
+**Easier for a first server**
+
+- A new server gets the usual port of its game when that is free, for example 19132 for Minecraft: Bedrock Edition, which phones and consoles suggest. That holds as long as the
+  node has its default range of ports, 25565 to 28564. **If you opened exactly that range in a firewall**, also allow the port of the new server, or set the range once more a
+  little narrower: a range of your own is never left. Servers you have keep their ports.
+
 **Fixed**
 
 - Minecraft: Bedrock servers that said "Running" while nobody could join. This happened after a quick restart, because the game does not get its port back

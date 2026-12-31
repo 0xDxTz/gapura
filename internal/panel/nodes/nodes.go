@@ -419,7 +419,7 @@ func (s *Service) EnsureLocal(ctx context.Context, detectedHost, givenHost strin
 	if errors.Is(err, store.ErrNotFound) {
 		_, hash := newToken() // never shown: nobody else may connect as this node
 		n = store.Node{TokenHash: hash, Node: api.Node{ID: store.NewID(), Name: "Local", Local: true, PublicHost: detectedHost,
-			PortStart: defaultPortStart, PortEnd: defaultPortEnd, CreatedAt: time.Now().UTC()}}
+			PortStart: store.DefaultPortStart, PortEnd: store.DefaultPortEnd, CreatedAt: time.Now().UTC()}}
 		if givenHost != "" {
 			n.PublicHost = givenHost
 		}

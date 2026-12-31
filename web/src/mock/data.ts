@@ -25,7 +25,7 @@ export const users: User[] = [
 ]
 
 const node = (id: string, name: string, host: string, more: Partial<Node>): Node => ({
-  id, name, system: 'linux', local: false, public_host: host, port_start: 25500, port_end: 27999, memory_mb: 0, disk_mb: 0, online: true, open_ports: false,
+  id, name, system: 'linux', local: false, public_host: host, port_start: 25565, port_end: 28564, memory_mb: 0, disk_mb: 0, online: true, open_ports: false,
   network: { local_ip: '10.0.0.4', router: { state: 'off' } },
   last_seen_at: ago(0), reserved: NONE, server_count: 0, created_at: ago(121 * 1440), ...more,
 })
@@ -168,17 +168,17 @@ const seeds: Seed[] = [
   { id: 'survival', name: 'Survival', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25565, mem: 8192, cpuLimit: 400, disk: 40960, load: [118, 5480, 18420], online: [11, 60], upMinutes: 6180, description: 'The main world. Whitelist on.', variables: { ...LATEST, MOTD: 'Survival, whitelist on', DIFFICULTY: 'hard', WHITELIST: 'true' }, more: { public_status: publicPage('survival'), created_at: ago(84 * 1440) } },
   { id: 'plots-2', name: 'Creative plots', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25566, mem: 4096, cpuLimit: 200, disk: 20480, load: [34, 2210, 6100], online: [3, 40], upMinutes: 1490, variables: { ...LATEST, MOTD: 'Creative plots', GAMEMODE: 'creative', DIFFICULTY: 'peaceful' } },
   { id: 'kampung', name: 'Kampung modded', template: 'minecraft-fabric', node: 'n-jkt', owner: 'u-raka', state: 'running', port: 25567, mem: 12288, cpuLimit: 400, disk: 61440, load: [186, 9870, 31200], online: [6, 20], upMinutes: 312, variables: { ...LATEST, MOTD: 'Kampung modded' }, more: { restart_needed: true, created_at: ago(63 * 1440) } },
-  { id: 'midgard-3', name: 'Midgard', template: 'valheim', node: 'n-jkt', owner: 'u-joonas', state: 'running', port: 25600, mem: 6144, cpuLimit: 200, disk: 10240, load: [61, 3320, 3890], online: [4, 10], upMinutes: 4350, variables: { WORLD_NAME: 'Midgard', SERVER_PASSWORD: 'yggdrasil-7' } },
-  { id: 'megabase', name: 'Megabase', template: 'factorio', node: 'n-jkt', owner: 'u-gilang', state: 'running', port: 25620, mem: 8192, cpuLimit: 200, disk: 10240, load: [95, 4900, 3890], online: [3, 0], upMinutes: 12_740, variables: { DESCRIPTION: 'Pabrik harus tumbuh.' } },
-  { id: 'journey-7', name: 'Journey', template: 'terraria', node: 'n-jkt', owner: 'u-sekar', state: 'running', port: 25630, mem: 2048, cpuLimit: 100, disk: 5120, load: [18, 740, 310], online: [2, 8], upMinutes: 95, variables: { WORLD_NAME: 'Nusa', WORLD_DIFFICULTY: '3', MOTD: 'Selamat datang!' } },
+  { id: 'midgard-3', name: 'Midgard', template: 'valheim', node: 'n-jkt', owner: 'u-joonas', state: 'running', port: 2456, mem: 6144, cpuLimit: 200, disk: 10240, load: [61, 3320, 3890], online: [4, 10], upMinutes: 4350, variables: { WORLD_NAME: 'Midgard', SERVER_PASSWORD: 'yggdrasil-7' } },
+  { id: 'megabase', name: 'Megabase', template: 'factorio', node: 'n-jkt', owner: 'u-gilang', state: 'running', port: 34197, mem: 8192, cpuLimit: 200, disk: 10240, load: [95, 4900, 3890], online: [3, 0], upMinutes: 12_740, variables: { DESCRIPTION: 'Pabrik harus tumbuh.' } },
+  { id: 'journey-7', name: 'Journey', template: 'terraria', node: 'n-jkt', owner: 'u-sekar', state: 'running', port: 7777, mem: 2048, cpuLimit: 100, disk: 5120, load: [18, 740, 310], online: [2, 8], upMinutes: 95, variables: { WORLD_NAME: 'Nusa', WORLD_DIFFICULTY: '3', MOTD: 'Selamat datang!' } },
   { id: 'sekar-smp', name: 'Sekar SMP', template: 'minecraft-paper', node: 'n-jkt', owner: 'u-sekar', state: 'sleeping', port: 25568, mem: 6144, cpuLimit: 200, disk: 20480, load: [60, 3100, 4200], online: [4, 30], upMinutes: 204.95, variables: { ...LATEST, MOTD: 'Sekar SMP' }, more: { sleep_minutes: 15 } },
-  { id: 'pocket', name: 'Pocket realm', template: 'minecraft-bedrock', node: 'n-home', owner: 'u-raka', state: 'running', port: 25500, mem: 2048, cpuLimit: 0, disk: 10240, load: [21, 710, 1240], online: [2, 10], upMinutes: 2210, variables: { EULA: 'true', LEVEL_NAME: 'Pocket realm' } },
-  { id: 'voice', name: 'Community voice', template: 'mumble', node: 'n-home', owner: 'u-raka', state: 'running', port: 25510, mem: 512, cpuLimit: 0, disk: 2048, load: [2, 60, 90], online: [5, 100], upMinutes: 23_100 },
-  { id: 'rust-main', name: 'Rust Nusantara', template: 'rust', node: 'n-sgp', owner: 'u-raka', state: 'running', port: 25500, mem: 16384, cpuLimit: 600, disk: 81920, load: [322, 13_950, 36_800], online: [64, 100], upMinutes: 9940, variables: { WORLD_SIZE: '3500', MAP_SEED: '918233', DESCRIPTION: 'Vanilla, wipe tiap Kamis.', TAGS: 'weekly,vanilla' }, more: { created_at: ago(70 * 1440) } },
+  { id: 'pocket', name: 'Pocket realm', template: 'minecraft-bedrock', node: 'n-home', owner: 'u-raka', state: 'running', port: 19132, mem: 2048, cpuLimit: 0, disk: 10240, load: [21, 710, 1240], online: [2, 10], upMinutes: 2210, variables: { EULA: 'true', LEVEL_NAME: 'Pocket realm' } },
+  { id: 'voice', name: 'Community voice', template: 'mumble', node: 'n-home', owner: 'u-raka', state: 'running', port: 64738, mem: 512, cpuLimit: 0, disk: 2048, load: [2, 60, 90], online: [5, 100], upMinutes: 23_100 },
+  { id: 'rust-main', name: 'Rust Nusantara', template: 'rust', node: 'n-sgp', owner: 'u-raka', state: 'running', port: 28015, mem: 16384, cpuLimit: 600, disk: 81920, load: [322, 13_950, 36_800], online: [64, 100], upMinutes: 9940, variables: { WORLD_SIZE: '3500', MAP_SEED: '918233', DESCRIPTION: 'Vanilla, wipe tiap Kamis.', TAGS: 'weekly,vanilla' }, more: { created_at: ago(70 * 1440) } },
   { id: 'retakes-4', name: 'Retakes', template: 'counter-strike-2', node: 'n-sgp', owner: 'u-mila', state: 'running', port: 27015, mem: 4096, cpuLimit: 200, disk: 92160, load: [88, 2480, 64_200], online: [9, 12], upMinutes: 720, variables: { MAP: 'de_mirage' }, more: { created_at: ago(31 * 1440) } },
-  { id: 'palpagos', name: 'Palpagos', template: 'palworld', node: 'n-sgp', owner: 'u-raka', state: 'crashed', port: 25520, mem: 8192, cpuLimit: 400, disk: 20480, load: [140, 7600, 9200], online: [6, 32], upMinutes: 15.95, variables: { ADMIN_PASSWORD: 'palu-godam-9' } },
-  { id: 'riverside', name: 'Riverside', template: 'project-zomboid', node: 'n-sgp', owner: 'u-bima', state: 'install_failed', port: 25530, mem: 6144, cpuLimit: 200, disk: 6144, load: [70, 3900, 5120], online: [0, 16], variables: { ADMIN_PASSWORD: 'sungai-tenang-4' }, more: { created_at: ago(11), install_error: "The install script failed (exit code 8): ERROR! Failed to install app '380870' (Not enough disk space)" } },
-  { id: 'ficsit-1', name: 'Ficsit site 9', template: 'satisfactory', node: 'n-sgp', owner: 'u-mila', state: 'installing', port: 25540, mem: 12288, cpuLimit: 400, disk: 30720, load: [150, 7100, 4210], online: [0, 4], more: { created_at: ago(1) } },
+  { id: 'palpagos', name: 'Palpagos', template: 'palworld', node: 'n-sgp', owner: 'u-raka', state: 'crashed', port: 8211, mem: 8192, cpuLimit: 400, disk: 20480, load: [140, 7600, 9200], online: [6, 32], upMinutes: 15.95, variables: { ADMIN_PASSWORD: 'palu-godam-9' } },
+  { id: 'riverside', name: 'Riverside', template: 'project-zomboid', node: 'n-sgp', owner: 'u-bima', state: 'install_failed', port: 16261, mem: 6144, cpuLimit: 200, disk: 6144, load: [70, 3900, 5120], online: [0, 16], variables: { ADMIN_PASSWORD: 'sungai-tenang-4' }, more: { created_at: ago(11), install_error: "The install script failed (exit code 8): ERROR! Failed to install app '380870' (Not enough disk space)" } },
+  { id: 'ficsit-1', name: 'Ficsit site 9', template: 'satisfactory', node: 'n-sgp', owner: 'u-mila', state: 'installing', port: 7777, mem: 12288, cpuLimit: 400, disk: 30720, load: [150, 7100, 4210], online: [0, 4], more: { created_at: ago(1) } },
   { id: 'prophunt', name: 'Prop hunt', template: 'garrys-mod', node: 'n-sgp', owner: 'u-tomas', state: 'offline', port: 27016, mem: 4096, cpuLimit: 100, disk: 20480, load: [30, 1200, 7900], online: [0, 24], variables: { GAMEMODE: 'prop_hunt' }, more: { suspended: true } },
 ]
 
@@ -188,7 +188,7 @@ export function makeServer(seed: Seed): MockServer {
   // Like the panel: the port that was asked for, else the usual one, else the first that is free.
   const taken = new Set(servers?.filter((s) => s.detail.node_id === n.id).flatMap((s) => s.detail.ports.map((p) => p.port)))
   const claim = (...wishes: (number | undefined)[]) => {
-    let port = wishes.find((p) => p && p >= n.port_start && p <= n.port_end && !taken.has(p)) ?? n.port_start
+    let port = wishes.find((p) => p && !taken.has(p)) ?? n.port_start
     while (taken.has(port)) port++
     taken.add(port)
     return port
