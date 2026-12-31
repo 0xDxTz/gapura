@@ -395,6 +395,28 @@ func TestStopEscalatesToKill(t *testing.T) {
 	})
 }
 
+// A server without a ready expression counts as running at once, so it can be
+// asked to stop while its shell is still starting.
+func TestStopRightAfterTheStart(t *testing.T) {
+	h := start(t, t.TempDir(), driver.Process)
+	defer h.finish()
+	id := newID("hasty")
+	sp := spec(id, "exec sh ./start.sh")
+	sp.Template.Ready = template.Ready{}
+	sp.Template.Install.Script = "echo 'while :; do sleep 60; done' > start.sh"
+	sp.Template.Stop = template.Stop{Signal: "SIGINT", TimeoutSeconds: 20}
+	h.create(sp)
+	for range 3 {
+		h.power(id, "start")
+		h.waitState(id, running)
+		h.power(id, "stop")
+		h.waitState(id, offline)
+	}
+	if strings.Contains(strings.Join(h.log(id), "\n"), "killing it") {
+		t.Error("it had to be killed")
+	}
+}
+
 // A client that does not read keeps the old shim alive for a moment after its
 // game ended. It must not take the socket of the next one with it.
 func TestQuickRestartWithAHangingClient(t *testing.T) {

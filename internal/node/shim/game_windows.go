@@ -216,33 +216,43 @@ func signalName(sig syscall.Signal) string {
 // signal presses Ctrl+C, the one wish to stop that Windows passes on. It
 // reaches everybody on our hidden console; we ignore it ourselves.
 func (g *game) signal(syscall.Signal) {
-	// Programs of MSYS2, such as the shell of the start script, only listen to
-	// it in a terminal, but have signals among themselves. One that waits for a
-	// Windows program must not get any: it would take that along at once.
-	if tools := filepath.Dir(g.conf.Argv[0]); isShell(g.conf.Argv[0]) {
-		pids := JobProcesses(g.job)
-		args := []string{"--winpid", "-INT"}
-		for _, pid := range pids {
+	if isShell(g.conf.Argv[0]) && g.signalScripts() {
+		return
+	}
+	if err := windows.GenerateConsoleCtrlEvent(windows.CTRL_C_EVENT, 0); err != nil {
+		g.hub.say("The server could not be asked to stop: " + err.Error())
+	}
+}
+
+// signalScripts interrupts a game that is nothing but shell scripts, and reports
+// whether it was one. Programs of MSYS2 only listen to Ctrl+C in a terminal, but
+// have signals among themselves. A script that waits for a Windows program must
+// not get any: it would take that along at once.
+func (g *game) signalScripts() bool {
+	tools := filepath.Dir(g.conf.Argv[0])
+	sent := map[int]bool{}
+	for range 40 { // one that has only just started does not take signals yet
+		for _, pid := range JobProcesses(g.job) {
 			image := program(pid)
 			if image == "" || strings.EqualFold(filepath.Base(image), "conhost.exe") {
 				continue // it just ended, or belongs to Windows
 			}
 			if !strings.EqualFold(filepath.Dir(image), tools) {
-				args = nil
-				break
+				return len(sent) > 0
 			}
-			args = append(args, strconv.Itoa(pid))
-		}
-		if len(args) > 2 {
-			kill := exec.Command(filepath.Join(tools, "kill.exe"), args...)
+			if sent[pid] {
+				continue
+			}
+			kill := exec.Command(filepath.Join(tools, "kill.exe"), "--winpid", "-INT", strconv.Itoa(pid))
 			kill.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-			kill.Run() //nolint:errcheck // it also complains about what ended meanwhile
-			return
+			sent[pid] = kill.Run() == nil
 		}
+		if sent[g.pid] || g.hub.snapshot().Exit != nil {
+			return true
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
-	if err := windows.GenerateConsoleCtrlEvent(windows.CTRL_C_EVENT, 0); err != nil {
-		g.hub.say("The server could not be asked to stop: " + err.Error())
-	}
+	return false
 }
 
 func isShell(path string) bool {
