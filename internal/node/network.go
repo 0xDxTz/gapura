@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/0xDxTz/gapura/internal/api"
@@ -169,9 +170,15 @@ func (s *server) reachable() bool {
 	return !s.retired && (op != nil && op.Kind == shim.KindRun || s.saved.State == sleeping || s.saved.Retry)
 }
 
+// playerPorts leaves out what was changed since the game started: until it
+// starts again, something else may be there, its rcon for example.
 func (s *server) playerPorts() []api.ServerPort {
 	var out []api.ServerPort
+	op := s.saved.Op
 	for _, p := range s.spec.Ports {
+		if op != nil && op.Ports != nil && !slices.Contains(op.Ports, p) {
+			continue
+		}
 		if p.Protocol = s.spec.Template.PlayerProtocol(p.Name, p.Protocol); p.Protocol != "" {
 			out = append(out, p)
 		}

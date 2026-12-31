@@ -434,6 +434,17 @@ func TestDialsOnlyWhatIsAllowed(t *testing.T) {
 	if err := try(id+"/game", "udp"); !errors.Is(err, relay.ErrNotOffered) {
 		t.Errorf("another protocol: %v", err)
 	}
+	// Until the restart, the process has what it started with: rcon is on what is called game now.
+	sp.Ports = []api.ServerPort{{Name: "game", Protocol: "tcp", Port: port + 1}, {Name: "rcon", Protocol: "tcp", Port: port}}
+	h.must("PUT", "/v1/servers/"+id, sp)
+	if err := try(id+"/game", "tcp"); !errors.Is(err, relay.ErrNotOffered) {
+		t.Errorf("a port that belonged to rcon when the game started: %v", err)
+	}
+	sp.Ports[0].Port, sp.Ports[1].Port = port, port+1
+	h.must("PUT", "/v1/servers/"+id, sp)
+	if err := try(id+"/game", "tcp"); err != nil {
+		t.Error(err)
+	}
 	h.power(id, "stop")
 	h.waitState(id, offline)
 	if err := try(id+"/game", "tcp"); !errors.Is(err, relay.ErrNotOffered) {

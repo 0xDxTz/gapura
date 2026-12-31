@@ -83,6 +83,9 @@ type operation struct {
 	Sleep       bool   `json:"sleep,omitempty"`    // it is stopped because nobody is on
 	WokenBy     string `json:"woken_by,omitempty"` // address of who it was started for
 	Visitor     string `json:"visitor,omitempty"`  // and the name they gave
+
+	// Ports it started with; nil when that was before they were noted.
+	Ports []api.ServerPort `json:"ports,omitempty"`
 }
 
 // server is one game server. All fields below mu are guarded by it. At most
@@ -350,7 +353,7 @@ func (s *server) startAs(op operation) error {
 		return volume.Conflict("The server is not installed. Run the installation first.")
 	}
 	s.saved.Wanted = true
-	op.Kind, op.Fingerprint = shim.KindRun, s.print
+	op.Kind, op.Fingerprint, op.Ports = shim.KindRun, s.print, s.spec.Ports
 	return s.begin(op, starting)
 }
 
