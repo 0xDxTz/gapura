@@ -1,0 +1,30 @@
+# Gapura in one container, for a NAS or a machine that runs everything in Docker.
+# Read "Docker" in docs/install.md first: here games are NOT isolated from each other.
+#
+#   GAPURA_PUBLIC_HOST=192.168.1.20 docker compose up -d
+#   docker compose logs        # shows the setup code
+services:
+  gapura:
+    image: ${GAPURA_IMAGE:-ghcr.io/0xdxtz/gapura:latest}
+    restart: unless-stopped
+    # When the container stops, every game saves its world first. Without this
+    # Docker would end them after ten seconds.
+    stop_grace_period: 2m
+    environment:
+      # The container only knows its own address. This is the one players use.
+      GAPURA_PUBLIC_HOST: ${GAPURA_PUBLIC_HOST:?set it to the address players use, such as 192.168.1.20}
+    ports:
+      - "8420:8420" # panel
+      - "2022:2022" # SFTP
+      # One port for each game server or more. Enter the same range in the panel,
+      # under Nodes, or new servers may get ports that nobody can reach.
+      - "25565-25584:25565-25584/tcp"
+      - "25565-25584:25565-25584/udp"
+    volumes:
+      - gapura:/data
+    # The memory limit of a single server is not enforced in a container. This
+    # one, for all of them together, is.
+    # mem_limit: 6g
+
+volumes:
+  gapura:

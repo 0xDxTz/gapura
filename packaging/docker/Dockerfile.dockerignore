@@ -1,0 +1,3 @@
+*
+!dist/gapura_linux_*.tar.gz
+!packaging/docker/entrypoint.sh
