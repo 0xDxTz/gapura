@@ -172,7 +172,7 @@ func (s *server) reachable() bool {
 func (s *server) playerPorts() []api.ServerPort {
 	var out []api.ServerPort
 	for _, p := range s.spec.Ports {
-		if s.spec.Template.ForPlayers(p.Name, p.Protocol) {
+		if p.Protocol = s.spec.Template.PlayerProtocol(p.Name, p.Protocol); p.Protocol != "" {
 			out = append(out, p)
 		}
 	}

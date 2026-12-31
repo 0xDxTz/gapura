@@ -272,7 +272,7 @@ func (s *Service) invite(w http.ResponseWriter, c call) error {
 		out.Version = srv.Variables["VERSION"]
 	}
 	for _, p := range srv.Ports {
-		if tpl.ForPlayers(p.Name, p.Protocol) {
+		if p.Protocol = tpl.PlayerProtocol(p.Name, p.Protocol); p.Protocol != "" {
 			out.Ports = append(out.Ports, p)
 		}
 	}

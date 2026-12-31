@@ -312,4 +312,19 @@ func TestPortsForPlayers(t *testing.T) {
 	if old.ForPlayers("query", "tcp") || !old.ForPlayers("query", "udp") {
 		t.Error("query is for server lists over UDP and an admin console over TCP")
 	}
+	// Names that eggs of others bring along: the console of FiveM, of Killing Floor 2, and so on.
+	for _, name := range []string{"txadmin", "webadmin", "webrcon", "adminconsole", "rconx"} {
+		if old.ForPlayers(name, "both") {
+			t.Errorf("%s would be open to the internet", name)
+		}
+	}
+	// Imported ports have both protocols, and over TCP this one runs a TeamSpeak server.
+	for protocol, want := range map[string]string{"both": "udp", "udp": "udp", "tcp": ""} {
+		if got := old.PlayerProtocol("query", protocol); got != want {
+			t.Errorf("query over %s: players get %q", protocol, got)
+		}
+	}
+	if got := old.PlayerProtocol("game", "both"); got != "both" {
+		t.Errorf("the game itself: %q", got)
+	}
 }

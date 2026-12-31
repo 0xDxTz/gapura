@@ -111,7 +111,7 @@ func (s *Service) mayPublish(nodeID string, o relay.Offer) bool {
 	}
 	for _, p := range srv.Ports {
 		if p.Name == name {
-			return p.Port == o.Port && p.Protocol == o.Protocol && t.ForPlayers(p.Name, p.Protocol)
+			return p.Port == o.Port && o.Protocol != "" && t.PlayerProtocol(p.Name, p.Protocol) == o.Protocol
 		}
 	}
 	return false

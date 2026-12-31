@@ -274,7 +274,7 @@ without proof. There are two kinds, and both last a day, because home connection
   public address, a panel with another one, and private addresses of the two that do not look like the same network.
 
 An admin can let a node open ports on the router (`Node.open_ports`, off by default). The node keeps that setting, so it works without the panel.
-`portmap` prefers NAT-PMP, then UPnP IGD. It opens the ports for which `Template.ForPlayers` says yes while a server runs, is about to restart after a
+`portmap` prefers NAT-PMP, then UPnP IGD. It opens the ports for which `Template.PlayerProtocol` says yes while a server runs, is about to restart after a
 crash, or sleeps. Leases last an hour and are renewed every 15 minutes, which also brings them back after a restart of the router. A node that stops leaves
 them open, because its games go on; what it opened is in `node/router.json`, so that the next start can close what is no longer needed. A port
 that leads to another device is left alone and reported.

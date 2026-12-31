@@ -7,7 +7,22 @@ import (
 
 // adminNames are parts of port names that stand for running a server. Imported
 // eggs and servers that are older than Port.Internal only have the name.
-var adminNames = []string{"rcon", "telnet", "rest", "api", "admin", "web", "http", "https", "console", "dashboard", "panel", "ssh", "sftp", "ftp", "mysql", "db", "metrics"}
+var adminNames = []string{"rest", "api", "http", "https", "dashboard", "panel", "ftp", "mysql", "db", "metrics"}
+
+// adminWords say the same anywhere in a name: txadmin, webrcon.
+var adminWords = []string{"admin", "console", "rcon", "sftp", "ssh", "telnet", "web"}
+
+// PlayerProtocol is what of a port people who play need: its protocol, one of
+// the two, or "".
+func (t Template) PlayerProtocol(name, protocol string) string {
+	if !t.ForPlayers(name, protocol) {
+		return ""
+	}
+	if name == "query" && protocol == "both" && (len(t.Ports) == 0 || t.Ports[0].Name != name) {
+		return "udp"
+	}
+	return protocol
+}
 
 // ForPlayers tells whether people who play need this port. When in doubt it
 // says no: a game that misses a port shows it, an open rcon port does not.
@@ -25,7 +40,8 @@ func (t Template) ForPlayers(name, protocol string) bool {
 	if name == "query" && protocol == "tcp" {
 		return false
 	}
-	return !slices.ContainsFunc(strings.Split(name, "_"), func(part string) bool { return slices.Contains(adminNames, part) })
+	return !slices.ContainsFunc(adminWords, func(word string) bool { return strings.Contains(name, word) }) &&
+		!slices.ContainsFunc(strings.Split(name, "_"), func(part string) bool { return slices.Contains(adminNames, part) })
 }
 
 // Follows tells whether the port keeps a fixed distance to the first one.
