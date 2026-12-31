@@ -8,15 +8,16 @@
 6. [Docker: NAS, Unraid, CasaOS and Mac](#docker-nas-unraid-casaos-and-mac)
 7. [Settings](#settings)
 8. [Adding a node](#adding-a-node)
-9. [HTTPS and reverse proxies](#https-and-reverse-proxies)
-10. [Ports and firewall](#ports-and-firewall)
-11. [Upgrade](#upgrade)
-12. [Backup and restore](#backup-and-restore)
-13. [Databases for servers](#databases-for-servers)
-14. [Lost password, lost phone](#lost-password-lost-phone)
-15. [Uninstall](#uninstall)
-16. [Coming from Pterodactyl or Pelican](#coming-from-pterodactyl-or-pelican)
-17. [When something is wrong](#when-something-is-wrong)
+9. [Friends from the internet](#friends-from-the-internet)
+10. [HTTPS and reverse proxies](#https-and-reverse-proxies)
+11. [Ports and firewall](#ports-and-firewall)
+12. [Upgrade](#upgrade)
+13. [Backup and restore](#backup-and-restore)
+14. [Databases for servers](#databases-for-servers)
+15. [Lost password, lost phone](#lost-password-lost-phone)
+16. [Uninstall](#uninstall)
+17. [Coming from Pterodactyl or Pelican](#coming-from-pterodactyl-or-pelican)
+18. [When something is wrong](#when-something-is-wrong)
 
 > Gapura is an alpha. Everything here was tried as a normal user on Ubuntu 24.04. Installing, upgrading and removing it as root is tested
 > automatically on Ubuntu 24.04 and 26.04; other distributions follow from their documentation only. Windows and macOS are tested automatically on
@@ -29,7 +30,7 @@ This is about Linux, where Gapura can do most. To host a game for friends on the
 
 You need Linux on x86-64 or arm64 with systemd, `curl`, and for an installation without root the package `bubblewrap`.
 
-**With the installer**, once there is a release:
+**With the installer**:
 
 ```sh
 curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh        # for your user
@@ -279,8 +280,8 @@ domain, no certificate and no open port. That works behind a home router, and be
    Leave out `sudo` to run it as a normal user. From source: `./bin/gapura node --panel https://panel.example.com --token TOKEN`.
 3. The node appears as online. Its settings are in `node.env`, next to where `gapura.env` would be.
 
-**Players still have to reach the game.** Only the management goes through the connection to the panel. On a home network, forward the port
-of the server in the router, or use a VPN or tunnel service for games. The *public host* of the node is what the panel shows to players.
+**Players still have to reach the game.** Only the management goes through the connection to the panel. How they do is the
+[next chapter](#friends-from-the-internet).
 
 The panel address should be `https`, because the token travels over it. Plain `http` is accepted only for private addresses (also Tailscale's), unless you
 add `--insecure`. If a token leaks, create a new one on the page of the node; the old one stops working at once.
@@ -288,6 +289,29 @@ add `--insecure`. If a token leaks, create a new one on the page of the node; th
 While the panel cannot be reached, a node keeps its games running, restarts crashed ones and starts them after a reboot.
 
 A machine runs either the panel or a node. Do you want a panel that runs no games itself? Set `GAPURA_NO_LOCAL_NODE=true`.
+
+## Friends from the internet
+
+*Invite friends*, next to the address of a server, writes the message to send and says what is known about reaching it. "Friends can connect" only
+appears after somebody or something got through from the internet. Otherwise it says that nobody has tried, or what is in the way and what helps.
+
+**On a rented machine** with a public address, enter that address under *Nodes* and allow the ports in the firewall. That is all.
+
+**At home**, the router keeps strangers out, and friends too. Two ways lead through it:
+
+- **Let Gapura ask the router.** Turn on *Open ports on the router automatically* on the page of the node. It uses UPnP or NAT-PMP, which the router has
+  to offer; many do, some have it turned off. Off until you allow it, Gapura then opens the ports that players need, and never those for rcon, telnet or a web
+  admin. They are renewed while the server runs or sleeps and closed when it stops. If the machine loses power, the router closes them within the
+  hour. (Routers without time limits keep them until the node runs again.)
+- **Forward the ports by hand** in the settings of the router, then enter your public address or a dynamic DNS name under *Nodes*.
+
+Opening a port means that anybody on the internet can try to connect. Use a whitelist or a password.
+
+**When the provider shares addresses** (carrier-grade NAT, common on mobile connections and with many providers), neither helps, because the router has no
+public address itself. Gapura sees that in the address the router reports and tells you, without asking anybody else. Many providers give you a public IPv4
+address when you ask.
+
+Only IPv4 is handled. A home address changes from time to time; the panel then shows the new one if it may ask the router.
 
 ## HTTPS and reverse proxies
 
@@ -392,7 +416,8 @@ sudo ufw allow 25565:28564/tcp
 sudo ufw allow 25565:28564/udp
 ```
 
-You can also open only the ports of the servers you have. Gapura never changes the firewall.
+You can also open only the ports of the servers you have. Gapura never changes the firewall. It can
+[ask a home router](#friends-from-the-internet) to open ports when you allow it.
 
 ## Upgrade
 
@@ -601,7 +626,7 @@ server still uses cannot be used here at the same time, so stop the old server b
 |---|---|
 | The service does not start | `journalctl --user -u gapura -n 50`, or `sudo journalctl -u gapura -n 50` |
 | "belongs to user id …" | You ran an `admin` command as a different user than the panel |
-| Players cannot join, the panel says running | Firewall, port forwarding, and the public host under *Nodes* |
+| Players cannot join, the panel says running | *Invite friends* on the page of the server says what is in the way; [more](#friends-from-the-internet) |
 | Sign-in fails behind a proxy | The proxy must pass on `Host` and `X-Forwarded-Proto` as above |
 | "SteamCMD is a 32-bit program" in the console | Run the command it shows, as an administrator |
 | A node says "the panel does not know this token" | Create a new token on the page of the node and put it into `node.env` |

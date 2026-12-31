@@ -54,6 +54,7 @@ internal/node              manager, HTTP API, stats, install, query, runtimes
 internal/node/driver       systemd-system, systemd-user, process
 internal/node/shim         shim process and its client
 internal/node/sleep        answers on the port of a sleeping server
+internal/node/portmap      asks the home router to open ports
 internal/node/files        file API         internal/node/backup   backups
 internal/node/sftpd        SFTP subsystem on a byte stream
 templates/                 catalog YAML, embedded
@@ -72,6 +73,7 @@ node/volumes/<id>/                           the server directory (what users se
 node/run/<id>/{shim.sock,shim.lock,shim.json,exit.json,console.log}   private to node and shim
 node/backups/<server id>/<backup id>.tar.zst
 node/runtimes/{java-21,steamcmd,shell-…,tools}/   read-only to games
+node/settings.json   node/router.json        what the panel allows; what is open on the router
 ```
 
 ## macOS and Windows
@@ -150,6 +152,8 @@ POST   /api/servers/{id}/command   CommandRequest   → 202          [console.wr
 POST   /api/servers/{id}/reinstall ReinstallRequest → 202          [settings.write]
 GET    /api/servers/{id}/ws        WebSocket of Frame              [console.read; console.write to send]
 GET    /api/servers/{id}/activity  Page[Activity]                  [activity.read]
+GET    /api/servers/{id}/invite    → Invite: the address for friends, and what is known about reaching it   [any]
+POST   /api/servers/{id}/invite/check → Invite; the panel tries the address itself, at most every 10 s. 409 unless `checkable`   [any]
 GET/POST /api/servers/{id}/members []Member / SaveMemberRequest    [members.manage]
 PATCH/DELETE /api/servers/{id}/members/{uid}
    (nobody can grant a permission they do not hold)
@@ -208,6 +212,7 @@ The tunnel authenticates, so there is no auth header here. Errors are `api.Error
 ```
 GET  /v1/info → nodeapi.Info          GET /v1/events → NDJSON of nodeapi.Event
 POST /v1/sync SyncRequest → SyncResponse
+PUT  /v1/settings NodeSettings → 204, also part of a sync; kept by the node
 PUT  /v1/servers/{id} ServerSpec → ServerStatus      DELETE /v1/servers/{id}  kills, deletes files + backups
 POST /v1/servers/{id}/install InstallRequest → 202
 POST /v1/servers/{id}/power   api.PowerRequest → 202 (409 when it makes no sense in this state;
@@ -253,6 +258,26 @@ name as `woken_by`, for the activity. For files and
 backups a sleeping server is a stopped one. It stays asleep over a node restart and a reboot. Stop makes it
 `offline`, turning sleep off starts it. Before a restore or a transfer it must be stopped, or a player could
 wake it halfway.
+
+### How players get in
+
+`Invite` is one verdict from many facts (`judge` in `internal/panel/servers/invite.go`, a pure function). Its rule: never call a server reachable
+without proof. There are two kinds, and both last a day, because home connections change their address:
+
+- **joined**: the node saw an established TCP connection from a public address on the port of the game. It reads that from the tables of the
+  kernel, on Linux only; UDP leaves no such trace.
+- **checked**: the panel connected to the address itself. That only counts when the panel stands outside, so it needs a node that calls from a
+  public address, a panel with another one, and private addresses of the two that do not look like the same network.
+
+An admin can let a node open ports on the router (`Node.open_ports`, off by default). The node keeps that setting, so it works without the panel.
+`portmap` prefers NAT-PMP, then UPnP IGD. It opens the ports for which `Template.ForPlayers` says yes while a server runs, is about to restart after a
+crash, or sleeps. Leases last an hour and are renewed every 15 minutes, which also brings them back after a restart of the router. A node that stops leaves
+them open, because its games go on; what it opened is in `node/router.json`, so that the next start can close what is no longer needed. A port
+that leads to another device is left alone and reported.
+
+The router is not trusted: it is only ever the default gateway, answers of others are dropped, addresses in its answers must be its own, redirects are
+not followed, sizes and times are limited, and its texts are never shown. The external address it reports tells CGNAT (`100.64.0.0/10`) and double NAT
+(other private ranges) apart from a public one without asking a third party.
 
 ### Backups in object storage
 
