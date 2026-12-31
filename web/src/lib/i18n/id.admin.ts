@@ -33,7 +33,7 @@ export const admin: AdminMessages = {
     'Jalankan hanya server orang yang benar-benar kamu percaya: siapa pun yang bisa mengubah berkas server bisa menjangkau isi mesin ini.',
   'nodes.isolation.sandbox': 'Sandbox',
   'nodes.isolation.sandbox.text':
-    'Gim dipisahkan satu sama lain dan dari mesin ini. Menjalankan node sebagai root menambah pengguna sistem tersendiri untuk tiap game.',
+    'Game dipisahkan satu sama lain dan dari mesin ini. Menjalankan node sebagai root menambah pengguna sistem tersendiri untuk tiap game.',
   'nodes.isolation.strong': 'Isolasi kuat',
   'nodes.isolation.strong.text':
     'Cocok untuk server orang yang tidak kamu kenal: game yang diretas tetap terkurung di direktorinya sendiri.',
@@ -79,8 +79,8 @@ export const admin: AdminMessages = {
   'nodes.port_end': 'Port terakhir',
   'nodes.port_start': 'Port pertama',
   'nodes.ports': 'Port untuk server',
-  'nodes.promise.files': 'Gim hanya melihat berkasnya sendiri, bukan milik server lain atau mesin ini.',
-  'nodes.promise.files.no': 'Gim bisa membaca server lain dan semua yang bisa dibaca pengguna node.',
+  'nodes.promise.files': 'Game hanya melihat berkasnya sendiri, bukan milik server lain atau mesin ini.',
+  'nodes.promise.files.no': 'Game bisa membaca server lain dan semua yang bisa dibaca pengguna node.',
   'nodes.promise.limits': 'Batas memori dan prosesor benar-benar diterapkan.',
   'nodes.promise.limits.no': 'Batas tidak diterapkan, jadi satu server yang ramai bisa memperlambat yang lain.',
   'nodes.promise.users': 'Tiap server berjalan sebagai pengguna sistem sendiri.',
@@ -485,7 +485,7 @@ export const admin: AdminMessages = {
   'dbhosts.port': 'Port',
   'dbhosts.public': 'Alamat untuk game',
   'dbhosts.public.hint': 'Kosong: sama dengan di atas.',
-  'dbhosts.reached': 'Gim memakai {host}',
+  'dbhosts.reached': 'Game memakai {host}',
   'dbhosts.remove': 'Hapus',
   'dbhosts.remove.leftover': {
     one: '{n} basis data milik server yang dihapus gagal dibuang dan tertinggal di sana.',

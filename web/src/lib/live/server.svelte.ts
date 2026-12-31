@@ -36,11 +36,11 @@ export class OpenServer {
   }
 
   /**
-   * The game runs but does not answer on its port, so most likely nobody can join. Only for Minecraft, which answers
+   * The game runs but its port is closed, or it does not answer there, so most likely nobody can join. The second is only for Minecraft, which answers
    * unless somebody turned that off; others say nothing when they are not in a public list.
    */
   get silent(): boolean {
-    return /^(minecraft|bedrock)$/.test(this.detail?.template.query?.type ?? '') && !!this.live?.quiet
+    return !!this.live?.closedPort || (/^(minecraft|bedrock)$/.test(this.detail?.template.query?.type ?? '') && !!this.live?.quiet)
   }
 
   /** Of the console socket. Without console.read there is none and state comes from /api/events. */
