@@ -101,7 +101,31 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: shellcheck packaging/*.sh .github/scripts/*.sh bench/*.sh
+      - run: shellcheck packaging/*.sh packaging/docker/*.sh .github/scripts/*.sh bench/*.sh
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: make release-local ARCHS=amd64
+      - run: docker build -t gapura -f packaging/docker/Dockerfile .
+      - name: It becomes healthy and stops by itself
+        run: |
+          docker run -d --name gapura gapura
+          for _ in $(seq 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' gapura)" = healthy ] && break
+            sleep 1
+          done
+          docker logs gapura
+          [ "$(docker inspect -f '{{.State.Health.Status}}' gapura)" = healthy ]
+          docker stop --time 20 gapura
+          [ "$(docker inspect -f '{{.State.ExitCode}}' gapura)" = 0 ]
 
   vulnerabilities:
     runs-on: ubuntu-24.04
