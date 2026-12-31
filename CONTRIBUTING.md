@@ -8,7 +8,8 @@ Go 1.26.12+ (older 1.26 releases have an `os.Root` symlink escape) and Node 22+.
 make dev     # panel on :8420 with a local node, UI with hot reload on :5173
 make check   # gofmt, vet, tests, type check, web tests, build, size of the first page load
 ```
-CI also runs shellcheck, govulncheck and a root node on a real systemd (`.github/scripts/e2e.sh`).
+CI also runs shellcheck, govulncheck and a root node on a real systemd (`.github/scripts/e2e.sh`). What reaches `main` is also tested on
+Windows and macOS (`.github/workflows/desktop.yml`); `GOOS=windows go vet ./...` and `GOOS=darwin go vet ./...` find most trouble before.
 Working only on Go? `go run ./cmd/gapura serve` is enough; without a built UI the panel serves a note.
 The landing page is a project of its own: `make site-dev`, and [site/README.md](site/README.md).
 Adding a game? You only need a YAML file, see [docs/templates.md](docs/templates.md).

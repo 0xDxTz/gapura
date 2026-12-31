@@ -63,7 +63,7 @@ web/                       Svelte UI, web/dist embedded
 
 ## Data directory
 
-`--data` / `GAPURA_DATA`; default `/var/lib/gapura` as root, else `~/.local/share/gapura`.
+`--data` / `GAPURA_DATA`; default `/var/lib/gapura` as root, else `~/.local/share/gapura`; `%LocalAppData%\Gapura` on Windows.
 
 ```
 panel/gapura.db   panel/instance.key   panel/ssh_host_ed25519
@@ -71,8 +71,28 @@ node/servers/<id>/{spec.json,state.json}     never visible to games
 node/volumes/<id>/                           the server directory (what users see)
 node/run/<id>/{shim.sock,shim.lock,shim.json,exit.json,console.log}   private to node and shim
 node/backups/<server id>/<backup id>.tar.zst
-node/runtimes/{java-21,steamcmd}/            read-only to games
+node/runtimes/{java-21,steamcmd,shell-…,tools}/   read-only to games
 ```
+
+## macOS and Windows
+
+The same program, without the isolation. What a system does in its own way is in files that end in `_linux.go`, `_darwin.go` or
+`_windows.go`, and the rest does not know about it.
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| A game belongs to | a cgroup, or its shim | a process group | a job object, which ends with its shim |
+| Stop without a command | the signal of the template | the same | Ctrl+C on a hidden console |
+| Memory limit | cgroup | none | job object, on reserved memory |
+| Node ⇄ shim | unix socket | the same, path of 103 characters at most | the same, 107 characters |
+| Scripts of templates | `/bin/bash`, `/bin/sh` | the same, with GNU-like checksum programs in front | bash and coreutils of MSYS2, pinned by checksum |
+| Restore with wipe | exchanges two directories at once | the same | in two steps; an interrupted one is taken back at the next start |
+
+Nodes say what they are (`NodeInfo.system`), templates what they run on (`systems`), and the panel only brings together what fits. A server
+cannot move to a node with another system: what is installed is made for one.
+
+On Windows a name can mean more than a file: `volume.CheckName` refuses drives, streams, devices and endings that Windows drops, before
+`os.Root` keeps everything else inside, junctions included.
 
 ## Panel HTTP API
 
@@ -266,7 +286,8 @@ A person who can write files or install plugins on a server runs arbitrary code 
 - Games run sandboxed: they see their own directory read-write and runtimes read-only; not the data
   directory, other servers, home directories, or the shim socket of other servers. No new privileges.
   `strong`: root node, one uid per server, systemd sandbox. `sandbox`: unprivileged node, bubblewrap.
-  `none`: neither is available; the node says so in `warnings`.
+  `none`: neither is available, as always on macOS and Windows; the node says so in `warnings`. Whoever can change a server's
+  files then has all the rights of the node's user.
 - What a game sees of the host is a list of what it needs, not of what is hidden: `/usr`, name service, time zone and
   certificates from `/etc`, and `/opt` with Wine. So `/etc/gapura`, `/var`, `/srv` and sockets in `/run` do not exist for it.
   Its `/tmp`, `/var/tmp` and `/dev/shm` are its own, live in memory and count towards its memory limit.
