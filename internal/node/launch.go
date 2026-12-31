@@ -19,11 +19,11 @@ import (
 	"github.com/0xDxTz/gapura/internal/node/shim"
 	"github.com/0xDxTz/gapura/internal/node/volume"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/platform"
 	"github.com/0xDxTz/gapura/internal/template"
 )
 
 const (
-	systemPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games"
 	// Installers (Forge, SteamCMD) may need more than a small game server.
 	installMemoryMB = 2048
 	// One argument of a process may be 128 kB at most.
@@ -62,6 +62,9 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 	t := spec.Template
 	fail := func(err error) (driver.Unit, shim.Config, error) { return driver.Unit{}, shim.Config{}, err }
 	install := op.Kind == shim.KindInstall
+	if !t.RunsOn(platform.Name) {
+		return fail(errors.New(t.WhyNot(platform.Name)))
+	}
 
 	stop := time.Duration(t.Stop.TimeoutSeconds) * time.Second
 	if stop <= 0 {
@@ -98,6 +101,10 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 	if err != nil {
 		return fail(err)
 	}
+	basics, err := s.basicEnv(ctx, home)
+	if err != nil {
+		return fail(err)
+	}
 	if !install {
 		if err := s.applyFiles(t.Files, vars, uid); err != nil {
 			return fail(fmt.Errorf("a config file could not be updated: %w", err))
@@ -107,13 +114,15 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 	if uid == 0 {
 		owner, group = os.Getuid(), os.Getgid()
 	}
-	passwd := filepath.Join(s.runDir(), driver.PasswdFile)
-	err = writeFile(passwd, []byte(driver.Passwd(owner, group, home)))
-	if err == nil { // the game reads it, under its own uid; the directory stays closed
-		err = os.Chmod(passwd, 0o644)
-	}
-	if err != nil {
-		return fail(err)
+	if platform.Name == platform.Linux { // only a sandbox shows it to the game
+		passwd := filepath.Join(s.runDir(), driver.PasswdFile)
+		err = writeFile(passwd, []byte(driver.Passwd(owner, group, home)))
+		if err == nil { // the game reads it, under its own uid; the directory stays closed
+			err = os.Chmod(passwd, 0o644)
+		}
+		if err != nil {
+			return fail(err)
+		}
 	}
 
 	// Later entries win: a template may override what users set, and neither
@@ -122,16 +131,17 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 	for k, v := range t.Env {
 		all[k] = template.Expand(v, vars)
 	}
-	maps.Copy(all, map[string]string{
-		"HOME": home, "USER": "game", "LOGNAME": "game", "SHELL": "/bin/sh", "PWD": home,
-		"LANG": "C.UTF-8", "TERM": "xterm-256color", "PATH": systemPath,
-	})
+	maps.Copy(all, basics)
 	maps.Copy(all, env)
+	all["PATH"] = basics["PATH"]
+	if first := env["PATH"]; first != "" {
+		all["PATH"] = first + string(os.PathListSeparator) + basics["PATH"]
+	}
 
 	conf := shim.Config{
 		Kind: op.Kind, Run: op.Run, TTY: t.TTY, UID: uid, GID: uid, Dir: s.n.drv.Dir(unit),
 		OwnCgroup: s.n.drv.OwnCgroup(), ScopeSockets: s.n.drv.ScopeSockets, Bubblewrap: s.n.drv.Bubblewrap(),
-		Stop: t.Stop, Ready: t.Ready.Regex, MemoryMB: unit.MemoryMB,
+		Stop: t.Stop, Ready: t.Ready.Regex, MemoryMB: unit.MemoryMB, CPUPercent: unit.CPUPercent,
 	}
 	for _, k := range slices.Sorted(maps.Keys(all)) {
 		if strings.ContainsRune(k+all[k], 0) {
@@ -139,13 +149,17 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 		}
 		conf.Env = append(conf.Env, k+"="+all[k])
 	}
-	argv := []string{"/bin/sh", "-c", template.Expand(cmpOr(spec.Start, t.Start), vars)}
+	script := template.Expand(cmpOr(spec.Start, t.Start), vars)
 	if install {
 		conf.TTY, conf.Ready = false, ""
-		argv = []string{"/bin/bash", "-euo", "pipefail", "-c", t.Install.Script}
+		script = t.Install.Script
 	}
-	if len(argv[len(argv)-1]) > maxScriptBytes {
+	if len(script) > maxScriptBytes {
 		return fail(errors.New("the script of the template is too long"))
+	}
+	argv, err := s.shell(script, install)
+	if err != nil {
+		return fail(err)
 	}
 	conf.Argv = s.n.drv.Wrap(unit, argv)
 	return unit, conf, nil
@@ -158,7 +172,8 @@ func cmpOr(a, b string) string {
 	return b
 }
 
-// runtimeEnv provides the toolchains of a template and tells the game about them.
+// runtimeEnv provides the toolchains of a template and tells the game about
+// them. PATH holds only what comes before the usual directories.
 func (s *server) runtimeEnv(ctx context.Context, r template.Runtime, vars map[string]string, tools string) (map[string]string, error) {
 	env := map[string]string{}
 	if r.Java != "" {
@@ -166,14 +181,15 @@ func (s *server) runtimeEnv(ctx context.Context, r template.Runtime, vars map[st
 		if err != nil {
 			return nil, err
 		}
-		env["JAVA_HOME"] = path.Join(tools, name)
-		env["PATH"] = path.Join(tools, name, "bin") + ":" + systemPath
+		env["JAVA_HOME"] = filepath.Join(tools, name)
+		env["PATH"] = filepath.Join(tools, name, "bin")
+		maps.Copy(env, javaEnv)
 	}
 	if r.SteamCMD {
 		if err := s.n.runtimes.SteamCMD(ctx, s.say); err != nil {
 			return nil, err
 		}
-		env["STEAMCMD"] = path.Join(tools, runtimes.SteamCMDPath)
+		env["STEAMCMD"] = filepath.Join(tools, runtimes.SteamCMDPath)
 	}
 	if r.Wine {
 		if err := runtimes.Wine(); err != nil {

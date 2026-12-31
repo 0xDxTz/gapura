@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/node/query"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/platform"
 	"github.com/0xDxTz/gapura/internal/template"
 )
 
@@ -60,10 +62,14 @@ for line in sys.stdin:
 
 func javaSpec(t *testing.T, id string, port int) nodeapi.ServerSpec {
 	t.Helper()
-	if _, err := exec.LookPath("python3"); err != nil {
+	python, err := exec.LookPath("python3")
+	if err != nil {
 		t.Skip("the fake Minecraft server needs python3")
 	}
-	sp := spec(id, "exec python3 -I server.py")
+	if platform.Name == platform.Linux { // where the sandbox has its own idea of paths
+		python = "python3"
+	}
+	sp := spec(id, "exec '"+filepath.ToSlash(python)+"' -I server.py")
 	sp.Name, sp.SleepMinutes = "Our world", 1
 	sp.Ports[0].Port = port
 	sp.Template.Install.Script = "cat > server.py <<'END'" + fakeJava + "END\n"

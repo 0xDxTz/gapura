@@ -22,6 +22,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/node/sleep"
 	"github.com/0xDxTz/gapura/internal/node/volume"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/platform"
 )
 
 const (
@@ -780,7 +781,9 @@ func (s *server) onStatus(st shim.Status) {
 func (s *server) recover() (start bool) {
 	s.mu.Lock()
 	op := s.saved.Op
-	sameBoot := s.saved.Boot == s.n.bootID
+	// Outside of Linux the id also changes with the session of the user, which
+	// a shim can survive.
+	sameBoot := s.saved.Boot == s.n.bootID || op != nil && shim.PID(s.runDir()) != 0
 	if op == nil {
 		defer s.mu.Unlock()
 		if !sameBoot {
@@ -878,5 +881,5 @@ func writeFile(path string, b []byte) error {
 	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), path)
+	return platform.Rename(f.Name(), path)
 }

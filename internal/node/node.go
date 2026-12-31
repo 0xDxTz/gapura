@@ -17,12 +17,11 @@ import (
 	"sync"
 	"time"
 
-	"golang.org/x/sys/unix"
-
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/node/backup"
 	"github.com/0xDxTz/gapura/internal/node/driver"
 	"github.com/0xDxTz/gapura/internal/node/runtimes"
+	"github.com/0xDxTz/gapura/internal/node/shim"
 	"github.com/0xDxTz/gapura/internal/node/volume"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
@@ -94,6 +93,9 @@ func New(o Options) (*Node, error) {
 			}
 		}
 	}
+	if err := shim.CheckRunDir(n.path("run", strings.Repeat("x", 12))); err != nil { // as long as the ids of the panel
+		return nil, err
+	}
 	if n.lock, err = lockFile(n.path("lock")); err != nil {
 		return nil, err
 	}
@@ -119,11 +121,9 @@ func New(o Options) (*Node, error) {
 	if n.runtimes, err = runtimes.New(n.path("runtimes")); err != nil {
 		return nil, err
 	}
-	b, err := os.ReadFile("/proc/sys/kernel/random/boot_id")
-	if err != nil {
+	if n.bootID, err = bootID(); err != nil {
 		return nil, err
 	}
-	n.bootID = strings.TrimSpace(string(b))
 	n.info = hostInfo(n.dir, n.drv)
 	if err := n.load(); err != nil {
 		return nil, err
@@ -135,24 +135,6 @@ func New(o Options) (*Node, error) {
 }
 
 func (n *Node) path(elem ...string) string { return filepath.Join(append([]string{n.dir}, elem...)...) }
-
-func lockFile(path string) (*os.File, error) {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
-	if err != nil {
-		return nil, err
-	}
-	if err := unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
-		f.Close()
-		return nil, fmt.Errorf("another gapura process already uses %s", filepath.Dir(path))
-	}
-	return f, nil
-}
-
-// unlockFile gives the lock up at once. Closing alone would leave it to a child
-// that was forked a moment ago and holds a copy of the file until it runs its program.
-func unlockFile(f *os.File) error {
-	return errors.Join(unix.Flock(int(f.Fd()), unix.LOCK_UN), f.Close())
-}
 
 func (n *Node) load() error {
 	entries, err := os.ReadDir(n.path("servers"))

@@ -1,3 +1,5 @@
+//go:build unix
+
 package sleep
 
 import (
@@ -9,7 +11,7 @@ import (
 // rawListen binds the way a careless game does: without SO_REUSEADDR.
 func rawListen(t *testing.T, port int) (release func()) {
 	t.Helper()
-	fd, err := unix.Socket(unix.AF_INET, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
+	fd, err := unix.Socket(unix.AF_INET, unix.SOCK_STREAM, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
