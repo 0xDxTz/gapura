@@ -21,9 +21,12 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
+
+var tokens atomic.Int64 // the clock of Windows is too coarse to tell two links apart
 
 //go:embed testdata/*.json
 var testdata embed.FS
@@ -452,7 +455,7 @@ func (p *Panel) client(w http.ResponseWriter, r *http.Request, body []byte, path
 		}
 		reply(w, 200, p.file(fs.FileInfoToDirEntry(info)))
 	case "GET files/download":
-		token := fmt.Sprintf("eyJ0eXAiOiJKV1QifQ.%d.signature", time.Now().UnixNano())
+		token := fmt.Sprintf("eyJ0eXAiOiJKV1QifQ.%d.signature", tokens.Add(1))
 		p.mu.Lock()
 		p.links[token] = filepath.Join(root, filepath.Clean("/"+r.URL.Query().Get("file")))
 		p.mu.Unlock()

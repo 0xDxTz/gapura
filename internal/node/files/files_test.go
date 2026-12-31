@@ -372,7 +372,7 @@ func TestCopy(t *testing.T) {
 	if info, _ := os.Stat(s.path("b/run.sh")); info.Mode() != platformtest.Mode(0o755) {
 		t.Error(info.Mode())
 	}
-	if info, _ := os.Stat(s.path("b/ro")); info.Mode().Perm() != platformtest.Mode(0o555) {
+	if info, _ := os.Stat(s.path("b/ro")); info.Mode() != platformtest.Mode(os.ModeDir|0o555) {
 		t.Error(info.Mode())
 	}
 	s.op("conflict", api.FileOp{Op: "copy", Path: "/a", To: "/b"})

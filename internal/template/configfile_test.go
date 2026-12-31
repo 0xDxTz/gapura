@@ -196,6 +196,9 @@ func TestApplyFileStaysInside(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range []string{"file", "dir/secret", "dir/new", "../x", "fifo"} {
+		if p == "fifo" && !platformtest.Fifos {
+			continue
+		}
 		f := ConfigFile{Path: p, Format: "properties", Create: true, Set: map[string]string{"a": "2"}}
 		if _, err := ApplyFile(root, f, nil, nil); err == nil {
 			t.Errorf("%s: expected an error", p)

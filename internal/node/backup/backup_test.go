@@ -371,6 +371,9 @@ func TestRequests(t *testing.T) {
 }
 
 func TestOneAtATimeAndDeleteServer(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a file with a hole of 2 TiB takes up 2 TiB there")
+	}
 	e := newEnv(t)
 	// An endless source of work: a sparse file of 2 TiB.
 	f, err := os.Create(e.path("huge"))
@@ -494,8 +497,7 @@ func TestExchangeInTwoSteps(t *testing.T) {
 }
 
 func TestRestoreOwnership(t *testing.T) {
-	groups, err := os.Getgroups()
-	must(t, err)
+	groups, _ := os.Getgroups() // Windows has none
 	gid := -1
 	for _, g := range groups {
 		if g != os.Getgid() {
