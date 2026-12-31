@@ -215,7 +215,7 @@ a NAS, or where everything runs in Docker anyway.
   them away from the rest of the machine: it is not privileged, runs as user id 1000, and does not get the Docker socket.
 - **The memory and processor limits of a server are not enforced.** Set `mem_limit` for the whole container instead.
 - **An update stops the games**, because it replaces the container. They save their worlds first and start again afterwards.
-- **Every port has to be published**, so a new server needs a port from the range you chose.
+- **Every port has to be published.** New servers can only use the range you chose.
 
 The page of the node says the first two as well. Its advice to install bubblewrap does not help in a container.
 
@@ -225,14 +225,15 @@ machine with Docker, Go and Node.js:
 ```sh
 make release-local
 docker build -t gapura -f packaging/docker/Dockerfile .
-export GAPURA_IMAGE=gapura
+echo GAPURA_IMAGE=gapura >>packaging/docker/.env
 ```
 
 **Start it** with [compose.yaml](../packaging/docker/compose.yaml) and the address players use for this machine:
 
 ```sh
 cd packaging/docker
-GAPURA_PUBLIC_HOST=192.168.1.20 docker compose up -d
+echo GAPURA_PUBLIC_HOST=192.168.1.20 >>.env
+docker compose up -d
 docker compose logs          # shows the setup code
 ```
 

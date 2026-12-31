@@ -1,8 +1,10 @@
 # Gapura in one container, for a NAS or a machine that runs everything in Docker.
 # Read "Docker" in docs/install.md first: here games are NOT isolated from each other.
 #
-#   GAPURA_PUBLIC_HOST=192.168.1.20 docker compose up -d
+#   echo GAPURA_PUBLIC_HOST=192.168.1.20 >>.env
+#   docker compose up -d
 #   docker compose logs        # shows the setup code
+name: gapura
 services:
   gapura:
     image: ${GAPURA_IMAGE:-ghcr.io/0xdxtz/gapura:latest}
@@ -12,7 +14,7 @@ services:
     stop_grace_period: 2m
     environment:
       # The container only knows its own address. This is the one players use.
-      GAPURA_PUBLIC_HOST: ${GAPURA_PUBLIC_HOST:?set it to the address players use, such as 192.168.1.20}
+      GAPURA_PUBLIC_HOST: ${GAPURA_PUBLIC_HOST:?put the address players use into .env, such as 192.168.1.20}
     ports:
       - "8420:8420" # panel
       - "2022:2022" # SFTP

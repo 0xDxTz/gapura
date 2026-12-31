@@ -15,6 +15,11 @@ The last features came quickly. Before new ones, they have to survive real use. 
 - The templates that nobody has installed yet. Counter-Strike 2, for one, needs more disk space than our test machines have.
 - A security review by somebody who did not write the code.
 
+## In progress
+
+- **Windows and macOS.** So that the computer you already have is enough, whatever it runs. How well games can be isolated there is
+  not settled. Until it works, nodes need Linux.
+
 ## After that
 
 - **More of an import**: schedules and members, which people set up again by hand today.
@@ -34,6 +39,7 @@ We like these but have not decided. Tell us if you need one:
 
 ## Not planned
 
-- **Windows and macOS nodes.** The isolation is built from Linux features. A panel without nodes might be possible.
-- **A Docker requirement.** Docker could become one more driver if somebody needs it and maintains it.
-- **Billing.** Such a system can live outside: an API key can create users and servers, only not admins.
+- **A Docker requirement.** There is an [optional image](install.md#docker-nas-unraid-casaos-and-mac). Docker could also become one more way to
+  isolate games, if somebody needs it and maintains it.
+- **Features for hosting companies**, such as billing. Gapura is for people who host for friends and small communities. A billing system can live
+  outside: an API key can create users and servers, only not admins.
