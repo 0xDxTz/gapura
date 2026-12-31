@@ -34,26 +34,30 @@ const shellMounts = "none / cygdrive binary,posix=0,noacl,user 0 0\nnone /tmp us
 
 // unzip is not part of the archive, bsdtar is.
 const unzipScript = `#!/bin/sh
-# The options of unzip that install scripts use.
-file='' dir=. print=0
-patterns=''
+# The options of unzip that install scripts use, done by bsdtar.
+file='' dir=. print=0 skip=0 only='' without=''
+nl='
+'
 while [ $# -gt 0 ]; do
   case $1 in
-    -d) dir=$2; shift ;;
+    -d) dir=$2 skip=0; shift ;;
+    -x) skip=1 ;;
     -*p*) print=1 ;;
     -*) ;; # quiet, and overwriting without questions
-    *) if [ -z "$file" ]; then file=$1; else patterns="$patterns
-$1"; fi ;;
+    *)
+      if [ -z "$file" ]; then file=$1
+      elif [ "$skip" = 1 ]; then without="$without$nl--exclude=$1"
+      else only="$only$nl$1"
+      fi ;;
   esac
   shift
 done
-[ -n "$file" ] || { echo "usage: unzip [-q] [-o] [-p] FILE [NAME...] [-d DIRECTORY]" >&2; exit 2; }
+[ -n "$file" ] || { echo "usage: unzip [-q] [-o] [-p] FILE [NAME...] [-x NAME...] [-d DIRECTORY]" >&2; exit 2; }
 set -f
-IFS='
-'
-if [ "$print" = 1 ]; then exec bsdtar -xOf "$file" $patterns; fi
+IFS=$nl
+if [ "$print" = 1 ]; then exec bsdtar -xOf "$file" $without $only; fi
 mkdir -p "$dir"
-exec bsdtar -xf "$file" -C "$dir" $patterns
+exec bsdtar -xf "$file" -C "$dir" $without $only
 `
 
 // inShell picks what we want from the archive.
