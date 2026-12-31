@@ -4,7 +4,7 @@
 
   /** A condition the page is in and what can be done about it. Not for the result of an action: that is a toast. */
   interface Props {
-    tone?: 'bad' | 'warn' | 'idle'
+    tone?: 'bad' | 'warn' | 'ok' | 'idle'
     icon: Icon
     title: string
     children?: Snippet
@@ -44,6 +44,9 @@
   }
   .warn {
     --tone: var(--warn);
+  }
+  .ok {
+    --tone: var(--ok);
   }
   .words {
     flex: 1 1 260px;

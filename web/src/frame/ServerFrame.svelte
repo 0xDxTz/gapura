@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UserPlus from '@lucide/svelte/icons/user-plus'
   import { fmt, t } from '$lib/i18n'
   import { events } from '$lib/live/events.svelte'
   import { OpenServer, provideServer } from '$lib/live/server.svelte'
@@ -31,6 +32,7 @@
   )
 
   const live = $derived(server.live)
+  let inviting = $state(false)
   const work = untrack(() => workOf(id))
   const info = $derived(live?.info)
 
@@ -91,6 +93,11 @@
               {/if}
               <span class="template clip">{t('server.on', { template: info.template_name, node: info.node_name })}</span>
               <Copy value={info.address} />
+              {#if live.phase !== 'installing' && live.phase !== 'install_failed'}
+                <button type="button" class="invite" aria-label={t('invite.open')} onclick={() => (inviting = true)}>
+                  <UserPlus size={15} /><span class="long">{t('invite.open')}</span><span class="short">{t('invite.open.short')}</span>
+                </button>
+              {/if}
             </div>
           </div>
         </div>
@@ -98,6 +105,11 @@
       {/if}
     </header>
     {#if server.detail?.transfer}<TransferBand {server} transfer={server.detail.transfer} />{/if}
+    {#if inviting && live}
+      {#await import('$lib/server/InviteDialog.svelte') then { default: InviteDialog }}
+        <InviteDialog server={live} onclose={() => (inviting = false)} />
+      {/await}
+    {/if}
     <div class="tabs"><Tabs label={t('server.tabs')} {tabs} /></div>
     <div class="page">
       {#if live && permitted}{@render children()}{:else if live}<EmptyState text={t('server.denied')} />{/if}
@@ -180,6 +192,22 @@
   }
   .up {
     margin-left: -8px;
+  }
+  .invite {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    color: var(--gold-ink);
+  }
+  .short {
+    display: none;
+  }
+  .invite:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .power {
     position: relative;
@@ -289,9 +317,24 @@
     .facts {
       gap: 0;
     }
-    .facts > :global(button) {
+    /* The state above; the address and what to do with it share the foot. */
+    .facts > :global(:first-child) {
       flex-basis: 100%;
+    }
+    .facts > :global(button) {
+      flex: 1 1 140px;
+      min-width: 0;
       min-height: 36px;
+    }
+    .facts > .invite {
+      flex: none;
+      padding-left: 14px;
+    }
+    .long {
+      display: none;
+    }
+    .short {
+      display: inline;
     }
     .power {
       position: absolute;

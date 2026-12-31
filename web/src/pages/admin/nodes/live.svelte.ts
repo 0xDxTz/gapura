@@ -80,6 +80,7 @@ class Nodes {
       ...node.info,
       online: frame.online ?? node.info.online,
       stats: frame.node_stats ?? node.info.stats,
+      network: frame.node_network ?? node.info.network,
       last_seen_at: frame.online ? new Date().toISOString() : node.info.last_seen_at,
     })
   }

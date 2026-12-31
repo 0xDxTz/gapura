@@ -25,7 +25,8 @@ export const users: User[] = [
 ]
 
 const node = (id: string, name: string, host: string, more: Partial<Node>): Node => ({
-  id, name, system: 'linux', local: false, public_host: host, port_start: 25500, port_end: 27999, memory_mb: 0, disk_mb: 0, online: true,
+  id, name, system: 'linux', local: false, public_host: host, port_start: 25500, port_end: 27999, memory_mb: 0, disk_mb: 0, online: true, open_ports: false,
+  network: { local_ip: '10.0.0.4', router: { state: 'off' } },
   last_seen_at: ago(0), reserved: NONE, server_count: 0, created_at: ago(121 * 1440), ...more,
 })
 
@@ -35,7 +36,8 @@ export const nodes: Node[] = [
     info: { version: VERSION, system: 'linux', hostname: 'jkt1', os: 'Ubuntu 24.04', kernel: '6.8.0-90-generic', arch: 'amd64', cpu_model: 'AMD Ryzen 9 7950X', cpu_cores: 32, memory_mb: 65536, disk_mb: 1907348, driver: 'systemd-system', isolation: 'strong', warnings: [] },
     stats: { cpu_percent: 0, memory_used_mb: 0, disk_used_mb: 0, load1: 0, uptime_seconds: 3921000, at: ago(0) },
   }),
-  node('n-home', 'living-room', 'home.gapura.example', {
+  node('n-home', 'living-room', '192.168.1.20', {
+    open_ports: true, network: { local_ip: '192.168.1.20', router: { state: 'open', external_ip: '203.0.113.24', method: 'upnp' } },
     memory_mb: 12288,
     created_at: ago(40 * 1440),
     info: { version: VERSION, system: 'linux', hostname: 'nuc', os: 'Fedora 43', kernel: '6.17.8', arch: 'amd64', cpu_model: 'Intel Core i5-1240P', cpu_cores: 16, memory_mb: 15820, disk_mb: 476837, driver: 'systemd-user', isolation: 'sandbox', warnings: [
@@ -49,6 +51,9 @@ export const nodes: Node[] = [
     stats: { cpu_percent: 0, memory_used_mb: 0, disk_used_mb: 0, load1: 0, uptime_seconds: 8112000, at: ago(0) },
   }),
 ]
+/** What players type: a home router knows its address, the machine behind it does not. */
+export const hostOf = (n: Node) => (n.open_ports && n.network?.router.external_ip) || n.public_host
+
 /** What the machine itself uses, besides its servers: memory, disk, processor. */
 export const IDLE: Record<string, [memory: number, disk: number, cpu: number]> = { 'n-jkt': [2310, 61_000, 2], 'n-sgp': [1740, 34_000, 2], 'n-home': [1580, 22_000, 3] }
 
@@ -195,7 +200,7 @@ export function makeServer(seed: Seed): MockServer {
     id: seed.id, emblem: seed.emblem || seed.id, name: seed.name, description: seed.description ?? '', owner_id: seed.owner,
     owner_name: users.find((u) => u.id === seed.owner)!.username, node_id: n.id, node_name: n.name,
     template_id: t.id, template_name: t.name, game: t.game, color: t.color ?? '', state: seed.state, busy: '', suspended: false,
-    address: `${n.public_host}:${main}`, ports,
+    address: `${hostOf(n)}:${main}`, ports,
     limits: { memory_mb: seed.mem, cpu_percent: seed.cpuLimit, disk_mb: seed.disk }, permissions: PERMISSIONS, created_at: ago(int(18, 78) * 1440),
   }
   const up = seed.state === 'running'

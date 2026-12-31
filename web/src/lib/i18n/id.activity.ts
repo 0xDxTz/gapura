@@ -171,6 +171,7 @@ export const activity: ActivityMessages = {
   'activity.setting.port_end': 'port terakhir',
   'activity.setting.port_start': 'port pertama',
   'activity.setting.ports': 'port',
+  'activity.setting.open_ports': 'pembukaan port di router',
   'activity.setting.public_host': 'alamat',
   'activity.setting.public_status': 'halaman publik',
   'activity.setting.quota': 'kuota',

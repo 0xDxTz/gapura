@@ -28,6 +28,7 @@
   import Time from '$ui/Time.svelte'
   import Capacity from './nodes/Capacity.svelte'
   import { isolationOf, promises } from './nodes/isolation'
+  import Internet from './nodes/Internet.svelte'
   import Join from './nodes/Join.svelte'
   import { nodes } from './nodes/live.svelte'
   import NodeForm from './nodes/NodeForm.svelte'
@@ -195,6 +196,7 @@
           </dl>
         </Panel>
       </div>
+      <Internet node={info} />
     {/if}
 
     {#if !node.awaited}<ServerList only={(s) => s.node_id === id} empty={t('nodes.no_servers')} owner />{/if}

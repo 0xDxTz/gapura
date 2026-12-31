@@ -127,6 +127,12 @@ export const server: Record<string, string> = {
     'Panel ini belum punya server basis data. Admin bisa menambahkannya.',
 
   // moving, sleeping, public page
+  'This server has no port that players could connect to.': 'Server ini tidak punya port untuk pemain.',
+  'The server does not run, so there is nothing to try.': 'Server tidak berjalan, jadi tidak ada yang bisa dicoba.',
+  'The panel is not outside of the network of this node, so its own try would prove nothing.':
+    'Panel tidak berada di luar jaringan node ini, jadi percobaannya tidak membuktikan apa-apa.',
+  '%s does not lead to the address this node calls from, so the panel cannot tell.':
+    '{1} tidak mengarah ke alamat asal node ini, jadi panel tidak bisa memastikannya.',
   'Stop the server before moving it.': 'Hentikan server sebelum memindahkannya.',
   'A backup of this server is running. Wait until it is done.':
     'Pencadangan server ini sedang berjalan. Tunggu sampai selesai.',

@@ -64,6 +64,7 @@ export class LiveServer {
       this.busy = frame.busy ?? ''
     }
     if (frame.stats) this.setStats(frame.stats)
+    if (frame.type === 'network' && frame.address && frame.address !== this.info.address) this.info = { ...this.info, address: frame.address }
   }
 
   can(perm: Perm): boolean {

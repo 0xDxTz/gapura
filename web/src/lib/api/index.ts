@@ -123,6 +123,9 @@ export const api = {
     cancelTransfer: (id: string) => del(`${at(id)}/transfer`),
     reinstall: (id: string, wipe: boolean) => post(`${at(id)}/reinstall`, { wipe } satisfies T.ReinstallRequest),
     activity: (id: string, p?: ActivityQuery) => get<T.Page<T.Activity>>(`${at(id)}/activity`, p),
+    invite: (id: string) => get<T.Invite>(`${at(id)}/invite`),
+    /** The panel tries the address itself, which takes up to four seconds. Only when the invite is `checkable`. */
+    checkInvite: (id: string) => post<T.Invite>(`${at(id)}/invite/check`),
   },
 
   addons: {

@@ -222,6 +222,47 @@ const sessions: T.Session[] = [
 ]
 let keys: T.APIKey[] = [{ id: 'k-1', name: 'Backup script', prefix: 'gpk_7Qm2ax', created_at: ago(80 * 1440), last_used_at: ago(460) }]
 
+/** Servers that the panel reached from outside, and when. */
+const checked = new Map<string, string>()
+
+function routerAnswers(node: T.Node) {
+  if (!node.open_ports) return
+  node.network = { ...node.network!, router: { state: 'open', external_ip: '203.0.113.24', method: 'upnp' } }
+  readdress(node)
+}
+
+function readdress(node: T.Node) {
+  broadcast({ type: 'node', node_id: node.id, online: node.online, node_network: node.network })
+  for (const r of runners.values()) {
+    const d = r.s.detail
+    if (d.node_id !== node.id) continue
+    d.address = `${db.hostOf(node)}:${d.ports[0]!.port}`
+    broadcast({ type: 'network', server_id: r.id, address: d.address })
+  }
+}
+
+function inviteOf(r: Runner): T.Invite {
+  const d = r.s.detail
+  const node = find(db.nodes, d.node_id, 'Node')
+  const home = node.public_host.startsWith('192.168.')
+  const opened = node.network?.router.state === 'open'
+  const up = d.state === 'running' || d.state === 'sleeping'
+  const players = d.stats?.players?.online ?? 0
+  const base: T.Invite = {
+    address: d.address, game: d.template.game, version: /^\d/.test(d.variables.VERSION ?? '') ? d.variables.VERSION! : '', up, node_id: node.id, node_name: node.name,
+    way: home ? (opened ? 'router' : 'local') : 'direct', reach: 'unverified', steps: ['friend', 'firewall'],
+    ports: d.ports.filter((p) => !/rcon|telnet|rest/.test(p.name)), local_ip: me!.role === 'admin' ? node.network!.local_ip : undefined, checkable: !home && !node.local,
+  }
+  if (home && !opened) {
+    if (node.open_ports) return { ...base, problem: 'searching', steps: [] }
+    return { ...base, reach: 'unlikely', problem: 'lan', steps: ['open_ports', 'forward', 'host'] }
+  }
+  const at = checked.get(r.id)
+  if (at) return { ...base, reach: 'proven', proof: { kind: 'checked', at }, steps: [] }
+  if (up && players) return { ...base, reach: 'proven', proof: { kind: 'joined', at: d.stats!.at }, steps: [] }
+  return base
+}
+
 export const routes: Record<string, Handler> = {
   'GET /api/bootstrap': (): T.Bootstrap => ({ name: 'Gapura', version: db.VERSION, needs_setup: needsSetup, user: me ?? undefined }),
   'POST /api/setup': ({ body }) => {
@@ -341,7 +382,14 @@ export const routes: Record<string, Handler> = {
     if (body.name !== undefined && !body.name.trim()) throw invalid({ name: 'Enter a name.' })
     if (body.port_end < body.port_start) throw invalid({ port_end: 'Must be between the first port and 65535.' })
     refresh()
-    return Object.assign(find(db.nodes, params.nid!, 'Node'), body)
+    const target = Object.assign(find(db.nodes, params.nid!, 'Node'), body)
+    if (body.open_ports !== undefined && target.network) {
+      // The router takes a moment to answer, as at home.
+      target.network = { ...target.network, router: { state: body.open_ports ? 'searching' : 'off' } }
+      if (body.open_ports) setTimeout(() => routerAnswers(target), 1800)
+      readdress(target)
+    }
+    return target
   },
   'DELETE /api/nodes/:nid': ({ params }) => {
     admin()
@@ -505,6 +553,12 @@ export const routes: Record<string, Handler> = {
     runners.delete(s.id)
     db.servers.splice(db.servers.indexOf(s.s), 1)
     broadcast({ type: 'server_deleted', server_id: s.id })
+  },
+  'GET /api/servers/:id/invite': (r) => inviteOf(server(r)),
+  'POST /api/servers/:id/invite/check': async (r) => {
+    await new Promise((done) => setTimeout(done, 1500))
+    checked.set(server(r).id, nowIso())
+    return inviteOf(server(r))
   },
   'POST /api/servers/:id/power': (r) => {
     const s = server(r, 'power')
