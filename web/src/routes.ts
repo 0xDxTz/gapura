@@ -3,7 +3,7 @@ import type { Route } from '$lib/router/router.svelte'
 /** Every page of the panel. Link with href('name', params); see web/README.md to add one. */
 export const routes = {
   home: { path: '/', page: () => import('./pages/Home.svelte'), frame: 'app' },
-  'server.create': { path: '/servers/new', page: () => import('./pages/CreateServer.svelte'), frame: 'app' },
+  'server.create': { path: '/servers/new', page: () => import('./pages/CreateServer.svelte'), frame: 'app', texts: ['games'] },
 
   'server.console': { path: '/servers/:id', page: () => import('./pages/server/Console.svelte'), frame: 'server' },
   'server.files': { path: '/servers/:id/files', page: () => import('./pages/server/Files.svelte'), frame: 'server' },
@@ -14,7 +14,7 @@ export const routes = {
   'server.schedules.edit': { path: '/servers/:id/schedules/:schedule', page: () => import('./pages/server/schedules/Edit.svelte'), frame: 'server' },
   'server.databases': { path: '/servers/:id/databases', page: () => import('./pages/server/Databases.svelte'), frame: 'server' },
   'server.members': { path: '/servers/:id/members', page: () => import('./pages/server/Members.svelte'), frame: 'server' },
-  'server.settings': { path: '/servers/:id/settings', page: () => import('./pages/server/Settings.svelte'), frame: 'server' },
+  'server.settings': { path: '/servers/:id/settings', page: () => import('./pages/server/Settings.svelte'), frame: 'server', texts: ['games'] },
   'server.activity': { path: '/servers/:id/activity', page: () => import('./pages/server/Activity.svelte'), frame: 'server' },
 
   // From a link an admin passed on; works without being signed in.

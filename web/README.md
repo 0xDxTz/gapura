@@ -99,6 +99,8 @@ for static hosts that only know `index.html`). They are read once and then remov
 the demo changes language and theme later with `frame.contentWindow.gapuraMock.prefer({ lang, theme })`, and is told
 `{ gapura: 'ready' }` by message when there is something to see. No request ever leaves the page.
 
+`src/lib/i18n/id.games.ts` translates what templates say, sentence by sentence; what is missing there stays English.
+
 `catalog.json` holds the real templates; after changing one run
 `go run web/src/mock/catalog.go > web/src/mock/catalog.json` (a test compares them). What games print is in `games.ts` and
 `minecraft.ts`, conversations in `talk.ts`, what happened before the visitor came in `past.ts`.

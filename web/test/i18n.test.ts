@@ -9,9 +9,11 @@ import { id } from '$lib/i18n/id'
 import { activity as idActivity } from '$lib/i18n/id.activity'
 import { admin as idAdmin } from '$lib/i18n/id.admin'
 import { tabs as idTabs } from '$lib/i18n/id.tabs'
+import { games } from '$lib/i18n/id.games'
 import { server } from '$lib/i18n/id.server'
 import { server as serverAdmin } from '$lib/i18n/id.server.admin'
 import { translator } from '$lib/i18n/server'
+import catalog from '../src/mock/catalog.json'
 
 const vars = (text: unknown) => [...new Set(JSON.stringify(text).match(/\{\w+\}/g) ?? [])].sort()
 
@@ -58,4 +60,20 @@ test('every translated sentence still stands in the Go code', () => {
     .map((f) => readFileSync(new URL(f, root), 'utf8'))
     .join('\n')
   expect(Object.keys({ ...server, ...serverAdmin }).filter((text) => !code.includes(`"${text}"`))).toEqual([])
+})
+
+test('what the templates say is translated, for Minecraft completely', () => {
+  type Told = { id: string; description: string; notices?: string[]; variables: { name: string; description?: string; labels?: Record<string, string> }[] }
+  const said = (t: Told) => [t.description, ...(t.notices ?? []), ...t.variables.flatMap((v) => [v.name, v.description ?? '', ...Object.values(v.labels ?? {})])].filter(Boolean)
+  const all = (catalog as unknown as Told[]).map((t) => ({ id: t.id, said: said(t) }))
+  const sentences = new Set(all.flatMap((t) => t.said.flatMap((text) => [text, ...text.split(/(?<=[.?!]) (?=\p{Lu})/u)])))
+  expect(Object.keys(games).filter((text) => !sentences.has(text))).toEqual([])
+
+  // Names that are the same in the game.
+  const same = /^(Survival|Creative|Adventure|Spectator|Normal|Fabric loader)$/
+  const text = translator(games)
+  const left = all.filter((t) => /^minecraft-(?!velocity)/.test(t.id)).flatMap((t) => t.said.filter((s) => !same.test(s) && text(s) === s))
+  expect(left).toEqual([])
+  // Everybody sees every description when choosing a game.
+  expect((catalog as unknown as Told[]).filter((t) => text(t.description) === t.description).map((t) => t.id)).toEqual([])
 })

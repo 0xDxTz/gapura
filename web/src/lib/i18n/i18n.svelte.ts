@@ -44,12 +44,15 @@ const loaders: Record<Locale, () => Promise<[BaseMessages, Sentences]>> = {
 const parts = {
   admin: { en: async () => (await import('./en.admin')).admin, id: async () => (await import('./id.admin')).admin },
   server: { en: async () => (await import('./en.tabs')).tabs, id: async () => (await import('./id.tabs')).tabs },
+  /** What templates say. It has no keys, only sentences. */
+  games: { en: async () => ({}), id: async () => ({}) },
   activity: { en: async () => (await import('./en.activity')).activity, id: async () => (await import('./id.activity')).activity },
 } satisfies Record<string, Record<Locale, () => Promise<Partial<Messages>>>>
 export type Part = keyof typeof parts
 /** Sentences that only come up on the pages of a part. English needs none. */
 const sentences: Partial<Record<Part, Partial<Record<Locale, () => Promise<Sentences>>>>> = {
   admin: { id: async () => (await import('./id.server.admin')).server },
+  games: { id: async () => (await import('./id.games')).games },
 }
 
 class I18n {
@@ -57,6 +60,8 @@ class I18n {
   messages = $state.raw({} as Messages)
   /** For sentences written by the panel, such as ApiError messages. They come in English. */
   server = (message: string) => this.#translate(message)
+  /** For the text of a template on a page. Follows a change of the language. */
+  game = (text: string) => (void this.messages, this.#translate(text))
   #sentences: Sentences = {}
   #translate = translator(this.#sentences)
   #plural = new Intl.PluralRules('en')
