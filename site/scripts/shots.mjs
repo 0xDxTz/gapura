@@ -3,7 +3,7 @@
  * that are the same on every run:
  *
  *   node scripts/shots.mjs                 everything
- *   node scripts/shots.mjs home console    only these
+ *   node scripts/shots.mjs home status     only these
  *
  * Writes public/shots/<name>-<dark|light>-<en|id>.{avif,webp} at twice the size
  * they are shown at, src/data/shots.json with their sizes and descriptions, and
@@ -185,54 +185,12 @@ const SHOTS = {
   },
   console: {
     page: '/servers/survival', prepare: talkToConsole,
-    alt: {
-      en: 'The console of a Minecraft server: players chat and join, a command and its answer, and beside it processor, memory, disk and who is online.',
-      id: 'Konsol server Minecraft: obrolan pemain, perintah beserta jawabannya, dan di sampingnya prosesor, memori, disk, serta siapa yang sedang online.',
-    },
-  },
-  files: {
-    page: '/servers/survival/files?path=/plugins',
-    alt: {
-      en: 'The files of a server: the plugins folder with sizes and dates, and buttons for SFTP, new files and uploads.',
-      id: 'Berkas sebuah server: folder plugins dengan ukuran dan tanggalnya, serta tombol untuk SFTP, berkas baru, dan unggah.',
-    },
   },
   plugins: {
     page: '/servers/survival/addons', wait: `document.body.innerText.includes('5.5.21')`,
-    alt: {
-      en: 'Installed plugins of a Paper server. Two of them have an update, one is switched off.',
-      id: 'Plugin yang terpasang di server Paper. Dua di antaranya punya pembaruan, satu dimatikan.',
-    },
-  },
-  'plugins-list': {
-    page: '/servers/survival/addons', width: 720, height: 540, wait: `document.body.innerText.includes('5.5.21')`,
-    // Out of a taller window, from a little above "Installed", so that the bar of the narrow layout stays out of it.
-    window: 1100, from: `document.querySelector('main [role=radiogroup]').getBoundingClientRect().top - 14`,
-    alt: {
-      en: 'A list of installed plugins with their versions, a button to update LuckPerms and CoreProtect, and a switch for each.',
-      id: 'Daftar plugin terpasang beserta versinya, tombol untuk memperbarui LuckPerms dan CoreProtect, dan sakelar untuk tiap plugin.',
-    },
-  },
-  backups: {
-    page: '/servers/survival/backups',
-    alt: {
-      en: 'Nine backups of a server: a week of nightly ones on the node and two locked ones in a storage bucket, each with a button to restore it.',
-      id: 'Sembilan cadangan sebuah server: cadangan tiap malam selama seminggu di node dan dua yang dikunci di bucket, masing-masing dengan tombol pulihkan.',
-    },
   },
   status: {
     page: '/status/survival',
-    alt: {
-      en: 'The public page of a server: it is online, eleven of sixty players are on, and the address to join can be copied.',
-      id: 'Halaman publik sebuah server: sedang online, sebelas dari enam puluh pemain bermain, dan alamatnya bisa disalin.',
-    },
-  },
-  create: {
-    page: '/servers/new', height: 872,
-    alt: {
-      en: 'Choosing a game for a new server: Paper, Bedrock, Fabric and other kinds of Minecraft, then Factorio, Palworld, Rust, Valheim and more.',
-      id: 'Memilih game untuk server baru: Paper, Bedrock, Fabric, dan jenis Minecraft lain, lalu Factorio, Palworld, Rust, Valheim, dan lainnya.',
-    },
   },
   'phone-home': {
     page: '/', phone: true,
@@ -241,15 +199,8 @@ const SHOTS = {
       id: 'Daftar server di ponsel.',
     },
   },
-  'phone-console': {
-    page: '/servers/survival', phone: true, prepare: talkToConsole,
-    alt: {
-      en: 'The console of a server on a phone, with the line for commands at the bottom.',
-      id: 'Konsol sebuah server di ponsel, dengan baris perintah di bagian bawah.',
-    },
-  },
 }
-/** The pictures of the README. */
+/** The pictures of the README. Those without `alt` above are only there. */
 const DOCS = { home: 'home-dark', console: 'console-dark', plugins: 'plugins-dark', status: 'status-dark' }
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url))
@@ -272,7 +223,7 @@ async function main(names) {
       if (!group.length) continue
       const chrome = await launch({ touch: phone })
       try {
-        for (const [name, shot] of group) for (const theme of ['dark', 'light']) for (const lang of ['en', 'id']) await take(chrome, host.url, out, name, shot, theme, lang)
+        for (const [name, shot] of group) for (const theme of shot.alt ? ['dark', 'light'] : ['dark']) for (const lang of shot.alt ? ['en', 'id'] : ['en']) await take(chrome, host.url, out, name, shot, theme, lang)
       } finally {
         await chrome.close()
       }
@@ -284,12 +235,12 @@ async function main(names) {
 
   const file = at('../src/data/shots.json')
   mkdirSync(at('../src/data/'), { recursive: true })
-  writeFileSync(file, `${JSON.stringify(Object.fromEntries(Object.entries(SHOTS).map(([name, shot]) => [name, { ...sizeOf(shot), alt: shot.alt }])), null, 2)}\n`)
+  writeFileSync(file, `${JSON.stringify(Object.fromEntries(Object.entries(SHOTS).filter(([, shot]) => shot.alt).map(([name, shot]) => [name, { ...sizeOf(shot), alt: shot.alt }])), null, 2)}\n`)
 }
 
 async function take(chrome, url, out, name, shot, theme, lang) {
   const { width, height } = sizeOf(shot)
-  const p = await chrome.open(`${url}?lang=${lang}&theme=${theme}&open=${encodeURIComponent(shot.page)}`, { width, height: shot.window ?? height, dark: theme === 'dark', locale: say(lang, 'en-GB', 'id-ID') })
+  const p = await chrome.open(`${url}?lang=${lang}&theme=${theme}&open=${encodeURIComponent(shot.page)}`, { width, height, dark: theme === 'dark', locale: say(lang, 'en-GB', 'id-ID') })
   await p.until(`document.querySelector('h1') && !document.querySelector('[aria-busy=true]')`)
   if (shot.wait) await p.until(shot.wait)
   await p.run('document.fonts.ready.then(() => 0)')
@@ -297,10 +248,12 @@ async function take(chrome, url, out, name, shot, theme, lang) {
   await shot.prepare?.(p, lang)
   await p.run('document.activeElement?.blur()')
   await p.sleep(250)
-  const png = await p.shot(shot.from && { x: 0, y: await p.run(shot.from), width, height })
+  const png = await p.shot()
   if (p.trouble.length) throw new Error(`${name}: ${p.trouble.join('; ')}`)
   await p.close()
 
+  if (DOCS[name] && theme === 'dark' && lang === 'en') await sharp(png).png({ palette: true, quality: 92, effort: 10 }).toFile(at(`../../docs/images/${DOCS[name]}.png`))
+  if (!shot.alt) return console.log(`${name}, for the README`)
   const base = join(out, `${name}-${theme}-${lang}`)
   const webp = await sharp(png).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(`${base}.webp`)
   // A screen full of text weighs more; it may be packed tighter, which on flat colours nobody sees.
@@ -311,7 +264,6 @@ async function take(chrome, url, out, name, shot, theme, lang) {
     if (avif.size <= 90_000) break
   }
   console.log(`${name}-${theme}-${lang}`.padEnd(28), `avif ${Math.round(avif.size / 1000)} kB`.padEnd(14), `webp ${Math.round(webp.size / 1000)} kB`)
-  if (DOCS[name] && theme === 'dark' && lang === 'en') await sharp(png).png({ palette: true, quality: 92, effort: 10 }).toFile(at(`../../docs/images/${DOCS[name]}.png`))
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2))

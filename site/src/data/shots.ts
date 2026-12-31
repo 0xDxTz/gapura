@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import type { Lang } from '../i18n'
 import { PUBLIC, at } from './site'
 
-export type ShotName = 'home' | 'console' | 'files' | 'plugins' | 'plugins-list' | 'backups' | 'status' | 'create' | 'phone-home' | 'phone-console'
+export type ShotName = 'home' | 'phone-home'
 export type Scheme = 'dark' | 'light'
 interface Size { width: number; height: number; alt: Record<Lang, string> }
 

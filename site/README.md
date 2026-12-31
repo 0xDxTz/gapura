@@ -1,7 +1,8 @@
 # The landing page
 
-One page in English (`/`) and Indonesian (`/id/`), static, made with [Astro](https://astro.build). It is readable without
-JavaScript, loads nothing from other hosts and sets no cookies. The demo of the panel is part of it, at `/demo/`.
+One page in English (`/`) and Indonesian (`/id/`), and a second one for whoever compares (`/compare/`, `/id/compare/`), static, made with
+[Astro](https://astro.build). They are complete without JavaScript, load nothing from other hosts and set no cookies. The demo of the panel is part
+of the site, at `/demo/`.
 
 ```sh
 make site-dev   # on :4321 with hot reload; links to the demo lead nowhere here
@@ -14,9 +15,9 @@ cd site && npm run preview
 | | |
 |---|---|
 | `src/i18n/en.ts`, `id.ts` | every word. Both files have the same keys, or `npm run check` fails |
-| `src/components/` | one file for each section, in the order of `Landing.astro` |
-| `src/lib/` | the only JavaScript: theme, copy buttons, the demo inside the page, and the emblem one can type |
-| `src/data/platforms.ts` | where Gapura runs: the row under the headline, the comparison and the description for search engines. A finished port is one word here, then a look over `install` in the copy |
+| `src/components/` | one file for each section, in the order of `Landing.astro` and `ComparePage.astro` |
+| `src/lib/` | the only JavaScript: `common.ts` on every page (theme, copy buttons), `page.ts` on the first (motion, steps, the demo inside the page), `console.ts` (the console that answers), `cloth.ts` (the emblem one can type) |
+| `src/data/platforms.ts` | where Gapura runs, for the comparison and the description for search engines. After a change here, look over `install` and `honest` in the copy |
 | `src/data/compare.ts` | who is in the comparison. The words are in `compare` of the copy, one cell for each aspect; the page shows one panel beside Gapura at a time |
 | `src/data/benchmark.json` | measured numbers; the text around the charts is computed from them |
 | `src/data/shots.json`, `public/shots/` | screenshots `<name>-<dark or light>-<en or id>.avif` and `.webp` |
@@ -25,12 +26,20 @@ cd site && npm run preview
 Colours, the gate and the emblems are not copied: they are imported from `web/src`, and templates are read from `templates/`.
 [docs/design.md](../docs/design.md) applies here too, only with more room.
 
+**Short.** The first page has at most eight sections, 750 words with those in its pictures, and 9,000 px at a width of 1440. Each section makes one
+point and shows it. What needs more words goes to `/compare/` or into `docs/`. There is one width (`.wrap`) and one grid; only the gate at the
+beginning and the one at the end reach the edges of the window.
+
+**Motion.** Every scene is drawn in its final state, and begins somewhere else only when JavaScript runs and nobody asked for less motion. Animate
+`transform` and `opacity`, nothing else. A scene has `data-scene`, so it stands still off screen, and also after *Pause*. The gate follows the
+scrolling with a view timeline in CSS; a browser without it shows the picture below the gate.
+
 **Rules.** Every claim needs a source in `README.md` or `docs/`, with the same limits. Numbers about resources come only from
 `benchmark.json`; the one exception stands in `benchmark.ts` with its source. Facts about other projects carry a link and the date they were checked, first in `docs/comparison.md`, then here.
 
 **New numbers.** Run the benchmark (`docs/benchmarks.md`) and replace `benchmark.json`. If Gapura does not win a row, the page says so by itself.
 
-**New screenshots.** `node scripts/shots.mjs [names]` takes them from the demo, with Chrome. Sizes and alternative texts are in `shots.json`.
+**New screenshots.** `node scripts/shots.mjs [names]` takes them from the demo, with Chrome, and those of the README too. Sizes and alternative texts are in the script.
 
 ## Settings of a build
 
@@ -68,6 +77,7 @@ SITE_URL=https://0xdxtz.github.io SITE_BASE=/gapura SITE_PUBLIC=1 make site
 - [ ] All screenshots exist and show the current interface.
 - [ ] `docs/comparison.md` was checked again, and the dates on the page (`29 December 2026` and `31 December 2026`) were updated.
 - [ ] After the first release from the public repository: the package `gapura` on ghcr.io is public, and `docs/install.md` no longer says to build the image.
-- [ ] The *Status* section says the same as the README.
+- [ ] `honest` in the copy says the same as `docs/status.md`, and the exception for that file in `scripts/verify.mjs` is gone.
+- [ ] The command for Docker works: `compose.yaml` can be fetched and starts the image.
 - [ ] Private vulnerability reporting is switched on, as `SECURITY.md` promises.
 - [ ] `SITE_URL=… SITE_PUBLIC=1 make site` succeeds, and the social image shows up when the address is pasted into a chat.
