@@ -1,0 +1,41 @@
+name: Install from the internet
+
+# Runs the command from the README on clean machines, so that a broken download is noticed by us first.
+on:
+  workflow_dispatch:
+  release:
+    types: [released]
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions: {}
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04, ubuntu-24.04-arm]
+        as: [root, user]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      URL: https://github.com/0xDxTz/gapura/releases/latest/download/install.sh
+    steps:
+      - name: Install as root
+        if: matrix.as == 'root'
+        run: curl -fsSL "$URL" | sudo sh
+      - name: Install as a normal user
+        if: matrix.as == 'user'
+        run: |
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          curl -fsSL "$URL" | sh
+      - name: The panel answers
+        run: curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:8420/healthz
+      - name: Uninstall
+        run: |
+          if [ "${{ matrix.as }}" = root ]; then curl -fsSL "$URL" | sudo sh -s -- --uninstall
+          else curl -fsSL "$URL" | sh -s -- --uninstall; fi
+          if curl -fsS --max-time 3 http://127.0.0.1:8420/healthz; then echo "still running" >&2; exit 1; fi
