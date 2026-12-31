@@ -110,12 +110,11 @@ somebody_plays() {
 	[ -n "${JOIN:-}" ] || return 0
 	while read -r line; do args+=(-port "$line"); done < <(api GET "/servers/$server" | jq -r '.ports[] | "\(.name)=\(.port)"')
 	java=$(compgen -G "$work/node/runtimes/java-*/bin/java" | tail -n 1 || true)
+	line=$(api GET "/servers/$server" | jq -r '.closed_port // 0')
+	[ "$line" = 0 ] || bad "$1: the panel says that port $line is closed"
 	# Not over loopback, where some games keep silent.
 	if "$JOIN" -template "$id" -host "$(hostname -I | cut -d' ' -f1)" "${args[@]}" -password "$password" ${java:+-java "$java"} >"$out/join.txt" 2>&1; then
 		while read -r line; do pass "$1: $line"; done <"$out/join.txt"
-	elif [ "$id" = minecraft-bedrock ] && [ "$1" = 'started again at once' ] && ! console | tail -n +"$again" | grep -q 'Accepting clients on'; then
-		# Expected until the branch fix-bedrock-port is in; see tests/joins/bedrock_test.go.
-		note "- expected failure: $1, Bedrock runs without its TCP port: $(tail -n 1 "$out/join.txt" | cut -c1-200)"
 	else
 		while read -r line; do bad "$1: $line"; done <"$out/join.txt"
 	fi
@@ -331,7 +330,6 @@ fi
 
 # ---------- and again ----------
 
-again=$(($(lines) + 1))
 power start
 took=$(until_state "$ready_wait" running) || die "second start: $took"
 pass "second start ready after $took s"

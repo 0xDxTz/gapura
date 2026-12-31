@@ -27,7 +27,6 @@ type game struct {
 	list      string // what the command "list" answers, if there is one
 	portName  string // "game" when empty
 	uncounted bool   // the server does not tell how many are on
-	lingers   *flaw  // what goes wrong on a port that was just used
 	installed func(t testing.TB, s *server)
 	join      func(t testing.TB, s *server, address, name string) (player, error)
 }
@@ -89,6 +88,9 @@ func (g game) enter(t testing.TB, s *server, address, name string) player {
 		t.Fatalf("%s did not get in at %s: %v\nThe console:\n%s", name, address, err, strings.Join(log[max(0, len(log)-25):], "\n"))
 	}
 	t.Cleanup(func() { c.Close() })
+	if s.look(); s.ClosedPort != 0 {
+		t.Errorf("%s is in, but the panel says that port %d is closed", name, s.ClosedPort)
+	}
 	return c
 }
 
@@ -177,7 +179,7 @@ func everyday(t testing.TB, p *panel, g game) {
 		g.counts(a, 2)
 	})
 
-	p.expect(g.lingers, "stopped while they played, and started at once", func(t testing.TB) {
+	p.step("stopped while they played, and started at once", func(t testing.TB) {
 		a.ensure("running")
 		ada := g.enter(t, a, a.address(), "Ada")
 		a.shutDown()
@@ -188,7 +190,7 @@ func everyday(t testing.TB, p *panel, g game) {
 		g.enter(t, a, a.address(), "Ada")
 	})
 
-	p.expect(g.lingers, "restarted after everybody left", func(t testing.TB) {
+	p.step("restarted after everybody left", func(t testing.TB) {
 		a.ensure("running")
 		g.enter(t, a, a.address(), "Ada").Close()
 		from := len(a.console())
@@ -213,7 +215,7 @@ func everyday(t testing.TB, p *panel, g game) {
 		}
 	})
 
-	p.expect(g.lingers, "a second server on a port that was just used", func(t testing.TB) {
+	p.step("a second server on a port that was just used", func(t testing.TB) {
 		b := g.add(p, old)
 		a.ensure("running")
 		used := g.enter(t, a, a.address(), "Ada")

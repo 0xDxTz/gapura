@@ -47,7 +47,7 @@ func (v *JavaVersion) id(phase, direction, name string) int {
 	if p, ok := v.packets[phase][direction]["minecraft:"+name]; ok {
 		return p.ID
 	}
-	return -1
+	return -1 // which nobody ever sends
 }
 
 // LoadJavaVersion downloads the server of that version from Mojang, once, and
@@ -281,6 +281,7 @@ func (c *JavaClient) login(address string) error {
 	if err := c.send(c.v.id("login", "serverbound", "hello"), append(text(c.Name), id[:]...)); err != nil {
 		return err
 	}
+	later := -1
 	for {
 		id, body, err := c.read()
 		if err != nil {
@@ -289,16 +290,22 @@ func (c *JavaClient) login(address string) error {
 		switch id {
 		case c.v.id("login", "clientbound", "login_disconnect"):
 			return fmt.Errorf("turned away at the login: %s", body.str())
-		case c.v.id("login", "clientbound", "hello"):
+		case c.v.id("login", "clientbound", "hello"), c.v.id("login", "clientbound", "key"):
 			return errors.New("the server wants a Minecraft account")
 		case c.v.id("login", "clientbound", "login_compression"):
 			c.threshold = body.varint()
+		case c.v.id("login", "clientbound", "setup_compression"):
+			later = body.varint() // the name since 26.4, where it begins only after the login
 		case c.v.id("login", "clientbound", "custom_query"):
 			if err := c.send(c.v.id("login", "serverbound", "custom_query_answer"), append(varint(body.varint()), 0)); err != nil {
 				return err
 			}
 		case c.v.id("login", "clientbound", "login_finished"):
-			return c.send(c.v.id("login", "serverbound", "login_acknowledged"), nil)
+			err := c.send(c.v.id("login", "serverbound", "login_acknowledged"), nil)
+			if options := body.b[max(0, len(body.b)-1):]; later >= 0 && len(options) == 1 && options[0]&2 != 0 {
+				c.threshold = later
+			}
+			return err
 		}
 	}
 }
@@ -329,7 +336,7 @@ func (c *JavaClient) configure() error {
 		case is("keep_alive"):
 			err = out("keep_alive", body.b)
 		case is("ping"):
-			err = out("pong", body.take(4)) // newer versions ask with more than they want back
+			err = out("pong", body.b)
 		case is("code_of_conduct"):
 			err = out("accept_code_of_conduct", nil)
 		case is("finish_configuration"):
@@ -366,7 +373,7 @@ func (c *JavaClient) handle(id int, body *reader) error {
 	case is("keep_alive"):
 		return out("keep_alive", body.b)
 	case is("ping"):
-		return out("pong", body.take(4)) // newer versions ask with more than they want back
+		return out("pong", body.b)
 	case is("chunk_batch_finished"):
 		return out("chunk_batch_received", binary.BigEndian.AppendUint32(nil, 0x41200000)) // 10 a tick
 	case is("player_position"):

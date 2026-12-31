@@ -15,13 +15,7 @@ import (
 var bedrock = game{
 	template: "minecraft-bedrock", memory: 2048, port: 22700,
 	variables: map[string]string{"EULA": "true", "ONLINE_MODE": "false"},
-	lingers: &flaw{
-		what: "Bedrock runs without its TCP port when old connections linger there; being fixed on the branch fix-bedrock-port",
-		is: func(message string) bool {
-			return strings.Contains(message, "connection refused") && strings.Contains(message, "Server started.") && !strings.Contains(message, "Accepting clients on")
-		},
-	},
-	list: "There are %d/",
+	list:      "There are %d/",
 	// Every server also wants UDP 7551, for the list of worlds in the network.
 	// At home that port may belong to the games of whoever runs this. Without
 	// it the server does not tell how many are on.
@@ -115,7 +109,28 @@ func TestBedrockRelaySameNumber(t *testing.T) {
 	if want := fmt.Sprintf("%s:%d", away, g.port); address != want {
 		t.Fatalf("published at %s, not %s", address, want)
 	}
-	ada, bob := g.enter(t, s, address, "Ada"), g.enter(t, s, s.address(), "Bob")
+	bob := g.enter(t, s, s.address(), "Bob")
+	out, _ := exec.Command("ss", "-Hlun", fmt.Sprintf("sport = :%d", g.port)).Output()
+	t.Logf("while Bob is in, the server listens on\n%s", out)
+	ada := g.enter(t, s, address, "Ada")
 	talk(t, ada, bob, "hello home")
 	talk(t, bob, ada, "hello out there")
+}
+
+// Bedrock leaves connections behind that keep every other game from its port
+// for a minute. The panel waits for that.
+func TestPaperAfterBedrock(t *testing.T) {
+	needMinecraft(t)
+	p, first, next := startPanel(t), bedrock, java("minecraft-paper", 22894)
+	first.port = 22890
+	s, paper := first.add(p, first.port), next.add(p, next.port)
+	s.startUp()
+	first.enter(t, s, s.address(), "Ada") // is still there when it stops
+	s.shutDown()
+	s.change(map[string]any{"ports": map[string]int{"game": first.port + 1}})
+	paper.change(map[string]any{"ports": map[string]int{"game": first.port}})
+	begin := time.Now()
+	paper.startUp()
+	t.Logf("Paper runs %s after Bedrock ended", time.Since(begin).Round(time.Second))
+	next.enter(t, paper, fmt.Sprintf("127.0.0.1:%d", first.port), "Bob")
 }

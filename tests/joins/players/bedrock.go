@@ -46,6 +46,7 @@ type BedrockClient struct {
 type onlyThere struct {
 	*endpoint.Client
 	host, port string
+	offered    *[]string // what the server said, for the error
 }
 
 func (o onlyThere) Signal(ctx context.Context, s *nethernet.Signal) error {
@@ -69,6 +70,11 @@ func (a answers) NotifySignal(s *nethernet.Signal) bool {
 		// A server never names 127.0.0.1, so then any address of the machine will do.
 		return port == a.to.port && (host == a.to.host || a.to.host == "127.0.0.1")
 	})
+	for line := range strings.Lines(s.Data) {
+		if f := strings.Fields(line); strings.HasPrefix(line, "a=candidate:") && len(f) > 5 {
+			*a.to.offered = append(*a.to.offered, net.JoinHostPort(f[4], f[5]))
+		}
+	}
 	return a.Notifier.NotifySignal(&seen)
 }
 
@@ -95,13 +101,14 @@ func JoinBedrock(ctx context.Context, address, name string) (*BedrockClient, err
 		// port in its answer must not lead us there unnoticed.
 		DisablePortFollowing: true,
 	}
+	var offered []string
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
 		return nil, err
 	}
-	conn, err := d.DialContextNetwork(ctx, minecraft.NetherNet{Signaling: onlyThere{endpoint.NewClient(), host, port}}, "http://"+address)
+	conn, err := d.DialContextNetwork(ctx, minecraft.NetherNet{Signaling: onlyThere{endpoint.NewClient(), host, port, &offered}}, "http://"+address)
 	if err != nil {
-		return nil, fmt.Errorf("login: %w", err)
+		return nil, fmt.Errorf("login: %w (for UDP the server named %q)", err, offered)
 	}
 	if err := conn.DoSpawnContext(ctx); err != nil {
 		conn.Close()

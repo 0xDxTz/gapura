@@ -257,7 +257,9 @@ type server struct {
 	p     *panel
 	ID    string
 	State string
-	Ports []struct {
+	// ClosedPort is one that players need and that nothing listens on.
+	ClosedPort int `json:"closed_port"`
+	Ports      []struct {
 		Name string
 		Port int
 	}
@@ -288,7 +290,7 @@ func (p *panel) create(template, name string, port int, variables map[string]str
 
 func (s *server) look() {
 	s.p.t.Helper()
-	s.Stats.Players = nil
+	s.Stats.Players, s.ClosedPort = nil, 0
 	s.p.api("GET", "/servers/"+s.ID, nil, s)
 }
 

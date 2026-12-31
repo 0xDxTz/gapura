@@ -4,7 +4,7 @@ Tests that come into real game servers the way a player does. A line in a log th
 having opened its port. They are a Go module of their own, so nothing they need is part of Gapura.
 
 ```sh
-make joins TEST=Bedrock     # Java, JavaSleep, JavaRelay, Velocity, Bedrock, BedrockRelay, Terraria, TShock, Mumble, Luanti
+make joins TEST=Bedrock     # Java, JavaSleep, JavaRelay, Velocity, Bedrock, BedrockRelay, PaperAfterBedrock, Terraria, TShock, Mumble, Luanti
 ```
 
 It downloads the games, accepts [Minecraft's EULA](https://aka.ms/MinecraftEULA) for you, uses the ports 22590 to 22899 and a temporary directory, and

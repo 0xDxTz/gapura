@@ -121,7 +121,9 @@ func (t tour) visit(ctx context.Context, template string) ([]string, error) {
 	case "palworld":
 		return t.knock(ctx, "game", players.Unreal)
 	case "ark-survival-evolved":
-		return t.knock(ctx, "game", players.Unreal, "query")
+		// Its old Unreal Engine has no such first packet, so the port of the
+		// players stays without proof.
+		return t.knock(ctx, "", players.FirstPacket{}, "query")
 	case "garrys-mod", "counter-strike-2", "project-zomboid", "seven-days-to-die": // one port for players and the server list
 		return t.knock(ctx, "", players.FirstPacket{}, "game")
 	}
