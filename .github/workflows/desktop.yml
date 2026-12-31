@@ -20,6 +20,10 @@ env:
   GAPURA_TEST_MINECRAFT_EULA: 'true'
 
 jobs:
+  linux: # only while this is on a branch of its own
+    if: ${{ github.ref_name == 'platforms' }}
+    uses: ./.github/workflows/ci.yml
+
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -74,12 +78,13 @@ jobs:
           Expand-Archive dist/gapura_windows_amd64.zip "$env:RUNNER_TEMP\double click"
           $exe = "$env:RUNNER_TEMP\double click\gapura.exe"
           # The window has to stay open and say why it does not start.
-          $other = Start-Process python '-m http.server --bind 127.0.0.1 8420' -WindowStyle Hidden -PassThru
-          Start-Sleep 3
+          $other = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 8420)
+          $other.Start()
           $window = Start-Process $exe -PassThru
           Start-Sleep 8
           if ($window.HasExited) { throw 'it vanished with the error' }
-          Stop-Process $window, $other
+          Stop-Process $window
+          $other.Stop()
           Remove-Item -Recurse "$env:LOCALAPPDATA\Gapura"
           $window = Start-Process $exe -PassThru
           for ($i = 0; -not (Test-Path "$env:LOCALAPPDATA\Gapura\setup-code"); $i++) { if ($i -gt 40) { throw 'it did not start' }; Start-Sleep 0.5 }
