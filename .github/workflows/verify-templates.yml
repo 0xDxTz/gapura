@@ -148,7 +148,7 @@ jobs:
       fail-fast: false
       max-parallel: 5
       matrix:
-        test: [Java, JavaSleep, JavaRelay, Velocity, Bedrock, BedrockRelay, BedrockRelaySameNumber, BedrockRouter, PaperAfterBedrock, Terraria, TShock, Mumble, Luanti]
+        test: [Java, JavaSleep, JavaRelay, Velocity, Bedrock, BedrockRelay, BedrockRelaySameNumber, BedrockRouter, BedrockHome, PaperAfterBedrock, Terraria, TShock, Mumble, Luanti]
     name: everyday, ${{ matrix.test }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -158,10 +158,10 @@ jobs:
       - env:
           TEST: ${{ matrix.test }}
         run: |
-          chmod +x gapura gapura-newer everyday
+          chmod +x gapura gapura-newer join-as-player everyday
           sudo mkdir -m 755 /srv/joins
           sudo env CI=true TMPDIR=/srv/joins GAPURA_DRIVER=systemd-system GAPURA_BIN="$PWD/gapura" GAPURA_BIN_NEW="$PWD/gapura-newer" \
-            GAPURA_TEST_MINECRAFT_EULA=true ./everyday -test.v -test.timeout 28m -test.run "^Test$TEST\$" | tee log.txt
+            GAPURA_TEST_MINECRAFT_EULA=true JOINS_PLAYER="$PWD/join-as-player" ./everyday -test.v -test.timeout 28m -test.run "^Test$TEST\$" | tee log.txt
           exit "${PIPESTATUS[0]}"
       - name: Result
         if: always()

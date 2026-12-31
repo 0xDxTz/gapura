@@ -34,6 +34,8 @@ func AskBedrock(ctx context.Context, address string) (string, error) {
 type BedrockClient struct {
 	presence
 	Name string
+	// Offered are the addresses that the server named for UDP.
+	Offered []string
 
 	conn   *minecraft.Conn
 	listed bool
@@ -114,7 +116,7 @@ func JoinBedrock(ctx context.Context, address, name string) (*BedrockClient, err
 		conn.Close()
 		return nil, fmt.Errorf("spawn: %w", err)
 	}
-	c := &BedrockClient{Name: name, conn: conn}
+	c := &BedrockClient{Name: name, Offered: offered, conn: conn}
 	go c.play()
 	if err := c.until(ctx, "the player list", func() bool { return c.listed }); err != nil {
 		conn.Close()

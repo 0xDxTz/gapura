@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -164,6 +165,43 @@ func TestBedrockRouter(t *testing.T) {
 		ada, bob := g.enter(t, s, address, "Ada"), g.enter(t, s, s.address(), "Bob")
 		talk(t, ada, bob, "hello home")
 		talk(t, bob, ada, "hello out there")
+	})
+}
+
+// The public address is for friends elsewhere. Somebody on the same Wi-Fi, whose
+// router does not lead back in, still has to get in at the address at home.
+func TestBedrockHome(t *testing.T) {
+	needMinecraft(t)
+	secondNetwork(t)
+	program := os.Getenv("JOINS_PLAYER")
+	if program == "" {
+		t.Fatal("set JOINS_PLAYER to the program from join/")
+	}
+	const nowhere = "203.0.113.7" // kept free for documentation
+	g, s := bedrockAt(t, 22879, nowhere)
+	s.p.step("the server names its addresses at home too", func(t testing.TB) {
+		c := g.enter(t, s, fmt.Sprintf("%s:%d", home, g.port), "Bob").(*players.BedrockClient)
+		t.Logf("for UDP the server named %q", c.Offered)
+		for _, ip := range []string{home, nowhere} {
+			if !slices.Contains(c.Offered, fmt.Sprintf("%s:%d", ip, g.port)) {
+				t.Errorf("%s is not among them", ip)
+			}
+		}
+	})
+	s.p.step("a phone on the same network gets in", func(t testing.TB) {
+		there := func(args ...string) ([]byte, error) {
+			return exec.Command("ip", append([]string{"netns", "exec", elsewhere}, args...)...).CombinedOutput()
+		}
+		out, err := there("ip", "route", "get", nowhere)
+		if err == nil {
+			t.Fatalf("there is a way to the public address, so this would prove nothing: %s", out)
+		}
+		t.Logf("to the public address: %s", out)
+		out, err = there(program, "-template", "minecraft-bedrock", "-host", home, "-port", fmt.Sprintf("game=%d", g.port))
+		if err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		t.Logf("%s", out)
 	})
 }
 
