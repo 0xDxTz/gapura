@@ -102,16 +102,12 @@ Di Windows dan macOS, game berjalan dengan hak akses akunmu. Pasang plugin hanya
 
 ```mermaid
 flowchart LR
-  B[Browser] --> P[Panel]
-  S[Klien SFTP] --> P
-  P --- L[Node bawaan] --> G1[Game]
-  N[Node di mesin lain] -- menghubungi --> P
-  N --> G2[Game]
-  F[Pemain] --> G1
-  F --> G2
+  A["Browser atau klien SFTP"] --> P["Panel"]
+  P --- L["Node bawaan"] --> G["Game di komputer ini"]
+  P <-- "node menghubungi panel" --> N["Node di tempat lain"] --> H["Game di komputer itu"]
 ```
 
-`gapura serve` menjalankan panel beserta node bawaannya, dan itu cukup untuk satu komputer. Dengan `gapura serve --no-local-node` dan
+Pemain tersambung langsung ke gamenya. `gapura serve` menjalankan panel beserta node bawaannya, dan itu cukup untuk satu komputer. Dengan `gapura serve --no-local-node` dan
 `gapura node`, keduanya berjalan di mesin yang berbeda. [Arsitektur](docs/architecture.md)
 
 ## Pilihan lain

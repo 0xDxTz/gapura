@@ -101,16 +101,12 @@ On Windows and macOS, games run with your own rights. Install plugins only from 
 
 ```mermaid
 flowchart LR
-  B[Browser] --> P[Panel]
-  S[SFTP client] --> P
-  P --- L[Built-in node] --> G1[Games]
-  N[Node on another machine] -- calls --> P
-  N --> G2[Games]
-  F[Players] --> G1
-  F --> G2
+  A["Browser or SFTP client"] --> P["Panel"]
+  P --- L["Built-in node"] --> G["Games on this computer"]
+  P <-- "the node calls the panel" --> N["Node elsewhere"] --> H["Games on that computer"]
 ```
 
-`gapura serve` runs the panel with a node built in, which is all you need on one computer. With `gapura serve --no-local-node` and
+Players connect to the games directly. `gapura serve` runs the panel with a node built in, which is all you need on one computer. With `gapura serve --no-local-node` and
 `gapura node` the two run on different machines. [Architecture](docs/architecture.md)
 
 ## Alternatives
