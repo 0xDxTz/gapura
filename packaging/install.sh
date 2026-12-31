@@ -5,8 +5,9 @@
 #   curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh
 #
 # As root it installs to /usr/local/bin with a system service; as anyone else
-# to ~/.local/bin with a user service. Running it again upgrades. Games keep
-# running during an upgrade, data and settings are never touched.
+# to ~/.local/bin with a user service. On macOS it is always the latter, a
+# launchd agent. Running it again upgrades. Games keep running during an
+# upgrade, data and settings are never touched.
 set -eu
 umask 022
 
@@ -46,7 +47,7 @@ fail() {
 run() {
 	if [ "$dry" = 0 ]; then
 		"$@"
-	elif [ "$1" = ctl ]; then
+	elif [ "$1" = ctl ] && [ "$os" = linux ]; then
 		shift
 		say "would run: $sys $*"
 	else
@@ -76,7 +77,14 @@ has_systemd() {
 }
 
 choose_paths() {
-	if [ "$(id -u)" = 0 ]; then
+	case $(uname -s) in
+	Linux) os=linux ;;
+	Darwin) os=darwin ;;
+	*) fail "Gapura runs on Linux, macOS and Windows, this is $(uname -s)." ;;
+	esac
+	if [ "$os" = darwin ] && [ "$(id -u)" = 0 ]; then
+		fail "on macOS games run with the rights of whoever starts Gapura, so do not install it as root."
+	elif [ "$(id -u)" = 0 ]; then
 		root=1
 		bin=/usr/local/bin/gapura
 		units=/etc/systemd/system
@@ -97,10 +105,15 @@ choose_paths() {
 	else
 		service=gapura other=gapura-node env=$config/gapura.env
 	fi
+	agents=${HOME:-}/Library/LaunchAgents
+	logfile=${HOME:-}/Library/Logs/$service.log
 }
 
+# agent is the file of a launchd agent, and label what launchd calls it.
+label() { printf 'dev.dxtz.%s' "$1"; }
+agent() { printf '%s/%s.plist' "$agents" "$(label "$1")"; }
+
 detect_arch() {
-	[ "$(uname -s)" = Linux ] || fail "Gapura runs on Linux only, this is $(uname -s)."
 	case $(uname -m) in
 	x86_64 | amd64) arch=amd64 ;;
 	aarch64 | arm64) arch=arm64 ;;
@@ -117,6 +130,10 @@ fetch() {
 	fi || fail "could not download $1"
 }
 
+checksum() {
+	if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d ' ' -f 1
+}
+
 # download leaves the unpacked, verified release in $tmp. The checksum finds
 # broken downloads; docs/install.md shows how to check who built the file.
 download() {
@@ -127,14 +144,14 @@ download() {
 	else
 		from=$repo/releases/latest/download
 	fi
-	archive=gapura_linux_$arch.tar.gz
+	archive=gapura_${os}_$arch.tar.gz
 	if [ "$dry" = 1 ]; then
 		say "would download $from/$archive and check its SHA-256"
 		return
 	fi
 	need curl
 	need tar
-	need sha256sum
+	command -v sha256sum >/dev/null 2>&1 || need shasum
 	tmp=$(mktemp -d)
 	trap 'rm -rf "$tmp"' EXIT
 	trap 'exit 1' HUP INT TERM
@@ -142,10 +159,11 @@ download() {
 	fetch "$from/$archive" "$tmp/$archive"
 	fetch "$from/checksums.txt" "$tmp/checksums.txt"
 	want=$(awk -v name="$archive" '$2 == name { print $1 }' "$tmp/checksums.txt")
-	got=$(sha256sum "$tmp/$archive" | cut -d ' ' -f 1)
+	got=$(checksum "$tmp/$archive")
 	[ -n "$want" ] || fail "checksums.txt does not mention $archive."
 	[ "$want" = "$got" ] || fail "the checksum of $archive is wrong. It was not installed."
-	tar -xzf "$tmp/$archive" -C "$tmp" gapura systemd
+	if [ "$os" = linux ]; then set -- gapura systemd; else set -- gapura; fi
+	tar -xzf "$tmp/$archive" -C "$tmp" "$@"
 	"$tmp/gapura" version >/dev/null || fail "the downloaded program does not run on this machine."
 }
 
@@ -188,6 +206,16 @@ write_settings() {
 		printf 'GAPURA_PANEL=%s\nGAPURA_TOKEN=%s\n' "$panel" "$token" >"$env.new"
 	elif [ -f "$env" ]; then
 		grep -v '^GAPURA_PUBLIC_HOST=' "$env" >"$env.new" || true
+	elif [ "$os" = darwin ]; then
+		cat >"$env.new" <<'EOF'
+# Settings of "gapura serve". Every flag has a variable: --public-url is
+# GAPURA_PUBLIC_URL. "gapura serve --help" lists them. Restart to apply.
+# The panel only answers on this Mac. For others in your network: GAPURA_LISTEN=:8420
+GAPURA_LISTEN=127.0.0.1:8420
+GAPURA_SFTP_LISTEN=127.0.0.1:2022
+#GAPURA_PUBLIC_URL=https://panel.example.com
+#GAPURA_PUBLIC_HOST=play.example.com
+EOF
 	else
 		cat >"$env.new" <<'EOF'
 # Settings of "gapura serve". Every flag has a variable: --public-url is
@@ -257,6 +285,84 @@ start() {
 	fi
 }
 
+# domain is where launchd keeps the agents of this user: the desktop, or what
+# there is of it after signing in over ssh.
+domain() {
+	if launchctl print "gui/$(id -u)" >/dev/null 2>&1; then printf 'gui/%s' "$(id -u)"; else printf 'user/%s' "$(id -u)"; fi
+}
+
+xml() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+
+# The games are not part of the agent: they have sessions of their own and go on
+# when it stops. Interactive, or macOS would slow them down with everything else
+# in the background. By default a program may only open 256 files.
+write_agent() {
+	cat <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key><string>$(label "$service")</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/sh</string><string>-c</string>
+		<string>set -a; . "\$1"; exec "\$2" $command</string>
+		<string>gapura</string><string>$(xml "$env")</string><string>$(xml "$bin")</string>
+	</array>
+	<key>RunAtLoad</key><true/>
+	<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+	<key>AbandonProcessGroup</key><true/>
+	<key>ProcessType</key><string>Interactive</string>
+	<key>SoftResourceLimits</key><dict><key>NumberOfFiles</key><integer>10240</integer></dict>
+	<key>StandardOutPath</key><string>$(xml "$logfile")</string>
+	<key>StandardErrorPath</key><string>$(xml "$logfile")</string>
+</dict>
+</plist>
+EOF
+}
+
+unload() { # service
+	launchctl bootout "$(domain)/$(label "$1")" 2>/dev/null || return 0
+	tries=0 # it returns before the program has ended
+	while launchctl print "$(domain)/$(label "$1")" >/dev/null 2>&1 && [ "$tries" -lt 60 ]; do
+		sleep 0.5
+		tries=$((tries + 1))
+	done
+}
+
+start_agent() {
+	command=serve
+	[ "$node" = 0 ] || command=node
+	restart="launchctl kickstart -k $(domain)/$(label "$service")"
+	if [ "$dry" = 1 ]; then
+		say "would install and start $(agent "$service")"
+		return 0
+	fi
+	mkdir -p "$agents" "${logfile%/*}"
+	write_agent >"$tmp/agent"
+	replace "$tmp/agent" "$(agent "$service")" 644
+	if [ "$changed" = 0 ] && launchctl print "$(domain)/$(label "$service")" >/dev/null 2>&1; then
+		say "Nothing to do: this version is installed and running."
+		return 0
+	fi
+	unload "$service"
+	: >"$logfile"
+	launchctl bootstrap "$(domain)" "$(agent "$service")" || fail "launchd does not accept $(agent "$service")."
+	tries=0
+	while [ "$tries" -lt 40 ]; do
+		sleep 0.5
+		out=$(cat "$logfile")
+		case $out in *'is running at'* | *'onnected to the panel'*) break ;; esac
+		tries=$((tries + 1))
+	done
+	printf '%s\n' "$out" | grep -E 'is running at|create the first admin|Setup code|onnected to the panel|level=ERROR|^gapura:' ||
+		warn "it is not ready yet. The address and the setup code will be in $logfile"
+	[ "$node" = 0 ] || return 0
+	address=$(printf '%s\n' "$out" | sed -n 's/.* is running at \(http[^ ]*\).*/\1/p' | tail -n 1)
+	code=$(printf '%s\n' "$out" | sed -n 's/.*Setup code: //p' | tail -n 1)
+	if [ -n "$address" ] && [ -z "${CI:-}" ]; then open "$address/${code:+?token=$code}" 2>/dev/null || true; fi
+}
+
 # Without root, bubblewrap keeps games away from the files of the user. It can
 # be missing, and Ubuntu 24.04 does not let it work without a profile.
 check_isolation() {
@@ -269,13 +375,19 @@ check_isolation() {
 
 install_gapura() {
 	detect_arch
-	if [ -f "$units/$other.service" ]; then
+	if [ -f "$units/$other.service" ] || [ -f "$(agent "$other")" ]; then
 		fail "$other is installed here, and one machine runs either the panel or a node. Run --uninstall first; it keeps the data."
 	fi
 	write_settings
 	protect_settings
 	download
 	replace "${tmp:-}/gapura" "$bin" 755
+	if [ "$os" = darwin ]; then
+		start_agent
+		warn "games are not isolated on macOS. Only run what you trust, and only invite people you trust."
+		finish "$restart"
+		return 0
+	fi
 	if ! has_systemd; then
 		warn "systemd was not found, so no service was set up. Start it with: $bin ${service#gapura-}"
 		return 0
@@ -285,17 +397,29 @@ install_gapura() {
 	keep_running_after_logout
 	start
 	[ "$root" = 1 ] || check_isolation
+	finish "$sys restart $service"
+}
+
+finish() { # how to restart it
 	say
 	if [ "$dry" = 0 ]; then say "Installed: $("$bin" version)"; fi
 	say "  settings   $env"
 	say "  data       $data"
-	say "  restart    $sys restart $service"
+	say "  restart    $1"
 	case :$PATH: in *":${bin%/*}:"*) ;; *) warn "${bin%/*} is not in your PATH." ;; esac
 }
 
 uninstall() {
 	[ -f "$bin" ] || fail "Gapura is not installed in ${bin%/*}."
-	if has_systemd; then
+	if [ "$os" = darwin ]; then
+		for s in gapura gapura-node; do
+			[ -f "$(agent "$s")" ] || continue
+			run unload "$s"
+			run rm -f "$(agent "$s")"
+		done
+		say "Stopping games. Large worlds can take a few minutes to save."
+		run "$bin" stop-games
+	elif has_systemd; then
 		for s in gapura gapura-node; do
 			[ -f "$units/$s.service" ] || continue
 			run ctl disable --now "$s.service"
@@ -318,7 +442,7 @@ uninstall() {
 	say "  data       $data"
 	say "  settings   $config"
 	say "Delete both directories if you do not need them any more."
-	[ "$root" = 1 ] || say "Lingering was left as it is; to turn it off: loginctl disable-linger"
+	[ "$root" = 1 ] || [ "$os" = darwin ] || say "Lingering was left as it is; to turn it off: loginctl disable-linger"
 }
 
 main() {
