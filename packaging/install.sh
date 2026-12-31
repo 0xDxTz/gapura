@@ -103,6 +103,7 @@ choose_paths() {
 		data=$HOME/.local/share/gapura
 		sys='systemctl --user'
 	fi
+	if [ "$relay$os" = 1darwin ]; then fail "a relay belongs on a machine with a public address, and this installs it on Linux only."; fi
 	if [ "$relay" = 1 ]; then
 		service=gapura-relay other='' env=$config/relay.env data=$data-relay
 	elif [ "$node" = 1 ]; then
