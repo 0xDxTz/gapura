@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/unix"
@@ -40,6 +41,10 @@ func ownCgroup() string {
 	}
 	return ""
 }
+
+// childPatience is how long a parent waits for the signal while its children do
+// not react: until the server is killed, since /proc says for sure who handles it.
+const childPatience = 24 * time.Hour
 
 // adopt makes this process the parent of whatever the game leaves behind.
 func adopt() { unix.Prctl(unix.PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) }

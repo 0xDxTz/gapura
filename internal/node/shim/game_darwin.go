@@ -103,9 +103,15 @@ func KillLeftovers(runDir string) {
 // sandboxed is empty: there is no sandbox around the game.
 func (g *game) sandboxed() map[int]bool { return nil }
 
-// handles tells whether a process catches or ignores sig. macOS does not say,
-// so a process with children always waits for them.
-func handles(int, syscall.Signal) bool { return false }
+// handles tells whether a process catches or ignores sig.
+func handles(pid int, sig syscall.Signal) bool {
+	p, err := unix.SysctlKinfoProc("kern.proc.pid", pid)
+	return err == nil && (p.Proc.P_sigcatch|p.Proc.P_sigignore)&(1<<(sig-1)) != 0
+}
+
+// childPatience is how long a parent waits for the signal while its children
+// do not react. Should macOS stop telling who handles what, it still arrives.
+const childPatience = 5 * time.Second
 
 // processes lists everything the game runs, except for what left both the
 // process group and its parents behind.

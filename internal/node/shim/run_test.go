@@ -53,6 +53,10 @@ func game(kind string) {
 				b[i] = 1
 			}
 			all = append(all, b)
+			fmt.Println("holding", len(all)*16, "MB")
+			if len(all) == 64 { // a gigabyte: nobody stops us
+				os.Exit(3)
+			}
 		}
 	}
 	if kind != "child" {

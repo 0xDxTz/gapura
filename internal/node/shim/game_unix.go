@@ -77,9 +77,10 @@ func (g *game) signal(sig syscall.Signal) {
 			sent = append(sent, pid)
 		}
 	}
+	began := time.Now()
 	for g.hub.snapshot().Exit == nil {
 		time.Sleep(50 * time.Millisecond)
-		if slices.ContainsFunc(sent, func(pid int) bool { return syscall.Kill(pid, 0) == nil && !isZombie(pid) }) {
+		if time.Since(began) < childPatience && slices.ContainsFunc(sent, func(pid int) bool { return syscall.Kill(pid, 0) == nil && !isZombie(pid) }) {
 			continue
 		}
 		for _, pid := range g.processes() { // including what a restart loop just started
