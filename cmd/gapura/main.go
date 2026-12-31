@@ -19,6 +19,10 @@ const usage = `Usage: gapura <command> [flags]
 
   serve                    run the panel and a node on this machine
   node                     run a node that connects to a panel elsewhere
+  relay                    run a relay on a machine with a public address, for
+                           nodes at home that players cannot reach
+  relay add NAME           let a home use it, prints the code for the panel
+  relay list, revoke NAME
   admin create             create an account
   admin reset-password     give an account a new password
   admin disable-2fa        turn off two-factor sign-in for an account
@@ -51,6 +55,8 @@ func run(args []string) int {
 		err = serve(rest)
 	case "node":
 		err = runNode(rest)
+	case "relay":
+		err = runRelay(rest)
 	case "admin":
 		err = admin(rest)
 	case "stop-games":

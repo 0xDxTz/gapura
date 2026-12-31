@@ -61,7 +61,7 @@ func newWorld(t *testing.T) *world {
 	jar, _ := cookiejar.New(nil)
 	w := &world{T: t, dir: t.TempDir(), procs: map[string]*exec.Cmd{}, tokens: map[string]string{}, nodeIDs: map[string]string{}, client: http.Client{Jar: jar, Timeout: time.Minute}}
 	t.Cleanup(func() {
-		for _, name := range []string{"panel", "a", "b"} {
+		for _, name := range []string{"panel", "a", "b", "relay", "command"} {
 			w.kill(name)
 			// With -race the processes run with it too, but only their logs tell.
 			if b, _ := os.ReadFile(filepath.Join(w.dir, name+".log")); bytes.Contains(b, []byte("DATA RACE")) || bytes.Contains(b, []byte("panic:")) {
@@ -160,7 +160,7 @@ func (w *world) eventually(what string, ok func() bool) {
 			return
 		}
 	}
-	for _, name := range []string{"panel", "a", "b"} {
+	for _, name := range []string{"panel", "a", "b", "relay", "command"} {
 		b, _ := os.ReadFile(filepath.Join(w.dir, name+".log"))
 		w.Logf("%s:\n%s", name, b[max(0, len(b)-3000):])
 	}
