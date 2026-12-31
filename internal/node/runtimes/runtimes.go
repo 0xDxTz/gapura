@@ -71,6 +71,9 @@ func New(dir string) (*Store, error) {
 	}, nil
 }
 
+// Dir is where the runtimes are.
+func (s *Store) Dir() string { return s.dir }
+
 // keepTLS refuses to be sent from https to http: SteamCMD has no checksum and
 // that of Java comes the same way.
 func keepTLS(req *http.Request, via []*http.Request) error {

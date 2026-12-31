@@ -97,6 +97,9 @@ func (s *server) prepare(ctx context.Context, op operation) (driver.Unit, shim.C
 		}
 	}
 	home, tools := s.n.drv.Paths(unit)
+	if s.n.drv.Isolation == driver.None {
+		tools = s.n.runtimes.Dir()
+	}
 	env, err := s.runtimeEnv(ctx, t.Runtime, vars, tools)
 	if err != nil {
 		return fail(err)
