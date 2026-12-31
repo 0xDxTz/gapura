@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -199,9 +200,11 @@ func TestPortOfAGameWithoutTheOption(t *testing.T) {
 	sp.Ports = []api.ServerPort{{Name: "game", Protocol: "both", Port: port}}
 	h.must("PUT", "/v1/servers/"+id, sp)
 	h.power(id, "restart")
-	h.waitLog(id, fmt.Sprintf(waiting, port))
-	time.Sleep(600 * time.Millisecond)
-	old.expire()
+	if runtime.GOOS != "darwin" { // there it is enough that the new one sets it, so nothing waits
+		h.waitLog(id, fmt.Sprintf(waiting, port))
+		time.Sleep(600 * time.Millisecond)
+		old.expire()
+	}
 	h.waitState(id, running)
 	eventually(t, "the game on its new port", func() bool { return occurs(h, id, accepting) == 2 }, func() string { return strings.Join(h.log(id), "\n") })
 }
