@@ -606,11 +606,9 @@ func (s *server) crash(op operation, exit shim.Exit) {
 // wrongProcessor recognises what the shell says about a program that the kernel
 // cannot run at all.
 func (s *server) wrongProcessor(exit shim.Exit) bool {
-	if exit.Code != 126 {
-		return false
-	}
 	return slices.ContainsFunc(shim.Tail(s.logFile(), shim.Cursor{Run: exit.Run}, 5), func(l api.ConsoleLine) bool {
-		return l.Stream != "sys" && strings.Contains(l.Text, "Exec format error")
+		return l.Stream != "sys" && (exit.Code == 126 && strings.Contains(l.Text, "Exec format error") ||
+			exit.Code != 0 && platform.Name == platform.MacOS && strings.Contains(l.Text, ": cannot execute binary file"))
 	})
 }
 

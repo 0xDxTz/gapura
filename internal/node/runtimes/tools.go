@@ -8,7 +8,8 @@ import (
 )
 
 // checksums are the programs that install scripts check downloads with. macOS
-// got them late; it always had shasum, which takes the same options.
+// got them late and without a way to check anything; it always had shasum,
+// which takes the usual options.
 var checksums = map[string]string{"sha1sum": "shasum -a 1", "sha256sum": "shasum -a 256", "sha512sum": "shasum -a 512"}
 
 // md5sum has no such twin. This knows what "md5sum -c" is used for.

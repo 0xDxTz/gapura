@@ -12,12 +12,18 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 )
+
+// inBundle is where Java is in an archive for macOS.
+var inBundle = map[string]string{"darwin": "/Contents/Home"}[runtime.GOOS]
 
 func archive(t *testing.T, entries ...tar.Header) []byte {
 	t.Helper()
@@ -78,8 +84,8 @@ func sum(b []byte) string {
 func TestJavaIsDownloadedOnce(t *testing.T) {
 	body := archive(t,
 		tar.Header{Name: "jdk-21/", Typeflag: tar.TypeDir},
-		tar.Header{Name: "jdk-21/bin/java", Typeflag: tar.TypeReg},
-		tar.Header{Name: "jdk-21/lib/link", Typeflag: tar.TypeSymlink, Linkname: "../bin/java"})
+		tar.Header{Name: "jdk-21" + inBundle + "/bin/java", Typeflag: tar.TypeReg},
+		tar.Header{Name: "jdk-21" + inBundle + "/lib/link", Typeflag: tar.TypeSymlink, Linkname: "../bin/java"})
 	s, downloads := adoptium(t, body, sum(body))
 	var wg sync.WaitGroup
 	for range 5 {
@@ -94,7 +100,7 @@ func TestJavaIsDownloadedOnce(t *testing.T) {
 		t.Errorf("%d downloads", n)
 	}
 	info, err := os.Stat(filepath.Join(s.dir, "java-21/lib/link"))
-	if err != nil || info.Mode().Perm() != 0o755 {
+	if err != nil || info.Mode().Perm() != platformtest.Mode(0o755) {
 		t.Error(info, err)
 	}
 	if left, _ := filepath.Glob(filepath.Join(s.dir, ".new-*")); len(left) != 0 {
@@ -103,12 +109,12 @@ func TestJavaIsDownloadedOnce(t *testing.T) {
 }
 
 func TestBadDownloadsLeaveNothing(t *testing.T) {
-	good := archive(t, tar.Header{Name: "jdk/bin/java", Typeflag: tar.TypeReg})
+	good := archive(t, tar.Header{Name: "jdk" + inBundle + "/bin/java", Typeflag: tar.TypeReg})
 	outside := filepath.Join(t.TempDir(), "outside")
 	os.Mkdir(outside, 0o755)
 	escape := archive(t,
-		tar.Header{Name: "jdk/out", Typeflag: tar.TypeSymlink, Linkname: outside},
-		tar.Header{Name: "jdk/out/evil", Typeflag: tar.TypeReg})
+		tar.Header{Name: "jdk" + inBundle + "/out", Typeflag: tar.TypeSymlink, Linkname: outside},
+		tar.Header{Name: "jdk" + inBundle + "/out/evil", Typeflag: tar.TypeReg})
 	for name, tc := range map[string]struct {
 		body []byte
 		sum  string

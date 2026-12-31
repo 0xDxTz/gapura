@@ -13,6 +13,6 @@ func (s *server) basicEnv(_ context.Context, home string) (map[string]string, er
 	}
 	return map[string]string{
 		"HOME": home, "USER": "game", "LOGNAME": "game", "SHELL": "/bin/sh", "PWD": home, "TMPDIR": os.TempDir(),
-		"LANG": "en_US.UTF-8", "TERM": "xterm-256color", "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:" + tools,
+		"LANG": "en_US.UTF-8", "TERM": "xterm-256color", "PATH": tools + ":/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
 	}, nil
 }
