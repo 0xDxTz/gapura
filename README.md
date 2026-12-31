@@ -4,16 +4,21 @@
 [![Release](https://img.shields.io/github/v/release/0xDxTz/gapura)](https://github.com/0xDxTz/gapura/releases)
 [![MIT](https://img.shields.io/badge/licence-MIT-dcb25a)](LICENSE)
 
-**A game server panel in one file.** Run Minecraft, Terraria, Factorio and other servers on your own
-Linux machines, and manage them from a browser: console, files, backups, schedules, and access for friends.
-No Docker, no PHP, no database server, and root only if you want it.
+**Game servers for your friends, on the computer you already have.** Choose Minecraft, Terraria, Valheim or another game, and
+Gapura installs the server and keeps it running. You look after it on a web page, with console, files, backups and schedules, and
+your friends can help.
+
+It is one file and takes 30 MB of memory [at rest](docs/benchmarks.md). It needs no Docker and no root, and a Minecraft server can sleep while
+nobody plays.
+
+**Runs on** Linux today. Windows and macOS are in progress.
 
 ![The server list of Gapura in the dark theme](docs/images/home-dark.png)
 
 > **This is a first alpha.** Use it for servers you can afford to lose, and keep your own backups. What is
 > missing or untested is listed under [Status](#status).
 
-[Website](https://gapura.dxtz.dev) · [Bahasa Indonesia](README.id.md) · [Install](docs/install.md) · [Compare with Pterodactyl, Pelican and Calagopus](docs/comparison.md) · [Roadmap](docs/roadmap.md)
+[Website](https://gapura.dxtz.dev) · [Bahasa Indonesia](README.id.md) · [Install](docs/install.md) · [Compare with others](docs/comparison.md) · [Roadmap](docs/roadmap.md)
 
 ## Try it
 
@@ -28,6 +33,8 @@ curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh 
 
 With `sudo sh` instead of `sh` it becomes a system service, which isolates games more strongly. Open the address it prints, type in the
 setup code, choose a game. `sh -s -- --dry-run` shows first what it would do.
+
+**On a NAS, or in Docker:** there is an [optional image](docs/install.md#docker-nas-unraid-casaos-and-mac). It isolates games less, so take the installer where you can.
 
 <details>
 <summary>From source</summary>
@@ -52,7 +59,7 @@ systemd starts it and limits its memory, namespaces lock it in. Gapura puts a pa
 
 - **One program.** Panel, web interface, database and node are a single static binary. Updating means replacing one file.
 - **Works as a normal user.** Root is an option that gives stronger isolation, not a requirement.
-- **Nodes behind a home router.** A node dials out to the panel. It needs no domain, certificate or open port for that.
+- **Nodes behind a home router.** A node dials out to the panel. It needs no domain, certificate or open port for that. Players still have to reach the game.
 - **Restarts do not reach the players.** Games keep running while the panel or a node restarts or updates.
 - **Honest about safety.** Each node reports how well it can isolate games, and what is missing if it cannot.
 - **Your eggs still work, mostly.** Pterodactyl and Pelican eggs can be imported; the panel lists what it could not convert.
@@ -73,7 +80,8 @@ systemd starts it and limits its memory, namespaces lock it in. Gapura puts a pa
                      built-in node ──▶ game, game
 ```
 
-`gapura serve` is the panel with a node built in. `gapura node` turns another machine into a node. Every game runs
+`gapura serve` is the panel with a node built in, all on one machine. The two can also run apart: `gapura serve --no-local-node` is only the panel, and
+`gapura node` turns another machine into a node. Every game runs
 in its own systemd unit and sandbox, next to a small helper process that holds its console, so nothing above it has
 to stay alive. Players connect to the games directly. More in [docs/architecture.md](docs/architecture.md).
 
@@ -93,8 +101,8 @@ What works today:
 
 The interface comes in English and Indonesian, light and dark.
 
-Not there: extensions for the panel, sign-in with passkeys or OAuth, a network of its own for each game, and nodes on Windows or macOS.
-Nodes need Linux on x86-64 or arm64.
+Not there: extensions for the panel, sign-in with passkeys or OAuth, and a network of its own for each game.
+Gapura needs Linux on x86-64 or arm64 for now.
 
 All of it is new, and has been tried only this far:
 
@@ -102,6 +110,7 @@ All of it is new, and has been tried only this far:
 |---|---|---|
 | Root mode | an automatic test on Ubuntu 24.04 and 26.04: isolation, limits, upgrade while a game runs | other distributions, months of use |
 | Without root | by hand on Ubuntu 24.04, with the profile for bubblewrap that [Ubuntu needs](docs/install.md) | other distributions |
+| Docker image | x86-64 on Ubuntu 24.04, with Luanti and Minecraft (Paper) | arm64, NAS systems, a Mac, games from Steam |
 | arm64 | a node on a rented Ubuntu 24.04 server, without root, with Minecraft (Paper) and Luanti | isolation of games and root mode there |
 | Games | real installations; the panel marks each template that passed, by now most of them | the unmarked ones, which follow the vendor's instructions and may need a fix |
 | Backups in S3 | MinIO | AWS, Cloudflare R2, Backblaze |
@@ -113,9 +122,10 @@ All of it is new, and has been tried only this far:
 
 **Nobody has audited the code.** The [security model](docs/architecture.md#security-model) says what we aim for.
 
-If you need something proven, [Pterodactyl](https://pterodactyl.io) and [Pelican](https://pelican.dev) are mature and
-good. [Calagopus](https://calagopus.com) is younger, written in Rust and built for many users at once. The [comparison](docs/comparison.md)
-says where they are ahead, and [what each costs your machine at rest](docs/benchmarks.md) is measured.
+If you need something proven, or your computer runs Windows, look at [MCSManager](https://mcsmanager.com) and
+[Crafty Controller](https://craftycontrol.com). [PufferPanel](https://pufferpanel.com) is a single program for Linux, as Gapura is, and much older.
+[Pterodactyl](https://pterodactyl.io), [Pelican](https://pelican.dev) and [Calagopus](https://calagopus.com) are made for many servers, with every game in a container. The
+[comparison](docs/comparison.md) says where they are ahead, and for the last three [what they cost your machine at rest](docs/benchmarks.md) is measured.
 
 ## Documentation
 

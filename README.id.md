@@ -4,16 +4,21 @@
 [![Release](https://img.shields.io/github/v/release/0xDxTz/gapura)](https://github.com/0xDxTz/gapura/releases)
 [![MIT](https://img.shields.io/badge/licence-MIT-dcb25a)](LICENSE)
 
-**Panel server game dalam satu berkas.** Jalankan server Minecraft, Terraria, Factorio, dan lainnya di mesin Linux
-milik Anda sendiri, lalu urus semuanya dari browser: konsol, berkas, cadangan, jadwal, sampai akses untuk teman.
-Tanpa Docker, tanpa PHP, tanpa server database. Root pun hanya kalau Anda mau.
+**Server game untuk teman-temanmu, di komputer yang sudah kamu punya.** Pilih Minecraft, Terraria, Valheim, atau game lain, lalu
+Gapura memasang servernya dan menjaganya tetap menyala. Kamu mengurusnya lewat halaman web, lengkap dengan konsol, berkas, cadangan, dan jadwal,
+dan temanmu bisa ikut membantu.
+
+Isinya satu berkas, dengan memori 30 MB [saat menganggur](docs/benchmarks.md). Tidak perlu Docker atau root, dan server Minecraft bisa tidur
+saat tidak ada yang bermain.
+
+**Berjalan di** Linux untuk saat ini. Windows dan macOS sedang dikerjakan.
 
 ![Daftar server di Gapura, tema gelap](docs/images/home-dark.png)
 
-> **Ini versi alfa pertama.** Pakai dulu untuk server yang tidak apa-apa kalau hilang, dan simpan cadangan Anda sendiri.
+> **Ini versi alfa pertama.** Pakai dulu untuk server yang tidak apa-apa kalau hilang, dan simpan cadanganmu sendiri.
 > Yang belum ada dan belum teruji kami tulis terang-terangan di bagian [Status](#status).
 
-[Situs](https://gapura.dxtz.dev/id/) · [English](README.md) · [Pemasangan](docs/install.md) · [Perbandingan dengan Pterodactyl, Pelican, dan Calagopus](docs/comparison.md) · [Rencana](docs/roadmap.md)
+[Situs](https://gapura.dxtz.dev/id/) · [English](README.md) · [Pemasangan](docs/install.md) · [Perbandingan dengan yang lain](docs/comparison.md) · [Rencana](docs/roadmap.md)
 
 Dokumentasi lengkap masih berbahasa Inggris. Antarmuka panelnya sudah tersedia dalam bahasa Indonesia.
 
@@ -21,8 +26,8 @@ Dokumentasi lengkap masih berbahasa Inggris. Antarmuka panelnya sudah tersedia d
 
 **Langsung di browser, tanpa memasang apa pun:** [demonya](https://gapura.dxtz.dev/demo/?lang=id) adalah antarmuka aslinya dengan server rekaan.
 
-**Di mesin Anda sendiri:** Linux dengan systemd, x86-64 atau arm64, dan paket `bubblewrap` supaya game tidak bisa menyentuh berkas
-pribadi Anda. Di Ubuntu 24.04, paket itu juga butuh [sebuah profil](docs/install.md#normal-user-or-root).
+**Di mesinmu sendiri:** Linux dengan systemd, x86-64 atau arm64, dan paket `bubblewrap` supaya game tidak bisa menyentuh berkas
+pribadimu. Di Ubuntu 24.04, paket itu juga butuh [sebuah profil](docs/install.md#normal-user-or-root).
 
 ```sh
 curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh
@@ -30,6 +35,8 @@ curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh 
 
 Ganti `sh` dengan `sudo sh` untuk memasangnya sebagai layanan sistem; isolasi gamenya lebih kuat. Buka alamat yang muncul, masukkan
 kode penyiapan (setup code), pilih game. `sh -s -- --dry-run` menunjukkan dulu apa yang akan dilakukannya.
+
+**Di NAS, atau di Docker:** ada [image yang bisa dipakai](docs/install.md#docker-nas-unraid-casaos-and-mac). Isolasi gamenya lebih lemah, jadi pakai pemasang biasa kalau bisa.
 
 <details>
 <summary>Dari kode sumber</summary>
@@ -77,7 +84,8 @@ membatasi memorinya, namespace bisa mengurungnya. Gapura tinggal menaruh panel d
                     node bawaan ──▶ game, game
 ```
 
-`gapura serve` adalah panel yang sudah membawa satu node. `gapura node` menjadikan mesin lain sebagai node. Tiap game punya
+`gapura serve` adalah panel yang sudah membawa satu node, semuanya di satu mesin. Keduanya juga bisa dipisah: `gapura serve --no-local-node` hanya
+panelnya, dan `gapura node` menjadikan mesin lain sebagai node. Tiap game punya
 unit systemd dan sandbox sendiri, ditemani proses kecil yang memegang konsolnya, jadi panel boleh mati tanpa membawa
 game ikut mati. Pemain tersambung langsung ke game. Selengkapnya di [docs/architecture.md](docs/architecture.md).
 
@@ -90,15 +98,15 @@ Yang sudah jalan:
   pemain pertama itu diminta masuk lagi sebentar kemudian.
 - **Plugin dan mod** Minecraft: cari, pasang, dan perbarui dari Modrinth dan Hangar.
 - **Cadangan** di node atau di penyimpanan yang kompatibel dengan S3.
-- **Database** untuk server, di server MySQL atau MariaDB yang Anda sediakan.
+- **Database** untuk server, di server MySQL atau MariaDB yang kamu sediakan.
 - **Orang lain.** Anggota dengan izin satuan, kuota agar pengguna bisa membuat server sendiri, login dua langkah, kunci API, catatan aktivitas.
 - **Kabar ke luar.** Halaman status publik dan lencana untuk tiap server, webhook, pesan ke Discord dan Telegram.
 - **Pindahan.** Ambil pengguna, server, dan berkas dari panel Pterodactyl atau Pelican yang masih menyala.
 
 Antarmukanya berbahasa Indonesia dan Inggris, dengan tema terang dan gelap.
 
-Yang tidak ada: ekstensi untuk panel, login dengan passkey atau OAuth, jaringan terpisah untuk tiap game, dan node di Windows atau macOS.
-Node butuh Linux, x86-64 atau arm64.
+Yang tidak ada: ekstensi untuk panel, login dengan passkey atau OAuth, dan jaringan terpisah untuk tiap game.
+Untuk saat ini Gapura butuh Linux, x86-64 atau arm64.
 
 Semuanya masih baru, dan baru dicoba sejauh ini:
 
@@ -106,6 +114,7 @@ Semuanya masih baru, dan baru dicoba sejauh ini:
 |---|---|---|
 | Tanpa root | dicoba langsung di Ubuntu 24.04, dengan profil bubblewrap yang [dibutuhkan Ubuntu](docs/install.md) | distribusi lain |
 | Mode root | pengujian otomatis di Ubuntu 24.04 dan 26.04: isolasi, batas sumber daya, pembaruan saat game berjalan | distribusi lain, pemakaian berbulan-bulan |
+| Image Docker | x86-64 di Ubuntu 24.04, dengan Luanti dan Minecraft (Paper) | arm64, sistem NAS, Mac, game dari Steam |
 | arm64 | node di server sewaan dengan Ubuntu 24.04, tanpa root, menjalankan Minecraft (Paper) dan Luanti | isolasi game dan mode root di sana |
 | Game | pemasangan sungguhan; panel menandai templat yang lulus, sekarang sudah sebagian besar | templat tanpa tanda, yang mengikuti petunjuk pembuat game dan mungkin perlu perbaikan |
 | Cadangan di S3 | MinIO | AWS, Cloudflare R2, Backblaze |
@@ -117,19 +126,20 @@ Semuanya masih baru, dan baru dicoba sejauh ini:
 
 **Kodenya belum pernah diaudit.** Target kami tertulis di [model keamanan](docs/architecture.md#security-model).
 
-Kalau Anda butuh yang sudah terbukti, [Pterodactyl](https://pterodactyl.io) dan [Pelican](https://pelican.dev) sudah
-matang dan bagus. [Calagopus](https://calagopus.com) lebih muda, ditulis dengan Rust, dan dibuat untuk banyak pengguna sekaligus. Di
-[perbandingan](docs/comparison.md) kami tulis di mana mereka lebih unggul, dan [beban tiap panel saat menganggur](docs/benchmarks.md) sudah kami ukur.
+Kalau kamu butuh yang sudah terbukti, atau komputermu memakai Windows, lihat [MCSManager](https://mcsmanager.com) dan
+[Crafty Controller](https://craftycontrol.com). [PufferPanel](https://pufferpanel.com) juga satu program untuk Linux seperti Gapura, dan jauh lebih lama ada.
+[Pterodactyl](https://pterodactyl.io), [Pelican](https://pelican.dev), dan [Calagopus](https://calagopus.com) dibuat untuk banyak server, dengan tiap game di kontainer. Di
+[perbandingan](docs/comparison.md) kami tulis di mana mereka lebih unggul, dan untuk tiga yang terakhir [bebannya saat menganggur](docs/benchmarks.md) sudah kami ukur.
 
 ## Ikut membantu
 
-`make dev` menjalankan panel yang langsung berubah saat kodenya Anda ubah; [CONTRIBUTING.md](CONTRIBUTING.md) cuma satu halaman.
+`make dev` menjalankan panel yang langsung berubah saat kodenya kamu ubah; [CONTRIBUTING.md](CONTRIBUTING.md) cuma satu halaman.
 Awal yang bagus: uji templat yang belum terverifikasi, tidak perlu menulis kode sama sekali. Menambah game baru juga cukup
 [satu berkas YAML](docs/templates.md). Issue berbahasa Indonesia boleh. Untuk celah keamanan, tolong
 [laporkan secara tertutup](SECURITY.md).
 
 Sebagian besar kodenya ditulis dengan agen AI, dengan arahan satu orang. Itu satu alasan lagi mengapa pengujian,
-[benchmark](docs/benchmarks.md), dan daftar yang belum teruji kami buka semua. Kalau Anda mau ikut memeriksa kodenya, silakan.
+[benchmark](docs/benchmarks.md), dan daftar yang belum teruji kami buka semua. Kalau kamu mau ikut memeriksa kodenya, silakan.
 
 ## Lisensi
 
