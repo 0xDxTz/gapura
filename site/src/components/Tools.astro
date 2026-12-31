@@ -13,7 +13,7 @@ const t = copy(lang).tools
 const { ui } = copy(lang)
 const paper = template('minecraft-paper')
 const survival = [{ id: 'survival', color: paper.color }]
-const said = t.log.slice(0, 8)
+const said = t.log.slice(0, 9)
 const at = (time: string) => { const [h, m] = time.split(':').map(Number); return (h! + m! / 60) / 24 }
 const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
 ---
@@ -26,7 +26,7 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     </div>
     <div class="grid">
       <article class="card console" data-scene data-console={JSON.stringify({ log: t.log, ...t.answers })}>
-        <header><h3>{t.console[0]}</h3><p set:html={rich(t.console[1]!, lang)} /></header>
+        <header><h3>{t.console[0]}</h3><p class="needs-js" set:html={rich(t.console[1]!, lang)} /></header>
         <div class="screen">
           <div class="log" data-log role="log" aria-label={t.console[0]} aria-live="off" tabindex="0">
             {said.map((line, i) => <p><time>[20:4{Math.floor(i / 2) + 2}:{String(12 + i * 4).padStart(2, '0')} INFO]:</time> {line.replace(/ \[.*/, '')}{line.includes(' [') && <span class="good"> {line.slice(line.indexOf('['))}</span>}</p>)}
@@ -69,15 +69,14 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
         <ul aria-hidden="true">
           <li><i style="--c: #5a9bd4">L</i><b>LuckPerms<small class="swap num"><span class="old">5.5.17</span><span class="new">5.5.21</span></small></b><span class="swap"><span class="chip"><Icon name="up" size={14} />{ui.update} 5.5.21</span><Icon name="check" size={20} class="ok" /></span></li>
           <li><i style="--c: #c98b3a">W</i><b>WorldEdit<small class="num">7.3.17</small></b></li>
-          <li><i style="--c: #69a353">C</i><b>Chunky<small class="num">1.4.40</small></b></li>
         </ul>
       </article>
 
       <article class="card backups" data-scene>
         <header><h3>{t.backups[0]}</h3><p>{t.backups[1]}</p></header>
         <ul aria-hidden="true">
-          {[ui.now, ui.yesterday, ui.days].map((when, i) => (
-            <li class:list={[{ fresh: i === 0 }]}><Icon name="archive" size={18} /><b>{ui.nightly}<small>{when}</small></b><span class="num">7.{7 - (i > 1 ? 1 : 0)} GB</span>{i === 0 && <i class="load"><i /></i>}</li>
+          {[ui.now, ui.yesterday].map((when, i) => (
+            <li class:list={[{ fresh: i === 0 }]}><Icon name="archive" size={18} /><b>{ui.nightly}<small>{when}</small></b><span class="num">7.7 GB</span>{i === 0 && <i class="load"><i /></i>}</li>
           ))}
         </ul>
       </article>
@@ -291,7 +290,7 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
 
   .page {
     justify-content: end;
-    min-height: 470px;
+    min-height: 424px;
     text-align: center;
   }
   .page .walls {
@@ -318,11 +317,11 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
   }
   .public {
     position: absolute;
-    top: 66px;
+    top: 60px;
     left: 50%;
     display: grid;
     justify-items: center;
-    gap: 8px;
+    gap: 7px;
     width: 172px;
     translate: -50%;
   }
@@ -576,7 +575,7 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     }
     .log {
       height: 100%;
-      min-height: 330px;
+      min-height: 300px;
     }
   }
   @media (max-width: 639px) {
@@ -586,10 +585,6 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
       font-size: 0.75rem;
     }
     .log :global(time) {
-      display: none;
-    }
-    .plugins li:nth-child(3),
-    .backups li:nth-child(3) {
       display: none;
     }
     form {

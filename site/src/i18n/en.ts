@@ -22,7 +22,7 @@ export const en = {
     lead: 'Choose a game. Gapura installs the server, keeps it running, and you look after it in your browser.',
     demo: 'Try the live demo',
     note: 'Free and open source. A first alpha.',
-    noteSoon: 'A preview: the commands work once the repository is public.',
+    noteSoon: 'Preview: the commands work once the repository is public.',
   },
 
   demo: {
@@ -93,7 +93,7 @@ export const en = {
     setup: 'Set up Gapura', code: 'Setup code', filled: 'filled in', user: 'Username', create: 'Create admin account',
     choose: 'Choose a game', players: (n: number, max: number) => `${n} of ${max} players`, sendThis: 'Send this', copyMessage: 'Copy message',
     saved: 'Saved', unsaved: 'Not saved', update: 'Update to', nightly: 'Nightly backup', command: 'Type a command', send: 'Send command',
-    now: 'just now', yesterday: 'yesterday', days: '2 days ago', address: 'Address',
+    now: 'just now', yesterday: 'yesterday', address: 'Address',
   },
 
   steps: {
@@ -117,10 +117,10 @@ export const en = {
     page: ['A page for your players', 'Who is on, and how to join.'],
     schedules: ['Schedules', 'Done while you sleep.'],
     update: ['Update while people play', 'The panel restarts, the game goes on.'],
-    more: 'Also there: members with permissions, databases, quotas, two-factor sign-in, webhooks, an API.',
+    more: 'Also: members with permissions, databases, quotas, two-factor sign-in, webhooks, an API.',
     log: [
-      'Bayu_ joined the game', '<Ujang> who moved the lighthouse?', '<Anouk> it was in the way', 'Bayu_ has made the advancement [Sniper Duel]',
-      '<Bayu_> we need more copper', 'Ujang was blown up by Creeper', '<Ujang> that was me, sorry', '<Anouk> bridge is done, come and look',
+      'Bayu_ joined the game', '<Ujang> who moved the lighthouse?', '<Anouk> it was in the way', 'cendol joined the game',
+      '<Bayu_> we need more copper', 'Ujang was blown up by Creeper', '<Ujang> that was me, sorry', '<Anouk> bridge is done',
       'Anouk has made the advancement [Eye Spy]', '<Bayu_> on my way', 'Ujang fell from a high place', '<Anouk> not that way',
     ],
     answers: {

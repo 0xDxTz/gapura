@@ -35,6 +35,7 @@ const detail = (x: Template) => (x.category === 'voice' ? t.voice : x.id !== 'ge
           <Batik items={start} size={104} />
           <div>
             <label class="needs-js"><span class="sr">{t.name}</span><input type="text" data-name value={t.initial} maxlength="24" autocomplete="off" spellcheck="false" /></label>
+            <b class="still-name" aria-hidden="true">{t.initial}</b>
             <p aria-live="polite"><b data-motif>{cap(motif)}</b> <span data-meaning>{t.motifs[motif]}</span></p>
           </div>
         </div>
@@ -110,6 +111,13 @@ const detail = (x: Template) => (x.category === 'voice' ? t.voice : x.id !== 'ge
     font-size: clamp(1.375rem, 1rem + 1.6vw, 2.25rem);
     font-weight: 650;
     letter-spacing: -0.03em;
+  }
+  .still-name {
+    font-size: clamp(1.375rem, 1rem + 1.6vw, 2.25rem);
+    letter-spacing: -0.03em;
+  }
+  :global(html.js) .still-name {
+    display: none;
   }
   .stone p {
     margin-top: 12px;

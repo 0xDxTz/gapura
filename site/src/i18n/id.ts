@@ -88,7 +88,7 @@ export const id: Copy = {
     setup: 'Siapkan Gapura', code: 'Kode penyiapan', filled: 'sudah terisi', user: 'Nama pengguna', create: 'Buat akun admin',
     choose: 'Pilih game', players: (n, max) => `${n} dari ${max} pemain`, sendThis: 'Kirim ini', copyMessage: 'Salin pesan',
     saved: 'Tersimpan', unsaved: 'Belum disimpan', update: 'Perbarui ke', nightly: 'Cadangan malam', command: 'Ketik perintah', send: 'Kirim perintah',
-    now: 'baru saja', yesterday: 'kemarin', days: '2 hari lalu', address: 'Alamat',
+    now: 'baru saja', yesterday: 'kemarin', address: 'Alamat',
   },
 
   steps: {
@@ -114,7 +114,7 @@ export const id: Copy = {
     update: ['Perbarui selagi orang bermain', 'Panelnya mulai ulang, gamenya jalan terus.'],
     more: 'Ada juga: anggota dengan izin masing-masing, database, kuota, login dua langkah, webhook, dan API.',
     log: [
-      'Bayu_ joined the game', '<Ujang> mercusuarnya siapa yang pindahin?', '<Anouk> ngalangin jalan soalnya', 'Bayu_ has made the advancement [Sniper Duel]',
+      'Bayu_ joined the game', '<Ujang> mercusuarnya siapa yang pindahin?', '<Anouk> ngalangin jalan soalnya', 'cendol joined the game',
       '<Bayu_> tembaganya kurang nih', 'Ujang was blown up by Creeper', '<Ujang> salahku, maaf', '<Anouk> jembatannya jadi, sini lihat',
       'Anouk has made the advancement [Eye Spy]', '<Bayu_> otw', 'Ujang fell from a high place', '<Anouk> bukan lewat situ',
     ],

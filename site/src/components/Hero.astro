@@ -287,7 +287,8 @@ const home = shot('home', lang)
     @supports (animation-timeline: view()) {
       @media (min-width: 1000px) and (min-height: 660px) {
         .hero {
-          --open: calc(var(--shot) / 2 + 28px);
+          /* Past the picture, and always further than at the beginning, or they would close on the words. */
+          --open: max(var(--shot) / 2 + 28px, var(--ajar) + 6vw);
           --part: calc(var(--open) - var(--ajar));
           --hold: 14svh;
           height: calc(200svh - var(--above) + var(--hold));
@@ -318,6 +319,8 @@ const home = shot('home', lang)
             leave linear both,
             unroll 900ms var(--ease) both;
           animation-timeline: --gate, auto;
+          /* Again, because the line above the last one took it back. */
+          animation-range: contain 0% contain calc(100% - var(--hold)), normal;
         }
         .view {
           animation-name: rise;

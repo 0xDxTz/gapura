@@ -46,7 +46,7 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
         <p class="side in">{t.inside}</p>
         <div class="house" />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path class="to home" d="M66 62H86" />
+          <path class="to home" d="M60 62H86" />
           <path class="to port" d="M14 62H86" />
           <path class="to relay" d="M14 62L50 14L86 62" />
         </svg>
@@ -111,6 +111,7 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
   label span {
     font-size: var(--small);
     line-height: 1.45;
+    text-wrap: balance;
     color: var(--ink-2);
   }
   input {
@@ -130,8 +131,9 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
   }
   .house {
     position: absolute;
-    inset: 0 0 0 50%;
+    inset: 0 -20cqw 0 50%;
     background: var(--carved);
+    transition: transform 600ms var(--ease);
   }
   .side {
     position: absolute;
@@ -164,9 +166,10 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
   .gate {
     position: absolute;
     left: 50%;
-    top: 25cqh;
+    bottom: 20cqh;
     width: 0;
-    height: 56cqh;
+    height: min(58cqh, 40cqw);
+    transition: transform 600ms var(--ease);
   }
   .gate :global(svg) {
     top: 0;
@@ -242,6 +245,7 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
     font-size: var(--small);
     color: var(--ink-2);
     text-align: center;
+    transition: transform 600ms var(--ease);
   }
   .dot {
     position: absolute;
@@ -304,8 +308,12 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
   .all:has([value='relay']:checked) [data-of='relay'] {
     visibility: visible;
   }
+  /* A look into the house: it moves over and makes room for two. */
   .all:has([value='home']:checked) .friend {
-    transform: translate(66cqw, var(--y));
+    transform: translate(60cqw, var(--y));
+  }
+  .all:has([value='home']:checked) :is(.house, .gate, .name) {
+    transform: translateX(-16cqw);
   }
   .all:has([value='port']:checked) .gate :global(svg.right) {
     translate: 5cqw;
@@ -315,7 +323,7 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
   }
   /* Where the first of the dots rest when nothing moves. */
   .dot.home {
-    transform: translate(76cqw, var(--y));
+    transform: translate(73cqw, var(--y));
   }
   .dot.port {
     transform: translate(50cqw, var(--y));
@@ -336,6 +344,12 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
     }
   }
   @media (max-width: 480px) {
+    .side {
+      display: none;
+    }
+    .all:has([value='home']:checked) :is(.house, .gate, .name) {
+      transform: translateX(-22cqw);
+    }
     .who:not(.tower) {
       width: 90px;
       margin-left: -45px;
@@ -377,13 +391,16 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
   }
   @media (prefers-reduced-motion: reduce) {
     .who,
+    .house,
+    .name,
+    .gate,
     .gate :global(svg) {
       transition: none;
     }
   }
   @keyframes at-home {
     from {
-      transform: translate(66cqw, var(--y));
+      transform: translate(60cqw, var(--y));
     }
     to {
       transform: translate(86cqw, var(--y));

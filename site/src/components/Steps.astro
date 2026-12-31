@@ -15,11 +15,13 @@ const t = copy(lang).steps
 const { ui } = copy(lang)
 const shelf = ['minecraft-paper', 'minecraft-fabric', 'terraria', 'valheim', 'factorio', 'minecraft-bedrock'].map(template)
 const paper = template('minecraft-paper')
-// What the installers print, without the versions.
+// What the installers print, without the versions. On Windows and macOS they also open the browser and fill in the code.
+const CODE = 'Setup code: ••••••••'
+const sh = 'curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh'
 const terminals = [
-  { os: 'windows', title: 'PowerShell', prompt: 'PS C:\\Users\\raka>', code: 'irm https://github.com/0xDxTz/gapura/releases/latest/download/install.ps1 | iex', out: ['Downloading gapura_windows_amd64.zip'] },
-  { os: 'mac', title: 'Terminal', prompt: 'raka@mac ~ %', code: 'curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh', out: ['Downloading gapura_darwin_arm64.tar.gz'] },
-  { os: 'linux', title: 'Terminal', prompt: 'raka@laptop:~$', code: 'curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh', out: ['Downloading gapura_linux_amd64.tar.gz'] },
+  { os: 'windows', title: 'PowerShell', prompt: 'PS C:\\Users\\raka>', code: 'irm https://github.com/0xDxTz/gapura/releases/latest/download/install.ps1 | iex', out: ['Downloading gapura_windows_amd64.zip', 'Gapura runs at http://127.0.0.1:8420', CODE, '  open       Gapura in the start menu'] },
+  { os: 'mac', title: 'Terminal', prompt: 'raka@mac ~ %', code: sh, out: ['Downloading gapura_darwin_arm64.tar.gz', 'Gapura is running at http://127.0.0.1:8420', CODE] },
+  { os: 'linux', title: 'Terminal', prompt: 'raka@laptop:~$', code: sh, out: ['Downloading gapura_linux_amd64.tar.gz', 'Gapura is running at http://192.168.1.20:8420', CODE] },
 ]
 const ADDRESS = 'play.gapura.example:25565'
 ---
@@ -50,11 +52,11 @@ const ADDRESS = 'play.gapura.example:25565'
           {terminals.map((x) => (
             <div class="window terminal" data-os={x.os}>
               <p class="bar"><i /><i /><i />{x.title}</p>
-              <pre><b>{x.prompt}</b> <span class="typed">{x.code}</span>{'\n'}<span class="out o1">{x.out[0]}</span>{'\n'}<span class="out o2">Setup code: ••••••••</span></pre>
+              <pre><b>{x.prompt}</b> <span class="typed">{x.code}</span>{x.out.map((line, i) => <Fragment>{'\n'}<span class:list={['out', { later: i }]}>{line}</span></Fragment>)}</pre>
             </div>
           ))}
           <div class="window browser">
-            <p class="bar"><i /><i /><i />127.0.0.1:8420</p>
+            <p class="bar"><i /><i /><i /><span class="near">127.0.0.1:8420</span><span class="far">192.168.1.20:8420</span></p>
             <div class="form">
               <h3>{ui.setup}</h3>
               <p class="field"><small>{ui.code}</small><span>••••••••<em><Icon name="check" size={13} />{ui.filled}</em></span></p>
@@ -226,7 +228,7 @@ const ADDRESS = 'play.gapura.example:25565'
   }
   .terminal {
     position: absolute;
-    top: 36px;
+    top: 32px;
     left: 32px;
     display: none;
     width: min(632px, 100% - 64px);
@@ -257,8 +259,15 @@ const ADDRESS = 'play.gapura.example:25565'
   .browser {
     position: absolute;
     right: 32px;
-    bottom: 32px;
+    bottom: 28px;
     width: min(350px, 100% - 64px);
+  }
+  .far,
+  :global(html:is([data-os='linux'], [data-os='docker'])) :is(.near, em) {
+    display: none;
+  }
+  :global(html:is([data-os='linux'], [data-os='docker'])) .far {
+    display: inline;
   }
   .form {
     display: grid;
@@ -550,11 +559,11 @@ const ADDRESS = 'play.gapura.example:25565'
     :global(html.js) .show:has([value='1']:checked) .typed {
       animation: appear 80ms 900ms both;
     }
-    :global(html.js) .show:has([value='1']:checked) .o1 {
-      animation: appear 200ms 2s both;
+    :global(html.js) .show:has([value='1']:checked) .out {
+      animation: appear 200ms 1.8s both;
     }
-    :global(html.js) .show:has([value='1']:checked) .o2 {
-      animation: appear 200ms 3s both;
+    :global(html.js) .show:has([value='1']:checked) .later {
+      animation-delay: 2.8s;
     }
     :global(html.js) .show:has([value='1']:checked) .browser {
       animation: lift 500ms 3.6s var(--ease) both;
