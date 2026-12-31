@@ -143,7 +143,7 @@ export const id: Copy = {
   },
 
   games: {
-    title: (tried) => `${tried} game sudah dicoba, dan tiap server punya kainnya sendiri`,
+    title: (tried) => `${tried} game sudah dicoba, dan kain untuk tiap server`,
     lead: 'Pilih game dan beri nama servermu. Batiknya akan kamu kenali sebelum sempat membaca namanya.',
     pick: 'Game',
     name: 'Nama servermu',
@@ -178,7 +178,7 @@ export const id: Copy = {
 
   honest: {
     title: 'Yang perlu kamu tahu dulu',
-    lead: 'Gapura masih alfa pertama, dan **kodenya belum pernah diaudit.** Pakai untuk server yang tidak apa-apa kalau hilang, dan simpan cadanganmu sendiri.',
+    lead: 'Gapura masih alfa pertama, dan **kodenya belum pernah diaudit.** Pakai untuk server yang tidak masalah kalau hilang, dan simpan cadanganmu sendiri.',
     instead: 'Untuk pelanggan yang membayar, pilih [panel lain](compare:).',
     head: ['Berjalan di', 'Game', 'Dijauhkan dari berkasmu'],
     rows: [
