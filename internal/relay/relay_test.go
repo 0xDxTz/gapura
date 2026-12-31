@@ -24,6 +24,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/0xDxTz/gapura/internal/platform"
 	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 	"github.com/0xDxTz/gapura/internal/tunnel"
 )
@@ -706,9 +707,16 @@ func TestGameThatDoesNotAnswer(t *testing.T) {
 	l.Close()
 	r.offer("a", Offer{ID: "a/game", Protocol: "tcp", Port: port})
 	to := r.public("a/game")
-	c := dialFrom(t, "tcp", "127.0.0.1", to)
-	defer c.Close()
 	start := time.Now()
+	c, err := net.DialTimeout("tcp", to, 5*time.Second)
+	if err != nil {
+		if !errors.Is(err, platform.ErrReset) {
+			t.Error(err)
+		}
+		return // turned away so fast that it never felt connected
+	}
+	defer c.Close()
+	c.SetDeadline(time.Now().Add(20 * time.Second))
 	if _, err := c.Read(make([]byte, 1)); err == nil || errors.Is(err, io.EOF) && time.Since(start) > 2*time.Second {
 		t.Errorf("%v after %v", err, time.Since(start))
 	}
