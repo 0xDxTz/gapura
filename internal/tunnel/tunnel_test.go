@@ -315,3 +315,43 @@ func TestRefusesPlainHTTPToPublicAddress(t *testing.T) {
 		}
 	}
 }
+
+// Without a name or an authority, the key itself has to be the right one.
+func TestPinnedKey(t *testing.T) {
+	conns := make(chan *Conn, 1)
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/elsewhere" {
+			t.Errorf("asked for %s", r.URL.Path)
+		}
+		if c, err := AcceptMany(w, r); err == nil {
+			conns <- c
+		}
+	}))
+	defer srv.Close()
+	pin := KeyPin(srv.Certificate())
+	o := Options{Panel: srv.URL, Path: "/elsewhere", Many: true, Token: "secret", Handler: nodeHandler(nil), Log: slog.New(slog.DiscardHandler)}
+	for name, wrong := range map[string][]byte{"another key": bytes.Repeat([]byte{1}, 32), "an empty one": {}} {
+		o.Pin = wrong
+		u, client, err := o.client()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := o.serveOnce(t.Context(), u, client); !errors.Is(err, ErrWrongKey) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	o.Pin = pin
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error)
+	go func() { done <- Run(ctx, o) }()
+	c := next(t, conns)
+	if s, err := get(c, "/hello"); s != "hi" {
+		t.Error(s, err)
+	}
+	cancel()
+	<-done
+	o.Panel = "http://127.0.0.1:1"
+	if err := Run(t.Context(), o); err == nil {
+		t.Error("a pin without encryption was accepted")
+	}
+}

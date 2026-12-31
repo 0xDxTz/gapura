@@ -5,6 +5,7 @@ package tunnel
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
 	"io"
 	"net"
@@ -74,13 +75,27 @@ func (c *Conn) Close() {
 	})
 }
 
+// Windows decide how much one stream may have on its way: speed on a long line
+// against memory when many streams stand still.
+const (
+	wideWindow   = 1 << 20   // 5 MB/s per stream at 200 ms round trip
+	narrowWindow = 256 << 10 // the smallest that yamux knows
+)
+
 // Accept upgrades an already authenticated request from a node.
-func Accept(w http.ResponseWriter, r *http.Request) (*Conn, error) {
+func Accept(w http.ResponseWriter, r *http.Request) (*Conn, error) { return accept(w, r, wideWindow) }
+
+// AcceptMany is Accept for a connection with a stream for every player.
+func AcceptMany(w http.ResponseWriter, r *http.Request) (*Conn, error) {
+	return accept(w, r, narrowWindow)
+}
+
+func accept(w http.ResponseWriter, r *http.Request, window uint32) (*Conn, error) {
 	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true}) // not a browser
 	if err != nil {
 		return nil, err
 	}
-	s, err := newSession(ws, yamux.Client)
+	s, err := newSession(ws, yamux.Client, window)
 	if err != nil {
 		return nil, err
 	}
@@ -107,15 +122,15 @@ func newServer(h http.Handler) *http.Server {
 // session watches for a dead peer itself: any received byte counts as a sign of
 // life. yamux only counts pongs, which on a slow uplink queue behind a big
 // transfer and would end healthy connections.
-func newSession(ws *websocket.Conn, open func(io.ReadWriteCloser, *yamux.Config) (*yamux.Session, error)) (*yamux.Session, error) {
+func newSession(ws *websocket.Conn, open func(io.ReadWriteCloser, *yamux.Config) (*yamux.Session, error), window uint32) (*yamux.Session, error) {
 	conn := &watchedConn{Conn: websocket.NetConn(context.Background(), ws, websocket.MessageBinary), ws: ws}
 	conn.touch()
 	cfg := yamux.DefaultConfig()
 	cfg.EnableKeepAlive = false
 	cfg.ConnectionWriteTimeout = deadAfter
 	cfg.StreamCloseTimeout = deadAfter
-	cfg.MaxStreamWindowSize = 1 << 20 // 5 MB/s per stream at 200 ms round trip
-	cfg.LogOutput = io.Discard        // errors reach us through the streams
+	cfg.MaxStreamWindowSize = window
+	cfg.LogOutput = io.Discard // errors reach us through the streams
 	s, err := open(conn, cfg)
 	if err != nil {
 		ws.CloseNow() //nolint:errcheck // already failing
@@ -144,6 +159,7 @@ type watchedConn struct {
 	net.Conn
 	ws       *websocket.Conn
 	lastRead atomic.Int64
+	header   []byte // of a frame whose body comes with the next Write
 }
 
 func (c *watchedConn) touch()                 { c.lastRead.Store(time.Now().UnixNano()) }
@@ -155,6 +171,26 @@ func (c *watchedConn) Read(p []byte) (int, error) {
 		c.touch()
 	}
 	return n, err
+}
+
+// Write sends a frame as one message. yamux writes its header and its body one
+// after the other, from a single goroutine; as messages of their own the small
+// packets of games would take twice the packets on the line.
+func (c *watchedConn) Write(p []byte) (int, error) {
+	const headerSize, typeData = 12, 0
+	if c.header == nil && len(p) == headerSize && p[1] == typeData && binary.BigEndian.Uint32(p[8:]) > 0 {
+		c.header = append(make([]byte, 0, headerSize), p...)
+		return len(p), nil
+	}
+	if c.header == nil {
+		return c.Conn.Write(p)
+	}
+	frame := append(c.header, p...)
+	c.header = nil
+	if _, err := c.Conn.Write(frame); err != nil {
+		return 0, err
+	}
+	return len(p), nil
 }
 
 // Close skips the closing handshake: a dead peer would make it wait.
