@@ -17,12 +17,12 @@ import (
 	"path/filepath"
 	"strings"
 	"sync/atomic"
-	"syscall"
 	"testing"
 	"time"
 
 	"github.com/0xDxTz/gapura/internal/node/volume"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 )
 
 type env struct {
@@ -147,7 +147,7 @@ func (e *env) snapshot() string {
 func (e *env) fill() {
 	e.write("server.jar", "jar")
 	e.write("world/level.dat", "level")
-	e.write("world/odd\xffname", "odd")
+	e.write("world/"+platformtest.Odd, "odd")
 	e.write("run.sh", "#!/bin/sh")
 	must(e.t, os.Chmod(e.path("run.sh"), 0o750))
 	must(e.t, os.Mkdir(e.path("empty"), 0o700))
@@ -243,7 +243,7 @@ func TestBackupWhileRunning(t *testing.T) {
 				os.RemoveAll(d)
 			case 2:
 				os.Remove(d + "/region")
-				syscall.Mkfifo(d+"/region", 0o644)
+				platformtest.Mkfifo(d+"/region", 0o644)
 			case 3:
 				os.Remove(d + "/region")
 				os.Symlink(secret, d+"/region")
@@ -505,8 +505,8 @@ func TestRestoreOwnership(t *testing.T) {
 		must(t, err)
 		info, err := d.Info()
 		must(t, err)
-		if st := info.Sys().(*syscall.Stat_t); int(st.Gid) != gid {
-			t.Errorf("%s belongs to group %d", p, st.Gid)
+		if _, owner := platformtest.Owner(info); owner != gid {
+			t.Errorf("%s belongs to group %d", p, owner)
 		}
 		return nil
 	}))

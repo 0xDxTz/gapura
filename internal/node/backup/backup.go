@@ -17,16 +17,15 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"sync"
 
 	"github.com/klauspost/compress/zstd"
-	"golang.org/x/sys/unix"
 
 	"github.com/0xDxTz/gapura/internal/node/volume"
 	"github.com/0xDxTz/gapura/internal/node/volume/archive"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/platform"
 )
 
 const (
@@ -237,20 +236,6 @@ func (s *Service) report(kind, serverID string, res nodeapi.BackupResult, err er
 	s.emit(nodeapi.Event{Type: kind, ServerID: serverID, Backup: &res})
 }
 
-// lowerPriority makes the calling goroutine yield CPU and disk to the games.
-// The goroutine keeps its thread to itself, which ends with it, so nothing
-// else inherits the priority.
-func lowerPriority() {
-	runtime.LockOSThread()
-	const (
-		ioprioWhoProcess = 1
-		bestEffortLowest = 2<<13 | 7
-	)
-	// Failing to be nice is no reason to fail.
-	unix.Setpriority(unix.PRIO_PROCESS, unix.Gettid(), 10)
-	unix.Syscall(unix.SYS_IOPRIO_SET, ioprioWhoProcess, uintptr(unix.Gettid()), bestEffortLowest)
-}
-
 // pack writes the archive of a volume and returns its size and checksum.
 func pack(ctx context.Context, vol volume.Volume, w io.Writer) (size int64, sum string, err error) {
 	f, err := volume.Open(vol)
@@ -300,14 +285,14 @@ func create(dst string, fill func(io.Writer) (sum string, err error)) error {
 	if err != nil {
 		return err
 	}
-	if err := file.Sync(); err != nil {
+	if err := errors.Join(file.Sync(), file.Close()); err != nil { // Windows does not rename an open file
 		return err
 	}
 	line := fmt.Sprintf("%s  %s\n", sum, filepath.Base(dst))
 	if err := os.WriteFile(dst+sumExt, []byte(line), 0o600); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, dst); err != nil {
+	if err := platform.Rename(tmp, dst); err != nil {
 		os.Remove(dst + sumExt)
 		return err
 	}
@@ -572,23 +557,26 @@ func replace(ctx context.Context, vol volume.Volume, file io.Reader, sum string)
 	if err := stage.Root.Chmod(".", info.Mode().Perm()); err != nil {
 		return err
 	}
-	err = unix.Renameat2(unix.AT_FDCWD, stageVol.Dir, unix.AT_FDCWD, vol.Dir, unix.RENAME_EXCHANGE)
-	if errors.Is(err, unix.EINVAL) || errors.Is(err, unix.ENOSYS) { // not supported by this file system
-		return exchange(parent, name, filepath.Base(vol.Dir))
+	stage.Close() // Windows does not rename a directory that somebody works in
+	if done, err := swap(stageVol.Dir, vol.Dir); done || err != nil {
+		return err
 	}
-	return err
+	return exchange(parent, name, filepath.Base(vol.Dir))
 }
 
 // exchange swaps two directories in two steps.
 func exchange(parent *os.Root, stage, live string) error {
 	old := stage + "-old"
-	if err := parent.Rename(live, old); err != nil {
+	rename := func(from, to string) error {
+		return platform.Patiently(func() error { return parent.Rename(from, to) })
+	}
+	if err := rename(live, old); err != nil {
 		return err
 	}
-	if err := parent.Rename(stage, live); err != nil {
-		return errors.Join(err, parent.Rename(old, live))
+	if err := rename(stage, live); err != nil {
+		return errors.Join(err, rename(old, live))
 	}
-	return parent.Rename(old, stage)
+	return rename(old, stage)
 }
 
 func cleanUp(root *os.Root, name string) {
