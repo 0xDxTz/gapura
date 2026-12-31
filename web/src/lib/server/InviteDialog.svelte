@@ -11,6 +11,7 @@
   import { events } from '$lib/live/events.svelte'
   import type { OpenServer } from '$lib/live/server.svelte'
   import { session } from '$lib/live/session.svelte'
+  import { router } from '$lib/router/router.svelte'
   import { power } from '$lib/server/power'
   import Button from '$ui/Button.svelte'
   import Copy from '$ui/Copy.svelte'
@@ -26,7 +27,7 @@
   import InviteSteps from './InviteSteps.svelte'
   import JoinChecks from './JoinChecks.svelte'
   import JoinHow from './JoinHow.svelte'
-  import { addresses, bedrockVersion, guideFor, parts, type Facts, type Place } from './joining'
+  import { addresses, bedrockVersion, guideFor, parts, troubleOf, type Facts, type Place } from './joining'
 
   /** How to join, what to send to friends, and an honest answer to whether they can connect. */
   let { server, onclose }: { server: OpenServer; onclose: () => void } = $props()
@@ -37,6 +38,13 @@
   let tongue = $state<Tongue>(i18n.locale)
   let copied = $state(false)
   const admin = $derived(session.admin)
+
+  // Some steps lead to a setting, and the dialog must not stand in front of it.
+  const where = $derived(`${router.view.name}?${router.query}`)
+  const opened = untrack(() => where)
+  $effect(() => {
+    if (where !== opened) onclose()
+  })
   const guide = $derived(guideFor(invite?.game ?? ''))
   const known = $derived(invite ? addresses(invite) : {})
   /** Those at home first while nobody else could join anyway. */
@@ -54,6 +62,7 @@
       port: Number(parts(address || invite!.address).port),
       up: invite!.up,
       answers: players ? true : server.silent ? false : undefined,
+      trouble: troubleOf(invite!),
       invitedOnly: [settings.WHITELIST, settings.ALLOWLIST].includes('true'),
     }
   })
@@ -163,10 +172,11 @@
             <p>{t(`invite.problem.${invite.problem}` as 'invite.problem.lan')}</p>
           </Notice>
         {:else}
-          <Notice icon={CircleHelp} title={t(checking.busy ? 'invite.checking' : invite.problem === 'searching' ? 'invite.searching' : invite.problem === 'relay_connecting' ? 'invite.connecting' : 'invite.unverified')}>
+          <Notice icon={CircleHelp} title={t(checking.busy ? 'invite.checking' : invite.problem === 'searching' ? 'invite.searching' : invite.problem === 'relay_connecting' ? 'invite.connecting' : invite.problem === 'public_ip_restart' ? 'notice.restart' : 'invite.unverified')}>
             <p>
               {#if invite.problem === 'searching'}{t('invite.problem.searching')}
               {:else if invite.problem === 'relay_connecting'}{t('invite.problem.relay_connecting')}
+              {:else if invite.problem === 'public_ip_restart'}{t('invite.problem.public_ip_restart')}
               {:else if invite.way === 'router'}{t('invite.unverified.router')}
               {:else}{t('invite.unverified.text')}{/if}
             </p>
@@ -177,11 +187,11 @@
 
       {#if place === 'away'}
         {#if invite.reach !== 'proven' && invite.steps.length}
-          <InviteSteps {invite} {admin} server={server.id} onchange={load} />
+          <InviteSteps {invite} {admin} server={live} onchange={load} />
         {/if}
         {#if !address}<p class="note">{t('join.away.none')}</p>{/if}
         {#if invite.way === 'router' && invite.reach !== 'unlikely'}<p class="note">{t('invite.changes')}</p>{/if}
-        {#if invite.relay}
+        {#if invite.relay && invite.problem !== 'relay_game'}
           <div class="note">
             <p>{t('invite.relay.note')}</p>
             {#if admin}
@@ -201,8 +211,8 @@
           </div>
           <p class="text" lang={tongue}>{message}</p>
         </div>
-        <JoinChecks {facts} {invite} />
       {/if}
+      {#if address || facts.trouble}<JoinChecks {facts} {invite} />{/if}
     </div>
   {/if}
   {#snippet actions()}

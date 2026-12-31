@@ -1,20 +1,26 @@
 <script lang="ts">
+  import RotateCw from '@lucide/svelte/icons/rotate-cw'
   import { api, type Invite } from '$lib/api'
   import { Form } from '$lib/form.svelte'
   import { t } from '$lib/i18n'
+  import type { LiveServer } from '$lib/live/servers.svelte'
   import { href } from '$lib/router/router.svelte'
   import Button from '$ui/Button.svelte'
+  import Copy from '$ui/Copy.svelte'
   import FormError from '$ui/FormError.svelte'
   import { parts } from './joining'
   import { portWords } from './ports'
+  import { power } from './power'
 
   /** What helps when friends cannot connect, the best first. Steps come from the panel, see api.Invite. */
-  let { invite, admin, server, onchange }: { invite: Invite; admin: boolean; server: string; onchange: () => Promise<void> } = $props()
+  let { invite, admin, server, onchange }: { invite: Invite; admin: boolean; server: LiveServer; onchange: () => Promise<void> } = $props()
 
   const ports = $derived(portWords(invite.ports))
   /** Only an admin can change the node, so others learn whom to ask. */
-  const FOR_ADMINS = ['open_ports', 'host', 'router', 'forward', 'firewall', 'provider', 'online', 'relay', 'relay_setup', 'relay_firewall', 'relay_look']
-  const mine = $derived(invite.steps.filter((s) => admin || !FOR_ADMINS.includes(s)))
+  const FOR_ADMINS = ['open_ports', 'host', 'router', 'forward', 'firewall', 'provider', 'online', 'relay', 'relay_setup', 'relay_firewall', 'relay_look', 'relay_leave', 'rented']
+  const may = (step: string) =>
+    step === 'public_ip' ? server.can('settings.write') : step === 'restart' ? server.can('power') : admin || !FOR_ADMINS.includes(step)
+  const mine = $derived(invite.steps.filter(may))
   const ask = $derived(mine.length < invite.steps.length)
 
   const opening = new Form()
@@ -23,8 +29,8 @@
     await onchange()
   })
   const joining = new Form()
-  const useRelay = joining.submit(async () => {
-    await api.servers.update(server, { relay: true })
+  const useRelay = (relay: boolean) => joining.submit(async () => {
+    await api.servers.update(server.id, { relay })
     await onchange()
   })
   const reached = $derived(parts(invite.address))
@@ -42,6 +48,9 @@
           <p>{t('invite.step.firewall.text', { ports, node: invite.node_name })}</p>
         {:else if step === 'relay_firewall'}
           <p>{t('invite.step.relay_firewall.text', { port: reached.port, host: reached.host })}</p>
+        {:else if step === 'public_ip' && invite.public_ip}
+          <p>{t('invite.step.public_ip.known')}</p>
+          <div class="value"><Copy block value={invite.public_ip} name={t('invite.step.host')} /></div>
         {:else if step === 'port'}
           <p>{t('invite.step.port.text', { port: String(invite.problem_port ?? '') })}</p>
         {:else}
@@ -52,7 +61,15 @@
           <Button busy={opening.busy} onclick={open}>{t('invite.step.open_ports.do')}</Button>
         {:else if step === 'relay'}
           <FormError message={joining.message} />
-          <Button busy={joining.busy} onclick={useRelay}>{t('invite.step.relay.do')}</Button>
+          <Button busy={joining.busy} onclick={useRelay(true)}>{t('invite.step.relay.do')}</Button>
+        {:else if step === 'relay_leave'}
+          <FormError message={joining.message} />
+          <Button busy={joining.busy} onclick={useRelay(false)}>{t('invite.relay.stop')}</Button>
+        {:else if step === 'public_ip'}
+          <p class="after">{t('invite.step.public_ip.home')}</p>
+          <Button href={href('server.settings', { id: server.id }, { variable: 'PUBLIC_IP' })}>{t('invite.step.public_ip.do')}</Button>
+        {:else if step === 'restart'}
+          <Button icon={RotateCw} busy={server.asked === 'restart'} onclick={() => power(server, 'restart')}>{t('power.restart')}</Button>
         {:else if step === 'relay_setup' || step === 'relay_look'}
           <div class="row">
             <Button href={href('admin.settings.relay')}>{t('invite.step.relay.settings')}</Button>
@@ -118,6 +135,13 @@
   li > :global(:is(a, button)),
   .row {
     margin-top: 8px;
+  }
+  .value,
+  .after {
+    margin-top: 8px;
+  }
+  .value {
+    max-width: 260px;
   }
   .row {
     display: flex;

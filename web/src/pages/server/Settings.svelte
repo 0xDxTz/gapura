@@ -6,6 +6,7 @@
   import { fmt, i18n, t, type Key } from '$lib/i18n'
   import { useServer } from '$lib/live/server.svelte'
   import { session } from '$lib/live/session.svelte'
+  import { router } from '$lib/router/router.svelte'
   import { freeMemory, limitProblems, quotaRoom, type Room } from '$lib/server/limits'
   import LimitsFields from '$lib/server/LimitsFields.svelte'
   import PortFields from '$lib/server/PortFields.svelte'
@@ -24,6 +25,7 @@
   import Skeleton from '$ui/Skeleton.svelte'
   import TextArea from '$ui/TextArea.svelte'
   import TextInput from '$ui/TextInput.svelte'
+  import { tick } from 'svelte'
   import { apply, fieldsOf, patchOf, type Changes } from './settings/changes'
   import Danger from './settings/Danger.svelte'
   import PublicPage from './settings/PublicPage.svelte'
@@ -52,13 +54,25 @@
 
   const template = $derived(detail?.template)
   const variables = $derived(template?.variables ?? [])
-  const named = (keys: string[]) => variables.filter((v) => keys.includes(v.key)).map((v) => v.name)
+  const named = (keys: string[]) => variables.filter((v) => keys.includes(v.key)).map((v) => i18n.game(v.name))
   /** "name, memory, Player slots": what the bar at the bottom says is not saved. */
   const summary = $derived(
     Object.keys(patch)
       .flatMap((key) => (key === 'variables' ? named(Object.keys(patch.variables!)) : i18n.text(`activity.setting.${key}` as Key)))
       .join(', '),
   )
+
+  /** A link can lead to one setting: ?variable=PUBLIC_IP. */
+  const wanted = $derived(router.query.get('variable'))
+  const ready = $derived(!!now)
+  $effect(() => {
+    if (!wanted || !ready) return
+    void tick().then(() => {
+      const field = document.querySelector<HTMLElement>(`[data-variable="${CSS.escape(wanted)}"] :is(input, select)`)
+      field?.focus({ preventScroll: true })
+      field?.scrollIntoView({ block: 'center' })
+    })
+  })
 
   const form = new Form()
   /** Saved, but without effect until the game is installed again. */
@@ -188,13 +202,13 @@
           <div class="fields">
             {#each variables as variable (variable.key)}
               {const locked = $derived(variable.admin_only && !session.admin)}
-              <VariableField
+              <div data-variable={variable.key}><VariableField
                 {variable}
                 bind:value={() => now.variables[variable.key] ?? '', (v) => setVariable(variable.key, v)}
                 error={form.fields[`variables.${variable.key}`]}
                 note={locked ? t('settings.variable.admin') : variable.reinstall ? t('settings.reinstall.note') : undefined}
                 disabled={locked}
-              />
+              /></div>
             {/each}
           </div>
         </Section>

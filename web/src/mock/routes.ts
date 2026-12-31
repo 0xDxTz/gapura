@@ -252,13 +252,15 @@ function inviteOf(r: Runner): T.Invite {
   const opened = node.network?.router.state === 'open'
   const up = d.state === 'running' || d.state === 'sleeping'
   const players = d.stats?.players?.online ?? 0
-  const ready = !!node.relay_address || (!node.local && db.relay.is.enabled)
+  const bedrock = d.template.query?.type === 'bedrock'
+  const ready = !bedrock && (!!node.relay_address || (!node.local && db.relay.is.enabled))
   const base: T.Invite = {
     relay: d.relay, relay_ready: ready,
     address: d.address, game: d.template.game, version: /^\d/.test(d.variables.VERSION ?? '') ? d.variables.VERSION! : '', up, node_id: node.id, node_name: node.name,
     way: home ? (opened ? 'router' : 'local') : 'direct', reach: 'unverified', steps: ['friend', 'firewall'],
     ports: d.ports.filter((p) => !/rcon|telnet|rest/.test(p.name)), local_ip: me!.role === 'admin' ? node.network!.local_ip : undefined, checkable: !home && !node.local,
   }
+  if (d.relay && bedrock) return { ...base, way: 'relay', address: relayAddress(r), reach: 'unlikely', problem: 'relay_game', steps: ['relay_leave'], checkable: false }
   if (d.relay) {
     if (!ready) return { ...base, way: 'relay', reach: 'unlikely', problem: 'relay_disabled', steps: ['relay_look'] }
     const relayed = { ...base, way: 'relay', address: relayAddress(r), checkable: false, steps: [] }
@@ -267,7 +269,13 @@ function inviteOf(r: Runner): T.Invite {
   }
   if (home && !opened) {
     if (node.open_ports) return { ...base, problem: 'searching', steps: [] }
-    return { ...base, reach: 'unlikely', problem: 'lan', steps: ['open_ports', ready ? 'relay' : 'forward', ready ? 'forward' : 'host', ...(ready ? ['host'] : ['relay_setup'])] }
+    return { ...base, reach: 'unlikely', problem: 'lan', steps: ['open_ports', ready ? 'relay' : 'forward', ready ? 'forward' : 'host', ...(ready ? ['host'] : [bedrock ? 'rented' : 'relay_setup'])] }
+  }
+  if (home && bedrock) {
+    // As in internal/panel/servers/invite.go: an open port is not enough for this game.
+    const [told, now] = [d.variables.PUBLIC_IP, node.network!.router.external_ip!]
+    if (told !== now) return { ...base, reach: 'unlikely', problem: told ? 'public_ip_changed' : 'public_ip', public_ip: now, steps: players ? ['public_ip'] : ['public_ip', 'friend', 'firewall'] }
+    if (up && d.restart_needed) return { ...base, problem: 'public_ip_restart', public_ip: now, steps: ['restart'] }
   }
   const at = checked.get(r.id)
   if (at) return { ...base, reach: 'proven', proof: { kind: 'checked', at }, steps: [] }
@@ -534,6 +542,7 @@ export const routes: Record<string, Handler> = {
     const s = server(r, 'settings.write')
     const { ports, variables, owner_id, start, ...rest } = r.body as T.UpdateServerRequest
     if (rest.name !== undefined) need(rest.name, 'name', 'Enter a name.')
+    if (rest.relay && !s.s.detail.relay && s.s.detail.template.query?.type === 'bedrock') throw new Problem(409, 'conflict', 'Minecraft: Bedrock Edition cannot be played through a relay.')
     const fields: Record<string, string> = {}
     for (const v of s.s.detail.template.variables) {
       const value = variables?.[v.key]

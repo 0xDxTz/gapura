@@ -23,6 +23,11 @@
         return state === 'ok' ? [t('join.up.ok')] : [t('join.up.bad'), t('join.up.bad.text')]
       case 'answers':
         return state === 'ok' ? [t('join.answers.ok', { port })] : [t('join.answers.bad', { port }), t('join.answers.bad.text')]
+      case 'public_ip':
+      case 'public_ip_changed':
+        return [t(`join.${id}`), t('join.public_ip.text')]
+      case 'relay_game':
+        return [t('join.relay_game'), t('join.relay_game.text')]
       case 'full':
         return [t('join.full'), t('join.full.text', { online: players!.online, max: players!.max })]
       case 'invited':

@@ -39,11 +39,13 @@ export const isPrivate = (host: string): boolean =>
 export type Place = 'home' | 'away'
 
 /** What people type, by where they are. Missing: nothing would work there, or it is not known. */
-export function addresses(invite: Pick<Invite, 'address' | 'way' | 'local_ip' | 'ports'>): Partial<Record<Place, string>> {
+export function addresses(invite: Pick<Invite, 'address' | 'way' | 'local_ip' | 'ports' | 'problem'>): Partial<Record<Place, string>> {
   if (invite.way === 'local') return { home: invite.address }
+  // The address of a relay leads nowhere for a game that cannot use one.
+  const away = invite.problem === 'relay_game' ? {} : { away: invite.address }
   const port = invite.ports[0]?.port
-  if (!invite.local_ip || !isPrivate(invite.local_ip) || !port) return { away: invite.address }
-  return { home: `${invite.local_ip}:${port}`, away: invite.address }
+  if (!invite.local_ip || !isPrivate(invite.local_ip) || !port) return away
+  return { home: `${invite.local_ip}:${port}`, ...away }
 }
 
 /**
@@ -58,7 +60,15 @@ export function bedrockVersion(lines: readonly { text: string }[]): string {
   return ''
 }
 
-export type CheckId = 'up' | 'answers' | 'full' | 'invited' | 'version' | 'edition' | 'port' | 'wifi' | 'account' | 'firewall'
+/** What keeps friends elsewhere out although the port may be open. The panel decides, see api.Invite. */
+export type Trouble = 'public_ip' | 'public_ip_changed' | 'relay_game'
+
+export function troubleOf(invite: Pick<Invite, 'problem' | 'steps'>): Trouble | undefined {
+  if (invite.problem === 'relay_game' || invite.problem === 'public_ip_changed') return invite.problem
+  return invite.steps.includes('public_ip') ? 'public_ip' : undefined
+}
+
+export type CheckId = Trouble | 'up' | 'answers' | 'full' | 'invited' | 'version' | 'edition' | 'port' | 'wifi' | 'account' | 'firewall'
 /** ok and bad: the panel knows. look: only a person can tell. */
 export type Check = { id: CheckId; state: 'ok' | 'bad' | 'look' }
 
@@ -72,6 +82,7 @@ export interface Facts {
   players?: { online: number; max: number }
   /** Only listed players may join. */
   invitedOnly: boolean
+  trouble?: Trouble
 }
 
 /** What to go through when somebody cannot join: known trouble first, then what only people can see. */
@@ -80,6 +91,7 @@ export function checks(f: Facts): Check[] {
   const list: (Check | false)[] = [
     { id: 'up', state: f.up ? 'ok' : 'bad' },
     f.up && f.answers !== undefined && { id: 'answers', state: f.answers ? 'ok' : 'bad' },
+    f.place === 'away' && !!f.trouble && { id: f.trouble, state: 'bad' },
     f.up && !!f.players?.max && f.players.online >= f.players.max && { id: 'full', state: 'bad' },
     f.invitedOnly && { id: 'invited', state: 'look' },
     f.place === 'home' && { id: 'wifi', state: 'look' },

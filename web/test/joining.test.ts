@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Invite } from '$lib/api'
 import { causeBefore, causeOf } from '$lib/console/causes'
-import { addresses, bedrockVersion, checks, guideFor, type Facts } from '$lib/server/joining'
+import { addresses, bedrockVersion, checks, guideFor, troubleOf, type Facts } from '$lib/server/joining'
 
 const ports = [{ name: 'game', protocol: 'both', port: 19132 }]
 const at = (more: Partial<Invite>) => addresses({ address: '203.0.113.24:19132', way: 'router', ports, ...more })
@@ -15,6 +15,9 @@ test('people at home and people elsewhere get different addresses', () => {
   expect(at({ way: 'direct', local_ip: '203.0.113.24' })).toEqual({ away: '203.0.113.24:19132' })
   // The relay gives out ports of its own; at home the server still has its own.
   expect(at({ way: 'relay', address: 'vps.example.com:30001', local_ip: '10.0.0.4' }).home).toBe('10.0.0.4:19132')
+  // A game that cannot use one has no address elsewhere, so there is nothing to send.
+  expect(at({ way: 'relay', problem: 'relay_game', address: 'vps.example.com:30001', local_ip: '10.0.0.4' })).toEqual({ home: '10.0.0.4:19132' })
+  expect(at({ way: 'relay', problem: 'relay_game', address: 'vps.example.com:30001' })).toEqual({})
 })
 
 test('every game leads to a guide', () => {
@@ -39,6 +42,16 @@ test('the checklist begins with what is known to be wrong', () => {
   // Whether a stopped server answers is no question.
   expect(ids({ up: false, invitedOnly: false, port: 19132, place: 'away' })).toEqual(['up bad', 'version look', 'edition look', 'account look'])
   expect(ids({ guide: guideFor('Valheim'), answers: undefined, players: undefined, invitedOnly: false, place: 'away' })).toEqual(['version look', 'up ok'])
+})
+
+test('what keeps friends elsewhere out of Bedrock is on their list only', () => {
+  expect(troubleOf({ problem: 'public_ip_changed', steps: ['public_ip'] })).toBe('public_ip_changed')
+  expect(troubleOf({ problem: 'closed', steps: ['firewall', 'public_ip'] })).toBe('public_ip')
+  expect(troubleOf({ problem: 'relay_game', steps: ['relay_leave'] })).toBe('relay_game')
+  expect(troubleOf({ problem: 'lan', steps: ['open_ports'] })).toBeUndefined()
+  const facts: Facts = { place: 'away', guide: guideFor('Minecraft: Bedrock Edition'), port: 19132, up: true, answers: true, invitedOnly: false, trouble: 'public_ip' }
+  expect(checks(facts)[0]).toEqual({ id: 'public_ip', state: 'bad' })
+  expect(checks({ ...facts, place: 'home' }).map((c) => c.id)).not.toContain('public_ip')
 })
 
 test('the last words of a server tell why it ended', () => {

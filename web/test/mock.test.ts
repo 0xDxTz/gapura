@@ -133,3 +133,18 @@ test('schedules and the backups they made tell the same story', () => {
     for (const b of r.backups.filter((b) => b.created_by.startsWith('schedule: '))) expect(r.schedules.map((s) => `schedule: ${s.name}`)).toContain(b.created_by)
   }
 })
+
+test('the demo shows both ways in which Bedrock keeps friends elsewhere out', async () => {
+  const { current, routes } = await import('../src/mock/routes')
+  expect(current()?.role).toBe('admin')
+  const ask = (route: string, id: string, body = {}) => routes[route]!({ params: { id }, query: new URLSearchParams(), body } as never) as unknown
+  const invite = (id: string) => ask('GET /api/servers/:id/invite', id)
+  expect(invite('kelas')).toMatchObject({ problem: 'relay_game', reach: 'unlikely', relay_ready: false })
+  expect(invite('pocket')).toMatchObject({ problem: 'public_ip', reach: 'unlikely', public_ip: '203.0.113.24' })
+  const tell = (PUBLIC_IP: string) => ask('PATCH /api/servers/:id', 'pocket', { variables: { PUBLIC_IP } })
+  tell('203.0.113.9')
+  expect(invite('pocket')).toMatchObject({ problem: 'public_ip_changed' })
+  tell('203.0.113.24')
+  expect(invite('pocket')).toMatchObject({ problem: 'public_ip_restart', steps: ['restart'] })
+  expect(() => ask('PATCH /api/servers/:id', 'pocket', { relay: true })).toThrow()
+})
