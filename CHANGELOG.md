@@ -3,7 +3,9 @@
 Notable changes for people who run Gapura. Versions follow [Semantic Versioning](https://semver.org); before 1.0 anything may
 change between minor versions. A release needs a section here named like its tag, without the `v`.
 
-## Unreleased
+## 0.2.1 – 31 December 2026
+
+Update by running the installer again; games keep running. **Recommended for everybody with a Bedrock server.**
 
 **Easier for a first server**
 
@@ -34,6 +36,11 @@ change between minor versions. A release needs a section here named like its tag
 - When a game says it is ready but does not listen on its port, the console and the panel say that nobody can join, instead of a green "Running". The public status page
   shows such a server as offline. Known for most games of the catalog; your own templates can say it with [`listens`](https://github.com/0xDxTz/gapura/blob/main/docs/templates.md#ports).
 - The version of a Bedrock server is shown in *Invite friends* also when it is set to "latest".
+- TShock installs also when GitHub has been asked too often from your address.
+
+**Tested differently from now on.** A template used to count as working when its server said it was ready. Now programs that behave like players join Minecraft (Java and
+Bedrock), Terraria, Luanti and Mumble, also after a quick restart, on another port and while the panel is updated.
+[How far each game is tested](https://github.com/0xDxTz/gapura/blob/main/docs/status.md)
 
 ## 0.2.0 – 31 December 2026
 
