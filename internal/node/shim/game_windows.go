@@ -82,8 +82,13 @@ func processors() int {
 	return max(int(windows.GetActiveProcessorCount(allGroups)), 1)
 }
 
+// afterRefusal is how long a game may go on that was refused memory. Most end
+// by themselves and say why.
+const afterRefusal = 5 * time.Second
+
 // watchMemory learns from the job object when it refuses memory. Windows kills
-// nobody then: the game has to cope, and most end with an error of their own.
+// nobody then, and a program can hang when it cannot even get what it needs to
+// end. So we do what Linux does at once.
 func (g *game) watchMemory() error {
 	port, err := windows.CreateIoCompletionPort(windows.InvalidHandle, 0, 0, 1)
 	if err != nil {
@@ -103,8 +108,8 @@ func (g *game) watchMemory() error {
 			if windows.GetQueuedCompletionStatus(port, &message, &key, &data, windows.INFINITE) != nil {
 				return
 			}
-			if message == jobMemoryLimit {
-				g.hitMax.Store(true)
+			if message == jobMemoryLimit && !g.hitMax.Swap(true) {
+				time.AfterFunc(afterRefusal, g.killAll)
 			}
 		}
 	}()
