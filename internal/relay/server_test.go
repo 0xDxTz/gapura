@@ -154,6 +154,27 @@ func TestServerLimitsCallers(t *testing.T) {
 	}
 }
 
+// A stranger may ask once. Promising a body or asking again keeps no place.
+func TestStrangersDoNotStay(t *testing.T) {
+	addr := runServer(t, t.TempDir())
+	for name, request := range map[string]string{
+		"a body that never comes": "POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 9\r\n\r\n",
+		"nothing more":            "GET / HTTP/1.1\r\nHost: x\r\n\r\n",
+	} {
+		c, err := tls.Dial("tcp", addr, &tls.Config{InsecureSkipVerify: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.SetDeadline(time.Now().Add(3 * time.Second))
+		io.WriteString(c, request)
+		b, err := io.ReadAll(c)
+		if os.IsTimeout(err) || !strings.Contains(string(b), "401") {
+			t.Errorf("%s: %q %v", name, b, err)
+		}
+		c.Close()
+	}
+}
+
 // The identity outlives a restart, or every code would be worthless.
 func TestIdentityStays(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "key.pem")

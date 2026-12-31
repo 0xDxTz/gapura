@@ -220,6 +220,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	t, ok := s.find(token)
 	if !ok || r.URL.Path != PublicPath {
 		s.o.Log.Debug("somebody without a token", "from", r.RemoteAddr, "path", r.URL.Path)
+		w.Header().Set("Connection", "close")
+		http.NewResponseController(w).SetReadDeadline(time.Now()) //nolint:errcheck // or Go waits for the body
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
