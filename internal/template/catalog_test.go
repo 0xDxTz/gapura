@@ -3,7 +3,9 @@ package template
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -112,5 +114,31 @@ func TestCatalog(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// GitHub answers only 60 questions an hour from one address, which people who
+// share theirs with others run into. They have to read more than "403".
+func TestTShockSaysWhyItDoesNotInstall(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("runs on Linux only")
+	}
+	list, err := Catalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(list, func(c Template) bool { return c.ID == "terraria-tshock" })
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "curl"), []byte("#!/bin/sh\nexit 22\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "uname"), []byte("#!/bin/sh\necho x86_64\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bash", "-euo", "pipefail", "-c", list[i].Install.Script)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "PATH="+dir+string(os.PathListSeparator)+os.Getenv("PATH"), "VERSION=latest")
+	if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "asked too often") {
+		t.Errorf("%v: %s", err, out)
 	}
 }

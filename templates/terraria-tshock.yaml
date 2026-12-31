@@ -76,9 +76,12 @@ install:
     esac
     release=latest
     [ "$VERSION" = latest ] || release=tags/v$VERSION
+    list=$(curl -fsSL "https://api.github.com/repos/Pryaxis/TShock/releases/$release") || {
+      echo "GitHub names no TShock $VERSION, or it was asked too often from your internet address. Then try again in an hour."
+      exit 1
+    }
     # Every asset lists its digest before its download address.
-    asset=$(curl -fsSL "https://api.github.com/repos/Pryaxis/TShock/releases/$release" |
-      grep -oE '"(digest|browser_download_url)": *"[^"]+"' | cut -d'"' -f4 | grep -B1 -E "linux-$arch-Release\.zip$")
+    asset=$(grep -oE '"(digest|browser_download_url)": *"[^"]+"' <<< "$list" | cut -d'"' -f4 | grep -B1 -E "linux-$arch-Release\.zip$")
     sum=$(sed -n 's/^sha256://p' <<< "$asset")
     url=$(grep '^https://' <<< "$asset")
     echo "Downloading ${url##*/}."
