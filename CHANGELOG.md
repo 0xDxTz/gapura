@@ -3,13 +3,16 @@
 Notable changes for people who run Gapura. Versions follow [Semantic Versioning](https://semver.org); before 1.0 anything may
 change between minor versions. A release needs a section here named like its tag, without the `v`.
 
-## Unreleased
+## 0.2.0 – 31 December 2026
+
+Update by running the installer again; games keep running, and everything new that opens something is off until you turn it on. To go back to 0.1.1 later
+you need a copy of the database from before, so make one first: `gapura backup-db FILE`.
 
 **Windows and macOS**
 
-- Gapura runs on **Windows** 10 and 11 and on **macOS**, to host a game for friends on the computer you have. Installers that need no
-  administrator set it up. Games are not isolated there, and the panel says so. Minecraft works; games whose makers only offer a Linux server are
-  listed as such. [Windows](docs/install.md#windows), [macOS](docs/install.md#macos).
+- Gapura runs on **Windows** and **macOS**, to host a game for friends on the computer you have. Installers that need no administrator set it up.
+  Minecraft works; games whose makers only offer a Linux server are listed as such. It is new there: tested automatically on Windows Server 2025
+  and macOS 15, not yet at anybody's home. Games are not isolated there, and the panel says so. [Windows](https://github.com/0xDxTz/gapura/blob/main/docs/install.md#windows), [macOS](https://github.com/0xDxTz/gapura/blob/main/docs/install.md#macos).
 - Templates name the systems they run on with `systems`. Without it that is Linux, so your own templates stay as they are.
 
 **Friends from the internet**
@@ -17,8 +20,17 @@ change between minor versions. A release needs a section here named like its tag
 - *Invite friends* on a server: a message to copy with address, game and version, in English or Indonesian, and what is known about reaching it. It only says that friends can
   connect after something from the internet got through.
 - Nodes can open ports on the home router (UPnP or NAT-PMP) while a server runs, if an admin allows it, and recognise when the provider shares one address among customers.
-- A [relay](docs/relay.md) for homes that cannot be reached: the panel on a rented machine, or `gapura relay` on one of its own. For TCP and UDP, off until you turn it on.
-  Sleeping servers still wake.
+- A [relay](https://github.com/0xDxTz/gapura/blob/main/docs/relay.md) for homes that cannot be reached: the panel on a rented machine, or `gapura relay` on one of its own. For TCP and UDP, off until you turn it on.
+  Sleeping servers still wake. Tried with one real router and over one real connection; tell us how it goes with yours.
+
+**Also new**
+
+- An optional [Docker image](https://github.com/0xDxTz/gapura/blob/main/docs/install.md#docker-nas-unraid-casaos-and-mac) for machines without systemd.
+- The panel speaks to people as *kamu* in Indonesian, like the page.
+
+**Fixed**
+
+- A sleeping server that woke in the same moment in which another one started could find its own port taken, and fail to start.
 
 ## 0.1.1 – 29 December 2026
 
