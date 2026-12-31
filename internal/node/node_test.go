@@ -367,7 +367,6 @@ func TestLifecycle(t *testing.T) {
 }
 
 func TestStopEscalatesToKill(t *testing.T) {
-	signalsInShell(t)
 	onEveryDriver(t, func(t *testing.T, force string) {
 		h := start(t, t.TempDir(), force)
 		defer h.finish()
@@ -421,7 +420,6 @@ func TestQuickRestartWithAHangingClient(t *testing.T) {
 }
 
 func TestStopSignalReachesWrappedPrograms(t *testing.T) {
-	signalsInShell(t)
 	onEveryDriver(t, func(t *testing.T, force string) {
 		h := start(t, t.TempDir(), force)
 		defer h.finish()
@@ -435,14 +433,6 @@ func TestStopSignalReachesWrappedPrograms(t *testing.T) {
 		h.waitState(id, offline)
 		h.waitLog(id, "out: got it")
 	})
-}
-
-// signalsInShell skips tests whose game is a shell script that catches signals.
-// Windows has Ctrl+C instead, for which package shim has tests of its own.
-func signalsInShell(t *testing.T) {
-	if platform.Name == platform.Windows {
-		t.Skip("there are no signals on Windows")
-	}
 }
 
 func TestCrashRestart(t *testing.T) {

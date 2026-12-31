@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -214,9 +216,51 @@ func signalName(sig syscall.Signal) string {
 // signal presses Ctrl+C, the one wish to stop that Windows passes on. It
 // reaches everybody on our hidden console; we ignore it ourselves.
 func (g *game) signal(syscall.Signal) {
+	// Programs of MSYS2, such as the shell of the start script, only listen to
+	// it in a terminal, but have signals among themselves. One that waits for a
+	// Windows program must not get any: it would take that along at once.
+	if tools := filepath.Dir(g.conf.Argv[0]); isShell(g.conf.Argv[0]) {
+		pids := JobProcesses(g.job)
+		args := []string{"--winpid", "-INT"}
+		for _, pid := range pids {
+			if image := program(pid); strings.EqualFold(filepath.Dir(image), tools) {
+				args = append(args, strconv.Itoa(pid))
+			} else if !strings.EqualFold(filepath.Base(image), "conhost.exe") {
+				args = nil
+				break
+			}
+		}
+		if len(args) > 2 {
+			kill := exec.Command(filepath.Join(tools, "kill.exe"), args...)
+			kill.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+			if kill.Run() == nil {
+				return
+			}
+		}
+	}
 	if err := windows.GenerateConsoleCtrlEvent(windows.CTRL_C_EVENT, 0); err != nil {
 		g.hub.say("The server could not be asked to stop: " + err.Error())
 	}
+}
+
+func isShell(path string) bool {
+	name := strings.ToLower(filepath.Base(path))
+	return name == "sh.exe" || name == "bash.exe"
+}
+
+// program is the file a process runs.
+func program(pid int) string {
+	p, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err != nil {
+		return ""
+	}
+	defer windows.CloseHandle(p)
+	b := make([]uint16, windows.MAX_LONG_PATH)
+	n := uint32(len(b))
+	if windows.QueryFullProcessImageName(p, 0, &b[0], &n) != nil {
+		return ""
+	}
+	return windows.UTF16ToString(b[:n])
 }
 
 // killed is the exit code of what we end, as a shell would report it.
