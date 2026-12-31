@@ -29,7 +29,7 @@ type Entry struct {
 func (e Entry) Open() (*os.File, fs.FileInfo, error) {
 	var h *os.File
 	var info fs.FileInfo
-	err := e.fs.unlessGone(e.Path, func() (err error) {
+	err := unless(e.replaced, func() (err error) {
 		h, info, err = e.fs.openIn(e.dir, e.name, os.O_RDONLY)
 		return err
 	})
@@ -77,7 +77,7 @@ func (e Entry) walk(ctx context.Context, fn func(Entry) error, depth int) error 
 		return ErrTooDeep
 	}
 	var sub *os.Root
-	err := e.fs.unlessGone(e.Path, func() (err error) {
+	err := unless(e.replaced, func() (err error) {
 		sub, err = openSame(e.dir, e.name, e.Info)
 		return err
 	})
@@ -93,7 +93,7 @@ func (e Entry) walk(ctx context.Context, fn func(Entry) error, depth int) error 
 			return err
 		}
 		var info fs.FileInfo
-		err := e.fs.unlessGone(path.Join(e.Path, de.Name()), func() (err error) {
+		err := unless(e.replaced, func() (err error) {
 			info, err = sub.Lstat(de.Name())
 			return err
 		})
@@ -114,23 +114,23 @@ func (e Entry) walk(ctx context.Context, fn func(Entry) error, depth int) error 
 		}
 		return nil
 	})
-	if beingDeleted(err) && e.fs.missing(e.Path) {
+	if beingDeleted(err) && e.replaced() {
 		return nil // the folder itself, while we read it
 	}
 	return err
 }
 
-// unlessGone runs op on the entry at name. Windows keeps an entry that is deleted
-// until its last user has let go of it, and calls that a lack of rights; this
-// tells such an entry from one that really cannot be used.
-func (f *FS) unlessGone(name string, op func() error) error {
+// unless runs op, which works with something that may be deleted meanwhile.
+// Windows keeps what is deleted until its last user has let go of it, and calls
+// that a lack of rights; replaced tells it from what really cannot be used.
+func unless(replaced func() bool, op func() error) error {
 	for try := 0; ; try++ {
 		err := op()
 		if !beingDeleted(err) {
 			return err
 		}
-		if f.missing(name) {
-			return &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+		if replaced() {
+			return errChanged
 		}
 		if try == 5 {
 			return err
@@ -139,9 +139,10 @@ func (f *FS) unlessGone(name string, op func() error) error {
 	}
 }
 
-func (f *FS) missing(name string) bool {
-	_, err := f.Root.Lstat(name)
-	return errors.Is(err, fs.ErrNotExist)
+// replaced tells whether something else, or nothing, now has the entry's name.
+func (e Entry) replaced() bool {
+	now, err := e.fs.Root.Lstat(e.Path)
+	return errors.Is(err, fs.ErrNotExist) || err == nil && !os.SameFile(now, e.Info)
 }
 
 // readRoot calls fn for the entries of an open directory. A directory that is
