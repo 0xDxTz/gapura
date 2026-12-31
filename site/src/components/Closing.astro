@@ -1,0 +1,129 @@
+---
+/** The gate again, open, with the way in: the same box as at the top, and what to do step by step. */
+import { copy, type Lang } from '../i18n'
+import { demo, repo } from '../data/site'
+import Gate from './Gate.svelte'
+import InstallBox from './InstallBox.astro'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang)
+---
+
+<section id="install">
+  <div class="walls"><Gate part="walls" /></div>
+  <div class="cloth" aria-hidden="true"><Gate part="cloth" /></div>
+  <div class="words">
+    <h2>{t.closing.title}</h2>
+    <InstallBox lang={lang} guided />
+    <p class="acts">
+      <a class="button" href={demo(lang)}>{t.hero.demo}</a>
+      <a href={repo('docs/install.md')}>{t.closing.guide}</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  section {
+    --open: 400px;
+    position: relative;
+    margin-top: calc(var(--space) / 2);
+    overflow: clip;
+    border-top: 1px solid var(--line);
+  }
+  .words {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 24px;
+    width: min(100% - 2 * var(--side), 720px);
+    margin-inline: auto;
+    padding-block: 168px 72px;
+    text-align: center;
+  }
+  h2 {
+    font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+  }
+  .cloth {
+    position: absolute;
+    top: 0;
+    left: calc(50% - var(--open));
+    width: calc(2 * var(--open));
+    height: 116px;
+    clip-path: polygon(0 0, 100% 0, 100% 52%, 87.5% 52%, 87.5% 76%, 75% 76%, 75% 100%, 25% 100%, 25% 76%, 12.5% 76%, 12.5% 52%, 0 52%);
+  }
+  .walls {
+    position: absolute;
+    inset: 0;
+  }
+  .walls :global(svg) {
+    top: auto;
+    bottom: 0;
+    height: 100%;
+    max-width: none;
+  }
+  .walls :global(svg.right) {
+    left: calc(50% + var(--open));
+  }
+  .walls :global(svg.left) {
+    right: calc(50% + var(--open));
+  }
+  .walls :global(path) {
+    fill: var(--stone);
+    stroke: var(--cut);
+    vector-effect: non-scaling-stroke;
+  }
+  .walls :global(.course) {
+    fill: var(--carved);
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 24px;
+  }
+  .acts .button {
+    min-height: 48px;
+  }
+  .acts a:not(.button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* Too narrow to stand in it: the gate stands above, as on the sign-in page. */
+  @media (max-width: 999px) {
+    section {
+      --open: 34px;
+    }
+    .words {
+      padding-top: 330px;
+    }
+    .cloth {
+      display: none;
+    }
+    .walls {
+      inset: 40px 0 auto;
+      height: 256px;
+      border-bottom: 1px solid var(--cut);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .walls :global(svg) {
+        --part: 28px;
+        animation: part-right linear both;
+        animation-timeline: view();
+        animation-range: entry 20% cover 45%;
+      }
+      .walls :global(svg.left) {
+        animation-name: part-left;
+      }
+      @media (min-width: 1000px) {
+        .walls :global(svg) {
+          --part: -90px;
+        }
+      }
+    }
+  }
+</style>

@@ -1,9 +1,10 @@
 ---
-import { REPO, page, repo } from '../data/site'
+import { REPO, compare, page, repo } from '../data/site'
 import { copy, LANGS, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
 import Logo from './Logo.astro'
-const { lang } = Astro.props as { lang: Lang }
+interface Props { lang: Lang; path?: string }
+const { lang, path = '' } = Astro.props
 const t = copy(lang).footer
 ---
 
@@ -17,13 +18,15 @@ const t = copy(lang).footer
       <nav aria-label={t.label}>
         <a href={REPO}>{copy(lang).nav.source}</a>
         <a href={repo('README.md#documentation')}>{t.docs}</a>
+        <a href={compare(lang)}>{copy(lang).nav.compare}</a>
+        <a href={repo('CONTRIBUTING.md')}>{t.contributing}</a>
         <a href={repo('CHANGELOG.md')}>{t.changelog}</a>
         <a href={repo('SECURITY.md')}>{t.security}</a>
       </nav>
       <div class="choices">
         <p>
           <span id="language">{t.language}</span>
-          {LANGS.map((l) => <a href={page(l)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined}>{copy(l).name}</a>)}
+          {LANGS.map((l) => <a href={page(l, path)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined}>{copy(l).name}</a>)}
         </p>
         <fieldset class="needs-js" data-themes>
           <legend>{t.theme}</legend>
@@ -33,7 +36,7 @@ const t = copy(lang).footer
         </fieldset>
       </div>
     </div>
-    <p class="legal"><span set:html={rich(t.licence)} />. {t.trademark}</p>
+    <p class="legal"><span set:html={rich(t.licence, lang)} />. {t.trademark}</p>
   </div>
 </footer>
 

@@ -11,10 +11,10 @@ const t = copy(lang).home
       <h2>{t.title}</h2>
       <p>{t.text}</p>
       <dl>
-        {t.commands.map(([command, what]) => <div><dt set:html={rich(command!)} /><dd>{what}</dd></div>)}
+        {t.commands.map(([command, what]) => <div><dt set:html={rich(command!, lang)} /><dd>{what}</dd></div>)}
       </dl>
       <p>{t.reach}</p>
-      <p class="limit" set:html={rich(t.limit)} />
+      <p class="limit" set:html={rich(t.limit, lang)} />
     </div>
     <figure>
       <figcaption>{t.figure}</figcaption>
@@ -45,7 +45,7 @@ const t = copy(lang).home
               <g class="box"><rect x="119" y="178" width="122" height="40" rx="6" /><text x="180" y="203">{t.node}</text></g>
             </svg>
             <p>{note}</p>
-            {more && <p set:html={rich(more)} />}
+            {more && <p set:html={rich(more, lang)} />}
           </div>
         ))}
       </div>

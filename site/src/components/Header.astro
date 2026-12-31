@@ -1,0 +1,83 @@
+---
+import { copy, other, type Lang } from '../i18n'
+import { REPO, compare, page } from '../data/site'
+import Logo from './Logo.astro'
+/** `path`: the page inside a language, so that the other language leads to the same one. */
+interface Props { lang: Lang; path?: string }
+const { lang, path = '' } = Astro.props
+const t = copy(lang).nav
+const home = path ? page(lang) : ''
+---
+
+<header>
+  <div class="wrap">
+    <a class="home" href={page(lang)} aria-label="Gapura"><Logo /></a>
+    <nav aria-label={t.label}>
+      <a class="extra" href={compare(lang)} aria-current={path === 'compare/' ? 'page' : undefined}>{t.compare}</a>
+      <a class="extra" href={`${home}#install`}>{t.install}</a>
+      <a href={REPO}>{t.source}</a>
+      <a href={page(other(lang), path)} hreflang={other(lang)} lang={other(lang)}><span class="long">{t.other}</span><span class="short" aria-hidden="true">{other(lang).toUpperCase()}</span></a>
+    </nav>
+  </div>
+</header>
+
+<style>
+  /* The beam the cloth of the gate hangs from. */
+  header {
+    position: absolute;
+    z-index: 5;
+    inset: 0 0 auto;
+    height: var(--beam);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 100%;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+  }
+  nav {
+    display: flex;
+    gap: clamp(18px, 2vw, 32px);
+  }
+  nav a {
+    font-size: var(--small);
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  nav a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  [aria-current] {
+    color: var(--ink);
+  }
+  .short {
+    display: none;
+  }
+  @media (max-width: 639px) {
+    .extra {
+      display: none;
+    }
+  }
+  @media (max-width: 480px) {
+    .short {
+      display: inline;
+    }
+    .long {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

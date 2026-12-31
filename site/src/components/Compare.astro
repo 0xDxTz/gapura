@@ -20,10 +20,7 @@ for (const o of others) {
 
 <section class="block" id="compare">
   <div class="wrap">
-    <div class="head">
-      <h2>{t.title}</h2>
-      <p class="lead">{t.lead}</p>
-    </div>
+    <h2 class="sr">{copy(lang).comparePage.links[0]![1]}</h2>
     <div class="beside">
       <fieldset>
         <legend>{t.pick}</legend>
@@ -43,11 +40,11 @@ for (const o of others) {
           <div class="choose" data-of={o.id}>
             <div>
               <h3>{t.theirs(o.name)}</h3>
-              <ul>{t.others[o.id].theirs.map((x) => <li set:html={rich(x)} />)}</ul>
+              <ul>{t.others[o.id].theirs.map((x) => <li set:html={rich(x, lang)} />)}</ul>
             </div>
             <div>
               <h3>{t.ours}</h3>
-              <ul>{t.others[o.id].ours.map((x) => <li set:html={rich(x)} />)}</ul>
+              <ul>{t.others[o.id].ours.map((x) => <li set:html={rich(x, lang)} />)}</ul>
             </div>
           </div>
         ))}
@@ -65,14 +62,14 @@ for (const o of others) {
               <tr>
                 <th scope="row">{aspect}</th>
                 <td>{own[i]}</td>
-                {others.map((o) => <td data-of={o.id} set:html={rich(t.others[o.id].cells[i]!)} />)}
+                {others.map((o) => <td data-of={o.id} set:html={rich(t.others[o.id].cells[i]!, lang)} />)}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
     </div>
-    <p class="fine" set:html={rich(t.source)} />
+    <p class="fine" set:html={rich(t.source, lang)} />
   </div>
 </section>
 

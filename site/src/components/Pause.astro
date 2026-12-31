@@ -1,0 +1,43 @@
+---
+/** Stops everything on the page that moves by itself, and starts it again. One state for all of these buttons. */
+import { copy, type Lang } from '../i18n'
+import Icon from './Icon.astro'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).motion
+---
+
+<button type="button" class="pause needs-js" data-pause data-play={t.play} aria-label={t.pause} title={t.pause}>
+  <Icon name="pause" size={16} class="when-moving" /><Icon name="play" size={16} class="when-still" />
+</button>
+
+<style>
+  .pause {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: none;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .pause:hover {
+    border-color: var(--edge);
+    color: var(--ink);
+  }
+  .pause :global(.when-still),
+  :global(html.still) .pause :global(.when-moving) {
+    display: none;
+  }
+  :global(html.still) .pause :global(.when-still) {
+    display: block;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pause {
+      display: none;
+    }
+  }
+</style>

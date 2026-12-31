@@ -24,18 +24,20 @@
 :root {
   /* The panel is dense; the page around it is not. */
   --body: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
-  --h2: clamp(1.875rem, 1.3rem + 2.3vw, 3.5rem);
+  --h2: clamp(1.875rem, 1.35rem + 2vw, 3.25rem);
   --h3: clamp(1.25rem, 1.12rem + 0.55vw, 1.625rem);
   --small: 0.9375rem;
   --side: clamp(20px, 5vw, 80px);
-  --wide: 1240px;
-  --space: clamp(80px, 8.4vw, 136px);
+  /* One width and one grid for everything. Only the two gates reach the edges of the window. */
+  --wide: 1200px;
+  --gap: clamp(12px, 1.4vw, 20px);
+  --space: clamp(72px, 7.4vw, 112px);
+  --r-card: 14px;
+  --beam: 72px;
   /* What the gate is made of. */
   --stone: light-dark(#f7faf6, #18211d);
   --carved: light-dark(#e7ece6, #121a17);
   --cut: light-dark(#c6cfc8, #33413b);
-  /* From the edge of the window to the edge of .wrap. */
-  --margin: max(var(--side), (100vw - var(--wide)) / 2);
 }
 
 *,
@@ -69,6 +71,9 @@ body {
   font: 400 var(--body) / 1.6 var(--sans);
   overflow-x: clip;
 }
+fieldset {
+  min-width: 0;
+}
 ul {
   list-style: none;
 }
@@ -82,10 +87,6 @@ h2 {
   font-weight: 650;
   line-height: 1.08;
   letter-spacing: -0.032em;
-}
-/* A heading that shares its row with another one. */
-h2.half {
-  font-size: clamp(1.625rem, 1.25rem + 1.5vw, 2.5rem);
 }
 h3 {
   font-size: var(--h3);
@@ -137,13 +138,28 @@ select {
 .block {
   padding-block: calc(var(--space) / 2);
 }
+/* A title with its sentence beside it, on the baseline of the last line. */
 .head {
   display: grid;
-  gap: 20px;
-  margin-bottom: clamp(36px, 4vw, 56px);
+  gap: 16px clamp(32px, 5vw, 80px);
+  align-items: end;
+  margin-bottom: clamp(28px, 3vw, 44px);
 }
 .head h2 {
-  max-width: 24ch;
+  max-width: 21ch;
+}
+@media (min-width: 900px) {
+  .head {
+    grid-template-columns: 7fr 5fr;
+  }
+}
+.card {
+  border: 1px solid var(--cut);
+  border-radius: var(--r-card);
+  background: var(--stone);
+}
+.num {
+  font-variant-numeric: tabular-nums;
 }
 .lead {
   max-width: 58ch;
@@ -212,4 +228,39 @@ select {
 /* Controls that do nothing without JavaScript. */
 html:not(.js) .needs-js {
   display: none !important;
+}
+
+/*
+ * Scenes. Each is drawn in its final state, which is what remains without
+ * JavaScript and for whoever wants less motion. lib/page.ts marks a scene that is on
+ * screen with data-live, and one that was with data-seen.
+ */
+html.js [data-scene]:not([data-live]) *,
+html.still [data-scene] * {
+  animation-play-state: paused !important;
+}
+/* Shared by the scenes. They begin somewhere else and end in place. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vanish {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
 }

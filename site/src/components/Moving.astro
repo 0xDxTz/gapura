@@ -22,7 +22,7 @@ const t = copy(lang).moving
           <ul>{t.staysList.map((x) => <li>{x}</li>)}</ul>
         </div>
       </div>
-      <p class="limit" set:html={rich(t.limit)} />
+      <p class="limit" set:html={rich(t.limit, lang)} />
     </div>
   </div>
 </section>

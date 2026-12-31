@@ -1,10 +1,15 @@
 ---
-import { copy, other, type Lang } from '../i18n'
+/**
+ * You stand in the gate, and in it is the one command. On the way down words
+ * and picture move as the page does, while the two halves of the gate stay and
+ * slide apart. The picture passes in front of them, so nothing cuts it.
+ */
+import { copy, type Lang } from '../i18n'
 import { shot } from '../data/shots'
-import { platforms } from '../data/platforms'
-import { PUBLIC, REPO, at, demo, page } from '../data/site'
+import { PUBLIC, at, demo } from '../data/site'
 import Gate from './Gate.svelte'
-import Logo from './Logo.astro'
+import Icon from './Icon.astro'
+import InstallBox from './InstallBox.astro'
 import Shot from './Shot.astro'
 
 const { lang } = Astro.props as { lang: Lang }
@@ -12,110 +17,41 @@ const t = copy(lang)
 const home = shot('home', lang)
 ---
 
-<header>
-  <a class="home" href={page(lang)} aria-label="Gapura"><Logo /></a>
-  <nav aria-label={t.nav.label}>
-    <a class="extra" href="#compare">{t.nav.compare}</a>
-    <a class="extra" href="#install">{t.nav.install}</a>
-    <a href={REPO}>{t.nav.source}</a>
-    <a href={page(other(lang))} hreflang={other(lang)} lang={other(lang)}><span class="long">{t.nav.other}</span><span class="short" aria-hidden="true">{other(lang).toUpperCase()}</span></a>
-  </nav>
-</header>
-
-<main id="content">
-  <section class="hero" data-hero style={`--ratio: ${home ? home.width / home.height : 1.6}`}>
-    <div class="stage">
-      <div class="words">
-        <h1>{t.hero.title.split(/(\S+-\S+)/).map((x, i) => (i % 2 ? <span class="together">{x}</span> : x))}</h1>
-        <p class="say">{t.hero.lead}</p>
-        <p class="acts">
-          <a class="button gold" href={demo(lang)} data-demo>{t.hero.demo}</a>
-          <a class="button" href="#install">{t.hero.install}</a>
-        </p>
-        <p class="runs">
-          <span>{t.platforms.label}</span>
-          {platforms.map((p) => <span class={p.state}><b>{p.name}</b> {t.platforms[p.state]}</span>)}
-        </p>
-        <p class="note">{PUBLIC ? t.hero.note : t.hero.noteSoon}</p>
+<section class="hero" data-hero style={`--ratio: ${home ? home.width / home.height : 1.6}`}>
+  <div class="stage">
+    <div class="walls"><Gate part="walls" /></div>
+    <div class="cloth" aria-hidden="true"><Gate part="cloth" /></div>
+    <div class="words">
+      <h1>{t.hero.title.split(/(\S+-\S+)/).map((x, i) => (i % 2 ? <span class="together">{x}</span> : x))}</h1>
+      <p class="say">{t.hero.lead}</p>
+      <InstallBox lang={lang} />
+      <p class="acts">
+        <a class="button" href={demo(lang)} data-demo>{t.hero.demo} <Icon name="right" size={18} /></a>
+        <span>{PUBLIC ? t.hero.note : t.hero.noteSoon}</span>
+      </p>
+    </div>
+    <div class="view" data-view data-title={t.demo.frame} data-src={at('/demo/')}>
+      <div class="frame">
+        <Shot name="home" lang={lang} class="wide-shot" />
+        <Shot name="phone-home" lang={lang} class="phone-shot" />
       </div>
-      <div class="gate">
-        <div class="cloth" aria-hidden="true"><Gate part="cloth" /></div>
-        <div class="view" data-view data-title={t.demo.frame} data-src={at('/demo/')}>
-          <div class="frame">
-            <Shot name="home" lang={lang} class="wide-shot" />
-            <Shot name="phone-home" lang={lang} class="phone-shot" />
-          </div>
-          <div class="plate" data-plate>
-            <div>
-              <h2>{t.demo.title}</h2>
-              <p>{t.demo.text}</p>
-            </div>
-            <a class="button gold here" href={demo(lang)} data-demo>{t.demo.use}</a>
-            <a class="button gold full" href={demo(lang)}>{t.demo.full}</a>
-          </div>
-        </div>
-        <div class="walls"><Gate part="walls" /></div>
+      <div class="plate" data-plate>
+        <h2>{t.demo.title}</h2>
+        <p class="places">
+          <span class="sr">{t.demo.straight}</span>
+          {t.demo.places.map((p) => <a href={demo(lang, p.path)} data-demo={p.path}>{p.label}</a>)}
+        </p>
+        <a class="button here" href={demo(lang)} data-demo>{t.demo.use}</a>
+        <a class="button full" href={demo(lang)}>{t.demo.full}</a>
       </div>
     </div>
-  </section>
-  <p class="wrap places">
-    <span>{t.demo.straight}</span>
-    {t.demo.places.map((p) => <a href={demo(lang, p.path)} data-demo={p.path}>{p.label}</a>)}
-    <a class="whole" href={demo(lang)}>{t.demo.full}</a>
-  </p>
-  <slot />
-</main>
+  </div>
+</section>
 
 <style>
-  header {
-    position: absolute;
-    z-index: 5;
-    inset: 0 0 auto;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    height: 76px;
-    padding-top: 21px;
-    padding-inline: var(--side);
-  }
-  header a {
-    text-decoration: none;
-  }
-  nav {
-    display: flex;
-    gap: clamp(18px, 2vw, 32px);
-  }
-  nav a {
-    padding-block: 10px;
-    font-size: var(--small);
-    font-weight: 500;
-    color: var(--ink-2);
-  }
-  nav a:hover {
-    color: var(--ink);
-    text-decoration: underline;
-  }
-
-  .short {
-    display: none;
-  }
-  @media (max-width: 480px) {
-    .long {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    .short {
-      display: inline;
-    }
-  }
-
   h1 {
     font-weight: 700;
-    line-height: 1.02;
+    line-height: 1.04;
     letter-spacing: -0.042em;
   }
   /* "teman-temanmu" is one word. */
@@ -129,26 +65,17 @@ const home = shot('home', lang)
   .acts {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-  }
-  .note,
-  .runs {
+    align-items: center;
+    gap: 8px 20px;
     font-size: var(--small);
     color: var(--ink-3);
   }
-  .runs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 18px;
+  .acts .button {
+    gap: 10px;
+    min-height: 48px;
   }
-  .runs > span:first-child {
-    margin-right: -10px;
-  }
-  .runs b {
-    font-weight: 600;
-  }
-  .runs .works {
-    color: var(--ink);
+  .stage {
+    position: relative;
   }
   .frame :global(.waiting) {
     opacity: 0;
@@ -156,9 +83,11 @@ const home = shot('home', lang)
   .frame {
     position: relative;
     overflow: clip;
-    border-radius: var(--r-panel);
+    border-radius: var(--r-card);
     background: var(--bg);
-    box-shadow: 0 0 0 1px var(--line);
+    box-shadow:
+      0 0 0 1px var(--cut),
+      0 24px 60px -24px rgb(0 0 0 / 0.45);
   }
   .frame :global(iframe) {
     position: absolute;
@@ -167,19 +96,36 @@ const home = shot('home', lang)
     height: 100%;
     border: 0;
   }
-  .plate h2 {
-    font-size: var(--h3);
-    letter-spacing: -0.018em;
-    line-height: 1.25;
+  .plate {
+    display: flex;
+    align-items: center;
+    gap: 12px 24px;
   }
+  .plate h2 {
+    margin-right: auto;
+    font-size: 1.125rem;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+  .places {
+    display: flex;
+    gap: 4px 20px;
+    font-size: var(--small);
+  }
+  .places a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   .walls {
+    position: absolute;
     pointer-events: none;
   }
-  .walls :global(svg.left),
-  .walls :global(svg.right) {
+  .walls :global(svg) {
     top: auto;
     bottom: 0;
-    height: var(--wall);
+    height: 100%;
     max-width: none;
   }
   .walls :global(svg.right) {
@@ -189,11 +135,8 @@ const home = shot('home', lang)
     right: calc(50% + var(--open));
   }
   .walls :global(path) {
-    vector-effect: non-scaling-stroke;
-  }
-  /* On a page this quiet the stone may stand out more than behind a form. */
-  .walls :global(path) {
     stroke: var(--cut);
+    vector-effect: non-scaling-stroke;
   }
   .walls :global(.wall) {
     fill: var(--stone);
@@ -202,179 +145,146 @@ const home = shot('home', lang)
   .walls :global(.course) {
     fill: var(--carved);
   }
-
-  .places {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 6px 22px;
-    padding-top: 28px;
-    font-size: var(--small);
-    color: var(--ink-3);
+  .view {
+    position: relative;
+    z-index: 3;
   }
-  .whole {
-    margin-left: auto;
+  .words {
+    position: relative;
+    z-index: 2;
+  }
+  .cloth {
+    position: absolute;
+    z-index: 2;
+    top: var(--beam);
   }
 
-  /* On a phone, and when the page is zoomed: words first, then the gate with the panel in it. */
+  /* On a phone, and when the page is zoomed: words first, then the gate, with the panel in front of it. */
   @media (max-width: 999px), (max-height: 659px) {
-    .extra,
-    .here,
     .hero :global(.wide-shot),
-    .whole {
+    .here,
+    .places {
       display: none;
+    }
+    .cloth {
+      inset-inline: 0;
+      height: 52px;
+      clip-path: polygon(0 0, 100% 0, 100% 34%, 84% 34%, 84% 67%, 68% 67%, 68% 100%, 32% 100%, 32% 67%, 16% 67%, 16% 34%, 0 34%);
     }
     .words {
       display: grid;
-      gap: 24px;
-      padding: 124px var(--side) 36px;
+      gap: 20px;
+      max-width: calc(640px + 2 * var(--side));
+      margin-inline: auto;
+      padding: calc(var(--beam) + 80px) var(--side) 0;
     }
     h1 {
-      font-size: clamp(1.875rem, 9.9vw, 4rem);
+      font-size: clamp(1.875rem, 9.4vw, 3.75rem);
     }
-    .say {
-      max-width: 36em;
-    }
-    .acts {
-      margin-top: 8px;
-    }
-    .gate {
-      --shot: min(60vw, 330px);
-      --open: calc(var(--shot) / 2 + 16px);
-      --wall: 100%;
-      position: relative;
-      padding-top: 150px;
-      overflow: clip;
-    }
-    .cloth {
-      position: absolute;
-      inset: 0 calc(50% - var(--open)) auto;
-      height: 126px;
-      clip-path: polygon(0 0, 100% 0, 100% 62%, 88% 62%, 88% 81%, 76% 81%, 76% 100%, 24% 100%, 24% 81%, 12% 81%, 12% 62%, 0 62%);
+    .view {
+      --shot: min(58vw, 300px);
+      display: grid;
+      justify-items: center;
+      gap: 24px;
+      margin-top: 132px;
+      padding-inline: var(--side);
     }
     .frame {
-      position: relative;
       width: var(--shot);
-      margin: 0 auto;
-      border-radius: 22px;
-    }
-    .walls {
-      position: absolute;
-      inset: 0 0 var(--plate, 0);
+      border-radius: 24px;
     }
     .plate {
-      position: relative;
-      z-index: 1;
-      display: grid;
-      justify-items: start;
-      gap: 14px;
-      padding: 32px var(--side) 8px;
-      border-top: 1px solid var(--line);
-      background: var(--bg);
+      flex-direction: column;
+      text-align: center;
+      height: 100px;
     }
-    .plate p {
-      margin-top: 10px;
-      max-width: 52ch;
-      color: var(--ink-2);
+    .plate h2 {
+      margin: 0;
+    }
+    .walls {
+      --shot: min(58vw, 300px);
+      --open: calc(var(--shot) / 2 + 10px);
+      inset: auto 0 124px;
+      height: calc(var(--shot) * 2.164 + 84px);
+      overflow: clip;
     }
   }
 
-  /* You stand in the gate. */
   @media (min-width: 1000px) and (min-height: 660px) {
     .full,
     .hero :global(.phone-shot) {
       display: none;
     }
     .hero {
-      --ajar: clamp(372px, 29.5vw, 600px);
-      --bar: 92px;
-      --shot: min(100vw - 176px, (100svh - 64px - var(--bar)) * var(--ratio), 1520px);
+      --ajar: clamp(410px, 31vw, 640px);
+      --bar: 84px;
+      --shot: min(100vw - 2 * var(--side), (100svh - 44px - var(--bar)) * var(--ratio), 1560px);
       --high: calc(var(--shot) / var(--ratio) + var(--bar));
-      --peek: 80svh;
+      --above: calc((100svh - var(--high)) / 2 + 8px);
       --open: var(--ajar);
-      --wall: calc(100% - 76px);
-    }
-    /* The beam the cloth hangs from. */
-    header {
-      border-bottom: 1px solid var(--line);
-      background: var(--bg);
+      --cloth: 12.5svh;
     }
     .stage {
-      position: relative;
       overflow: clip;
+      border-bottom: 1px solid var(--line);
+    }
+    .walls {
+      inset: var(--beam) 0 auto;
+      height: calc(100svh - var(--beam));
+    }
+    .cloth {
+      left: calc(50% - var(--ajar));
+      width: calc(2 * var(--ajar));
+      height: var(--cloth);
+      clip-path: polygon(0 0, 100% 0, 100% 52%, 87.5% 52%, 87.5% 76%, 75% 76%, 75% 100%, 25% 100%, 25% 76%, 12.5% 76%, 12.5% 52%, 0 52%);
     }
     .words {
-      position: relative;
-      z-index: 3;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: clamp(16px, 2.6svh, 28px);
-      width: calc(2 * var(--ajar) - 48px);
-      height: var(--peek);
+      gap: clamp(14px, 2.4svh, 28px);
+      width: min(2 * var(--ajar) - 48px, 900px);
+      height: 100svh;
       margin-inline: auto;
-      padding-top: calc(76px + 13.5svh);
+      padding-block: calc(var(--beam) + var(--cloth)) 12px;
       text-align: center;
     }
     h1 {
-      font-size: min(4.1vw, 5.8svh, 4.75rem);
-      line-height: 1.06;
-    }
-    .runs {
-      justify-content: center;
+      font-size: min(4.2vw, 6.6svh, 4.75rem);
+      text-wrap: balance;
     }
     .say {
-      max-width: 34em;
-      font-size: clamp(1.0625rem, 1.35vw, 1.3125rem);
+      max-width: 36em;
+      font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
       line-height: 1.5;
     }
-    .cloth {
-      position: absolute;
-      top: 76px;
-      left: calc(50% - var(--ajar));
-      width: calc(2 * var(--ajar));
-      height: 13.5svh;
-      clip-path: polygon(0 0, 100% 0, 100% 52%, 87.5% 52%, 87.5% 76%, 75% 76%, 75% 100%, 25% 100%, 25% 76%, 12.5% 76%, 12.5% 52%, 0 52%);
-    }
-    .walls {
-      position: absolute;
-      inset: 0 0 auto;
-      height: 100svh;
+    .acts {
+      justify-content: center;
     }
     .view {
-      position: relative;
-      z-index: 3;
       width: var(--shot);
-      margin-inline: auto;
+      margin: 40px auto 0;
     }
     .frame {
       height: calc(var(--high) - var(--bar));
     }
-    /* The threshold of the gate. */
     .plate {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 32px;
       height: var(--bar);
-      padding-top: 16px;
-    }
-    .plate p {
-      font-size: var(--small);
-      color: var(--ink-2);
+      padding-top: 8px;
     }
   }
 
+  /* Without scroll-driven animations, or without motion, the picture simply stands below the foot of the gate. */
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       @media (min-width: 1000px) and (min-height: 660px) {
-        /* Scrolling lifts the words away, parts the walls and leaves the panel standing between them. */
         .hero {
-          height: 240svh;
-          view-timeline: --gate;
           --open: calc(var(--shot) / 2 + 28px);
           --part: calc(var(--open) - var(--ajar));
+          --hold: 14svh;
+          height: calc(200svh - var(--above) + var(--hold));
+          view-timeline: --gate;
         }
         .stage {
           position: sticky;
@@ -383,22 +293,18 @@ const home = shot('home', lang)
         }
         .view {
           position: absolute;
-          z-index: auto;
-          top: calc((100svh - var(--high)) / 2);
+          top: var(--above);
           left: calc(50% - var(--shot) / 2);
+          margin: 0;
         }
+        /* Words and picture cover the same distance, so they keep the one between them. */
         .words,
         .cloth,
         .view,
         .walls :global(svg) {
-          animation-timing-function: linear;
-          animation-fill-mode: both;
+          animation: leave linear both;
           animation-timeline: --gate;
-          animation-range: contain 0% contain 72%;
-        }
-        .words,
-        .cloth {
-          animation-name: leave;
+          animation-range: contain 0% contain calc(100% - var(--hold));
         }
         .view {
           animation-name: rise;
@@ -411,75 +317,42 @@ const home = shot('home', lang)
         }
       }
       @media (max-width: 999px), (max-height: 659px) {
-        .gate {
+        .view {
           view-timeline: --gate;
         }
-        .frame,
-        .cloth,
+        .stage {
+          timeline-scope: --gate;
+        }
         .walls :global(svg) {
-          animation-timing-function: linear;
-          animation-fill-mode: both;
+          --part: calc(var(--open) - 10px);
+          animation: part-right linear both;
           animation-timeline: --gate;
-          animation-range: cover 18% cover 50%;
-        }
-        .frame {
-          animation-name: ajar-view;
-        }
-        .cloth {
-          animation-name: ajar-cloth;
-        }
-        .walls :global(svg.right) {
-          animation-name: ajar-right;
+          animation-range: entry 15% cover 48%;
         }
         .walls :global(svg.left) {
-          animation-name: ajar-left;
+          animation-name: part-left;
         }
       }
     }
   }
   @keyframes leave {
     to {
-      translate: 0 -100svh;
+      translate: 0 calc(var(--above) - 100svh);
     }
   }
   @keyframes rise {
     from {
-      translate: 0 calc(var(--peek) - (100svh - var(--high)) / 2);
+      translate: 0 calc(100svh - var(--above));
     }
   }
   @keyframes part-right {
-    0%,
-    12% {
+    from {
       translate: calc(-1 * var(--part));
     }
   }
   @keyframes part-left {
-    0%,
-    12% {
+    from {
       translate: var(--part);
-    }
-  }
-  @keyframes ajar-right {
-    from {
-      translate: calc(24px - var(--open));
-    }
-  }
-  @keyframes ajar-view {
-    from {
-      clip-path: inset(0 calc(var(--shot) / 2 - 24px));
-    }
-    to {
-      clip-path: inset(-1px round 22px);
-    }
-  }
-  @keyframes ajar-cloth {
-    from {
-      clip-path: polygon(calc(50% - 24px) 0, calc(50% + 24px) 0, calc(50% + 24px) 62%, calc(50% + 24px) 62%, calc(50% + 24px) 81%, calc(50% + 12px) 81%, calc(50% + 12px) 100%, calc(50% - 12px) 100%, calc(50% - 12px) 81%, calc(50% - 24px) 81%, calc(50% - 24px) 62%, calc(50% - 24px) 62%);
-    }
-  }
-  @keyframes ajar-left {
-    from {
-      translate: calc(var(--open) - 24px);
     }
   }
 </style>

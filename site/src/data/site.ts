@@ -8,7 +8,9 @@ export const PUBLIC = process.env.SITE_PUBLIC === '1'
 const base = import.meta.env.BASE_URL
 /** An address inside this site, wherever it is hosted. */
 export const at = (path: string) => `${base.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
-export const page = (lang: 'en' | 'id') => at(lang === 'en' ? '/' : '/id/')
+/** `path` inside a language, such as 'compare/'. */
+export const page = (lang: 'en' | 'id', path = '') => at(`${lang === 'en' ? '/' : '/id/'}${path}`)
+export const compare = (lang: 'en' | 'id') => page(lang, 'compare/')
 export const demo = (lang: 'en' | 'id', open?: string) =>
   at(`/demo/?lang=${lang}${open ? `&open=${encodeURIComponent(open)}` : ''}`)
 /** A file of the repository, as people read it. */

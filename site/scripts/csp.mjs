@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
-for (const file of ['index.html', 'id/index.html', '404.html']) {
+for (const file of ['index.html', 'id/index.html', 'compare/index.html', 'id/compare/index.html', '404.html']) {
   const html = readFileSync(dist + file, 'utf8')
   const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)]
   const hashes = new Set(inline.map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`))

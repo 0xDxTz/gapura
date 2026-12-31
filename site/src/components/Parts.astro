@@ -12,7 +12,7 @@ const highest = Math.max(...others)
   <div class="wrap ground">
     <div class="head">
       <h2>{t.title(Math.min(...others), highest)}</h2>
-      <p class="lead" set:html={rich(t.lead)} />
+      <p class="lead" set:html={rich(t.lead, lang)} />
     </div>
     {t.stacks.map((s, i) => (
       <div class:list={['stack', { own: i === 0, tower: s.parts.length === highest }]}>
@@ -26,7 +26,7 @@ const highest = Math.max(...others)
             ))}
           </ul>
         </div>
-        <p class="note" set:html={rich(s.note)} />
+        <p class="note" set:html={rich(s.note, lang)} />
       </div>
     ))}
   </div>
@@ -41,6 +41,7 @@ const highest = Math.max(...others)
     gap: 56px;
   }
   .head {
+    grid-template-columns: none;
     margin: 0;
   }
   h3 {

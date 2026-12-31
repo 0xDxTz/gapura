@@ -1,0 +1,50 @@
+---
+/** What a server is doing, with the shapes of web/src/lib/ui/StateBadge.svelte: never colour alone. */
+interface Props { is: 'running' | 'busy' | 'sleeping'; class?: string }
+const { is, class: extra } = Astro.props
+---
+
+<span class:list={['state', is, extra]}>
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+    {is === 'running' && <circle cx="6" cy="6" r="4.5" class="fill" />}
+    {is === 'busy' && <><circle cx="6" cy="6" r="4.5" opacity=".3" /><path d="M6 1.5A4.5 4.5 0 0 1 10.5 6" /></>}
+    {is === 'sleeping' && <path class="fill" d="M10.9 7.6A5 5 0 1 1 4.6 1.1 4 4 0 0 0 10.9 7.6z" />}
+  </svg>
+  <slot />
+</span>
+
+<style>
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  .fill {
+    fill: currentColor;
+    stroke: none;
+  }
+  .running {
+    color: var(--ok);
+  }
+  .busy {
+    color: var(--warn);
+  }
+  .sleeping {
+    color: var(--idle);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .busy svg {
+      animation: spin 1.1s linear infinite;
+    }
+  }
+</style>

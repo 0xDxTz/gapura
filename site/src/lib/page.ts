@@ -1,68 +1,87 @@
+import { chosen } from './common'
 import './cloth'
+import './console'
 
-/** Everything the page does by itself: theme, copying, the demo in place, and in cloth.ts the emblem. */
+/** The front page: what moves and when, the steps, and the demo in place. */
 
-type Mock = { prefer(choice: { lang?: string; theme?: string }): void }
 const root = document.documentElement
 const lang = root.lang
-let frame: HTMLIFrameElement | undefined
+const roomy = matchMedia('(min-width: 1000px) and (min-height: 660px)')
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
 
-// --- Theme ----------------------------------------------------------------
-const themes = document.querySelector<HTMLElement>('[data-themes]')
-const chosen = () => root.dataset.theme ?? 'system'
-
-/** <picture> only knows the theme of the system, so a choice is written into its sources. */
-function pictures() {
-  for (const source of document.querySelectorAll<HTMLSourceElement>('[data-scheme]')) {
-    source.media = { system: '(prefers-color-scheme: dark)', dark: 'all', light: 'not all' }[chosen()]!
-  }
-}
-if (chosen() !== 'system') pictures()
-
-if (themes) {
-  const input = themes.querySelector<HTMLInputElement>(`[value=${chosen()}]`)
-  if (input) input.checked = true
-  themes.addEventListener('change', (event) => {
-    const theme = (event.target as HTMLInputElement).value
-    if (theme === 'system') delete root.dataset.theme
-    else root.dataset.theme = theme
-    try {
-      localStorage.setItem('site.theme', theme) // "gapura." belongs to the demo, which shares our storage
-    } catch {
-      // Applies to this visit only.
+// --- Motion ---------------------------------------------------------------
+// A scene moves only while it is on screen; CSS holds it otherwise.
+const scenes = new IntersectionObserver(
+  (entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const scene = (target as HTMLElement).dataset
+      if (isIntersecting) scene.live = scene.seen = ''
+      else delete scene.live
     }
-    pictures()
-    ;(frame?.contentWindow as { gapuraMock?: Mock } | null)?.gapuraMock?.prefer({ theme })
+  },
+  { threshold: 0.2 },
+)
+for (const scene of document.querySelectorAll('[data-scene]')) scenes.observe(scene)
+
+const pauses = document.querySelectorAll<HTMLButtonElement>('[data-pause]')
+const names = [pauses[0]!.ariaLabel!, pauses[0]!.dataset.play!]
+for (const button of pauses) {
+  button.addEventListener('click', () => {
+    const still = root.classList.toggle('still')
+    for (const other of pauses) other.ariaLabel = other.title = names[Number(still)]!
   })
 }
 
-// --- Copy -----------------------------------------------------------------
-for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-  const label = button.textContent
-  let timer = 0
-  button.setAttribute('aria-live', 'polite')
-  button.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(button.dataset.copy!)
-      button.textContent = button.dataset.done!
-      clearTimeout(timer)
-      timer = window.setTimeout(() => (button.textContent = label), 2000)
-    } catch {
-      // No permission, or no https: select it, so that a key press copies it.
-      getSelection()?.selectAllChildren(button.parentElement!.querySelector('code')!)
-    }
+// --- Install --------------------------------------------------------------
+// Both boxes show the same system, and so does the terminal of the first step.
+const systems = document.querySelectorAll<HTMLInputElement>('[data-install] input')
+for (const input of systems) {
+  input.addEventListener('change', () => {
+    root.dataset.os = input.value
+    for (const other of systems) if (other.value === input.value) other.checked = true
   })
+}
+
+// --- Steps ----------------------------------------------------------------
+const steps = document.querySelector<HTMLElement>('[data-steps]')!
+const step = [...steps.querySelectorAll<HTMLInputElement>('input')]
+if (!calm.matches) {
+  steps.dataset.auto = ''
+  steps.addEventListener('animationend', (event) => {
+    if (!(event.target as HTMLElement).matches('[data-line]')) return
+    const next = step[step.findIndex((x) => x.checked) + 1]
+    if (next) next.checked = true
+    else delete steps.dataset.auto
+  })
+  // Whoever chooses a step stays there.
+  steps.addEventListener('change', () => delete steps.dataset.auto)
+}
+
+// --- Sleep ----------------------------------------------------------------
+// Awake at first, so that one can watch them fall asleep. A click before that wins.
+const sleep = document.querySelector<HTMLElement>('[data-sleep]')!
+const asleep = sleep.querySelector('input')!
+if (!calm.matches) {
+  asleep.checked = false
+  let touched = false
+  asleep.addEventListener('change', () => (touched = true))
+  new IntersectionObserver(
+    ([entry], watch) => {
+      if (!entry!.isIntersecting) return
+      watch.disconnect()
+      setTimeout(() => touched || (asleep.checked = true), 1400)
+    },
+    { threshold: 0.7 },
+  ).observe(sleep)
 }
 
 // --- Demo -----------------------------------------------------------------
 const view = document.querySelector<HTMLElement>('[data-view]')!
 const hero = document.querySelector<HTMLElement>('[data-hero]')!
-const roomy = matchMedia('(min-width: 1000px) and (min-height: 660px)')
-const calm = matchMedia('(prefers-reduced-motion: reduce)')
+let frame: HTMLIFrameElement | undefined
 
 function run(open = '/') {
-  const query = new URLSearchParams({ lang, theme: chosen(), open })
-  const src = `${view.dataset.src}?${query}`
+  const src = `${view.dataset.src}?${new URLSearchParams({ lang, theme: chosen(), open })}`
   if (frame) frame.src = src
   else {
     frame = document.createElement('iframe')
@@ -80,7 +99,7 @@ function run(open = '/') {
     })
     setTimeout(show, 6000)
     stand.append(frame)
-    view.querySelector('[data-plate] [data-demo]')!.remove()
+    view.querySelector('.here')!.remove()
   }
   // Where the gate stands open: the end of the hero, or the frame itself when nothing moves.
   const moves = getComputedStyle(hero.firstElementChild!).position === 'sticky'

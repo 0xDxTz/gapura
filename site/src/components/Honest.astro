@@ -1,0 +1,123 @@
+---
+import { compare, repo } from '../data/site'
+import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
+import Icon from './Icon.astro'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).honest
+---
+
+<section class="block" id="status">
+  <div class="wrap two">
+    <div class="text">
+      <h2>{t.title}</h2>
+      <p class="lead" set:html={rich(t.lead, lang)} />
+      <p class="lead" set:html={rich(t.instead, lang)} />
+    </div>
+    <div>
+      <table>
+        <thead><tr>{t.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+        <tbody>
+          {t.rows.map(([system, games, safe], i) => (
+            <tr>
+              <th scope="row">{system}</th>
+              <td>{games}</td>
+              <td class:list={[i === 0 ? 'yes' : 'no']}>{safe}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="links">
+        <a href={compare(lang)}>{t.compare}<Icon name="right" size={16} /></a>
+        <a href={repo('docs/status.md')}>{t.status}<Icon name="right" size={16} /></a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px clamp(32px, 6vw, 96px);
+    align-items: end;
+  }
+  .text {
+    display: grid;
+    gap: 16px;
+  }
+  h2 {
+    max-width: 14ch;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  th,
+  td {
+    padding: 16px 16px 16px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: baseline;
+  }
+  thead th {
+    padding-top: 0;
+    font-size: var(--small);
+    font-weight: 500;
+    color: var(--ink-2);
+    vertical-align: bottom;
+  }
+  tbody th {
+    font-size: var(--h3);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.018em;
+  }
+  .yes {
+    color: var(--ok);
+    font-weight: 600;
+  }
+  .no {
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+    margin-top: 14px;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .links :global(svg) {
+    transition: transform var(--calm) var(--ease);
+  }
+  .links a:hover :global(svg) {
+    transform: translateX(4px);
+  }
+  @media (max-width: 480px) {
+    table {
+      font-size: 0.9375rem;
+    }
+    th,
+    td {
+      padding-right: 10px;
+    }
+    tbody th {
+      font-size: 1.0625rem;
+    }
+  }
+  @media (min-width: 960px) {
+    .two {
+      grid-template-columns: 5fr 7fr;
+    }
+  }
+</style>

@@ -1,0 +1,225 @@
+---
+/**
+ * One command for each system. The switch is made of radio buttons, so it works
+ * with the keyboard and without JavaScript; the script below only chooses the
+ * visitor's own system, before the box is painted. All commands lie on top of
+ * each other, so nothing moves when one is chosen. `guided`: with the steps.
+ */
+import { RELEASES } from '../data/site'
+import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
+import Icon from './Icon.astro'
+interface Props { lang: Lang; guided?: boolean }
+const { lang, guided = false } = Astro.props
+const t = copy(lang).install
+const get = `curl -fsSL ${RELEASES}/install.sh | sh`
+const ways = [
+  { id: 'windows', name: 'Windows', code: `irm ${RELEASES}/install.ps1 | iex` },
+  { id: 'mac', name: 'macOS', code: get },
+  { id: 'linux', name: 'Linux', code: get },
+  { id: 'docker', name: 'Docker', code: 'curl -fsSLO https://raw.githubusercontent.com/0xDxTz/gapura/main/packaging/docker/compose.yaml\nGAPURA_PUBLIC_HOST=192.168.1.20 docker compose up -d' },
+] as const
+const group = guided ? 'system-guided' : 'system'
+
+/** Lines may break at spaces and after slashes, but not inside a name. */
+const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const pieces = (code: string) =>
+  code
+    .split('\n')
+    .map((line) => line.split(' ').map((word) => word.split(/(?<=\/)/).map((x) => `<span>${escape(x)}</span>`).join('<wbr>')).join(' '))
+    .map((line) => `<span class="line">${line}</span>`)
+    .join('\n')
+---
+
+<div class:list={['install', { guided }]} data-install>
+  <fieldset>
+    <legend class="sr">{t.label}</legend>
+    {ways.map((w, i) => <label><input type="radio" name={group} value={w.id} checked={i === 0} />{w.name}</label>)}
+  </fieldset>
+  <div class="ways">
+    {ways.map((w) => (
+      <div class="way" data-of={w.id}>
+        {guided && <ol>{t.ways[w.id].steps.map((x) => <li><span set:html={rich(x, lang)} /></li>)}</ol>}
+        <div class="command">
+          <pre><code set:html={pieces(w.code)} /></pre>
+          <button type="button" class="needs-js" data-copy={w.code} data-done={t.copied} aria-label={`${t.copy}, ${w.name}`}><Icon name="copy" class="idle" /><Icon name="check" class="done" /></button>
+        </div>
+        <p set:html={rich(guided ? t.ways[w.id].after : t.ways[w.id].note, lang)} />
+      </div>
+    ))}
+  </div>
+</div>
+<script is:inline>
+  // Android says "Linux" too, and nobody hosts on a phone: there the first one stays.
+  (function () {
+    var ua = navigator.userAgent
+    var os = /Windows/.test(ua) ? 'windows' : /Macintosh/.test(ua) ? 'mac' : /Linux|X11/.test(ua) && !/Android/.test(ua) ? 'linux' : ''
+    if (!os) return
+    document.documentElement.dataset.os = os
+    var all = document.querySelectorAll('[data-install] input[value=' + os + ']')
+    all[all.length - 1].checked = true
+  })()
+</script>
+
+<style>
+  .install {
+    width: 100%;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    text-align: left;
+  }
+  fieldset {
+    display: flex;
+    gap: 4px;
+    padding: 6px 6px 0;
+  }
+  label {
+    position: relative;
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-height: 44px;
+    border-radius: var(--r-control);
+    font-size: var(--small);
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  label:hover {
+    color: var(--ink);
+  }
+  label:has(:checked) {
+    background: var(--press);
+    color: var(--ink);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--gold-ink);
+    outline-offset: 2px;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ways {
+    display: grid;
+  }
+  .way {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 10px;
+    padding: 12px 18px 16px;
+    visibility: hidden;
+  }
+  .install:has([value='windows']:checked) [data-of='windows'],
+  .install:has([value='mac']:checked) [data-of='mac'],
+  .install:has([value='linux']:checked) [data-of='linux'],
+  .install:has([value='docker']:checked) [data-of='docker'] {
+    visibility: visible;
+  }
+  .command {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 5px 5px 5px 16px;
+    border-radius: var(--r-control);
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  pre {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+  pre :global(span:not(.line)) {
+    white-space: nowrap;
+  }
+  button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-small);
+    background: var(--gold);
+    color: var(--on-gold);
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--gold-hover);
+  }
+  button :global(svg) {
+    grid-area: 1 / 1;
+    transition:
+      opacity var(--calm),
+      transform var(--calm) var(--ease);
+  }
+  button :global(.done),
+  button:global([data-copied]) :global(.idle) {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  button:global([data-copied]) :global(.done) {
+    opacity: 1;
+    transform: none;
+  }
+  p {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  ol {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    align-items: baseline;
+    padding-block: 9px;
+    border-bottom: 1px solid var(--line);
+    font-size: 1rem;
+    line-height: 1.45;
+    counter-increment: step;
+  }
+  li:last-child {
+    border: 0;
+  }
+  li::before {
+    content: counter(step);
+    font-weight: 650;
+    color: var(--ink-3);
+  }
+  @media (max-width: 639px) {
+    /* The commands differ too much in length here; each gets the height it needs. */
+    .way {
+      display: none;
+      padding-inline: 12px;
+    }
+    .install:has([value='windows']:checked) [data-of='windows'],
+    .install:has([value='mac']:checked) [data-of='mac'],
+    .install:has([value='linux']:checked) [data-of='linux'],
+    .install:has([value='docker']:checked) [data-of='docker'] {
+      display: grid;
+    }
+    .command {
+      padding-left: 12px;
+    }
+    label {
+      font-size: 0.875rem;
+    }
+  }
+</style>

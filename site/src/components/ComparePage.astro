@@ -1,0 +1,63 @@
+---
+/** Everything for whoever wants to know exactly: the other panels, the numbers, the parts. */
+import { copy, type Lang } from '../i18n'
+import Base from '../layouts/Base.astro'
+import Compare from './Compare.astro'
+import Footer from './Footer.astro'
+import Header from './Header.astro'
+import Home from './Home.astro'
+import Measured from './Measured.astro'
+import Moving from './Moving.astro'
+import Parts from './Parts.astro'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang)
+---
+
+<Base lang={lang} path="compare/" title={t.comparePage.title} description={t.comparePage.description}>
+  <Header lang={lang} path="compare/" />
+  <main id="content">
+    <div class="wrap top">
+      <h1>{t.compare.title}</h1>
+      <p class="lead">{t.comparePage.lead}</p>
+      <nav aria-label={t.comparePage.contents}>
+        {t.comparePage.links.map(([id, name]) => <a href={`#${id}`}>{name}</a>)}
+      </nav>
+    </div>
+    <Compare lang={lang} />
+    <Measured lang={lang} />
+    <Parts lang={lang} />
+    <Home lang={lang} />
+    <Moving lang={lang} />
+  </main>
+  <Footer lang={lang} path="compare/" />
+</Base>
+
+<script>
+  import '../lib/common'
+</script>
+
+<style>
+  .top {
+    display: grid;
+    gap: 20px;
+    padding-block: calc(var(--beam) + var(--space) * 0.7) 24px;
+  }
+  h1 {
+    max-width: 18ch;
+    font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4rem);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.042em;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    font-size: var(--small);
+  }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+</style>

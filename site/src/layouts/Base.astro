@@ -4,20 +4,21 @@ import sans from '../generated/plus-jakarta-sans.woff2?url'
 import favicon from '../../../web/public/favicon.svg?url'
 import { LANGS, copy, type Lang } from '../i18n'
 import { operatingSystem, systems } from '../data/platforms'
-import { PUBLIC, REPO, at, page } from '../data/site'
+import { PUBLIC, REPO, at, compare, page } from '../data/site'
 
-interface Props { lang: Lang; title?: string; plain?: boolean }
-const { lang, title, plain = false } = Astro.props
+/** `path`: the page inside its language. `plain`: only for people who are here already. */
+interface Props { lang: Lang; path?: string; title?: string; description?: string; plain?: boolean }
+const { lang, path = '', title, plain = false } = Astro.props
 const t = copy(lang)
-const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href : null)
-const description = t.meta.description(systems(lang))
-const canonical = plain ? null : absolute(page(lang))
+const absolute = (to: string) => (Astro.site ? new URL(to, Astro.site).href : null)
+const description = Astro.props.description ?? t.meta.description(systems(lang))
+const canonical = plain ? null : absolute(page(lang, path))
 const social = absolute(at(`social-${lang}.png`))
 const app = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Gapura',
-  description,
+  description: t.meta.description(systems(lang)),
   applicationCategory: 'UtilitiesApplication',
   operatingSystem,
   license: 'https://spdx.org/licenses/MIT.html',
@@ -25,7 +26,7 @@ const app = {
   sameAs: REPO,
   inLanguage: [...LANGS],
   offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
-  ...(canonical && { url: canonical }),
+  ...(canonical && { url: absolute(page(lang)) }),
 }
 ---
 
@@ -42,8 +43,8 @@ const app = {
     <link rel="icon" href={favicon} type="image/svg+xml" />
     <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
     {canonical && <link rel="canonical" href={canonical} />}
-    {canonical && LANGS.map((l) => <link rel="alternate" hreflang={l} href={absolute(page(l))} />)}
-    {canonical && <link rel="alternate" hreflang="x-default" href={absolute(page('en'))} />}
+    {canonical && LANGS.map((l) => <link rel="alternate" hreflang={l} href={absolute(page(l, path))} />)}
+    {canonical && <link rel="alternate" hreflang="x-default" href={absolute(page('en', path))} />}
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title ?? t.meta.title} />
     <meta property="og:description" content={description} />
@@ -57,6 +58,12 @@ const app = {
         <meta property="og:image:alt" content={t.meta.social.join(' ')} />
         <meta name="twitter:card" content="summary_large_image" />
       </Fragment>
+    )}
+    {!plain && !path && (
+      <script is:inline define:vars={{ to: compare(lang) }}>
+        // Sections that have moved to a page of their own.
+        if (/^#(compare|parts|home-node|moving)$/.test(location.hash)) location.replace(to + location.hash)
+      </script>
     )}
     <script is:inline>
       // Before the first paint, so a chosen theme never flashes.

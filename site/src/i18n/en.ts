@@ -1,257 +1,162 @@
 /**
  * Every word on the English page. Strings may contain `code`, [links](address)
- * and **bold**; addresses that start with "repo:" point into this repository.
+ * and **bold**; "repo:" points into this repository, "compare:" to the page that compares.
  * Facts must match README.md and docs/. Resource numbers live in data/benchmark.json only.
  */
 export const en = {
   lang: 'en',
   name: 'English',
+
   meta: {
     title: 'Gapura: game servers for your friends',
     description: (systems: string) =>
       `Run Minecraft, Terraria, Factorio and other game servers for your friends, on the computer you already have, and look after them in your browser. For ${systems}. Free, open source, first alpha.`,
     social: ['Game servers', 'for your friends,', 'on the computer', 'you already have.'],
   },
+
   skip: 'Skip to the content',
   nav: { label: 'Main', compare: 'Compare', install: 'Install', source: 'Source code', other: 'Bahasa Indonesia' },
 
   hero: {
     title: 'Game servers for your friends, on the computer you already have.',
-    lead: 'Choose Minecraft, Terraria, Valheim or another game, and Gapura installs the server and keeps it running. You look after it on a web page, and your friends can help.',
+    lead: 'Choose a game. Gapura installs the server, keeps it running, and you look after it in your browser.',
     demo: 'Try the live demo',
-    install: 'Install',
-    note: 'Free and open source. This is a first alpha.',
-    noteSoon: 'Preview of a first alpha. It will be free and open source.',
-  },
-
-  platforms: { label: 'Runs on', works: 'with every game', minecraft: 'with Minecraft, new', progress: 'in progress' },
-
-  proof: {
-    title: 'What it asks of your computer',
-    list: (memory: string, disk: string) => [
-      ['One file', `Panel, web page and database are one program. It takes ${disk} on the disk.`],
-      [`${memory} of memory`, 'That is Gapura itself, [measured](#measured) with nobody using it and no game running. Each game needs its own on top.'],
-      ['No Docker', 'On Linux, games run in a sandbox made from what the system has, with the help of the small package `bubblewrap`.'],
-      ['No root', 'It works as your normal user. As root it can isolate games more strongly, if you want that.'],
-      ['Sleeps when empty', 'A Minecraft: Java Edition server can stop when nobody plays, and wake up when [somebody joins](#light).'],
-    ],
-  },
-
-  steps: {
-    title: 'Three steps, and only the first one in a terminal',
-    lead: 'Gapura is a panel: a web page on your own computer with buttons for what you would otherwise type into a terminal.',
-    list: [
-      ['Install Gapura', 'You run [one command](#install). It ends with an address and a code. Open the address in your browser, enter the code, and make your account. If your computer lacks something, the command says so.'],
-      ['Choose a game', 'Give the server a name and press the button. Gapura downloads the game and starts it.'],
-      ['Send your friends the address', 'Whoever is in the same network can join at once. For everyone else, Gapura can ask your router to open the port of the game. Where that is not possible, a small rented server can pass your friends on.'],
-    ],
+    note: 'Free and open source. A first alpha.',
+    noteSoon: 'A preview: the commands work once the repository is public.',
   },
 
   demo: {
     title: 'The real interface, with made-up servers',
-    text: 'Start a server, type into the console, edit a file. The servers and players are invented, and everything happens in your browser.',
     use: 'Use it here',
-    full: 'Open it full page',
+    full: 'Open the demo',
     frame: 'Gapura demo with made-up data',
     straight: 'Go straight to',
     places: [
-      { path: '/servers/survival', label: 'the console' },
-      { path: '/servers/survival/files', label: 'files' },
-      { path: '/servers/survival/addons', label: 'plugins' },
-      { path: '/servers/new', label: 'a new server' },
-      { path: '/admin/nodes', label: 'nodes' },
-      { path: '/status/survival', label: 'the page for players' },
+      { path: '/servers/survival', label: 'Console' },
+      { path: '/servers/survival/files', label: 'Files' },
+      { path: '/servers/survival/addons', label: 'Plugins' },
+      { path: '/servers/new', label: 'New server' },
     ],
   },
 
-  parts: {
-    title: (least: number, most: number) => `One program to run. Panels made for many servers need ${least === most ? least : `${least} to ${most}`} parts.`,
-    lead: 'What has to run on one machine for the panel and its games. For the other three, this is a setup with Docker from their documentation. PufferPanel, like Gapura, is a single program; [more about it below](#compare).',
-    count: (n: number) => (n === 1 ? 'One part' : `${n} parts`),
-    stacks: [
-      {
-        name: 'Gapura',
-        parts: [{ name: 'gapura', what: 'panel, web interface, database and node' }],
-        note: 'It uses systemd, which most Linux systems already run. Without root it also needs the small package `bubblewrap`.',
-      },
-      {
-        name: 'Pelican',
-        parts: [
-          { name: 'Panel', what: 'a container, with SQLite' },
-          { name: 'Wings', what: 'the node' },
-          { name: 'Docker', what: 'for the panel and every game' },
+  install: {
+    label: 'Your system',
+    copy: 'Copy the command',
+    copied: 'Copied',
+    /** `steps` stand only in the last box of the page, `note` in the first. */
+    ways: {
+      windows: {
+        note: 'Paste it into PowerShell. Runs Minecraft and your own programs, not isolated from your files. [What is different](repo:docs/install.md#windows)',
+        steps: [
+          'Open PowerShell from the start menu, not as administrator.',
+          'Paste the command and press Enter.',
+          'Your browser opens with the setup code filled in. Create your account.',
         ],
-        note: 'Its [one-command installer](https://pelican.dev/docs/panel/install) sets all of this up when you add `--wings`. It also runs Traefik, which takes care of HTTPS once you give it a domain.',
+        after: 'When the first game starts, let Windows allow it through the firewall. [More about Windows](repo:docs/install.md#windows)',
       },
-      {
-        name: 'Pterodactyl',
-        parts: [
-          { name: 'Panel', what: 'a container' },
-          { name: 'Redis', what: 'cache, sessions, queue' },
-          { name: 'MariaDB', what: 'or MySQL, the database' },
-          { name: 'Wings', what: 'the node' },
-          { name: 'Docker', what: 'for the panel and every game' },
+      mac: {
+        note: 'Paste it into the Terminal. Runs Minecraft: Java Edition, not isolated from your files. [What is different](repo:docs/install.md#macos)',
+        steps: [
+          'Open the Terminal: press ⌘ and Space, then type its name.',
+          'Paste the command and press Enter. It needs no `sudo`.',
+          'Your browser opens with the setup code filled in. Create your account.',
         ],
-        note: 'Without a container for the panel, [PHP, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements) take its place.',
+        after: 'A Mac that sleeps takes its games along. [More about macOS](repo:docs/install.md#macos)',
       },
-      {
-        name: 'Calagopus',
-        parts: [
-          { name: 'Panel', what: 'a container' },
-          { name: 'Valkey', what: 'cache, sign-in, limits' },
-          { name: 'PostgreSQL', what: 'the database' },
-          { name: 'Wings', what: 'the node' },
-          { name: 'Docker', what: 'for the panel and every game' },
+      linux: {
+        note: 'Runs every game, isolated from your files with the package `bubblewrap`. [Ubuntu needs a profile for it](repo:docs/install.md#normal-user-or-root)',
+        steps: [
+          'Install the package `bubblewrap`, and on Ubuntu [its profile](repo:docs/install.md#normal-user-or-root).',
+          'Paste the command. With `sudo sh` at the end it serves the whole system.',
+          'Open the address it prints, and enter the setup code.',
         ],
-        note: 'In the [all-in-one setup](https://calagopus.com/docs/panel/installation/docker) it recommends for one machine, panel and Wings share a container. Panel and database can also be [installed from packages](https://calagopus.com/docs/panel/installation/pkgmanager); the games still need Docker.',
+        after: 'Needs systemd, on x86-64 or arm64. [More about Linux](repo:docs/install.md#one-machine)',
       },
+      docker: {
+        note: 'For a NAS. Games are not isolated from each other, and an update stops them. [What to know first](repo:docs/install.md#docker-nas-unraid-casaos-and-mac)',
+        steps: [
+          'Put the address of your machine into the second line.',
+          'Run both lines, then `docker compose logs` for the setup code.',
+          'Open port 8420 of that address, and enter the code.',
+        ],
+        after: 'Take the installer where you can: it isolates games better. [More about Docker](repo:docs/install.md#docker-nas-unraid-casaos-and-mac)',
+      },
+    },
+  },
+
+  motion: { pause: 'Pause the animations', play: 'Continue the animations' },
+
+  /** Words of the panel itself, for the pieces of it that the page shows. The same as in web/src/lib/i18n. */
+
+  ui: {
+    running: 'Running', installing: 'Installing', starting: 'Starting', sleeping: 'Sleeping', online: 'Online',
+    setup: 'Set up Gapura', code: 'Setup code', filled: 'filled in', user: 'Username', create: 'Create admin account',
+    choose: 'Choose a game', players: (n: number, max: number) => `${n} of ${max} players`, sendThis: 'Send this', copyMessage: 'Copy message',
+    saved: 'Saved', unsaved: 'Not saved', update: 'Update to', nightly: 'Nightly backup', command: 'Type a command', send: 'Send command',
+    now: 'just now', yesterday: 'yesterday', days: '2 days ago', address: 'Address',
+  },
+
+  steps: {
+    title: 'Three steps, and only the first one in a terminal',
+    list: [
+      ['Install', 'Paste one command, then open the panel in your browser.'],
+      ['Choose a game', 'Name your server. Gapura downloads the game and starts it.'],
+      ['Invite friends', 'Send the message that Gapura wrote for you.'],
     ],
-    source: 'Read in the documentation of Pterodactyl 2.0.0, Pelican 1.0.1 and Calagopus 1.2.11 on 29 December 2026.',
-  },
-
-  measured: {
-    title: (gapura: string) => `${gapura} at rest.`,
-    others: (list: string) => `${list}.`,
-    other: (name: string, value: string, first: boolean) => (first ? `${name} takes ${value}` : `${name}\u00a0${value}`),
-    lead: 'Memory of panel and node on one machine, with nobody using them and no game running. Each was installed as its own documentation describes, on a fresh machine of the same kind. MCSManager, Crafty Controller and PufferPanel were not measured.',
-    own: 'Panel, node, database and web server',
-    docker: 'Docker, unless you run it anyway',
-    dockerShort: 'Docker',
-    total: (value: string) => `${value} with Docker`,
-    behind: (items: string) => `Gapura does not win every row: ${items}.`,
-    behindItem: (metric: string, name: string) => `${metric}, ${name}`,
-    ahead: 'Gapura has the lowest value in every row here.',
-    limitsTitle: 'What this does not say',
-    limits: (pelican: string) => [
-      'Nothing about speed or heavy load, which is what Calagopus [is built for](https://calagopus.com/docs/about/benchmarks), or what a panel adds per running game: we did not measure that. The game itself needs the same memory under all four.',
-      'Docker is extra only if you do not run it already.',
-      'On a machine that is only a node, little is gained: the Wings of Pterodactyl or Pelican alone is about as light as Gapura.',
-      `Without containers for the panel, the other three take much less disk, and Pelican ${pelican} of memory. For Pterodactyl and Calagopus memory hardly changes. Tried once each.`,
-    ],
-    missing: 'not measured',
-    unused: 'not used',
-    none: 'none',
-    method: (date: string, runner: string, runs: number) => `Median of ${runs} runs on ${runner}, ${date}. Lower is better, and every scale starts at zero.`,
-    runner: (host: string, cpus: string, memory: string) => `${host} with ${cpus} virtual processors and ${memory}\u00a0GB of memory`,
-    more: '[How it was measured](repo:docs/benchmarks.md), with the script to repeat it.',
-    small: 'The rest, at rest too',
-    table: 'All numbers, with the lowest and highest run',
-    metric: 'Measured',
-    range: (min: string, max: string) => `${min} to ${max}`,
-    setups: 'What was installed',
-    setup: {} as Record<string, string>,
-    sample: 'These numbers are placeholders. They have not been measured, and a public build refuses them.',
-    unit: { seconds: 's', percent: '%' },
-  },
-
-  games: {
-    title: (tried: number) => `Minecraft, Valheim, Rust, Factorio: ${tried} games, tried and ready to choose`,
-    lead: 'Choose one, give the server a name, and the panel installs it. Java and SteamCMD are fetched when a game needs them.',
-    untested: 'not tried yet',
-    voice: 'voice',
-    other: { name: 'Anything else', what: 'runs a program you upload' },
-    eggs: 'Your game is not here? Import its egg from Pterodactyl or Pelican. Eggs are written for Docker images, so some need changes; the panel lists what it could not convert.',
-    marked: 'Marked ones have a template, but nobody has confirmed it on a real installation.',
-  },
-
-  restart: {
-    title: 'Update the panel while people play',
-    text: 'Every game runs in its own systemd unit, next to a small helper that holds its console. The panel and the node can go away and come back without the players noticing. Pterodactyl, Pelican and Calagopus do this too, with Docker holding the games.',
-    panel: 'Panel and node',
-    game: 'Game',
-    update: 'restart',
-    alt: 'The line of the panel and node is interrupted while they restart. The line of the game has no gap.',
-  },
-
-  home: {
-    title: 'One computer is enough. More can join.',
-    text: 'Usually the panel and the games run on the same computer. They can also run apart: the panel on a small rented server, for example, and the games on the spare computer at home.',
-    commands: [
-      ['`gapura serve`', 'the panel, and games on the same machine'],
-      ['`gapura serve --no-local-node`', 'only the panel'],
-      ['`gapura node`', 'only games, for a panel elsewhere. Such a machine is called a node'],
-    ],
-    reach: 'The node calls the panel. For that, your home needs no domain and no open port, also behind carrier-grade NAT.',
-    limit: 'Players still have to reach the game itself. Under “Invite friends” you can have your router open its port, or publish it through a [relay](repo:docs/relay.md) you run.',
-    figure: 'Who opens the connection',
-    ours: 'Gapura',
-    theirs: 'Pterodactyl and Pelican',
-    browser: 'Your browser',
-    panel: 'Panel',
-    node: 'Node',
-    oursNote: 'Only the panel needs an address.',
-    theirsNote: 'The node needs an address and an open port, with a domain and a certificate if the panel uses HTTPS.',
-    relay: 'Calagopus connects like this too. Its panel can also [pass on what the browser sends](https://calagopus.com/docs/wings/next-steps/configure-node); then only the panel has to reach the node, except for SFTP.',
-    oursAlt: 'The browser connects to the panel. The node connects to the panel as well, from behind the router.',
-    theirsAlt: 'The browser connects to the panel and to the node. The panel and the node connect to each other.',
-    router: 'home router',
-  },
-
-  root: {
-    title: 'It runs without root',
-    text: 'Gapura works as a normal user, and `bubblewrap` keeps each game away from your files. On Ubuntu 24.04, an administrator first has to [allow bubblewrap](repo:docs/install.md#normal-user-or-root); until then the panel warns that games can read your files.',
-    more: 'Installed as root, it isolates more strongly: every server gets a user id of its own. Each node shows how well it can isolate games, and what is missing if it cannot.',
-  },
-
-  sleep: {
-    title: 'Empty Minecraft servers sleep until somebody joins',
-    text: 'A Java Edition server can stop when nobody has played for a while. The first player who tries to join wakes it, is asked to come back in a moment, and joins once it has started. Until then its memory is free for the others.',
-    playing: 'played',
-    empty: 'empty',
-    asleep: 'asleep',
-    joins: 'somebody joins',
-    memory: 'Memory of one server',
-    alt: 'Memory stays level while people play and for some time after they left, drops to almost nothing while the server sleeps, and rises when somebody joins.',
-    schematic: 'A drawing of the principle, without measured values.',
+    server: 'Friday server',
+    reply: 'on my way',
+    joined: 'joined the game',
   },
 
   tools: {
-    title: 'Console, files, backups, schedules: the daily tools are built in',
-    list: [
-      ['Console', 'live, beside memory, processor and players'],
-      ['Files', 'a manager with an editor in the browser'],
-      ['SFTP', 'with password or SSH key'],
-      ['Schedules', 'commands, restarts and backups at set times'],
-      ['Backups', 'on the node or in S3 storage, tried with MinIO only'],
-      ['Databases', 'for each server, on a MySQL or MariaDB server you provide'],
-      ['Members', 'friends get single permissions, server by server'],
-      ['Quotas', 'users create their own servers, up to a limit you set'],
-      ['Two-factor sign-in', 'with codes from an app'],
-      ['API keys', 'for scripts, without access to your account settings'],
-      ['Activity log', 'who did what, and when'],
-      ['Webhooks', 'also to Discord and Telegram; Telegram was tried with an imitation only'],
-      ['Moving servers', 'to another node, while they are stopped'],
-      ['Crashes', 'a crashed server is started again, a few times'],
-      ['Two languages', 'English and Indonesian, light and dark'],
+    title: 'The daily work, in one place',
+    console: ['Console', 'Live. Go on, type `list`.'],
+    files: ['Files', 'Edit them in your browser, or over SFTP.'],
+    plugins: ['Plugins and mods', 'From Modrinth and Hangar.'],
+    backups: ['Backups', 'On your machine or in S3 storage.'],
+    page: ['A page for your players', 'Who is on, and how to join.'],
+    schedules: ['Schedules', 'Work that gets done while you sleep.'],
+    update: ['Update while people play', 'The panel restarts, the game goes on.'],
+    more: 'Also there: members with their own permissions, databases, quotas, two-factor sign-in, webhooks and an API.',
+    log: [
+      'Bayu_ joined the game', '<Ujang> who moved the lighthouse?', '<Anouk> it was in the way', 'Bayu_ has made the advancement [Sniper Duel]',
+      '<Bayu_> we need more copper', 'Ujang was blown up by Creeper', '<Ujang> that was me, sorry', '<Anouk> bridge is done, come and look',
+      'Anouk has made the advancement [Eye Spy]', '<Bayu_> on my way', 'Ujang fell from a high place', '<Anouk> not that way',
     ],
-    missing: 'Not there: extensions for the panel, sign-in with passkeys or OAuth, and a network of its own for each game.',
-    plugins: {
-      title: 'Plugins and mods from Modrinth and Hangar',
-      text: 'For Minecraft: search in the panel, install what you find, and see which ones have an update.',
+    answers: {
+      list: 'There are 4 of a max of 20 players online: Ujang, Anouk, cendol, Bayu_',
+      time: 'Set the time to 1000',
+      stop: 'Not this one, people are playing. In the demo you may.',
+      unknown: 'Unknown or incomplete command. Try list, say hello or time set day',
     },
-    page: {
-      title: 'A public page for your players',
-      text: 'Each server can show its address and who is on, and has a badge for other websites.',
-    },
+    hello: 'say hello',
+    jobs: [['04:00', 'Backup'], ['06:00', 'Restart'], ['19:45', 'say Game night in 15 minutes']],
+    restart: 'restart',
+    lanes: ['Panel', 'Game'],
   },
 
-  moving: {
-    title: 'Bring users, servers and files from Pterodactyl or Pelican',
-    text: 'Gapura reads your running panel and proposes a plan before it copies anything. The old panel is only read, apart from a temporary archive for each server, so you can try it with one.',
-    comes: 'Comes along',
-    comesList: ['Users', 'Servers and their files', 'Eggs, mostly; what could not be converted is listed'],
-    stays: 'Stays behind',
-    staysList: ['Passwords, two-factor codes, SSH and API keys', 'Admin rights', 'Members and schedules', 'Old backups', 'Contents of databases'],
-    limit: 'Tried with real panels, but with a stand-in for Wings and with small installations. [The steps](repo:docs/install.md#coming-from-pterodactyl-or-pelican)',
+  friends: {
+    title: 'Three ways in for your friends',
+    lead: '“Invite friends” writes the message, and says which way fits your connection.',
+    label: 'Way in',
+    ways: {
+      home: ['Same house', 'The address in your network is enough.'],
+      port: ['Opened port', 'Your router lets players through. Gapura can ask it to.'],
+      relay: ['Relay', 'No public address? A small rented server passes players on.'],
+    },
+    friend: 'Friend', router: 'Your router', computer: 'Your computer', relay: 'Relay',
   },
 
-  emblem: {
-    title: 'Every server gets a cloth of its own',
-    text: 'In a long list you find a server by its batik before you have read its name. The pattern is computed from the server, the colour comes from the game.',
-    label: 'Name a server',
+  games: {
+    title: (tried: number) => `${tried} games tried and ready, and a cloth for every server`,
+    lead: 'Choose a game and name your server. In a long list you know it by its batik before you have read the name.',
+    pick: 'Game',
+    name: 'Name of your server',
     initial: 'Friday server',
-    game: 'Game',
-    note: 'The panel uses the id of a server instead of its name, so renaming it does not change the cloth. You can also pick another pattern.',
+    untested: 'not tried yet',
+    voice: 'voice',
+    other: 'Anything else',
+    more: 'Something else? [Import its egg](repo:docs/templates.md#importing-pterodactyl-and-pelican-eggs) from Pterodactyl or Pelican, or [write one YAML file](repo:docs/templates.md).',
     motifs: {
       kawung: 'Sugar palm fruit cut open, four ovals meeting at a point.',
       parang: 'Slanting rows of S-curves, like blades or waves.',
@@ -262,9 +167,46 @@ export const en = {
     },
   },
 
+  light: {
+    title: (memory: string) => `${memory} at rest. The rest is for your games.`,
+    figure: 'Memory of panel and node',
+    method: (runs: number) => `No game running, Docker not counted, median of ${runs} runs. [How it was measured, and every number](compare:#measured)`,
+    sleep: 'Empty servers can sleep',
+    sleepText: 'A Minecraft: Java Edition server stops when nobody plays, and wakes when somebody joins.',
+    toggle: 'Sleep when nobody plays',
+    total: 'Memory in use',
+    playing: (n: number) => `${n} playing`,
+    empty: 'nobody there',
+    servers: ['Survival', 'Creative plots', 'Weekend world'],
+    example: 'An example, not a measurement.',
+  },
+
+  honest: {
+    title: 'Know this before you start',
+    lead: 'Gapura is a first alpha, and **nobody has audited the code.** Use it for servers you can afford to lose, and keep your own backups.',
+    instead: 'Paying customers, or something proven over years? Take [another panel](compare:).',
+    head: ['Runs on', 'Games', 'Kept away from your files'],
+    rows: [
+      ['Linux', 'every game', 'yes, with bubblewrap or as root'],
+      ['Windows', 'Minecraft, your own programs', 'no'],
+      ['macOS', 'Minecraft: Java Edition', 'no'],
+    ],
+    compare: 'Compare with six others',
+    status: 'What was tried, and what was not',
+  },
+
+  closing: { title: 'Open your gate', guide: 'Installation guide' },
+
+  comparePage: {
+    title: 'Gapura compared with other panels',
+    description: 'Gapura beside MCSManager, Crafty Controller, PufferPanel, Pterodactyl, Pelican and Calagopus: when to take which, what each needs, and what four of them cost your machine at rest.',
+    lead: 'All six have been out longer than Gapura, which is a first alpha. Doing without Docker is nothing special either: MCSManager, Crafty Controller and PufferPanel can do it too.',
+    contents: 'On this page',
+    links: [['compare', 'One by one'], ['measured', 'Measured'], ['parts', 'What has to run'], ['home-node', 'Machines at home'], ['moving', 'Moving in']],
+  },
+
   compare: {
     title: 'What else there is, and when to take it instead',
-    lead: 'All six have been out longer than Gapura, which is a first alpha. Doing without Docker is nothing special either: MCSManager, Crafty Controller and PufferPanel can do it too.',
     pick: 'Compare Gapura with',
     groups: { few: 'For a few friends', many: 'For many servers' },
     caption: (name: string) => `Gapura and ${name} compared`,
@@ -386,56 +328,118 @@ export const en = {
     source: 'MCSManager 10.22.3, Crafty Controller 4.11.2 and PufferPanel 3.0.9 were checked on 31 December 2026, in their documentation and source code; we did not install them. Pterodactyl 2.0.0, Pelican 1.0.1 and Calagopus 1.2.11 were checked on 29 December 2026. “Not found” means that we looked in both. [The full comparison](repo:docs/comparison.md) has more rows and every source. Tell us if something is wrong.',
   },
 
-  status: {
-    title: 'A first alpha: what was tried, and what was not yet',
-    lead: 'All of it is new, and **nobody has audited the code.** If you need something proven, take one that has been in use for years, such as Crafty Controller or Pterodactyl.',
-    head: ['Part', 'Tried with', 'Not yet'],
-    rows: [
-      ['Without root', 'by hand on Ubuntu 24.04, with the profile for bubblewrap', 'other distributions, months of use'],
-      ['Root mode', 'an automatic test on Ubuntu 24.04 and 26.04: isolation, limits, upgrade while a game runs', 'other distributions, months of use'],
-      ['Docker image', 'x86-64 on Ubuntu 24.04, with Luanti and Minecraft (Paper)', 'arm64, NAS systems, a Mac, games from Steam'],
-      ['arm64', 'a node on a rented Ubuntu 24.04 server, without root, with Minecraft (Paper) and Luanti', 'isolation of games and root mode there'],
-      ['Games', 'real installations; the panel marks each template that passed', 'the unmarked ones, which may need a fix'],
-      ['Backups in S3', 'MinIO', 'AWS, Cloudflare R2, Backblaze'],
-      ['Databases', 'MariaDB 10.11 and 11.8, MySQL 8.0 and 8.4', ''],
-      ['Moving a server', 'two nodes on one machine, interrupted at every step; a laptop and a rented server, x86-64 and arm64, over an unreliable line', 'servers of many gigabytes over such a line'],
-      ['Import', 'Pterodactyl 1.15.3 and 2.0.0, Pelican 1.0.1, with a stand-in for their node software', 'a complete installation that has been in use'],
-      ['Sleeping servers', 'Minecraft: Java Edition', 'behind a proxy such as Velocity'],
-      ['Telegram', 'an imitation of its interface', 'the real service'],
+  measured: {
+    title: (gapura: string) => `${gapura} at rest.`,
+    others: (list: string) => `${list}.`,
+    other: (name: string, value: string, first: boolean) => (first ? `${name} takes ${value}` : `${name}\u00a0${value}`),
+    lead: 'Memory of panel and node on one machine, with nobody using them and no game running. Each was installed as its own documentation describes, on a fresh machine of the same kind. MCSManager, Crafty Controller and PufferPanel were not measured.',
+    own: 'Panel, node, database and web server',
+    docker: 'Docker, unless you run it anyway',
+    dockerShort: 'Docker',
+    total: (value: string) => `${value} with Docker`,
+    behind: (items: string) => `Gapura does not win every row: ${items}.`,
+    behindItem: (metric: string, name: string) => `${metric}, ${name}`,
+    ahead: 'Gapura has the lowest value in every row here.',
+    limitsTitle: 'What this does not say',
+    limits: (pelican: string) => [
+      'Nothing about speed or heavy load, which is what Calagopus [is built for](https://calagopus.com/docs/about/benchmarks), or what a panel adds per running game: we did not measure that. The game itself needs the same memory under all four.',
+      'Docker is extra only if you do not run it already.',
+      'On a machine that is only a node, little is gained: the Wings of Pterodactyl or Pelican alone is about as light as Gapura.',
+      `Without containers for the panel, the other three take much less disk, and Pelican ${pelican} of memory. For Pterodactyl and Calagopus memory hardly changes. Tried once each.`,
     ],
-    model: 'The [security model](repo:docs/architecture.md#security-model) says what we aim for, and the [roadmap](repo:docs/roadmap.md) what comes next.',
+    missing: 'not measured',
+    unused: 'not used',
+    none: 'none',
+    method: (date: string, runner: string, runs: number) => `Median of ${runs} runs on ${runner}, ${date}. Lower is better, and every scale starts at zero.`,
+    runner: (host: string, cpus: string, memory: string) => `${host} with ${cpus} virtual processors and ${memory}\u00a0GB of memory`,
+    more: '[How it was measured](repo:docs/benchmarks.md), with the script to repeat it.',
+    small: 'The rest, at rest too',
+    table: 'All numbers, with the lowest and highest run',
+    metric: 'Measured',
+    range: (min: string, max: string) => `${min} to ${max}`,
+    setups: 'What was installed',
+    setup: {} as Record<string, string>,
+    sample: 'These numbers are placeholders. They have not been measured, and a public build refuses them.',
+    unit: { seconds: 's', percent: '%' },
   },
 
-  install: {
-    soon: 'The repository is not public yet. Until it is, these commands and all links to the source and the documentation lead nowhere. The demo works.',
-    title: 'One command installs it',
-    warning: 'Use this alpha for servers you can afford to lose, and keep your own backups.',
-    user: { title: 'On Linux, for your own account', text: 'Needs the package `bubblewrap`, which keeps games away from your files. Ubuntu 24.04 also needs [a profile for it](repo:docs/install.md#normal-user-or-root).' },
-    system: { title: 'On Linux, for the whole system', text: 'Installed as root. Each server gets a user id of its own, which isolates more strongly.' },
-    windows: { title: 'On Windows 10 or 11', text: 'Paste this into PowerShell, not as administrator. New, and so far for Minecraft and your own programs. Games are not isolated from your files there. [What is different](repo:docs/install.md#windows).' },
-    mac: { title: 'On a Mac', text: 'In the Terminal, without `sudo`. For Minecraft: Java Edition, also without isolation. [What is different](repo:docs/install.md#macos).' },
-    docker: { title: 'On a NAS, or in Docker', text: 'There is an optional image. In it, games are not isolated from each other, and an update stops them, so take it only where the installer does not work. [What to know first](repo:docs/install.md#docker-nas-unraid-casaos-and-mac)' },
-    needs: 'On Linux: x86-64 or arm64 with systemd, and `curl`. Games from Steam, Bedrock and Terraria need x86-64.',
-    then: 'The installer checks the SHA-256 of the download, sets up a service, and prints an address and a setup code. Open the address, enter the code, choose a game.',
-    dry: 'To see first what it would do:',
-    source: 'From source',
-    sourceText: 'With Go 1.26.12 or newer and Node.js 22 or newer:',
-    docs: 'Installation guide',
-    docsNote: 'With nodes, HTTPS, upgrades and backups.',
-    copy: 'Copy',
-    copied: 'Copied',
+  parts: {
+    title: (least: number, most: number) => `One program to run. Panels made for many servers need ${least === most ? least : `${least} to ${most}`} parts.`,
+    lead: 'What has to run on one machine for the panel and its games. For the other three, this is a setup with Docker from their documentation. PufferPanel, like Gapura, is a single program; [more about it above](#compare).',
+    count: (n: number) => (n === 1 ? 'One part' : `${n} parts`),
+    stacks: [
+      {
+        name: 'Gapura',
+        parts: [{ name: 'gapura', what: 'panel, web interface, database and node' }],
+        note: 'It uses systemd, which most Linux systems already run. Without root it also needs the small package `bubblewrap`.',
+      },
+      {
+        name: 'Pelican',
+        parts: [
+          { name: 'Panel', what: 'a container, with SQLite' },
+          { name: 'Wings', what: 'the node' },
+          { name: 'Docker', what: 'for the panel and every game' },
+        ],
+        note: 'Its [one-command installer](https://pelican.dev/docs/panel/install) sets all of this up when you add `--wings`. It also runs Traefik, which takes care of HTTPS once you give it a domain.',
+      },
+      {
+        name: 'Pterodactyl',
+        parts: [
+          { name: 'Panel', what: 'a container' },
+          { name: 'Redis', what: 'cache, sessions, queue' },
+          { name: 'MariaDB', what: 'or MySQL, the database' },
+          { name: 'Wings', what: 'the node' },
+          { name: 'Docker', what: 'for the panel and every game' },
+        ],
+        note: 'Without a container for the panel, [PHP, a web server, a queue worker and cron](https://docs.pterodactyl.io/v2/panel/requirements) take its place.',
+      },
+      {
+        name: 'Calagopus',
+        parts: [
+          { name: 'Panel', what: 'a container' },
+          { name: 'Valkey', what: 'cache, sign-in, limits' },
+          { name: 'PostgreSQL', what: 'the database' },
+          { name: 'Wings', what: 'the node' },
+          { name: 'Docker', what: 'for the panel and every game' },
+        ],
+        note: 'In the [all-in-one setup](https://calagopus.com/docs/panel/installation/docker) it recommends for one machine, panel and Wings share a container. Panel and database can also be [installed from packages](https://calagopus.com/docs/panel/installation/pkgmanager); the games still need Docker.',
+      },
+    ],
+    source: 'Read in the documentation of Pterodactyl 2.0.0, Pelican 1.0.1 and Calagopus 1.2.11 on 29 December 2026.',
   },
 
-  contribute: {
-    title: 'Adding a game takes one YAML file',
-    text: 'How to install it, how to start and stop it, when it is ready, and what people may change in the panel. No image to build.',
-    excerpt: (file: string) => `From \`${file}\`, shortened`,
-    test: (names: string) =>
-      `You can help without writing code. ${names} have a template that nobody has confirmed yet: install one, play, and tell us what happened.`,
-    and: ' and ',
-    tested: 'Every template has been confirmed by now. A second look on another distribution still helps.',
-    templates: 'How templates work',
-    contributing: 'Contributing, on one page',
+  home: {
+    title: 'One computer is enough. More can join.',
+    text: 'Usually the panel and the games run on the same computer. They can also run apart: the panel on a small rented server, for example, and the games on the spare computer at home.',
+    commands: [
+      ['`gapura serve`', 'the panel, and games on the same machine'],
+      ['`gapura serve --no-local-node`', 'only the panel'],
+      ['`gapura node`', 'only games, for a panel elsewhere. Such a machine is called a node'],
+    ],
+    reach: 'The node calls the panel. For that, your home needs no domain and no open port, also behind carrier-grade NAT.',
+    limit: 'Players still have to reach the game itself. Under “Invite friends” you can have your router open its port, or publish it through a [relay](repo:docs/relay.md) you run.',
+    figure: 'Who opens the connection',
+    ours: 'Gapura',
+    theirs: 'Pterodactyl and Pelican',
+    browser: 'Your browser',
+    panel: 'Panel',
+    node: 'Node',
+    oursNote: 'Only the panel needs an address.',
+    theirsNote: 'The node needs an address and an open port, with a domain and a certificate if the panel uses HTTPS.',
+    relay: 'Calagopus connects like this too. Its panel can also [pass on what the browser sends](https://calagopus.com/docs/wings/next-steps/configure-node); then only the panel has to reach the node, except for SFTP.',
+    oursAlt: 'The browser connects to the panel. The node connects to the panel as well, from behind the router.',
+    theirsAlt: 'The browser connects to the panel and to the node. The panel and the node connect to each other.',
+    router: 'home router',
+  },
+
+  moving: {
+    title: 'Bring users, servers and files from Pterodactyl or Pelican',
+    text: 'Gapura reads your running panel and proposes a plan before it copies anything. The old panel is only read, apart from a temporary archive for each server, so you can try it with one.',
+    comes: 'Comes along',
+    comesList: ['Users', 'Servers and their files', 'Eggs, mostly; what could not be converted is listed'],
+    stays: 'Stays behind',
+    staysList: ['Passwords, two-factor codes, SSH and API keys', 'Admin rights', 'Members and schedules', 'Old backups', 'Contents of databases'],
+    limit: 'Tried with real panels, but with a stand-in for Wings and with small installations. [The steps](repo:docs/install.md#coming-from-pterodactyl-or-pelican)',
   },
 
   footer: {
@@ -443,6 +447,7 @@ export const en = {
     meaning: 'A gapura is the gate at the entrance of a Javanese or Balinese compound.',
     licence: '[MIT licence](repo:LICENSE)',
     docs: 'Documentation',
+    contributing: 'Contributing',
     changelog: 'Changelog',
     security: 'Report a security problem',
     trademark: 'Pterodactyl is a registered trademark of its owner. Gapura is not affiliated with MCSManager, Crafty Controller, PufferPanel, Pterodactyl, Pelican, Calagopus or the makers of any game.',

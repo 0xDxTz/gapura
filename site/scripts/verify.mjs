@@ -26,7 +26,7 @@ function scripts(url, seen) {
   for (const [, to] of readFileSync(path, 'utf8').matchAll(/(?:from|import)\s*["'](\.\/[^"']+)["']/g)) scripts(base + join(dirname(url.slice(base.length)), to), seen)
 }
 
-for (const page of ['index.html', 'id/index.html', '404.html']) {
+for (const page of ['index.html', 'id/index.html', 'compare/index.html', 'id/compare/index.html', '404.html']) {
   const html = readFileSync(join(dist, page), 'utf8')
   const attributes = [...html.matchAll(/\s(?:href|src|srcset|component-url|renderer-url|before-hydration-url|data-src)="([^"]*)"/g)].map((m) => m[1])
   const js = new Set()
@@ -37,8 +37,8 @@ for (const page of ['index.html', 'id/index.html', '404.html']) {
       if (!html.includes(`id="${url.slice(1)}"`)) problems.push(`${page}: nothing has the id ${url}`)
     } else if (url.startsWith(`${REPO}/blob/main/`)) {
       const [path] = url.slice(`${REPO}/blob/main/`.length).split('#')
-      // docs/benchmarks.md arrives with the measured numbers.
-      if (!existsSync(join(root, path)) && !(path === 'docs/benchmarks.md' && process.env.SITE_PUBLIC !== '1')) problems.push(`${page}: the repository has no ${path}`)
+      // docs/status.md is written at the same time as this page. Remove the exception when it is there.
+      if (!existsSync(join(root, path)) && !(path === 'docs/status.md' && process.env.SITE_PUBLIC !== '1')) problems.push(`${page}: the repository has no ${path}`)
     } else if (url.startsWith(base)) {
       const [path] = url.split(/[?#]/)
       const target = path.endsWith('/') ? `${path}index.html` : path
@@ -52,13 +52,13 @@ for (const page of ['index.html', 'id/index.html', '404.html']) {
   }
   const sums = { page: size(join(dist, page)) + css, script: [...js].reduce((n, url) => n + size(file(url)), 0) }
   for (const [what, sum] of Object.entries(sums)) {
-    console.log(`${page.padEnd(14)} ${what.padEnd(7)} ${String(sum).padStart(6)} of ${BUDGET[what]} bytes, gzip`)
+    console.log(`${page.padEnd(21)} ${what.padEnd(7)} ${String(sum).padStart(6)} of ${BUDGET[what]} bytes, gzip`)
     if (sum > BUDGET[what]) problems.push(`${page}: ${what} is over the budget`)
   }
 }
 
 const fonts = readdirSync(join(dist, '_astro')).filter((f) => f.endsWith('.woff2')).reduce((n, f) => n + statSync(resolve(dist, '_astro', f)).size, 0)
-console.log(`${'fonts'.padEnd(22)} ${String(fonts).padStart(6)} of ${BUDGET.font} bytes`)
+console.log(`${'fonts'.padEnd(29)} ${String(fonts).padStart(6)} of ${BUDGET.font} bytes`)
 if (fonts > BUDGET.font) problems.push('the fonts are over the budget')
 
 for (const p of problems) console.error(`- ${p}`)

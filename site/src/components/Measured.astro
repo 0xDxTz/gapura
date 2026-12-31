@@ -79,8 +79,8 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
     </div>
 
     <h3 class="limits">{t.limitsTitle}</h3>
-    <ul>{t.limits(show(lang, 'bytes', PELICAN_NATIVE_MEMORY)).map((x) => <li set:html={rich(x)} />)}</ul>
-    <p class="fine">{t.method(date, runner(lang), benchmark.runs)} <Fragment set:html={rich(t.more)} /></p>
+    <ul>{t.limits(show(lang, 'bytes', PELICAN_NATIVE_MEMORY)).map((x) => <li set:html={rich(x, lang)} />)}</ul>
+    <p class="fine">{t.method(date, runner(lang), benchmark.runs)} <Fragment set:html={rich(t.more, lang)} /></p>
     <details>
       <summary>{t.table}</summary>
       <div class="scroll" tabindex="0" role="region" aria-label={t.table}>
@@ -107,23 +107,11 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
 </section>
 
 <style>
-  /* A plinth: the numbers stand on the same stone as the gate, cut in the same steps. */
   section {
-    --run: clamp(18px, 4vw, 88px);
-    --rise: clamp(14px, 1.8vw, 30px);
-    margin-top: calc(var(--space) / 2);
-    padding-block: calc(3 * var(--rise) + clamp(48px, 5vw, 80px)) var(--space);
-    background: var(--stone);
-    clip-path: polygon(
-      0 calc(3 * var(--rise)), var(--run) calc(3 * var(--rise)), var(--run) calc(2 * var(--rise)), calc(2 * var(--run)) calc(2 * var(--rise)),
-      calc(2 * var(--run)) var(--rise), calc(3 * var(--run)) var(--rise), calc(3 * var(--run)) 0,
-      calc(100% - 3 * var(--run)) 0, calc(100% - 3 * var(--run)) var(--rise), calc(100% - 2 * var(--run)) var(--rise),
-      calc(100% - 2 * var(--run)) calc(2 * var(--rise)), calc(100% - var(--run)) calc(2 * var(--rise)), calc(100% - var(--run)) calc(3 * var(--rise)), 100% calc(3 * var(--rise)),
-      100% 100%, 0 100%
-    );
+    padding-block: var(--space);
   }
   h2 {
-    font-size: clamp(2.375rem, 1.1rem + 5.2vw, 6rem);
+    font-size: clamp(2.375rem, 1.3rem + 4vw, 5rem);
     font-weight: 700;
     line-height: 1.02;
     letter-spacing: -0.042em;
