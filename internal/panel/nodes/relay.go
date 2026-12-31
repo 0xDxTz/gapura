@@ -117,7 +117,7 @@ func (s *Service) mayPublish(nodeID string, o relay.Offer) bool {
 	return false
 }
 
-// RecheckRelay is called after servers changed.
+// RecheckRelay is called after servers or nodes changed.
 func (s *Service) RecheckRelay() {
 	if e := s.relay.get(); e != nil {
 		e.Recheck()

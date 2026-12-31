@@ -201,6 +201,9 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, a core.Actor) e
 	if len(changed) > 0 {
 		s.rec.Record(r.Context(), a, "node.update", nil, map[string]any{"node_id": n.ID, "name": n.Name, "changed": changed})
 	}
+	if slices.Contains(changed, "relay") {
+		s.RecheckRelay() // with one of its own, the panel's is not for it any more
+	}
 	if slices.Contains(changed, "open_ports") || slices.Contains(changed, "relay") {
 		if err := s.configure(r.Context(), n); err != nil {
 			return err

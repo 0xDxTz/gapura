@@ -87,6 +87,14 @@ func TestRelayPublishesOnlyWhatAnAdminAllowed(t *testing.T) {
 		b, _ := io.ReadAll(c)
 		return string(b)
 	}
+	// Not the same as hearing nothing, which somebody who asks too often gets too.
+	closed := func() bool {
+		c, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", "23520"))
+		if err == nil {
+			c.Close()
+		}
+		return err != nil
+	}
 	if got := heard(); got != "hello" {
 		t.Errorf("a player heard %q", got)
 	}
@@ -96,19 +104,29 @@ func TestRelayPublishesOnlyWhatAnAdminAllowed(t *testing.T) {
 		"suspended": func() {
 			e.admin.must(200, "PATCH", "/api/servers/"+mine.ID, api.UpdateServerRequest{Suspended: &on}, nil)
 		},
+		"given a relay of its own": func() {
+			code := relay.Code{Host: "other.example.com", Port: 8421, Pin: make([]byte, 32)}
+			code.Token, _ = relay.NewToken()
+			text := code.String()
+			e.admin.must(200, "PATCH", "/api/nodes/"+j.Node.ID, api.UpdateNodeRequest{RelayCode: &text}, nil)
+		},
 		"turned off": func() { e.admin.must(200, "PATCH", "/api/servers/"+mine.ID, api.UpdateServerRequest{Relay: &off}, nil) },
 	} {
+		none := ""
+		e.admin.must(200, "PATCH", "/api/nodes/"+j.Node.ID, api.UpdateNodeRequest{RelayCode: &none}, nil)
 		e.admin.must(200, "PATCH", "/api/servers/"+mine.ID, api.UpdateServerRequest{Relay: &on, Suspended: &off}, nil)
 		e.eventually("open", func() bool { return heard() == "hello" })
 		change()
-		e.eventually(name, func() bool { return heard() == "" })
+		e.eventually(name, closed)
 	}
+	none := ""
+	e.admin.must(200, "PATCH", "/api/nodes/"+j.Node.ID, api.UpdateNodeRequest{RelayCode: &none}, nil)
 	e.admin.must(200, "PATCH", "/api/servers/"+mine.ID, api.UpdateServerRequest{Relay: &on, Suspended: &off}, nil)
 	e.eventually("open", func() bool { return heard() == "hello" })
 
 	// A replaced token ends the link at once, and it does not come back.
 	e.admin.must(200, "POST", "/api/nodes/"+j.Node.ID+"/token", nil, nil)
-	e.eventually("closed with its token", func() bool { return heard() == "" })
+	e.eventually("closed with its token", closed)
 }
 
 func TestRelayLeavesTheLocalNodeItsPorts(t *testing.T) {
