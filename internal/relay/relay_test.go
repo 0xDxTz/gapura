@@ -298,7 +298,11 @@ func TestUDP(t *testing.T) {
 				}
 				return false
 			}
-			for _, size := range []int{0, 1, 33, 1200, 1472, 9000, 65507} {
+			sizes := []int{0, 1, 33, 1200, 1472, 9000, 65507}
+			if runtime.GOOS == "darwin" {
+				sizes = sizes[:6] // net.inet.udp.maxdgram is 9216 there
+			}
+			for _, size := range sizes {
 				if !exchange(bytes.Repeat([]byte{byte(i + 1)}, size)) {
 					t.Errorf("player %d: %d bytes never came back", i, size)
 				}
