@@ -9,6 +9,9 @@ player ──▶ relay (public address) ══ TLS, opened from home ══▶ n
 
 If your router can open a port, do that instead: it costs nothing and adds no delay. *Invite friends* on the page of a server says which way fits.
 
+**Not for Minecraft: Bedrock Edition.** Its server sends players on to addresses of its own, which a relay cannot pass on, so Gapura does not offer it there. What remains is
+an open port on the router, a public address from the provider, or a server on a rented machine.
+
 ## Set it up
 
 **The panel runs on a rented machine, the node at home.** The panel is the relay.

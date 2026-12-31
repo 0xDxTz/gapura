@@ -296,6 +296,9 @@ A machine runs either the panel or a node; a [relay](relay.md) can run beside th
 game, a message to send, and a list to go through when somebody cannot get in. It says what is known about reaching the server. "Friends can connect" only
 appears after somebody or something got through from the internet. Otherwise it says that nobody has tried, or what is in the way and what helps.
 
+**Minecraft: Bedrock Edition behind a router** needs one thing more: enter the public address of the router as *Public IP address* in the settings of the server, and restart
+it. Otherwise friends reach the server but do not get in. *Invite friends* shows the address, and says when it has changed.
+
 **On a rented machine** with a public address, enter that address under *Nodes* and allow the ports in the firewall. That is all.
 
 **At home**, the router keeps strangers out, and friends too. Two ways lead through it:

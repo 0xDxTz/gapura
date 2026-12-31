@@ -17,6 +17,12 @@ change between minor versions. A release needs a section here named like its tag
 - Creating a server asks for less. Versions, limits and ports are folded away with values that fit, and the choice between Bedrock and Java Edition is explained.
 - In Indonesian the descriptions of all games and the settings of the Minecraft servers are translated, too.
 
+**Minecraft: Bedrock Edition for friends elsewhere**
+
+- Behind a router, a Bedrock server has to be told its public address, or friends reach it and still do not get in. *Invite friends* now says so before you send anything, shows the
+  address to enter and leads to the setting, and notices when the address at home has changed. It no longer says "Friends can connect" only because the port is open.
+- Bedrock cannot be played through a relay, so that is not offered any more. For a server that uses one, the page says what helps instead.
+
 **Fixed**
 
 - Minecraft: Bedrock servers that said "Running" while nobody could join. This happened after a quick restart, because the game does not get its port back
