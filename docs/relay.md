@@ -62,6 +62,12 @@ web admin.
 
 `go test -run '^$' -bench . ./internal/relay` measures the first three again. The last but one is why the relay has a connection of its own, also when it is the panel's.
 
+## What does not work
+
+**Minecraft: Bedrock Edition.** Since 1.26 its server names the addresses and the port number for the game itself, and those are the ones at home, not the relay's. It also listens
+for UDP on every address of the machine but `127.0.0.1`, which is where the node passes players on. Phones find the server in their list and then cannot join. Open the port on
+the router instead, and enter the public address as *Public IP address* in the settings of the server.
+
 ## Names instead of numbers
 
 `gapura relay --domain play.example.com` gives every home a name, with one DNS record for all of them: `*.play.example.com` pointing to the relay. Minecraft: Java Edition

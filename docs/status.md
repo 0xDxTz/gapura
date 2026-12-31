@@ -21,15 +21,42 @@ Reports about anything in the right column help most: [open an issue](https://gi
 
 | | Tested with | Not yet |
 |---|---|---|
-| Games | real installations; the panel marks each template that passed | Counter-Strike 2, 7 Days to Die, TeamSpeak 3 |
+| Games | see [below](#games) | Counter-Strike 2, 7 Days to Die, TeamSpeak 3 |
 | Opening ports on the router | one real router (MikroTik, UPnP), and a simulated one with UPnP and NAT-PMP | other routers |
-| Relay | a game at home, and test connections from a rented server in another network, over a real line | a real game client, many players |
-| Sleeping servers | Minecraft: Java Edition | behind a proxy such as Velocity |
+| Relay | Minecraft: Java Edition with a client that joins and wakes a sleeping server, all on one machine; test connections from a rented server in another network, over a real line | many players. **Minecraft: Bedrock Edition does not work through it**, see [relay](relay.md#what-does-not-work) |
+| Sleeping servers | Minecraft: Java Edition: a client wakes it, comes back and gets in | behind a proxy such as Velocity |
 | Backups in S3 storage | MinIO | AWS, Cloudflare R2, Backblaze |
 | Databases | MariaDB 10.11 and 11.8, MySQL 8.0 and 8.4 | |
 | Moving a server | between two nodes on one machine, interrupted at every step; between a laptop and a rented server, x86-64 and arm64 | servers of many gigabytes over a slow line |
 | Import | Pterodactyl 1.15.3 and 2.0.0, Pelican 1.0.1, with a stand-in for their node software | a complete installation that has been in use |
 | Telegram messages | an imitation of its interface | the real service |
+
+## Games
+
+A server that says "ready" has not proved that anybody can play on it. So a game counts as tested when a client was in it. Our clients are programs without a
+paid account, so account checks were off, and nobody has looked at the picture. The workflow *Verify templates* repeats this every week on x86-64 Linux, each time
+also right after a restart; [how it works](../tests/joins/README.md).
+
+| Game | What came in | Not proved |
+|---|---|---|
+| Minecraft: Java Edition with Paper, Purpur, Fabric, Forge, NeoForge and without mods | **Joined.** Two clients log in, are in the list of players and read each other's chat | with a real account; mods that players need too |
+| Velocity | **Joined**: two clients on a Paper server behind it | several servers, other kinds of forwarding |
+| Minecraft: Bedrock Edition 1.26.71 | **Joined.** The same, over HTTP and WebRTC as phones do it, also through a (simulated) home router | a real phone or console, an Xbox account |
+| Terraria, TShock | **Joined.** Two clients in the world, with password and chat | |
+| Luanti | **Joined.** Two clients in the world, with chat | mods |
+| Mumble | **Joined.** Two clients with password, messages, and an answer over UDP | voice |
+| Factorio | Answered: the question of the game before it connects, on the port of the players | joining: it needs the paid game |
+| Satisfactory | Answered: its documented question over UDP, on the port of the players; a game was begun over its API | joining |
+| Valheim | Answered: the first packet of a connection, and the list of servers | joining: it needs a Steam account |
+| Rust | Answered: the first packet of a connection, and the list of servers | joining, for the same reason |
+| Palworld | Answered: the first packet of a connection, but it asks for a version of it that our client does not have | joining |
+| Garry's Mod, Project Zomboid | Answered: the list of servers, on the port of the players | joining |
+| ARK: Survival Evolved | Answered: the list of servers, on a port of its own | that anything answers on the port of the players |
+| Counter-Strike 2, 7 Days to Die, TeamSpeak 3 | nothing: too large or in need of a token; refused by its login service; a license that a person has to accept | everything |
+
+Tested with clients in the game, for Minecraft (Java and Bedrock), Terraria, TShock, Luanti and Mumble: the panel is updated and nobody is thrown out; the server is stopped
+while somebody plays and started at once; it moves to another port; a second server takes over a port that was just used. On Windows and macOS servers were only
+installed, started and stopped so far.
 
 ## Not there
 

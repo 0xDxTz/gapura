@@ -164,8 +164,8 @@ func startRelay(t testing.TB, s *server, r relayed) (address string) {
 		}
 		address = i.Address
 		// Until the relay has answered, this is still the address at home.
-		_, port, _ := net.SplitHostPort(address)
-		if n, _ := strconv.Atoi(port); i.Way != "relay" || i.Problem == "relay_connecting" || n < r.first || n > r.last {
+		host, port, _ := net.SplitHostPort(address)
+		if n, _ := strconv.Atoi(port); i.Way != "relay" || host != r.host || n < r.first || n > r.last {
 			return fmt.Errorf("%+v", i)
 		}
 		return nil
