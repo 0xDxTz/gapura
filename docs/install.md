@@ -5,17 +5,18 @@
 3. [macOS](#macos)
 4. [Windows with WSL2](#windows-with-wsl2)
 5. [Normal user or root?](#normal-user-or-root)
-6. [Settings](#settings)
-7. [Adding a node](#adding-a-node)
-8. [HTTPS and reverse proxies](#https-and-reverse-proxies)
-9. [Ports and firewall](#ports-and-firewall)
-10. [Upgrade](#upgrade)
-11. [Backup and restore](#backup-and-restore)
-12. [Databases for servers](#databases-for-servers)
-13. [Lost password, lost phone](#lost-password-lost-phone)
-14. [Uninstall](#uninstall)
-15. [Coming from Pterodactyl or Pelican](#coming-from-pterodactyl-or-pelican)
-16. [When something is wrong](#when-something-is-wrong)
+6. [Docker: NAS, Unraid, CasaOS and Mac](#docker-nas-unraid-casaos-and-mac)
+7. [Settings](#settings)
+8. [Adding a node](#adding-a-node)
+9. [HTTPS and reverse proxies](#https-and-reverse-proxies)
+10. [Ports and firewall](#ports-and-firewall)
+11. [Upgrade](#upgrade)
+12. [Backup and restore](#backup-and-restore)
+13. [Databases for servers](#databases-for-servers)
+14. [Lost password, lost phone](#lost-password-lost-phone)
+15. [Uninstall](#uninstall)
+16. [Coming from Pterodactyl or Pelican](#coming-from-pterodactyl-or-pelican)
+17. [When something is wrong](#when-something-is-wrong)
 
 > Gapura is an alpha. Everything here was tried as a normal user on Ubuntu 24.04. Installing, upgrading and removing it as root is tested
 > automatically on Ubuntu 24.04 and 26.04; other distributions follow from their documentation only. Windows and macOS are tested automatically on
@@ -198,6 +199,55 @@ Restart Gapura afterwards. For a normal user, also make sure that your services 
 installer does this: `loginctl enable-linger`.
 
 Do not switch an existing installation between the two by copying the data. Files then belong to the wrong user.
+
+## Docker: NAS, Unraid, CasaOS and Mac
+
+On Linux, take the installer above: it isolates games better and updates without stopping them. The image is for machines where that does not work, such as
+a NAS, or where everything runs in Docker anyway.
+
+> Tried so far: x86-64 on Ubuntu 24.04, with Luanti and Minecraft (Paper). Not yet: arm64, a NAS, Unraid, CasaOS, Docker Desktop on a Mac, and games
+> from Steam.
+
+**What you give up.** All games run in one container, as one user, next to the panel itself:
+
+- **Games are not isolated from each other or from the panel.** A malicious plugin, or anybody who may change the files of one server, can read
+  all other servers and the panel's database with its key, and so take over the panel. Only let people in whom you would trust with all of it. The container does keep
+  them away from the rest of the machine: it is not privileged, runs as user id 1000, and does not get the Docker socket.
+- **The memory and processor limits of a server are not enforced.** Set `mem_limit` for the whole container instead.
+- **An update stops the games**, because it replaces the container. They save their worlds first and start again afterwards.
+- **Every port has to be published**, so a new server needs a port from the range you chose.
+
+The page of the node says the first two as well. Its advice to install bubblewrap does not help in a container.
+
+**Get the image.** It will be at `ghcr.io/0xdxtz/gapura` from the first release after the repository has become public. Until then, build it on a
+machine with Docker, Go and Node.js:
+
+```sh
+make release-local
+docker build -t gapura -f packaging/docker/Dockerfile .
+export GAPURA_IMAGE=gapura
+```
+
+**Start it** with [compose.yaml](../packaging/docker/compose.yaml) and the address players use for this machine:
+
+```sh
+cd packaging/docker
+GAPURA_PUBLIC_HOST=192.168.1.20 docker compose up -d
+docker compose logs          # shows the setup code
+```
+
+Open `http://192.168.1.20:8420`, not the address in the log: the container only knows its own. Then open *Nodes* and set the range of ports to
+25565–25584, the one that is published. For more servers, widen both.
+
+**Data** is in the volume `gapura`, at `/data`. To use a directory instead, write `- /mnt/user/appdata/gapura:/data`, and give the directory to the user the container
+runs as. That is `1000:1000`; with a line such as `user: "99:100"` it is another one. If the log says `permission denied`, the two do not fit.
+
+**Settings** are environment variables, as [below](#settings). **Commands** run inside: `docker compose exec gapura gapura admin reset-password NAME`.
+
+**Stopping** gives every game up to two minutes to save its world (`stop_grace_period`). `docker stop` without the compose file waits only ten seconds, so
+add `--time 120`. **To update**, run `docker compose pull && docker compose up -d`.
+
+**Only a node:** `docker run -d gapura node --panel https://panel.example.com --token TOKEN`, with a volume for `/data` and the ports of the games.
 
 ## Settings
 
