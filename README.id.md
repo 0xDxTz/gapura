@@ -28,7 +28,7 @@ menjaganya tetap menyala. Semuanya diatur lewat halaman web, dan temanmu bisa ik
 
 - **Ringan.** Panel, antarmuka web, dan databasenya jadi satu program. Memorinya 30 MB [saat menganggur](docs/benchmarks.md), tanpa Docker dan tanpa server database.
 - **Berjalan sebagai pengguna biasa.** Di Linux, tiap game dikurung di sandbox sendiri. Kalau dipasang sebagai root, isolasinya lebih kuat.
-- **Undang teman.** Gapura menulis undangannya, bisa membuka port di routermu, dan menyediakan [relay](docs/relay.md) untuk koneksi yang kena CGNAT.
+- **Undang teman.** Gapura menulis undangannya, bisa membuka port di routermu, dan menyediakan [relay](docs/relay.md) untuk koneksi yang kena CGNAT (belum untuk Minecraft: Bedrock Edition).
 - **Perlengkapan harian.** Konsol langsung, pengelola berkas dengan editor, SFTP, jadwal, cadangan di disk atau penyimpanan S3, serta database MySQL dan MariaDB.
 - **Plugin dan mod** Minecraft: cari, pasang, dan perbarui dari Modrinth dan Hangar.
 - **Server bisa tidur.** Server Minecraft: Java Edition berhenti saat sepi dan bangun begitu ada yang masuk.

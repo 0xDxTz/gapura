@@ -28,7 +28,7 @@ running. You manage everything on a web page, and your friends can help with exa
 
 - **Light.** One program with panel, web interface and database in it. 30 MB of memory [at rest](docs/benchmarks.md), no Docker, no database server.
 - **Runs as a normal user.** On Linux each game is locked into its own sandbox. Installed as root, the isolation is stronger.
-- **Invite friends.** Gapura writes the invitation, can open the port on your router, and offers a [relay](docs/relay.md) for connections behind carrier-grade NAT.
+- **Invite friends.** Gapura writes the invitation, can open the port on your router, and offers a [relay](docs/relay.md) for connections behind carrier-grade NAT (not for Minecraft: Bedrock Edition yet).
 - **Daily tools.** Live console, file manager with editor, SFTP, schedules, backups on disk or in S3 storage, MySQL and MariaDB databases.
 - **Plugins and mods** for Minecraft, found, installed and updated from Modrinth and Hangar.
 - **Sleeping servers.** A Minecraft: Java Edition server stops when nobody plays and wakes when somebody joins.
