@@ -76,7 +76,7 @@ What there is to protect: the home network behind the node, the machine of the r
 | | the home network | A connection to a public port ends at one port of one game on `127.0.0.1` of the node. |
 | | to fill up relay or home | For each address (a /64 for IPv6): 16 connections, 40 new ones at once and 5 a second after that. For each link: 200 players, 100 Mbit/s, small buffers. For all: 4096. Who has not shown a token: 512 connections, 16 from one address, 10 seconds to say something. |
 | **Somebody on the way** | to read or change what passes, or to steal the token | `gapura relay`: TLS 1.3 with the key of the relay pinned in the code, so nobody else can answer in its place, with whatever certificate. The panel: the certificate of its address; plain `http` only to private addresses. What the player and the relay exchange is as safe as the game makes it, as with a direct connection. |
-| **The relay's machine in the wrong hands** | the home network | The node decides alone. The relay names an offer (`<server>/<port name>`), never a host or port; the node looks up whether that server wants a relay, runs, and has that port for players. It answers nothing else on this connection: not the API of the node, not files. |
+| **The relay's machine in the wrong hands** | the home network | The node decides alone. The relay names an offer (`<server>/<port name>`), never a host or port; the node looks up whether that server wants a relay, runs, and has that port for players. It answers nothing else on this connection: not the API of the node, not files. The node tries whether the public address that the relay reports works, but only if that is on the internet. |
 | | the players | It sees their addresses and, if the game does not encrypt, what they do. It can cut or change connections and claim any address for a player. Use a relay you trust as much as your provider. |
 | **Somebody with a token of `gapura relay`** | more than their share | 20 ports from the range, never below 1024, and the limits above. They can publish what they like on those ports, so give codes to people you know. The log names the token behind each port and connection. |
 | **A node of the panel in the wrong hands** | public ports for something else | The panel compares each offer with its database: the server is on this node, an admin published it, the number is right, the port is for players. When that ends, the port closes, whatever the node says. |
@@ -88,8 +88,8 @@ What there is to protect: the home network behind the node, the machine of the r
 - A published game is as open as with a forwarded port. Whitelists, passwords and updates matter just as much.
 - Games believe that `127.0.0.1` is the machine itself, and some trust it more. A stand-in address is a loopback address too. Only ports for players are published for that reason; do not
   publish a game whose main port allows more to local connections.
-- UDP has no proof of the sender. Somebody can ask a game server for its status in the name of a victim, who then gets the answer, as with every game server on the internet. The limits
-  for each address keep that small.
+- UDP has no proof of the sender. Somebody can ask a game server for its status in the name of a victim, who then gets the answer, as with every game server on the internet. The
+  most a victim gets this way is the traffic limit of the link. Somebody who forges many senders can also take all 200 places of a home, for 90 seconds each; nobody new gets in meanwhile.
 - A large attack fills the line of the relay before any limit counts. That needs protection by the provider. The home stays reachable for its owner, which is better than an attack
   on the home itself.
 - Who holds a link can still use it for up to two seconds after its token was revoked on `gapura relay`; a token of the panel ends at once.

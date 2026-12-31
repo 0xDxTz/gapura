@@ -446,7 +446,7 @@ The rest is in the data directory:
 | Path | What | If it is lost |
 |---|---|---|
 | `panel/gapura.db` | accounts, servers, schedules, settings | everything about the panel |
-| `panel/instance.key` | unlocks the secrets in the database: two-factor codes, webhook secrets, Telegram bot tokens, passwords of database hosts and databases, keys of the backup storage and of imports | enter all of them again |
+| `panel/instance.key` | unlocks the secrets in the database: two-factor codes, webhook secrets, Telegram bot tokens, passwords of database hosts and databases, keys of the backup storage and of imports, relay codes | enter all of them again |
 | `panel/ssh_host_ed25519` | identity of the SFTP server | SFTP programs warn once |
 | `node/servers`, `node/volumes` | what each server is, and its files | the games |
 | `node/backups` | the backups made in the panel | |
