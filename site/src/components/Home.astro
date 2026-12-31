@@ -14,7 +14,7 @@ const t = copy(lang).home
         {t.commands.map(([command, what]) => <div><dt set:html={rich(command!)} /><dd>{what}</dd></div>)}
       </dl>
       <p>{t.reach}</p>
-      <p class="limit">{t.limit}</p>
+      <p class="limit" set:html={rich(t.limit)} />
     </div>
     <figure>
       <figcaption>{t.figure}</figcaption>

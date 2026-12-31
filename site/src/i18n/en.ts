@@ -43,7 +43,7 @@ export const en = {
     list: [
       ['Install Gapura', 'You run [one command](#install). It ends with an address and a code. Open the address in your browser, enter the code, and make your account. If your computer lacks something, the command says so.'],
       ['Choose a game', 'Give the server a name and press the button. Gapura downloads the game and starts it.'],
-      ['Send your friends the address', 'Whoever is in the same network can join at once. For everyone else, your router has to pass on the port of the game, or you all use a VPN.'],
+      ['Send your friends the address', 'Whoever is in the same network can join at once. For everyone else, Gapura can ask your router to open the port of the game. Where that is not possible, a small rented server can pass your friends on.'],
     ],
   },
 
@@ -172,7 +172,7 @@ export const en = {
       ['`gapura node`', 'only games, for a panel elsewhere. Such a machine is called a node'],
     ],
     reach: 'The node calls the panel. For that, your home needs no domain and no open port, also behind carrier-grade NAT.',
-    limit: 'Players still have to reach the game itself: forward its port, or use a VPN or tunnel for games.',
+    limit: 'Players still have to reach the game itself. Under “Invite friends” you can have your router open its port, or publish it through a [relay](repo:docs/relay.md) you run.',
     figure: 'Who opens the connection',
     ours: 'Gapura',
     theirs: 'Pterodactyl and Pelican',

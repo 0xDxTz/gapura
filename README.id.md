@@ -62,7 +62,8 @@ membatasi memorinya, namespace bisa mengurungnya. Gapura tinggal menaruh panel d
 - **Satu program.** Panel, antarmuka web, database, dan node jadi satu berkas. Memperbarui berarti mengganti satu berkas.
 - **Jalan sebagai pengguna biasa.** Root itu pilihan untuk isolasi yang lebih kuat, bukan syarat.
 - **Node di balik router rumah.** Node yang menghubungi panel, jadi tidak perlu domain, sertifikat, atau port terbuka
-  untuk itu. Cocok untuk koneksi yang kena CGNAT, asalkan pemain punya jalan sendiri ke port gamenya.
+  untuk itu. Cocok untuk koneksi yang kena CGNAT, dan [relay](docs/relay.md) milikmu sendiri bisa mengantar pemain ke gamenya.
+- **Teman bisa masuk.** *Undang teman* menuliskan pesan yang siap dikirim, dan bisa meminta routermu membuka port gamenya. Fitur ini baru: sudah diuji dengan router tiruan, belum dengan router sungguhan.
 - **Pemain tidak ikut terputus.** Game tetap berjalan saat panel atau node dimulai ulang maupun diperbarui.
 - **Jujur soal keamanan.** Setiap node melaporkan seberapa kuat ia bisa mengisolasi game, dan apa yang kurang.
 - **Egg lama masih terpakai, sebagian besar.** Egg Pterodactyl dan Pelican bisa diimpor; yang tidak bisa dikonversi

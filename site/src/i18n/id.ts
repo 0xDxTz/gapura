@@ -41,7 +41,7 @@ export const id: Copy = {
     list: [
       ['Pasang Gapura', 'Kamu menjalankan [satu perintah](#install). Di akhir muncul sebuah alamat dan kode. Buka alamatnya di browser, masukkan kodenya, lalu buat akunmu. Kalau ada yang kurang di komputermu, perintah itu memberi tahu.'],
       ['Pilih game', 'Beri nama servernya, lalu tekan tombolnya. Gapura mengunduh gamenya dan menyalakannya.'],
-      ['Kirim alamatnya ke temanmu', 'Yang berada di jaringan yang sama bisa langsung masuk. Untuk yang lain, routermu harus meneruskan port gamenya, atau kalian semua memakai VPN.'],
+      ['Kirim alamatnya ke temanmu', 'Yang berada di jaringan yang sama bisa langsung masuk. Untuk yang lain, Gapura bisa meminta routermu membuka port gamenya. Kalau itu tidak bisa, server sewaan kecil dapat menjadi perantaranya.'],
     ],
   },
 
@@ -175,7 +175,7 @@ export const id: Copy = {
       ['`gapura node`', 'hanya game, untuk panel di tempat lain. Mesin seperti ini disebut node'],
     ],
     reach: 'Node yang menghubungi panel. Untuk itu rumahmu tidak perlu domain atau port terbuka, juga kalau kena CGNAT.',
-    limit: 'Pemain tetap harus bisa mencapai gamenya: teruskan portnya di router, atau pakai VPN atau tunnel khusus game.',
+    limit: 'Pemain tetap harus bisa mencapai gamenya. Lewat “Undang teman”, kamu bisa meminta router membuka portnya, atau memakai [relay](repo:docs/relay.md) milikmu sendiri.',
     figure: 'Siapa yang membuka koneksi',
     ours: 'Gapura',
     theirs: 'Pterodactyl dan Pelican',

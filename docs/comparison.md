@@ -98,7 +98,7 @@ stable release that month, and of Calagopus 1.2.11, the newest stable version. T
   [How we measured](benchmarks.md), with the scripts and every run. Gapura adds about 3.5 MB for the helper process of each server
   (one laptop, December 2026); we have not measured what a server adds in the others.
 - **No root, not even to install it**, once bubblewrap is there. It also fits where you are not allowed to install Docker.
-- **Nodes at home.** A node dials out to the panel, so management needs no port forwarding. Players still need a way to the game's own port.
+- **Nodes at home.** A node dials out to the panel, so management needs no port forwarding. Players reach the game through a port that Gapura asks the router to open, or through a [relay](relay.md) you run.
 - **Servers that sleep.** A Minecraft: Java Edition server can stop when nobody plays and start when somebody joins. That first player is asked to come back
   in a moment. Asleep, it needs no memory
   of its own; the node spends about 21 KB on it.
