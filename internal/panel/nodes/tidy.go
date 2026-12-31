@@ -95,6 +95,9 @@ func tidyStatus(s *nodeapi.ServerStatus) {
 	}
 	cut(&s.InstallError, maxText)
 	cut(&s.Busy, maxWord)
+	if s.State != "running" || s.ClosedPort < 0 || s.ClosedPort > 65535 {
+		s.ClosedPort = 0
+	}
 	if !gameVersion.MatchString(s.GameVersion) {
 		s.GameVersion = ""
 	}

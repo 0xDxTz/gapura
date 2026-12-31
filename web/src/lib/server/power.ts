@@ -9,6 +9,7 @@ const ALLOWED: Record<Phase, PowerAction[]> = {
   crashed: ['start'],
   starting: ['stop', 'restart', 'kill'],
   running: ['stop', 'restart', 'kill'],
+  closed: ['stop', 'restart', 'kill'],
   stopping: ['kill'],
   installing: [],
   restoring: [],

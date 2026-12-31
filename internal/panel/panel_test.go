@@ -1141,6 +1141,49 @@ func TestBusyServer(t *testing.T) {
 	}
 }
 
+// The game runs, and still nobody can join.
+func TestClosedPort(t *testing.T) {
+	e := start(t, true)
+	d := e.server(e.admin, "s")
+	ch := e.admin.frames("/api/events")
+	tell := func(port int) {
+		e.node.emit(nodeapi.Event{Type: "state", ServerID: d.ID, Status: &nodeapi.ServerStatus{State: "running", ClosedPort: port}})
+	}
+	tell(0)
+	until(t, ch, func(f api.Frame) bool { return f.State == "running" }, nil)
+	tell(19132)
+	closed := func(f api.Frame) bool { return f.Type == "state" && f.State == "running" && f.ClosedPort == 19132 }
+	until(t, ch, closed, nil)
+	until(t, e.admin.frames("/api/events"), closed, nil)
+	var got api.ServerDetail
+	e.admin.must(200, "GET", "/api/servers/"+d.ID, nil, &got)
+	if got.ClosedPort != 19132 {
+		t.Errorf("%+v", got)
+	}
+	tell(0)
+	until(t, ch, func(f api.Frame) bool { return f.State == "running" && f.ClosedPort == 0 }, nil)
+}
+
+// A server keeps the template it was created with, but its node has to know what
+// we learned about the game's ports since.
+func TestOldServersLearnAboutPorts(t *testing.T) {
+	e := start(t, true)
+	req := generic("s")
+	req.TemplateID, req.Variables = "minecraft-bedrock", map[string]string{"EULA": "true"}
+	req.Limits.MemoryMB = 1024
+	var d api.ServerDetail
+	e.admin.must(201, "POST", "/api/servers", req, &d)
+	if _, err := e.p.st.W.Exec(`UPDATE servers SET template = json_set(json_remove(template, '$.ports[0].listens', '$.ports[0].must_be_free'), '$.name', 'Old')`); err != nil {
+		t.Fatal(err)
+	}
+	e.admin.must(200, "PATCH", "/api/servers/"+d.ID, map[string]string{"name": "new"}, nil) // tells the node
+	e.node.mu.Lock()
+	defer e.node.mu.Unlock()
+	if got := e.node.specs[d.ID].Template; got.Name != "Old" || got.Ports[0].Listens != "tcp" || !got.Ports[0].MustBeFree {
+		t.Errorf("%s %+v", got.Name, got.Ports)
+	}
+}
+
 func TestEventsReplayStats(t *testing.T) {
 	e := start(t, true)
 	d := e.server(e.admin, "s")

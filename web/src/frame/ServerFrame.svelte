@@ -88,7 +88,7 @@
             <h1>{info.name}</h1>
             <div class="facts">
               <StateBadge phase={live.phase} />
-              {#if live.phase === 'running' && live.stats}
+              {#if live.state === 'running' && live.stats}
                 <span class="num up">{t('server.up', { time: fmt.duration(live.stats.uptime_seconds) })}</span>
               {/if}
               <span class="template clip">{t('server.on', { template: info.template_name, node: info.node_name })}</span>

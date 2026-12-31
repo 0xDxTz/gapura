@@ -75,6 +75,17 @@
     <Notice icon={Hammer} tone="warn" title={t('notice.installing', { name: live.info.template_name })}>
       <p>{t('notice.installing.body')}</p>
     </Notice>
+  {:else if live.phase === 'closed'}
+    <Notice icon={TriangleAlert} tone="bad" title={t('notice.closed')}>
+      <p>{t('notice.closed.body', { port: String(live.closedPort) })}</p>
+      {#snippet actions()}
+        {#if live.can('power')}
+          <Button icon={RotateCw} busy={live.asked === 'restart'} onclick={() => power(live, 'restart')}
+            >{t('power.restart')}</Button
+          >
+        {/if}
+      {/snippet}
+    </Notice>
   {:else if detail?.restart_needed && live.up}
     <Notice icon={RotateCw} tone="warn" title={t('notice.restart')}>
       <p>{t('notice.restart.body')}</p>

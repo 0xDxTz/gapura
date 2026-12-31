@@ -13,6 +13,8 @@ export class LiveServer {
   state = $state<State>('unknown')
   /** What keeps a stopped server from starting: "restore", "transfer" or nothing. */
   busy = $state('')
+  /** The port players need and nothing listens on, although the game runs; otherwise 0. */
+  closedPort = $state(0)
   stats = $state.raw<ServerStats>()
   /** The last sixty samples, oldest first. */
   #samples = $state.raw<ServerStats[]>([])
@@ -21,7 +23,7 @@ export class LiveServer {
   /** A power action was asked for and its effect has not arrived yet. */
   asked = $state<PowerAction | null>(null)
 
-  readonly phase: Phase = $derived(this.info.suspended ? 'suspended' : BUSY[this.busy] ?? this.state)
+  readonly phase: Phase = $derived(this.info.suspended ? 'suspended' : BUSY[this.busy] ?? (this.state === 'running' && this.closedPort ? 'closed' : this.state))
   /** Stats linger after a stop; only show them while a process exists. */
   readonly up = $derived(this.state === 'running' || this.state === 'starting' || this.state === 'stopping')
 
@@ -37,6 +39,7 @@ export class LiveServer {
     this.info = info
     this.setState(info.state)
     this.busy = info.busy
+    this.closedPort = info.closed_port ?? 0
     if (info.stats) this.setStats(info.stats)
   }
 
@@ -62,6 +65,7 @@ export class LiveServer {
     if (frame.state) {
       this.setState(frame.state)
       this.busy = frame.busy ?? ''
+      this.closedPort = frame.closed_port ?? 0
     }
     if (frame.stats) this.setStats(frame.stats)
     if (frame.type === 'network' && frame.address && frame.address !== this.info.address) this.info = { ...this.info, address: frame.address }

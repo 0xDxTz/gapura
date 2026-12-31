@@ -3,6 +3,18 @@
 Notable changes for people who run Gapura. Versions follow [Semantic Versioning](https://semver.org); before 1.0 anything may
 change between minor versions. A release needs a section here named like its tag, without the `v`.
 
+## Unreleased
+
+**Fixed**
+
+- Minecraft: Bedrock servers that said "Running" while nobody could join. This happened after a quick restart, because the game does not get its port back
+  while the system still remembers earlier connections, and it does not say so. The panel itself caused such connections by asking for the number of
+  players; it no longer leaves any. A start now waits until the port is free, up to a minute after somebody played, and the console says why. Servers you already have are
+  fixed too, with their next start.
+- When a game says it is ready but does not listen on its port, the console and the panel say that nobody can join, instead of a green "Running". The public status page
+  shows such a server as offline. Known for most games of the catalog; your own templates can say it with [`listens`](https://github.com/0xDxTz/gapura/blob/main/docs/templates.md#ports).
+- The version of a Bedrock server is shown in *Invite friends* also when it is set to "latest".
+
 ## 0.2.0 – 31 December 2026
 
 Update by running the installer again; games keep running, and everything new that opens something is off until you turn it on. To go back to 0.1.1 later

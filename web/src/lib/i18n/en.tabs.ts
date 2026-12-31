@@ -1,5 +1,8 @@
 /** Text of the pages of a server. Loaded together with the first of them. */
 export const tabs = {
+  'notice.closed': 'Players cannot join right now',
+  'notice.closed.body':
+    'The game is running, but it does not listen on port {port}. Restart the server. If that does not help, look for an error in the console.',
   'notice.crashed': 'The server stopped on its own',
   'notice.crashed.again': {
     one: 'It starts again in {n} second. The last lines below usually say why it stopped.',

@@ -59,7 +59,7 @@
   let files = $state<'keep' | 'wipe'>('keep')
   let dialog = $state(false)
 
-  const phases: Phase[] = ['running', 'starting', 'stopping', 'installing', 'restoring', 'offline', 'crashed', 'install_failed', 'unknown', 'suspended']
+  const phases: Phase[] = ['running', 'starting', 'stopping', 'installing', 'restoring', 'offline', 'closed', 'crashed', 'install_failed', 'unknown', 'suspended']
   const wave = Array.from({ length: 60 }, (_, i) => 40 + 24 * Math.sin(i / 5) + 10 * Math.sin(i / 1.7))
   const tints = ['#4f9d5b', '#c4492d', '#4a78b8', '#dc9a2e', '#7a5cc0', '#2f9fc0', '#8a9a90', '#b8324a']
   const people = [

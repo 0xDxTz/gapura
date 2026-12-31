@@ -85,6 +85,26 @@ test('a restore and a deleted backup are known to every page of the server', asy
   expect(seen).toEqual([['new', false], ['old', true]])
 })
 
+test('a game that does not listen on its port is not simply running', async () => {
+  const all = new Socket()
+  const detail = { id: 'c', name: 'C', state: 'running', closed_port: 19132, permissions: ['console.read', 'power'] } as unknown as ServerDetail
+  transport.events = () => all as unknown as EventSource
+  transport.socket = () => new Socket() as unknown as WebSocket
+  transport.fetch = vi.fn(async () => new Response(JSON.stringify(detail)))
+  events.stop()
+  events.start()
+  const server = new OpenServer('c')
+  server.open()
+  await vi.waitFor(() => expect(server.live?.phase).toBe('closed'))
+  expect(allowed(server.live!)).toEqual(['stop', 'restart', 'kill'])
+  all.tell({ type: 'state', server_id: 'c', state: 'running' })
+  expect(server.live!.phase).toBe('running')
+  all.tell({ type: 'state', server_id: 'c', state: 'running', closed_port: 19132 })
+  expect(server.live!.phase).toBe('closed')
+  all.tell({ type: 'state', server_id: 'c', state: 'stopping' })
+  expect(server.live!.phase).toBe('stopping')
+})
+
 test('a move to another node is followed to its end', async () => {
   const own = new Socket()
   const transfer = { to_node_id: 'n2', to_node_name: 'two', state: 'copying', percent: 40, started_at: '' }

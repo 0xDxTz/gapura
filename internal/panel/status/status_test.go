@@ -21,14 +21,15 @@ import (
 )
 
 type servers struct {
-	state   string
-	lookups atomic.Int32
+	state      string
+	closedPort int
+	lookups    atomic.Int32
 }
 
 func (s *servers) Describe(srv store.Server) (api.Server, error) {
 	s.lookups.Add(1)
 	return api.Server{ID: srv.ID, Name: srv.Name, Description: "secret plans", OwnerName: "owner", NodeName: "attic", Game: "Minecraft", Color: "#123456",
-		Emblem: "kawung", State: s.state, Address: "play.example.com:25565", Ports: []api.ServerPort{{Name: "rcon", Port: 25575}},
+		Emblem: "kawung", State: s.state, ClosedPort: s.closedPort, Address: "play.example.com:25565", Ports: []api.ServerPort{{Name: "rcon", Port: 25575}},
 		Stats: &api.ServerStats{MemoryMB: 4242, Players: &api.Players{Online: 2, Max: 20, Names: []string{"Notch", "jeb_"}}}}, nil
 }
 
@@ -134,6 +135,11 @@ func TestStates(t *testing.T) {
 		if stateColor[p.State] == "" {
 			t.Errorf("%s has no colour", p.State)
 		}
+	}
+	f.servers.state, f.servers.closedPort = "running", 19132
+	f.clock = f.clock.Add(cacheFor)
+	if body := f.get("open", "1.1.1.1", 200).Body.String(); !strings.Contains(body, `"state":"offline"`) || strings.Contains(body, "19132") {
+		t.Errorf("nobody can join, and it says %s", body)
 	}
 }
 

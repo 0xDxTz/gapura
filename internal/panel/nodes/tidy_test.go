@@ -58,14 +58,14 @@ func TestReportsAreTidied(t *testing.T) {
 		many[i] = long[:4000]
 	}
 	e := nodeapi.Event{
-		Status: &nodeapi.ServerStatus{State: "on fire", InstallError: long, Busy: long,
+		Status: &nodeapi.ServerStatus{State: "on fire", InstallError: long, Busy: long, ClosedPort: 25565,
 			Stats: &api.ServerStats{Players: &api.Players{Online: 7, Names: many}}},
 		Stats:  &api.ServerStats{Players: &api.Players{Names: many}},
 		Backup: &nodeapi.BackupResult{BackupID: long, Error: long, SizeBytes: -5, SHA256: "<b>"},
 	}
 	tidy(&e)
 	names := e.Status.Stats.Players.Names
-	if s := e.Status; s.State != "unknown" || len(s.InstallError) > 3*maxText || len(s.Busy) > 3*maxWord || len(names) != maxList || len(names[0]) > 3*maxWord || s.Stats.Players.Online != 7 {
+	if s := e.Status; s.State != "unknown" || s.ClosedPort != 0 || len(s.InstallError) > 3*maxText || len(s.Busy) > 3*maxWord || len(names) != maxList || len(names[0]) > 3*maxWord || s.Stats.Players.Online != 7 {
 		t.Errorf("status %q, %d, %d, %d names", s.State, len(s.InstallError), len(s.Busy), len(names))
 	}
 	if len(e.Stats.Players.Names) != maxList {

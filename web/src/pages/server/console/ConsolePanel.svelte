@@ -36,7 +36,7 @@
   const history = new CommandHistory(server.id)
   const readable = $derived(live.can('console.read'))
   const writable = $derived(live.can('console.write'))
-  const listening = $derived(live.phase === 'running' || live.phase === 'starting')
+  const listening = $derived(live.phase === 'running' || live.phase === 'closed' || live.phase === 'starting')
 
   async function send(e: SubmitEvent) {
     e.preventDefault()

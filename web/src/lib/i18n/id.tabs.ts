@@ -1,6 +1,9 @@
 import type { TabsMessages } from './i18n.svelte'
 
 export const tabs: TabsMessages = {
+  'notice.closed': 'Pemain belum bisa masuk',
+  'notice.closed.body':
+    'Gim berjalan, tetapi tidak mendengarkan di port {port}. Mulai ulang server. Kalau belum membantu, cari pesan kesalahan di konsol.',
   'notice.crashed': 'Server berhenti sendiri',
   'notice.crashed.again': 'Server berjalan lagi dalam {n} detik. Baris terakhir di bawah biasanya menjelaskan kenapa berhenti.',
   'notice.crashed.now': 'Server segera berjalan lagi. Baris terakhir di bawah biasanya menjelaskan kenapa berhenti.',

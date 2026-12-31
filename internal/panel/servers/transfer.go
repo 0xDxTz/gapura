@@ -471,7 +471,7 @@ func (s *Service) freeze(ctx context.Context, m *move) error {
 			if err != nil {
 				return err
 			}
-			sp, err := spec(srv)
+			sp, err := s.spec(srv)
 			if err != nil {
 				return err
 			}

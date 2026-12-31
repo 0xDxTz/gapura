@@ -102,6 +102,9 @@ func reduce(srv api.Server, names bool) api.PublicStatus {
 	switch srv.State {
 	case "running":
 		p.State = "online"
+		if srv.ClosedPort != 0 { // nobody can join, whatever the game says
+			p.State = "offline"
+		}
 	case "starting", "installing":
 		p.State = "starting"
 	case "sleeping":

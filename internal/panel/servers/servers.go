@@ -50,6 +50,7 @@ type Options struct {
 	Recorder  core.Recorder
 	Templates interface {
 		Get(ctx context.Context, id string) (template.Template, error)
+		Builtin(id string) (t template.Template, ok bool)
 	}
 	Auth interface {
 		Revalidate(ctx context.Context, p auth.Principal) (core.Actor, error)
@@ -242,17 +243,22 @@ func (s *Service) Specs(ctx context.Context, nodeID string) ([]nodeapi.ServerSpe
 	}
 	specs := make([]nodeapi.ServerSpec, len(list))
 	for i, srv := range list {
-		if specs[i], err = spec(srv); err != nil {
+		if specs[i], err = s.spec(srv); err != nil {
 			return nil, err
 		}
 	}
 	return specs, nil
 }
 
-func spec(srv store.Server) (nodeapi.ServerSpec, error) {
+func (s *Service) spec(srv store.Server) (nodeapi.ServerSpec, error) {
 	t, err := srv.Template()
 	if err != nil {
 		return nodeapi.ServerSpec{}, fmt.Errorf("server %s: %w", srv.ID, err)
+	}
+	// The server keeps the template it was created with. How the game treats its
+	// ports is no choice, though, but something we may have learned since.
+	if known, ok := s.Templates.Builtin(srv.TemplateID); ok {
+		t = t.WithPortsOf(known)
 	}
 	start := srv.Start
 	if start == "" {
@@ -347,7 +353,7 @@ func (s *Service) publishState(srv store.Server) {
 
 func (s *Service) stateFrame(srv store.Server) api.Frame {
 	state, _, node := s.view(srv)
-	return api.Frame{Type: "state", ServerID: srv.ID, State: state, Busy: node.Busy}
+	return api.Frame{Type: "state", ServerID: srv.ID, State: state, Busy: node.Busy, ClosedPort: node.ClosedPort}
 }
 
 // Announce implements nodes.Hooks.
@@ -497,7 +503,7 @@ func (s *Service) server(srv store.Server, perms []string) (api.Server, error) {
 	state, stats, node := s.view(srv)
 	out := api.Server{ID: srv.ID, Name: srv.Name, Description: srv.Description, OwnerID: srv.OwnerID, OwnerName: srv.OwnerName,
 		NodeID: srv.NodeID, NodeName: srv.NodeName, TemplateID: srv.TemplateID, TemplateName: t.Name, Game: t.Game, Color: t.Color, Emblem: srv.Emblem,
-		State: state, Busy: node.Busy, Suspended: srv.Suspended, Ports: srv.Ports, Limits: srv.Limits, Stats: stats, Permissions: perms, CreatedAt: srv.CreatedAt}
+		State: state, Busy: node.Busy, ClosedPort: node.ClosedPort, Suspended: srv.Suspended, Ports: srv.Ports, Limits: srv.Limits, Stats: stats, Permissions: perms, CreatedAt: srv.CreatedAt}
 	if len(srv.Ports) > 0 {
 		out.Address = s.address(srv)
 	}

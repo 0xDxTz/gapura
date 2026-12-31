@@ -119,7 +119,7 @@ func (s *Service) installPrepared(ctx context.Context, srv store.Server) error {
 		if err := s.send(ctx, c, srv.ID); err != nil {
 			return err
 		}
-		sp, err := spec(srv)
+		sp, err := s.spec(srv)
 		if err != nil {
 			return err
 		}

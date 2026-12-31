@@ -39,6 +39,12 @@ func (s *Service) findBuiltin(id string) (template.Template, bool, error) {
 	return template.Template{}, false, err
 }
 
+// Builtin returns a template that comes with this version of the panel.
+func (s *Service) Builtin(id string) (template.Template, bool) {
+	t, ok, _ := s.findBuiltin(id) // nothing starts with a broken catalog
+	return t, ok
+}
+
 // Get returns a template by id. A built-in one wins over an imported one of
 // the same id, which can only exist when an update brought it.
 func (s *Service) Get(ctx context.Context, id string) (template.Template, error) {

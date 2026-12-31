@@ -14,6 +14,7 @@
     unknown: 'idle',
     suspended: 'idle',
     crashed: 'bad',
+    closed: 'bad',
     install_failed: 'bad',
   }
 </script>

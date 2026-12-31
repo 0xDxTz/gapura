@@ -21,6 +21,7 @@ export const id: BaseMessages = {
   'error.network': 'Panel tidak menjawab. Periksa koneksimu, atau apakah panel sedang berjalan.',
   'error.page': 'Tidak ada halaman di alamat ini.',
 
+  'state.closed': 'Tak bisa dimasuki',
   'state.crashed': 'Crash',
   'state.install_failed': 'Gagal dipasang',
   'state.installing': 'Memasang',

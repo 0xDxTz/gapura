@@ -484,5 +484,5 @@ func (s *Service) hello(ctx context.Context, srv store.Server, lines []api.Conso
 		srv = fresh
 	}
 	state, stats, node := s.view(srv)
-	return api.Frame{Type: "hello", State: state, Busy: node.Busy, Stats: stats, Lines: lines}
+	return api.Frame{Type: "hello", State: state, Busy: node.Busy, ClosedPort: node.ClosedPort, Stats: stats, Lines: lines}
 }

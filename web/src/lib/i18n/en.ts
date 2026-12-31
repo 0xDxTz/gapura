@@ -23,6 +23,7 @@ export const en = {
   'error.network': 'The panel does not answer. Check your connection, or whether the panel is running.',
   'error.page': 'There is no page at this address.',
 
+  'state.closed': 'Nobody can join',
   'state.crashed': 'Crashed',
   'state.install_failed': 'Install failed',
   'state.installing': 'Installing',
