@@ -105,9 +105,9 @@ export interface Port {
    */
   listens?: string;
   /**
-   * MustBeFree marks a port that the game cannot open while connections of
-   * its last run are still expiring there (it does not set SO_REUSEADDR). The
-   * node then waits for them before it starts the game.
+   * MustBeFree marks a port that the game opens without SO_REUSEADDR, so not
+   * while any connection to it is still expiring. The node probes the ports of
+   * every game before a start, and this one the same way.
    */
   must_be_free?: boolean;
 }

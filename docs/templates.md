@@ -344,17 +344,20 @@ Never accept it for them.
 | `internal` | `true` for ports that run the server instead of the game: rcon, telnet, web admin. They are never opened on the router or published through a relay. Not allowed on the first port. |
 
 | `listens` | `tcp`, `udp` or `both`: what of the protocol is open as soon as the server is ready. The node then looks, and the console and the panel say so when nobody can join. Leave it out when you are not sure. Needs `ready`. |
-| `must_be_free` | `true` when the game cannot open a TCP port on which players were a moment ago. The start then waits until it can. |
+| `must_be_free` | `true` when the game cannot open a TCP port on which somebody was connected a moment ago. The start then waits until it can. |
 
 **How to find out.** While the server runs, `ss -lntu` lists what it listens on. Some games open a port only when somebody joins, or
 not at all: Bedrock does so with its UDP port and Valheim with its game port. Do not promise those in `listens`.
 On macOS and Windows only TCP is looked at.
 
 When a server that had a connection stops, the system remembers that connection for a minute (`TIME_WAIT`). Most games ask for the port with
-`SO_REUSEADDR` and get it regardless; Java and .NET do that by themselves. A game that does not may fail with "address already in use",
-or start without saying a word and let nobody in. To try it, join, restart the server at once, and look whether it listens again. Or run
-`strace -f -e trace=setsockopt,bind` on it. Set `must_be_free` only if it needs it, because its players wait up to a minute for a restart. After
-three minutes the start fails: then something else uses the port, and the console says so.
+`SO_REUSEADDR` and get it regardless. A game that does not may fail with "address already in use", or start without saying a word and
+let nobody in. To find out, join, restart the server at once, and look whether it listens again. Or run
+`strace -f -e trace=setsockopt,bind` on it. Set `must_be_free` only then, because its players wait up to a minute for a restart.
+
+The node tries the ports of every game before a start, with `SO_REUSEADDR` unless `must_be_free` is set, and waits up to three minutes for old connections
+to expire. When a running program has the port that players need, the start fails at once and the console says why. Other ports that are taken are
+only mentioned.
 
 Name every port the game opens to the outside, even if people rarely need it, or two servers on one machine
 will fight over it.

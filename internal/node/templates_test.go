@@ -69,7 +69,7 @@ func TestRealTemplates(t *testing.T) {
 			reach(offline, 2*time.Minute)
 			for _, p := range sp.Ports {
 				if p.Protocol != "udp" && platform.Name != platform.Windows { // it does not mind there
-					leaveConnection(t, p.Port)
+					leaveConnection(t, p.Port, true)
 				}
 			}
 			begin := time.Now()

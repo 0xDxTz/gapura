@@ -11,6 +11,8 @@ change between minor versions. A release needs a section here named like its tag
   while the system still remembers earlier connections, and it does not say so. The panel itself caused such connections by asking for the number of
   players; it no longer leaves any. A start now waits until the port is free, up to a minute after somebody played, and the console says why. Servers you already have are
   fixed too, with their next start.
+- The same for every other game that is given a port on which a Bedrock server was a moment ago: it failed with "Address already in use" and now waits too. Ordinary restarts
+  are as quick as before. When another program has the port, the console says so at once.
 - When a game says it is ready but does not listen on its port, the console and the panel say that nobody can join, instead of a green "Running". The public status page
   shows such a server as offline. Known for most games of the catalog; your own templates can say it with [`listens`](https://github.com/0xDxTz/gapura/blob/main/docs/templates.md#ports).
 - The version of a Bedrock server is shown in *Invite friends* also when it is set to "latest".

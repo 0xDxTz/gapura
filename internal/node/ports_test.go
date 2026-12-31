@@ -69,60 +69,63 @@ func bedrockSpec(t *testing.T, id string, port int) nodeapi.ServerSpec {
 type leftover struct {
 	t      *testing.T
 	port   int
-	client *net.TCPAddr
+	player *net.TCPAddr
 }
 
-func leaveConnection(t *testing.T, port int) *leftover {
+// leaveConnection plays a game that had a player and is gone. reuse tells
+// whether that game set SO_REUSEADDR.
+func leaveConnection(t *testing.T, port int, reuse bool) *leftover {
 	t.Helper()
-	l := &leftover{t: t, port: port}
-	game, player := l.connect()
-	l.client = player.LocalAddr().(*net.TCPAddr)
+	if platform.Name == platform.Windows {
+		t.Skip("connections that ended are not in the way here")
+	}
+	var lc net.ListenConfig
+	if !reuse {
+		lc.Control = withoutReuse
+	}
+	ln, err := lc.Listen(t.Context(), "tcp", fmt.Sprintf(":%d", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	player, err := net.Dial("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	game, err := ln.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
 	game.Close() // whoever closes first is left with the memory
 	io.Copy(io.Discard, player)
 	player.Close()
-	eventually(t, "the player to be gone", func() bool {
-		if taken(t.Context(), "tcp", port) {
-			return true
-		}
-		if platform.Name == platform.Windows { // it does not mind there
-			t.Skip("connections that ended do not block a port here")
-		}
-		return false
-	}, func() string { return "nothing is left on the port" })
+	ln.Close()
+	l := &leftover{t, port, player.LocalAddr().(*net.TCPAddr)}
+	if !l.there() {
+		t.Fatal("nothing is left on the port")
+	}
 	return l
 }
 
-func (l *leftover) connect() (game, player *net.TCPConn) {
-	l.t.Helper()
-	ln, err := net.Listen("tcp4", fmt.Sprintf(":%d", l.port))
-	if err != nil {
-		l.t.Fatal(err)
-	}
-	defer ln.Close()
-	d := net.Dialer{Timeout: 5 * time.Second}
-	if l.client != nil {
-		d.LocalAddr = l.client
-	}
-	c, err := d.Dial("tcp4", fmt.Sprintf("127.0.0.1:%d", l.port))
-	if err != nil {
-		l.t.Fatal(err)
-	}
-	s, err := ln.Accept()
-	if err != nil {
-		l.t.Fatal(err)
-	}
-	return s.(*net.TCPConn), c.(*net.TCPConn)
+func (l *leftover) there() bool {
+	return taken(l.t.Context(), opening{port: l.port, protocol: "tcp", strict: true})
 }
 
-// expire does what otherwise takes a minute: the same player comes again, which
-// revives the old connection, and this one ends with a reset.
+// expire does what otherwise takes a minute. The player calls again from the same
+// port, gets an answer about the old connection and rejects it with a reset,
+// which ends the memory of it (RFC 1337).
 func (l *leftover) expire() {
 	l.t.Helper()
-	game, player := l.connect()
-	player.SetLinger(0)
-	player.Close()
-	game.Close()
-	eventually(l.t, "the port to be free", func() bool { return !taken(l.t.Context(), "tcp", l.port) }, func() string { return "it is not" })
+	d := net.Dialer{LocalAddr: l.player, Timeout: 2 * time.Second}
+	if c, err := d.Dial("tcp4", fmt.Sprintf("127.0.0.1:%d", l.port)); err == nil {
+		c.(*net.TCPConn).SetLinger(0)
+		c.Close()
+	}
+	for end := time.Now().Add(90 * time.Second); l.there(); time.Sleep(20 * time.Millisecond) { // or the slow way
+		if time.Now().After(end) {
+			l.t.Fatal("the port does not become free")
+		}
+	}
 }
 
 func occurs(h *harness, id, line string) (n int) {
@@ -140,7 +143,7 @@ func TestStartWaitsForConnectionsThatEnded(t *testing.T) {
 	defer h.finish()
 	id := newID("strict")
 	h.create(bedrockSpec(t, id, port))
-	old := leaveConnection(t, port)
+	old := leaveConnection(t, port, false)
 	h.power(id, "start")
 	h.waitLog(id, fmt.Sprintf(waiting, port))
 	time.Sleep(600 * time.Millisecond) // more than two looks
@@ -156,17 +159,23 @@ func TestStartWaitsForConnectionsThatEnded(t *testing.T) {
 	}
 }
 
+// ordinarySpec sets SO_REUSEADDR, as Java and most games do.
+func ordinarySpec(t *testing.T, id string, port int) nodeapi.ServerSpec {
+	t.Helper()
+	sp := bedrockSpec(t, id, port)
+	sp.Template.Ports[0].MustBeFree = false
+	sp.Template.Install.Script = strings.Replace(sp.Template.Install.Script, "    try:\n",
+		"    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n    try:\n", 1)
+	return sp
+}
+
 func TestOnlyGamesThatNeedItWait(t *testing.T) {
 	const port = 22432
 	h := start(t, t.TempDir(), "")
 	defer h.finish()
 	id := newID("relaxed")
-	sp := bedrockSpec(t, id, port)
-	sp.Template.Ports[0].MustBeFree = false
-	sp.Template.Install.Script = strings.Replace(sp.Template.Install.Script, "    try:\n", // as Java does
-		"    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n    try:\n", 1)
-	h.create(sp)
-	leaveConnection(t, port)
+	h.create(ordinarySpec(t, id, port))
+	leaveConnection(t, port, true)
 	h.power(id, "start")
 	h.waitState(id, running)
 	h.waitLog(id, accepting)
@@ -175,17 +184,35 @@ func TestOnlyGamesThatNeedItWait(t *testing.T) {
 	}
 }
 
+// A server is given the port of another one, whose game did not set the option.
+// Then it does not help that this one does.
+func TestPortOfAGameWithoutTheOption(t *testing.T) {
+	const port, own = 22441, 22442
+	h := start(t, t.TempDir(), "")
+	defer h.finish()
+	id := newID("heir")
+	sp := ordinarySpec(t, id, own)
+	h.create(sp)
+	h.power(id, "start")
+	h.waitState(id, running)
+	old := leaveConnection(t, port, false)
+	sp.Ports = []api.ServerPort{{Name: "game", Protocol: "both", Port: port}}
+	h.must("PUT", "/v1/servers/"+id, sp)
+	h.power(id, "restart")
+	h.waitLog(id, fmt.Sprintf(waiting, port))
+	time.Sleep(600 * time.Millisecond)
+	old.expire()
+	h.waitState(id, running)
+	eventually(t, "the game on its new port", func() bool { return occurs(h, id, accepting) == 2 }, func() string { return strings.Join(h.log(id), "\n") })
+}
+
 func TestPowerWhileWaitingForAPort(t *testing.T) {
 	const port = 22433
 	h := start(t, t.TempDir(), "")
 	defer h.finish()
 	id := newID("impatient")
 	h.create(bedrockSpec(t, id, port))
-	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer ln.Close()
+	old := leaveConnection(t, port, false)
 	for i, action := range []string{"stop", "kill", "restart"} {
 		h.power(id, "start")
 		eventually(t, "the wait", func() bool { return occurs(h, id, fmt.Sprintf(waiting, port)) == i+1 }, func() string { return strings.Join(h.log(id), "\n") })
@@ -195,29 +222,23 @@ func TestPowerWhileWaitingForAPort(t *testing.T) {
 		}
 	}
 	eventually(t, "a new start", func() bool { return occurs(h, id, fmt.Sprintf(waiting, port)) == 4 }, func() string { return strings.Join(h.log(id), "\n") })
-	ln.Close()
+	old.expire()
 	h.waitState(id, running)
 	h.waitLog(id, accepting)
 }
 
-// Another program may never give the port back.
-func TestPortThatStaysTaken(t *testing.T) {
+func TestPortThatDoesNotBecomeFree(t *testing.T) {
 	const port = 22434
 	h := start(t, t.TempDir(), "")
 	defer h.finish()
 	h.n.portPatience = 300 * time.Millisecond
-	id := newID("occupied")
+	id := newID("stuck")
 	sp := bedrockSpec(t, id, port)
 	h.create(sp)
-	pc, err := net.ListenPacket("udp4", fmt.Sprintf("127.0.0.1:%d", port)) // players need this one too
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pc.Close()
+	old := leaveConnection(t, port, false)
 	h.power(id, "start")
 	h.waitState(id, crashed)
-	if log := strings.Join(h.log(id), "\n"); !strings.Contains(log, fmt.Sprintf("sys: Port %d did not become free within", port)) ||
-		!strings.Contains(log, "give the server another port.") || strings.Contains(log, "Server started") {
+	if log := strings.Join(h.log(id), "\n"); !strings.Contains(log, fmt.Sprintf("sys: Port %d did not become free within", port)) || strings.Contains(log, "Server started") {
 		t.Error(log)
 	}
 
@@ -226,9 +247,93 @@ func TestPortThatStaysTaken(t *testing.T) {
 	h.n.crash.delays = slices.Repeat([]time.Duration{50 * time.Millisecond}, 100)
 	h.power(id, "start")
 	h.waitLog(id, "sys: Restarting in 50ms (attempt 2 of 100).")
-	pc.Close()
+	old.expire()
 	h.waitState(id, running)
 	h.waitLog(id, accepting)
+}
+
+// Waiting does not help against a program that runs.
+func TestPortOfAnotherProgram(t *testing.T) {
+	const port = 22443
+	h := start(t, t.TempDir(), "")
+	defer h.finish()
+	for i, protocol := range []string{"tcp", "udp"} {
+		id := newID("held" + protocol)
+		port := port + i
+		sp := ordinarySpec(t, id, port)
+		sp.Template.Ports[0].Listens = "both"
+		h.create(sp)
+		var held io.Closer
+		var err error
+		if protocol == "tcp" {
+			held, err = net.Listen("tcp", fmt.Sprintf(":%d", port))
+		} else {
+			held, err = net.ListenPacket("udp", fmt.Sprintf(":%d", port))
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.power(id, "start")
+		h.waitState(id, crashed)
+		h.waitLog(id, fmt.Sprintf("sys: Port %d is used by another program, so nobody could join. Stop that one, or give this server another port.", port))
+		if occurs(h, id, fmt.Sprintf(waiting, port)) != 0 {
+			t.Error("it waited")
+		}
+		held.Close()
+		h.power(id, "start")
+		h.waitState(id, running)
+	}
+}
+
+// The port of the panel's choice may be free only on paper: its last owner was
+// given another one, but has not been restarted since.
+func TestPortOfARunningServer(t *testing.T) {
+	const port, other = 22446, 22447
+	h := start(t, t.TempDir(), "")
+	defer h.finish()
+	first, second := newID("first"), newID("second")
+	sp := ordinarySpec(t, first, port)
+	h.create(sp)
+	h.power(first, "start")
+	h.waitState(first, running)
+	sp.Ports = []api.ServerPort{{Name: "game", Protocol: "both", Port: other}}
+	h.must("PUT", "/v1/servers/"+first, sp)
+	h.create(ordinarySpec(t, second, port))
+	h.power(second, "start")
+	h.waitState(second, crashed)
+	h.waitLog(second, fmt.Sprintf("sys: Port %d is used by another game server of this machine, so nobody could join. Stop that one, or give this server another port.", port))
+	h.power(first, "restart")
+	eventually(t, "the first to move", func() bool { return occurs(h, first, accepting) == 2 }, func() string { return strings.Join(h.log(first), "\n") })
+	h.power(second, "start")
+	h.waitState(second, running)
+	h.waitLog(second, accepting)
+}
+
+// A game may not use every port of its template, or start without one.
+func TestPortThatIsNotNeeded(t *testing.T) {
+	const port, rcon = 22448, 22449
+	h := start(t, t.TempDir(), "")
+	defer h.finish()
+	id := newID("extra")
+	sp := ordinarySpec(t, id, port) // it promises tcp and nothing about udp
+	sp.Ports = append(sp.Ports, api.ServerPort{Name: "rcon", Protocol: "tcp", Port: rcon})
+	sp.Template.Ports = append(sp.Template.Ports, template.Port{Name: "rcon", Protocol: "tcp", Default: rcon})
+	h.create(sp)
+	pc, err := net.ListenPacket("udp", fmt.Sprintf(":%d", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pc.Close()
+	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", rcon))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	h.power(id, "start")
+	h.waitState(id, running)
+	h.waitLog(id, accepting)
+	h.waitLog(id, fmt.Sprintf("sys: Port %d (UDP) is used by another program. The game starts, but has to do without it.", port))
+	h.waitLog(id, fmt.Sprintf("sys: Port %d (TCP) is used by another program. The game starts, but has to do without it.", rcon))
 }
 
 func TestWarnsWhenNobodyCanJoin(t *testing.T) {
@@ -239,9 +344,9 @@ func TestWarnsWhenNobodyCanJoin(t *testing.T) {
 	h.n.listenPatience = 300 * time.Millisecond
 	id := newID("deaf")
 	sp := bedrockSpec(t, id, port)
-	sp.Template.Ports[0].MustBeFree = false // which is how it was
+	sp.Template.Ports[0].MustBeFree = false // nobody knew about it, and the last game here was an ordinary one
 	h.create(sp)
-	old := leaveConnection(t, port)
+	old := leaveConnection(t, port, true)
 	events, cancel := h.n.events.subscribe()
 	defer cancel()
 	h.power(id, "start")
@@ -373,7 +478,7 @@ func TestQueryLeavesNothingBehind(t *testing.T) {
 	}
 	time.Sleep(100 * time.Millisecond)
 	srv.Close()
-	if taken(t.Context(), "tcp", port) {
+	if taken(t.Context(), opening{port: port, protocol: "tcp", strict: true}) {
 		t.Error("the port is not free after a query")
 	}
 }

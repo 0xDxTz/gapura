@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"slices"
 	"strconv"
@@ -24,17 +25,23 @@ const (
 	// listenPatience is how long after its own word a game may still take to
 	// open its ports.
 	listenPatience = 30 * time.Second
+	// lastBreath is for a program that is just ending and still has the port.
+	lastBreath = time.Second
 )
 
 // portTaken ends a start. Unlike other reasons it can be gone at the next try.
 type portTaken struct {
-	port int
-	wait time.Duration
+	port   int
+	holder string // see holder; "" = connections that do not expire
+	wait   time.Duration
 }
 
 func (e portTaken) Error() string {
-	return fmt.Sprintf("port %d did not become free within %s, so nobody could have joined. Another program probably uses it: "+
-		"stop that program, or give the server another port", e.port, minutes(int(e.wait.Minutes())))
+	if e.holder != "" {
+		return fmt.Sprintf("port %d is used by %s, so nobody could join. Stop that one, or give this server another port", e.port, e.holder)
+	}
+	return fmt.Sprintf("port %d did not become free within %s, so nobody could join. Try again later, or give this server another port",
+		e.port, minutes(int(e.wait.Minutes())))
 }
 
 // protocols takes tcp, udp or both apart.
@@ -45,62 +52,113 @@ func protocols(p string) []string {
 	return []string{p}
 }
 
-// awaitPorts holds a start back until the game can open its ports, for games
-// that need them completely free (template.Port.MustBeFree). Such a game does
-// not always notice that it failed, and would run without anybody ever getting in.
+// opening is something a game is about to open.
+type opening struct {
+	port     int
+	protocol string // tcp or udp
+	strict   bool   // without SO_REUSEADDR (template.Port.MustBeFree)
+	needed   bool   // nobody can join without it, as far as the template tells
+}
+
+func openings(spec nodeapi.ServerSpec) (list []opening) {
+	for i, p := range spec.Ports {
+		var known template.Port
+		if at := slices.IndexFunc(spec.Template.Ports, func(t template.Port) bool { return t.Name == p.Name }); at >= 0 {
+			known = spec.Template.Ports[at]
+		}
+		for _, protocol := range protocols(p.Protocol) {
+			list = append(list, opening{port: p.Port, protocol: protocol, strict: known.MustBeFree,
+				needed: known.MustBeFree || i == 0 && (p.Protocol != "both" || known.Listens == "both" || known.Listens == protocol)})
+		}
+	}
+	return list
+}
+
+// awaitPorts holds a start back until the game can open its ports. What stands
+// in the way are mostly connections that ended and that the system remembers
+// for a while (TIME_WAIT). On Linux they only let a new listener pass when it and
+// the one they belonged to both set SO_REUSEADDR. So most games wait for nothing
+// when they restart, unless a game that does not set it had the port before them.
+// Some games do not notice that they failed, and would run without anybody ever
+// getting in.
 func (s *server) awaitPorts(ctx context.Context, spec nodeapi.ServerSpec) error {
-	for begin, told := time.Now(), false; ; {
-		port := firstTaken(ctx, spec)
-		switch {
-		case ctx.Err() != nil:
+	list := openings(spec)
+	told := false
+	begin, held := time.Now(), time.Time{}
+	for {
+		at := slices.IndexFunc(list, func(o opening) bool { return taken(ctx, o) })
+		if ctx.Err() != nil {
 			return ctx.Err()
-		case port == 0:
+		}
+		if at < 0 {
 			return nil
-		case time.Since(begin) >= s.n.portPatience:
-			return portTaken{port, s.n.portPatience}
-		case !told:
+		}
+		o := list[at]
+		holder := s.holder(ctx, o)
+		if holder == "" {
+			held = time.Time{}
+		} else if held.IsZero() {
+			held = time.Now()
+		}
+		switch over := time.Since(begin) >= s.n.portPatience || holder != "" && time.Since(held) >= lastBreath; {
+		case over && o.needed:
+			return portTaken{o.port, holder, s.n.portPatience}
+		case over: // it may not even use this one
+			s.say(fmt.Sprintf("Port %d (%s) is used by %s. The game starts, but has to do without it.",
+				o.port, strings.ToUpper(o.protocol), cmpOr(holder, "connections that do not end")))
+			list = slices.Delete(list, at, at+1)
+			continue
+		case holder == "" && !told:
 			told = true
-			s.say(fmt.Sprintf("Waiting for port %d to become free. After players were on, that takes about a minute.", port))
+			s.say(fmt.Sprintf("Waiting for port %d to become free. After players were on, that takes about a minute.", o.port))
 		}
 		pause(ctx, 250*time.Millisecond)
 	}
 }
 
-func firstTaken(ctx context.Context, spec nodeapi.ServerSpec) int {
-	for _, p := range spec.Ports {
-		if !slices.ContainsFunc(spec.Template.Ports, func(t template.Port) bool { return t.Name == p.Name && t.MustBeFree }) {
-			continue
-		}
-		for _, protocol := range protocols(p.Protocol) {
-			if taken(ctx, protocol, p.Port) {
-				return p.Port
-			}
+// holder names who has a port that is taken, or "" when it is nobody any more.
+func (s *server) holder(ctx context.Context, o opening) string {
+	if o.protocol == "tcp" { // over UDP there is nothing that could be left
+		if open, _ := listens(ctx, o.protocol, o.port); !open {
+			return ""
 		}
 	}
-	return 0
+	for _, other := range s.n.list() {
+		if other == s {
+			continue
+		}
+		other.mu.Lock()
+		op := other.saved.Op // which may have started before its ports were changed
+		has := op != nil && slices.ContainsFunc(op.Ports, func(p api.ServerPort) bool { return p.Port == o.port }) ||
+			other.sleeper != nil && other.queryPort() == o.port
+		other.mu.Unlock()
+		if has {
+			return "another game server of this machine"
+		}
+	}
+	return "another program"
 }
 
-// taken tries what the game is about to do: open the port on all addresses,
-// without SO_REUSEADDR. Only "in use" counts. Whatever else goes wrong here may
-// go well in the game.
-func taken(ctx context.Context, protocol string, port int) bool {
-	lc := net.ListenConfig{Control: withoutReuse}
+// taken tries what the game is about to do: open the port on all addresses.
+// Only "in use" counts. Whatever else goes wrong here may go well in the game.
+func taken(ctx context.Context, o opening) bool {
+	var lc net.ListenConfig // it sets SO_REUSEADDR for TCP where that is about old connections, so not on Windows
+	if o.strict {
+		lc.Control = withoutReuse
+	}
 	lc.SetMultipathTCP(false)
-	address := ":" + strconv.Itoa(port)
-	for _, network := range []string{protocol, protocol + "4"} { // IPv6 and IPv4 at once, then IPv4 alone
+	address := ":" + strconv.Itoa(o.port)
+	for _, network := range []string{o.protocol, o.protocol + "4"} { // IPv6 and IPv4 at once, then IPv4 alone
+		var c io.Closer
 		var err error
-		if protocol == "udp" {
-			var c net.PacketConn
-			if c, err = lc.ListenPacket(ctx, network, address); err == nil {
-				c.Close()
-			}
+		if o.protocol == "udp" {
+			c, err = lc.ListenPacket(ctx, network, address)
 		} else {
-			var ln net.Listener
-			if ln, err = lc.Listen(ctx, network, address); err == nil {
-				ln.Close()
-			}
+			c, err = lc.Listen(ctx, network, address)
 		}
-		if errors.Is(err, platform.ErrInUse) {
+		if err == nil {
+			c.Close()
+		} else if errors.Is(err, platform.ErrInUse) {
 			return true
 		}
 	}

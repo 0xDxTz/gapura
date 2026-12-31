@@ -87,9 +87,9 @@ type Port struct {
 	// ready: tcp|udp|both. The node looks, and warns when it is not. Left out,
 	// nobody knows, and nobody looks.
 	Listens string `yaml:"listens,omitempty" json:"listens,omitempty"`
-	// MustBeFree marks a port that the game cannot open while connections of
-	// its last run are still expiring there (it does not set SO_REUSEADDR). The
-	// node then waits for them before it starts the game.
+	// MustBeFree marks a port that the game opens without SO_REUSEADDR, so not
+	// while any connection to it is still expiring. The node probes the ports of
+	// every game before a start, and this one the same way.
 	MustBeFree bool `yaml:"must_be_free,omitempty" json:"must_be_free,omitempty"`
 }
 
