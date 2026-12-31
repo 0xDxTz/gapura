@@ -74,16 +74,24 @@ install:
       aarch64) arch=arm64 ;;
       *) echo "TShock has no build for $(uname -m)."; exit 1 ;;
     esac
-    release=latest
-    [ "$VERSION" = latest ] || release=tags/v$VERSION
-    list=$(curl -fsSL "https://api.github.com/repos/Pryaxis/TShock/releases/$release") || {
-      echo "GitHub names no TShock $VERSION, or it was asked too often from your internet address. Then try again in an hour."
-      exit 1
-    }
-    # Every asset lists its digest before its download address.
-    asset=$(grep -oE '"(digest|browser_download_url)": *"[^"]+"' <<< "$list" | cut -d'"' -f4 | grep -B1 -E "linux-$arch-Release\.zip$")
-    sum=$(sed -n 's/^sha256://p' <<< "$asset")
-    url=$(grep '^https://' <<< "$asset")
+    release=latest tag=v$VERSION
+    [ "$VERSION" = latest ] || release=tags/$tag
+    if list=$(curl -fsSL "https://api.github.com/repos/Pryaxis/TShock/releases/$release"); then
+      # Every asset lists its digest before its download address.
+      asset=$(grep -oE '"(digest|browser_download_url)": *"[^"]+"' <<< "$list" | cut -d'"' -f4 | grep -B1 -E "linux-$arch-Release\.zip$")
+      sum=$(sed -n 's/^sha256://p' <<< "$asset")
+      url=$(grep '^https://' <<< "$asset")
+    else
+      # GitHub answers this only 60 times an hour for one internet address, which many people may share. Its website
+      # has the same list, with the digest after the address.
+      site=https://github.com/Pryaxis/TShock/releases
+      [ "$VERSION" != latest ] || tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$site/latest" | sed 's|.*/||')
+      list=$(curl -fsSL "$site/expanded_assets/$tag" | grep -oE "/Pryaxis/[^\"]*linux-[a-z0-9]+-Release\.zip|sha256:[0-9a-f]{64}") ||
+        { echo "GitHub names no TShock $VERSION, or it does not answer now. Then try again in an hour."; exit 1; }
+      asset=$(grep -A1 -m1 "linux-$arch-Release\.zip$" <<< "$list")
+      sum=$(sed -n 's/^sha256://p' <<< "$asset")
+      url=https://github.com$(grep '^/Pryaxis/' <<< "$asset")
+    fi
     echo "Downloading ${url##*/}."
     curl -fL --no-progress-meter -o tshock.zip "$url"
     sha256sum -c --quiet <<< "$sum  tshock.zip"

@@ -1,6 +1,7 @@
 package template
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -118,8 +119,8 @@ func TestCatalog(t *testing.T) {
 }
 
 // GitHub answers only 60 questions an hour from one address, which people who
-// share theirs with others run into. They have to read more than "403".
-func TestTShockSaysWhyItDoesNotInstall(t *testing.T) {
+// share theirs with others run into. Its website still answers then.
+func TestTShockWithoutTheAPI(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("runs on Linux only")
 	}
@@ -128,17 +129,49 @@ func TestTShockSaysWhyItDoesNotInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	i := slices.IndexFunc(list, func(c Template) bool { return c.ID == "terraria-tshock" })
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "curl"), []byte("#!/bin/sh\nexit 22\n"), 0o755); err != nil {
-		t.Fatal(err)
+	const (
+		zip = "/Pryaxis/TShock/releases/download/v9.8.7/TShock-9.8.7-for-Terraria-1.4.5.8-linux-%[1]s-Release.zip"
+		sum = "%s000000000000000000000000000000000000000000000000000000000000000"
+	)
+	page := ""
+	for n, arch := range []string{"arm", "arm64", "x64"} {
+		page += fmt.Sprintf("<a href=\""+zip+"\">\n<span>TShock-9.8.7-for-Terraria-1.4.5.8-linux-%[1]s-Release.zip</span></a>\n<span>sha256:%[2]s000000000000000000000000000000000000000000000000000000000000000</span>\n", arch, strconv.Itoa(n))
 	}
-	if err := os.WriteFile(filepath.Join(dir, "uname"), []byte("#!/bin/sh\necho x86_64\n"), 0o755); err != nil {
-		t.Fatal(err)
+	run := func(website string) string {
+		t.Helper()
+		dir := t.TempDir()
+		for name, script := range map[string]string{
+			"uname": "echo x86_64",
+			"curl": `for a; do url=$a; done
+case $url in
+*api.github.com*) exit 22 ;;
+*/releases/latest) printf https://github.com/Pryaxis/TShock/releases/tag/v9.8.7 ;;
+*/expanded_assets/v9.8.7) ` + website + ` ;;
+*/download/*) echo "GOT $url"; : > tshock.zip ;;
+*) exit 22 ;;
+esac`,
+			"sha256sum": "sed 's/^/CHECKED /'; exit 1", // that is far enough
+		} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+script+"\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.WriteFile(filepath.Join(dir, "page"), []byte(page), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command("bash", "-euo", "pipefail", "-c", list[i].Install.Script)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "PATH="+dir+string(os.PathListSeparator)+os.Getenv("PATH"), "VERSION=latest")
+		out, _ := cmd.CombinedOutput()
+		return string(out)
 	}
-	cmd := exec.Command("bash", "-euo", "pipefail", "-c", list[i].Install.Script)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "PATH="+dir+string(os.PathListSeparator)+os.Getenv("PATH"), "VERSION=latest")
-	if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "asked too often") {
-		t.Errorf("%v: %s", err, out)
+	out := run("cat page")
+	for _, want := range []string{"GOT https://github.com" + fmt.Sprintf(zip, "x64"), "CHECKED " + fmt.Sprintf(sum, "2") + "  tshock.zip"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in\n%s", want, out)
+		}
+	}
+	if out := run("exit 22"); !strings.Contains(out, "try again in an hour") {
+		t.Errorf("no reason in\n%s", out)
 	}
 }
