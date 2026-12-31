@@ -114,6 +114,12 @@ jobs:
           if ("$before" -ne "$after") { throw "the game did not survive: $before, $after" }
           if (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'Gapura.lnk')) { throw 'it still starts with Windows' }
           if (-not (Select-String -Quiet '^GAPURA_PUBLIC_HOST=play.example.com$' "$env:LOCALAPPDATA\Gapura\gapura.env")) { throw 'the setting is missing' }
+      - name: The line from the documentation
+        shell: powershell
+        run: |
+          $before = (Get-Process java).Id
+          irm "$env:GAPURA_DOWNLOAD_URL/install.ps1" | iex
+          if ("$before" -ne (Get-Process java).Id) { throw 'the game did not survive' }
       - name: Uninstall stops the game and keeps the data
         shell: powershell
         run: |
