@@ -16,6 +16,7 @@ import (
 	"net"
 	"net/netip"
 	"regexp"
+	"sync/atomic"
 )
 
 // Routes that Home answers. The public side is always the HTTP client.
@@ -98,21 +99,37 @@ func (b buffered) Read(p []byte) (int, error) { return b.r.Read(p) }
 
 // queue holds datagrams for a stream that is slower than they come. It is
 // short, and when it is full the oldest go: for a game, late is worse than lost.
-type queue struct{ ch chan []byte }
+// Whatever is received from ch goes through take. Only one goroutine puts.
+type queue struct {
+	ch    chan []byte
+	bytes *atomic.Int64
+}
 
-const queueLength = 64
+const (
+	queueLength = 64
+	queueBytes  = 128 << 10 // more than that many datagrams of a game
+)
 
-func newQueue() queue { return queue{make(chan []byte, queueLength)} }
+func newQueue() queue { return queue{make(chan []byte, queueLength), new(atomic.Int64)} }
+
+func (q queue) take(datagram []byte) []byte {
+	q.bytes.Add(-int64(len(datagram)))
+	return datagram
+}
 
 func (q queue) put(datagram []byte) {
-	for {
-		select {
-		case q.ch <- datagram:
-			return
-		default:
+	n := int64(len(datagram))
+	for q.bytes.Add(n); ; {
+		if q.bytes.Load() <= queueBytes {
+			select {
+			case q.ch <- datagram:
+				return
+			default:
+			}
 		}
 		select {
-		case <-q.ch:
+		case d := <-q.ch:
+			q.take(d)
 		default:
 		}
 	}
@@ -127,11 +144,13 @@ func sendDatagrams(w io.Writer, q queue, done <-chan struct{}, sent func(int)) e
 		case <-done:
 			return nil
 		case d := <-q.ch:
+			q.take(d)
 			buf = append(binary.BigEndian.AppendUint16(buf[:0], uint16(len(d))), d...)
 		}
 		for more := true; more && len(buf) < 16<<10; {
 			select {
 			case d := <-q.ch:
+				q.take(d)
 				buf = append(binary.BigEndian.AppendUint16(buf, uint16(len(d))), d...)
 			default:
 				more = false

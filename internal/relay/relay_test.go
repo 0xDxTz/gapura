@@ -706,6 +706,27 @@ func TestQueueDropsTheOldest(t *testing.T) {
 	}
 }
 
+// Strangers choose the size of their datagrams, and a slow line lets them wait.
+func TestQueueIsSmall(t *testing.T) {
+	q := newQueue()
+	for range queueLength {
+		q.put(make([]byte, maxDatagram))
+	}
+	q.put([]byte("last"))
+	held, last := 0, ""
+	for len(q.ch) > 0 {
+		d := q.take(<-q.ch)
+		held, last = held+len(d), string(d)
+	}
+	if held > 200<<10 || last != "last" {
+		t.Errorf("one player had %d KB waiting", held>>10)
+	}
+	q.put(make([]byte, maxDatagram)) // and it is empty again
+	if len(q.ch) != 1 || q.bytes.Load() != maxDatagram {
+		t.Errorf("%d datagrams, %d bytes", len(q.ch), q.bytes.Load())
+	}
+}
+
 func FuzzReadDatagram(f *testing.F) {
 	f.Add([]byte{0, 3, 'a', 'b', 'c', 0, 0})
 	f.Fuzz(func(t *testing.T, b []byte) {
