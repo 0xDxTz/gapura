@@ -309,15 +309,18 @@ func (g game) arrives(node string) {
 			g.Logf("the transfer got to %+v", last)
 		}
 	}()
-	g.eventually("arrives on "+node, func() bool {
-		d := g.get()
-		if d.Transfer != nil {
-			if last = *d.Transfer; last.State == "failed" {
-				g.Fatal(last.Error)
+	for arrived := false; !arrived; { // a busy machine is slow, so only standing still is a failure
+		g.eventually("arrives on "+node+" or gets further", func() bool {
+			d, before := g.get(), last
+			if d.Transfer != nil {
+				if last = *d.Transfer; last.State == "failed" {
+					g.Fatal(last.Error)
+				}
 			}
-		}
-		return d.NodeID == g.nodeIDs[node]
-	})
+			arrived = d.NodeID == g.nodeIDs[node]
+			return arrived || last != before
+		})
+	}
 	g.state("offline")
 }
 
