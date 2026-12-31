@@ -457,9 +457,14 @@ func TestLimits(t *testing.T) {
 		t.Errorf("a third port: %q", e)
 	}
 	in := func(ip string) (net.Conn, bool) {
-		c := dialFrom(t, "tcp", ip, to)
+		d := net.Dialer{Timeout: 5 * time.Second, LocalAddr: &net.TCPAddr{IP: net.ParseIP(ip)}}
+		c, err := d.Dial("tcp", to)
+		if err != nil {
+			return nil, false // turned away so fast that it never felt connected
+		}
+		c.SetDeadline(time.Now().Add(20 * time.Second))
 		io.WriteString(c, "x")
-		_, err := io.ReadFull(c, make([]byte, 1))
+		_, err = io.ReadFull(c, make([]byte, 1))
 		return c, err == nil
 	}
 	var all []net.Conn
@@ -471,7 +476,7 @@ func TestLimits(t *testing.T) {
 		}
 		if ok {
 			all = append(all, c)
-		} else {
+		} else if c != nil {
 			c.Close()
 		}
 	}
@@ -485,7 +490,13 @@ func TestLimits(t *testing.T) {
 	for _, c := range all {
 		c.Close()
 	}
-	r.eventually("room again", func() bool { c, ok := in("127.0.3.5"); c.Close(); return ok })
+	r.eventually("room again", func() bool {
+		c, ok := in("127.0.3.5")
+		if c != nil {
+			c.Close()
+		}
+		return ok
+	})
 }
 
 func TestFloodFromOneAddress(t *testing.T) {
