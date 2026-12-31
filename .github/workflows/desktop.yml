@@ -1,0 +1,152 @@
+name: Windows and macOS
+
+# These machines are slower than the Linux ones of ci.yml, so they only look at
+# what reaches main, or when somebody asks.
+on:
+  push:
+    branches: [main, platforms]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Both jobs install and start real Minecraft servers, for which the owner of
+  # this repository accepts https://aka.ms/MinecraftEULA.
+  GAPURA_TEST_MINECRAFT_EULA: 'true'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: make release-local VERSION=v0.0.0-ci
+        env: { TARGETS: darwin/arm64 windows/amd64 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop
+          retention-days: 3
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/checksums.txt
+            dist/install.sh
+            dist/install.ps1
+
+  windows-tests:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      # The addresses of unix sockets are short, the usual temporary directory is not.
+      - run: |
+          New-Item -ItemType Directory C:\t | Out-Null
+          $env:TMP = $env:TEMP = 'C:\t'
+          go test ./...
+
+  windows:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      GAPURA_DOWNLOAD_URL: http://127.0.0.1:21800
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: desktop, path: dist }
+      - name: Install as a user does, with the PowerShell that comes with Windows
+        shell: powershell
+        run: |
+          Start-Process python '-m http.server --bind 127.0.0.1 --directory dist 21800' -WindowStyle Hidden
+          for ($i = 0; $i -lt 50 -and -not (Test-NetConnection 127.0.0.1 -Port 21800 -InformationLevel Quiet -WarningAction SilentlyContinue); $i++) { Start-Sleep 0.2 }
+          & ([scriptblock]::Create((Invoke-RestMethod "$env:GAPURA_DOWNLOAD_URL/install.ps1"))) -NoBrowser -Autostart
+          $login = Join-Path ([Environment]::GetFolderPath('Startup')) 'Gapura.lnk'
+          if (-not (Test-Path $login)) { throw 'it does not start with Windows' }
+      - name: Host a game for friends
+        shell: bash
+        run: |
+          export DATA="$(cygpath -u "$LOCALAPPDATA")/Gapura" LEAVE=$RUNNER_TEMP/id
+          exe="$(cygpath -u "$LOCALAPPDATA")/Programs/Gapura/gapura.exe"
+          printf '#!/bin/sh\n"%s" stop && "%s" start --no-browser\n' "$exe" "$exe" >"$RUNNER_TEMP/restart"
+          export RESTART="sh $(cygpath -u "$RUNNER_TEMP")/restart" SETUP_CODE="$(cat "$DATA/setup-code")"
+          .github/scripts/e2e-desktop.sh
+      - name: Upgrade while the game runs
+        shell: powershell
+        run: |
+          $before = (Get-Process java).Id
+          & ([scriptblock]::Create((Invoke-RestMethod "$env:GAPURA_DOWNLOAD_URL/install.ps1"))) -NoBrowser -NoAutostart -PublicHost play.example.com
+          $after = (Get-Process java).Id
+          if ("$before" -ne "$after") { throw "the game did not survive: $before, $after" }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'Gapura.lnk')) { throw 'it still starts with Windows' }
+          if (-not (Select-String -Quiet '^GAPURA_PUBLIC_HOST=play.example.com$' "$env:LOCALAPPDATA\Gapura\gapura.env")) { throw 'the setting is missing' }
+      - name: Uninstall stops the game and keeps the data
+        shell: powershell
+        run: |
+          & ([scriptblock]::Create((Invoke-RestMethod "$env:GAPURA_DOWNLOAD_URL/install.ps1"))) -Uninstall
+          if (Get-Process java, gapura -ErrorAction SilentlyContinue) { throw 'something still runs' }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\Gapura") { throw 'the program is still there' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Gapura\panel\gapura.db")) { throw 'the data is gone' }
+          $id = Get-Content "$env:RUNNER_TEMP\id"
+          if (-not (Select-String -Quiet 'Stopped\.' "$env:LOCALAPPDATA\Gapura\node\run\$id\console.log")) { throw 'the game was not asked to stop' }
+      - name: Logs
+        if: failure()
+        shell: powershell
+        run: Get-Content "$env:LOCALAPPDATA\Gapura\gapura.log" -Tail 200
+
+  macos:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      GAPURA_DOWNLOAD_URL: http://127.0.0.1:21800
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: desktop, path: dist }
+      # The addresses of unix sockets are short, the usual temporary directory is not.
+      - run: mkdir /tmp/t && TMPDIR=/tmp/t go test ./...
+      - name: Install
+        if: ${{ !cancelled() }}
+        run: |
+          nohup python3 -m http.server --bind 127.0.0.1 --directory dist 21800 >/dev/null 2>&1 &
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:21800/install.sh -o /tmp/install.sh
+          sh /tmp/install.sh
+      - name: Host a game for friends
+        if: ${{ !cancelled() }}
+        run: |
+          export DATA=$HOME/.local/share/gapura LEAVE=$RUNNER_TEMP/id
+          export RESTART="launchctl kickstart -k gui/$(id -u)/dev.dxtz.gapura"
+          export SETUP_CODE="$(sed -n 's/.*Setup code: //p' ~/Library/Logs/gapura.log | tail -n 1)"
+          .github/scripts/e2e-desktop.sh
+      - name: Upgrade while the game runs
+        run: |
+          before=$(pgrep -f server.jar)
+          sh /tmp/install.sh --public-host play.example.com
+          [ "$before" = "$(pgrep -f server.jar)" ]
+      - name: Uninstall stops the game and keeps the data
+        run: |
+          sh /tmp/install.sh --uninstall
+          if pgrep -fl 'server.jar|gapura'; then exit 1; fi
+          [ ! -e ~/.local/bin/gapura ] && [ ! -e ~/Library/LaunchAgents/dev.dxtz.gapura.plist ]
+          [ -s ~/.local/share/gapura/panel/gapura.db ]
+          grep -q 'Stopped\.' ~/.local/share/gapura/node/run/"$(cat "$RUNNER_TEMP/id")"/console.log
+      - name: Logs
+        if: failure()
+        run: tail -n 200 ~/Library/Logs/gapura.log
