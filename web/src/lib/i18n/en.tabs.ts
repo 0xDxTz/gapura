@@ -213,7 +213,7 @@ export const tabs = {
   'invite.step.public_ip.known': 'Enter this in its settings under “Public IP address”, save, and restart the server:',
   'invite.step.public_ip.text':
     'Enter the public IPv4 address of your router in the settings of this server under “Public IP address”, save, and restart the server. The router shows it on its overview page, often as “WAN IP”.',
-  'invite.step.public_ip.home': 'Then also try from your own Wi-Fi. If that no longer works, empty the field again.',
+  'invite.step.public_ip.home': 'Players on your own Wi-Fi still get in.',
   'invite.step.relay': 'Use the relay',
   'invite.step.relay.do': 'Publish through the relay',
   'invite.step.relay.settings': 'Relay settings',

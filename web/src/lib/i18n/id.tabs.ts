@@ -211,7 +211,7 @@ export const tabs: TabsMessages = {
   'invite.step.public_ip.known': 'Isi ini di pengaturan server, di kolom “Alamat IP publik”, simpan, lalu mulai ulang servernya:',
   'invite.step.public_ip.text':
     'Isi alamat IPv4 publik routermu di pengaturan server ini, di kolom “Alamat IP publik”, simpan, lalu mulai ulang servernya. Router menampilkannya di halaman ringkasan, sering dengan nama “WAN IP”.',
-  'invite.step.public_ip.home': 'Setelah itu, coba juga dari Wi-Fi rumahmu. Kalau jadi tidak bisa, kosongkan lagi kolomnya.',
+  'invite.step.public_ip.home': 'Pemain di Wi-Fi rumahmu tetap bisa masuk.',
   'invite.step.relay': 'Pakai relay',
   'invite.step.relay.do': 'Buka lewat relay',
   'invite.step.relay.settings': 'Pengaturan relay',
