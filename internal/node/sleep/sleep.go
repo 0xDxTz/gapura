@@ -50,6 +50,7 @@ type Listener struct {
 	answer  []byte // the status packet, built once
 	busy    atomic.Bool
 	joined  atomic.Bool
+	ctx     context.Context
 	cancel  context.CancelFunc
 	running sync.WaitGroup
 
@@ -66,7 +67,7 @@ type Listener struct {
 func Listen(ctx context.Context, conf Config, mayWake func(name string) bool, onJoin func(Visitor), onTrouble func(error)) *Listener {
 	ctx, cancel := context.WithCancel(ctx)
 	l := &Listener{conf: conf, mayWake: mayWake, onJoin: onJoin, answer: statusPacket(conf), doubt: conf.Doubt,
-		cancel: cancel, conns: map[net.Conn]netip.Prefix{}}
+		ctx: ctx, cancel: cancel, conns: map[net.Conn]netip.Prefix{}}
 	ln, err := bind(ctx, conf.Port) // now, so that there is no gap when all is well
 	l.running.Go(func() {
 		for wait := time.Second; err != nil; wait = min(2*wait, 30*time.Second) {
@@ -130,26 +131,34 @@ func (l *Listener) accept(ctx context.Context, ln net.Listener) {
 			time.Sleep(100 * time.Millisecond)
 			continue
 		}
-		addr := c.RemoteAddr().(*net.TCPAddr).AddrPort().Addr().Unmap()
-		if !l.admit(ctx, c, addr) {
-			hangUp(c)
-			continue
-		}
-		l.running.Go(func() {
-			c.SetDeadline(time.Now().Add(patience))
-			visitor := l.serve(c, addr)
-			l.mu.Lock()
-			delete(l.conns, c)
-			l.mu.Unlock()
-			hangUp(c)
-			if visitor != nil && l.joined.CompareAndSwap(false, true) {
-				go l.onJoin(*visitor)
-			}
-		})
+		l.Take(c, c.RemoteAddr().(*net.TCPAddr).AddrPort().Addr().Unmap())
 	}
 }
 
-func (l *Listener) admit(ctx context.Context, c net.Conn, addr netip.Addr) bool {
+// Take treats a connection as if it had come to the port, from that address. It
+// owns c from now on.
+func (l *Listener) Take(c net.Conn, addr netip.Addr) {
+	if !l.admit(c, addr) {
+		hangUp(c)
+		return
+	}
+	go func() {
+		defer l.running.Done()
+		c.SetDeadline(time.Now().Add(patience))
+		visitor := l.serve(c, addr)
+		l.mu.Lock()
+		delete(l.conns, c)
+		l.mu.Unlock()
+		hangUp(c)
+		if visitor != nil && l.joined.CompareAndSwap(false, true) {
+			go l.onJoin(*visitor)
+		}
+	}()
+}
+
+// admit counts a visitor in l.running too, under the lock: after Close has held
+// it, nobody comes in any more.
+func (l *Listener) admit(c net.Conn, addr netip.Addr) bool {
 	bits := 32
 	if addr.Is6() {
 		bits = 64 // what one customer has
@@ -166,10 +175,11 @@ func (l *Listener) admit(ctx context.Context, c net.Conn, addr netip.Addr) bool 
 			same++
 		}
 	}
-	if ctx.Err() != nil || len(l.conns) >= maxVisitors || same >= maxPerHost {
+	if l.ctx.Err() != nil || len(l.conns) >= maxVisitors || same >= maxPerHost {
 		return false
 	}
 	l.conns[c] = host
+	l.running.Add(1)
 	return true
 }
 

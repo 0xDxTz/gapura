@@ -204,7 +204,7 @@ func (e *env) boot() {
 		e.Fatal(err)
 	}
 	e.st = st
-	ns := nodes.New(ctx, st, e.rec, "")
+	ns := nodes.New(ctx, st, nil, e.rec, "")
 	tmpl := templates.New(st, e.rec)
 	srvs := servers.New(ctx, servers.Options{Store: st, Nodes: ns, Recorder: e.rec, Templates: tmpl})
 	n, err := ns.EnsureLocal(ctx, "192.0.2.1", "")

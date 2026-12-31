@@ -11,6 +11,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/node/portmap"
 	"github.com/0xDxTz/gapura/internal/node/shim"
+	"github.com/0xDxTz/gapura/internal/node/volume"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
@@ -41,8 +42,25 @@ func (n *Node) putSettings(w http.ResponseWriter, r *http.Request) error {
 
 func (n *Node) configure(set nodeapi.NodeSettings) error {
 	n.mu.Lock()
-	defer n.mu.Unlock()
+	err := n.configureLocked(set)
+	n.mu.Unlock()
+	if err == nil {
+		n.atPanel.hurry()
+		n.atRelay.hurry()
+		for _, s := range n.list() { // they may have to change over to another relay
+			s.mu.Lock()
+			s.expose()
+			s.mu.Unlock()
+		}
+	}
+	return err
+}
+
+func (n *Node) configureLocked(set nodeapi.NodeSettings) error {
 	if set != n.settings {
+		if err := n.useRelay(set.RelayCode); err != nil {
+			return volume.Invalid("The relay code is not valid.")
+		}
 		if err := writeJSONFile(n.path("settings.json"), set); err != nil {
 			return err
 		}
@@ -65,6 +83,7 @@ func (n *Node) watchNetwork() {
 	if moved {
 		n.tellNetwork()
 	}
+	n.tryRelays()
 	ports := map[int]*server{}
 	for _, s := range n.list() {
 		s.mu.Lock()
@@ -127,7 +146,7 @@ func (n *Node) tellNetwork() {
 func (n *Node) network() *api.NodeNetwork {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	return &api.NodeNetwork{LocalIP: text(n.localIP), Router: portStatus(n.router.Router())}
+	return &api.NodeNetwork{LocalIP: text(n.localIP), Router: portStatus(n.router.Router()), Relay: n.atRelay.state()}
 }
 
 func portStatus(st portmap.Status) api.PortStatus {
@@ -173,11 +192,12 @@ func (s *server) expose() {
 		}
 	}
 	s.n.router.Set(s.id, ports)
+	s.offer()
 	s.tellNetwork()
 }
 
 func (s *server) network() nodeapi.ServerNetwork {
-	return nodeapi.ServerNetwork{Router: portStatus(s.n.router.Server(s.id)), OutsideAt: s.outsideAt}
+	return nodeapi.ServerNetwork{Router: portStatus(s.n.router.Server(s.id)), OutsideAt: s.outsideAt, Relay: s.atRelay()}
 }
 
 // tellNetwork says so when something changed. The last sighting alone is news
@@ -185,7 +205,7 @@ func (s *server) network() nodeapi.ServerNetwork {
 func (s *server) tellNetwork() {
 	now := s.network()
 	last := s.told
-	if last != nil && last.Router == now.Router && sameMinute(last.OutsideAt, now.OutsideAt) {
+	if last != nil && last.Router == now.Router && sameMinute(last.OutsideAt, now.OutsideAt) && sameRelay(last.Relay, now.Relay) {
 		return
 	}
 	s.told = &now

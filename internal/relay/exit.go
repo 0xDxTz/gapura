@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"maps"
 	"net"
@@ -55,6 +56,7 @@ type link struct {
 	rate   *bucket
 	cancel context.CancelFunc
 	done   chan struct{}
+	again  chan struct{}
 	log    *slog.Logger
 
 	mu    sync.Mutex
@@ -72,7 +74,7 @@ func (e *Exit) Serve(ctx context.Context, name string, conn *tunnel.Conn) error 
 	defer conn.Close()
 	defer context.AfterFunc(ctx, conn.Close)()
 	l := &link{e: e, name: name, conn: conn, client: http.Client{Transport: conn.Transport()}, rate: newBucket(e.o.Limits.Mbit), cancel: cancel,
-		done: make(chan struct{}), log: e.o.Log.With("link", name)}
+		done: make(chan struct{}), again: make(chan struct{}, 1), log: e.o.Log.With("link", name)}
 	defer close(l.done)
 	for {
 		e.mu.Lock()
@@ -111,6 +113,18 @@ func (e *Exit) Drop(name string) {
 	e.mu.Unlock()
 	if l != nil {
 		l.cancel()
+	}
+}
+
+// Recheck asks Allow again about everything that is open.
+func (e *Exit) Recheck() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, l := range e.links {
+		select {
+		case l.again <- struct{}{}:
+		default:
+		}
 	}
 }
 
@@ -163,7 +177,24 @@ func (l *link) follow(ctx context.Context) error {
 	if res.StatusCode != http.StatusOK {
 		return fmt.Errorf("the other side answered %s", res.Status)
 	}
-	lines := bufio.NewScanner(res.Body)
+	lists, ended := make(chan []Offer), make(chan error, 1)
+	go func() { ended <- readOffers(ctx, res.Body, lists) }()
+	var list []Offer
+	for {
+		select {
+		case list = <-lists:
+		case <-l.again:
+		case err := <-ended:
+			return err
+		}
+		if err := l.tell(ctx, l.apply(ctx, open, list)); err != nil {
+			return err // the reader ends with the connection
+		}
+	}
+}
+
+func readOffers(ctx context.Context, r io.Reader, out chan<- []Offer) error {
+	lines := bufio.NewScanner(r)
 	lines.Buffer(make([]byte, 0, 4<<10), maxList)
 	for lines.Scan() {
 		var list offers
@@ -173,9 +204,10 @@ func (l *link) follow(ctx context.Context) error {
 		if len(list.Offers) > maxOffers {
 			return errors.New("too many offers")
 		}
-		status := l.apply(ctx, open, list.Offers)
-		if err := l.tell(ctx, status); err != nil {
-			return err
+		select {
+		case out <- list.Offers:
+		case <-ctx.Done():
+			return ctx.Err()
 		}
 	}
 	return errors.Join(lines.Err(), errors.New("the link ended"))

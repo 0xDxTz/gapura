@@ -24,6 +24,7 @@ var (
 	// Every state of api.ServerState that a node can report; others become "unknown".
 	states      = []api.ServerState{"installing", "install_failed", "offline", "starting", "running", "stopping", "crashed", "sleeping"}
 	portStates  = []string{"off", "searching", "open", "direct", "none", "offline", "cgnat", "double_nat", "refused", "conflict"}
+	relayStates = []string{"", "idle", "connecting", "open", "down", "token", "key", "disabled", "full", "missing"}
 	gameVersion = regexp.MustCompile(`^[0-9][0-9A-Za-z.+_-]{0,31}$`)
 
 	hexSum = regexp.MustCompile(`^[0-9a-f]{1,64}$`)
@@ -50,10 +51,14 @@ func tidy(v any) {
 		tidyStats(v.Stats)
 		if v.Network != nil {
 			tidyPorts(&v.Network.Router)
+			tidyRelay(&v.Network.Relay)
 		}
 		if v.NodeNetwork != nil {
 			tidyIP(&v.NodeNetwork.LocalIP)
 			tidyPorts(&v.NodeNetwork.Router)
+			if !slices.Contains(relayStates, v.NodeNetwork.Relay) {
+				v.NodeNetwork.Relay = ""
+			}
 		}
 		if b := v.Backup; b != nil {
 			cut(&b.BackupID, maxWord)
@@ -102,6 +107,15 @@ func tidyIP(s *string) {
 		*s = a.WithZone("").String()
 	} else {
 		*s = ""
+	}
+}
+
+func tidyRelay(r *nodeapi.RelayPort) {
+	if !slices.Contains(relayStates, r.State) {
+		r.State = "down"
+	}
+	if !ValidHost(r.Host) || r.Port < 0 || r.Port > 65535 {
+		r.Host, r.Port = "", 0
 	}
 }
 

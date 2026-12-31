@@ -191,7 +191,10 @@ func (h *Home) openGame(w http.ResponseWriter, r *http.Request) {
 	if h.o.Arrived != nil {
 		h.o.Arrived(id, from.Addr())
 	}
-	start := time.Now()
+	start, seen := time.Now(), "nobody" // the stand-in of a sleeping server is not the game
+	if a := addrOf(game.LocalAddr()); a.IsValid() {
+		seen = a.Addr().String()
+	}
 	stream := buffered{conn, rw.Reader}
 	var in, out int64
 	if protocol == "tcp" {
@@ -204,7 +207,7 @@ func (h *Home) openGame(w http.ResponseWriter, r *http.Request) {
 		level = slog.LevelInfo
 	}
 	h.o.Log.Log(context.Background(), level, "a player left the relay", "offer", id, "protocol", protocol, "from", from.Addr(),
-		"seen_by_game_as", addrOf(game.LocalAddr()).Addr(), "seconds", int(time.Since(start).Seconds()), "bytes_in", in, "bytes_out", out)
+		"seen_by_game_as", seen, "seconds", int(time.Since(start).Seconds()), "bytes_in", in, "bytes_out", out)
 }
 
 // splice copies between a stream of the link and a TCP connection until both

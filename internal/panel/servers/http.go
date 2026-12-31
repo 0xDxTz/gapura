@@ -449,6 +449,9 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 	if (req.OwnerID != nil || req.Suspended != nil) && !a.Admin {
 		return httpx.Forbidden("Only an admin can change the owner or suspend a server.")
 	}
+	if req.Relay != nil && !a.Admin { // it uses a machine and traffic that somebody pays for
+		return httpx.Forbidden("Only an admin can publish a server through a relay.")
+	}
 	t, err := c.srv.Template()
 	if err != nil {
 		return err
@@ -545,6 +548,7 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 		assign(&changed, "auto_start", &srv.AutoStart, req.AutoStart)
 		assign(&changed, "crash_restart", &srv.CrashRestart, req.CrashRestart)
 		assign(&changed, "sleep_minutes", &srv.SleepMinutes, req.SleepMinutes)
+		assign(&changed, "relay", &srv.Relay, req.Relay)
 		if p := req.PublicStatus; p != nil && (p.Slug != srv.StatusSlug || p.ShowPlayers != srv.StatusPlayers) {
 			srv.StatusSlug, srv.StatusPlayers = p.Slug, p.ShowPlayers
 			changed = append(changed, "public_status")
@@ -585,6 +589,7 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 		s.Recheck(before.OwnerID)
 		s.Recheck(srv.OwnerID)
 	}
+	s.Nodes.RecheckRelay()
 	if err := s.apply(c.Context(), srv, srv.Suspended && !before.Suspended); err != nil {
 		return err
 	}
@@ -660,6 +665,7 @@ func (s *Service) delete(w http.ResponseWriter, c call) error {
 		return err
 	}
 	s.forget(c.srv.ID)
+	s.Nodes.RecheckRelay()
 	s.hub.deleted(c.srv.ID)
 	for _, m := range members {
 		s.Recheck(m.UserID)

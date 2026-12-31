@@ -15,7 +15,7 @@ import (
 // address of somebody's home, and nobody agreed to put that on a public page.
 func (s *Service) Describe(srv store.Server) (api.Server, error) {
 	out, err := s.server(srv, []string{})
-	if len(srv.Ports) > 0 {
+	if len(srv.Ports) > 0 && !srv.Relay { // the address of a relay hides the home, so that one is fine
 		out.Address = nodes.Address(srv.PublicHost, strconv.Itoa(srv.Ports[0].Port))
 	}
 	return out, err

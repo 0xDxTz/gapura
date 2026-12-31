@@ -2,11 +2,15 @@ package node
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/netip"
 	"os"
 	"strings"
@@ -19,8 +23,11 @@ import (
 	"github.com/0xDxTz/gapura/internal/node/driver"
 	"github.com/0xDxTz/gapura/internal/node/portmap"
 	"github.com/0xDxTz/gapura/internal/node/portmap/igdtest"
+	"github.com/0xDxTz/gapura/internal/node/query"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/relay"
 	"github.com/0xDxTz/gapura/internal/template"
+	"github.com/0xDxTz/gapura/internal/tunnel"
 )
 
 // atHome is a node behind a simulated router. Nothing leaves loopback.
@@ -242,5 +249,138 @@ func TestParsePeer(t *testing.T) {
 		if got != want {
 			t.Errorf("%q gave %q, want %q", strings.TrimSpace(line), got, want)
 		}
+	}
+}
+
+// exit is the public side of a relay in this process, as the panel runs it.
+func exit(t *testing.T, first int) (panel *tunnel.Options, e *relay.Exit) {
+	t.Helper()
+	log := slog.New(slog.NewTextHandler(t.Output(), nil))
+	e = relay.NewExit(relay.ExitOptions{Log: log, Host: "127.0.0.1", First: first, Last: first + 9, Limits: relay.DefaultLimits, Book: relay.NewBook(nil, nil)})
+	ctx, cancel := context.WithCancel(context.Background())
+	var serving sync.WaitGroup
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != relay.PanelPath || r.Header.Get("Authorization") != "Bearer secret" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		serving.Add(1)
+		defer serving.Done()
+		if c, err := tunnel.AcceptMany(w, r); err == nil {
+			e.Serve(ctx, "home", c)
+		}
+	}))
+	t.Cleanup(func() { cancel(); srv.CloseClientConnections(); serving.Wait(); srv.Close() })
+	return &tunnel.Options{Panel: srv.URL, Token: "secret"}, e
+}
+
+func (w *watch) waitRelay(t *testing.T, id, want string) nodeapi.RelayPort {
+	t.Helper()
+	eventually(t, "relay to be "+want, func() bool { return w.of(id).Relay.State == want }, func() string { return fmt.Sprintf("%+v", w.of(id)) })
+	return w.of(id).Relay
+}
+
+func TestWakesThroughARelay(t *testing.T) {
+	panel, e := exit(t, 22450)
+	h := startWith(t, Options{DataDir: t.TempDir(), Driver: driver.Process, Panel: panel})
+	defer func() { h.finish() }()
+	outside := netip.MustParseAddr("127.0.0.9")
+	h.n.private = func(a netip.Addr) bool { return a != outside && netguard.IsPrivate(a) }
+	id := newID("far")
+	sp := javaSpec(t, id, 22460)
+	h.create(sp)
+	time.Sleep(200 * time.Millisecond)
+	if len(e.Links()) != 0 {
+		t.Error("a link although nothing wants a relay")
+	}
+	sp.Relay = true
+	h.must("PUT", "/v1/servers/"+id, sp)
+	w := h.watchNetwork()
+	w.waitRelay(t, id, "idle")
+	h.doze(id)
+	r := w.waitRelay(t, id, "open")
+	address := fmt.Sprint(r.Host, ":", r.Port)
+	eventually(t, "its own try", func() bool {
+		s, _ := h.n.server(id)
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.relayed.ok && s.relayed.trying.IsZero()
+	}, func() string { return "" })
+	h.waitState(id, sleeping) // which woke nobody
+	if r := w.of(id).Relay; r.OutsideAt != nil || r.Closed {
+		t.Errorf("proof from this very machine: %+v", r)
+	}
+
+	d := net.Dialer{LocalAddr: &net.TCPAddr{IP: net.ParseIP(outside.String())}}
+	c, err := d.Dial("tcp", address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetDeadline(time.Now().Add(5 * time.Second))
+	c.Write(loginPackets(772, "friend"))
+	b, _ := io.ReadAll(io.LimitReader(c, 100))
+	c.Close()
+	if !strings.Contains(string(b), "Our world was asleep and is starting now") {
+		t.Errorf("told %q", b)
+	}
+	if by := h.waitState(id, running).WokenBy; by != "friend" {
+		t.Errorf("woken by %q", by)
+	}
+	h.waitLog(id, "sys: friend wants to join and woke the server (from 127.0.0.9).") // and not from loopback
+	eventually(t, "proof", func() bool { r := w.of(id).Relay; return r.OutsideAt != nil && !r.Tried }, func() string { return fmt.Sprintf("%+v", w.of(id)) })
+	st, err := query.JavaStatus(t.Context(), r.Port)
+	if err != nil || st.MOTD != "Fake world" {
+		t.Errorf("the game through the relay: %+v %v", st, err)
+	}
+	h.power(id, "stop")
+	h.waitState(id, offline)
+	r = w.waitRelay(t, id, "idle")
+	if fmt.Sprint(r.Host, ":", r.Port) != address {
+		t.Errorf("the address is forgotten: %+v", r)
+	}
+	if listening(r.Port) {
+		t.Error("the public port is still open")
+	}
+}
+
+// Whatever comes as a name, only ports for players of servers that want it can be reached.
+func TestDialsOnlyWhatIsAllowed(t *testing.T) {
+	h := start(t, t.TempDir(), driver.Process)
+	defer h.finish()
+	id, port := newID("shut"), 22470
+	sp := javaSpec(t, id, port)
+	sp.SleepMinutes = 0
+	sp.Ports = append(sp.Ports, api.ServerPort{Name: "rcon", Protocol: "tcp", Port: port + 1})
+	sp.Template.Ports = append(sp.Template.Ports, template.Port{Name: "rcon", Protocol: "tcp", Default: 2})
+	h.create(sp)
+	h.power(id, "start")
+	h.waitState(id, running)
+	try := func(offer, protocol string) error {
+		c, err := h.n.dialFor(t.Context(), offer, protocol, netip.MustParseAddrPort("8.8.8.8:1"))
+		if err == nil {
+			c.Close()
+		}
+		return err
+	}
+	if err := try(id+"/game", "tcp"); !errors.Is(err, relay.ErrNotOffered) {
+		t.Errorf("a server that wants no relay: %v", err)
+	}
+	sp.Relay = true
+	h.must("PUT", "/v1/servers/"+id, sp)
+	if err := try(id+"/game", "tcp"); err != nil {
+		t.Error(err)
+	}
+	for _, offer := range []string{id + "/rcon", id + "/", id, "/game", "", id + "/game/x", id + "/../" + id + "/game"} {
+		if err := try(offer, "tcp"); !errors.Is(err, relay.ErrNotOffered) {
+			t.Errorf("%q: %v", offer, err)
+		}
+	}
+	if err := try(id+"/game", "udp"); !errors.Is(err, relay.ErrNotOffered) {
+		t.Errorf("another protocol: %v", err)
+	}
+	h.power(id, "stop")
+	h.waitState(id, offline)
+	if err := try(id+"/game", "tcp"); !errors.Is(err, relay.ErrNotOffered) {
+		t.Errorf("a stopped server, whose port anybody could have now: %v", err)
 	}
 }

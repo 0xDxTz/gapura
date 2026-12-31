@@ -260,7 +260,7 @@ func spec(srv store.Server) (nodeapi.ServerSpec, error) {
 	}
 	return nodeapi.ServerSpec{ID: srv.ID, Name: srv.Name, Template: t, Start: start, Variables: srv.Variables, Ports: srv.Ports,
 		Limits: srv.Limits, AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart, Suspended: srv.Suspended, SleepMinutes: srv.SleepMinutes,
-		Moving: srv.Moving()}, nil
+		Moving: srv.Moving(), Relay: srv.Relay}, nil
 }
 
 // CleanUp implements nodes.Hooks. Only ids that this panel noted as deleted
@@ -517,7 +517,7 @@ func (s *Service) detail(r *http.Request, a core.Actor, srv store.Server, perms 
 	d := api.ServerDetail{Server: base, StartDefault: t.Start, Variables: map[string]string{}, Template: t,
 		AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart,
 		InstallError: node.InstallError, RestartNeeded: node.RestartNeeded, RestartAt: node.RestartAt,
-		SleepMinutes: srv.SleepMinutes, SleepSupported: t.CanSleep(),
+		SleepMinutes: srv.SleepMinutes, SleepSupported: t.CanSleep(), Relay: srv.Relay,
 		PublicStatus: api.PublicStatusSettings{Slug: srv.StatusSlug, ShowPlayers: srv.StatusPlayers}}
 	if srv.StatusSlug != "" {
 		d.PublicStatus.URL = httpx.BaseURL(r, s.PublicURL) + "/status/" + srv.StatusSlug

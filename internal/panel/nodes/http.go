@@ -16,6 +16,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/panel/core"
 	"github.com/0xDxTz/gapura/internal/panel/httpx"
 	"github.com/0xDxTz/gapura/internal/panel/store"
+	"github.com/0xDxTz/gapura/internal/relay"
 	"github.com/0xDxTz/gapura/internal/tunnel"
 )
 
@@ -29,6 +30,7 @@ const (
 // PublicRoutes has the tunnel, which authenticates with the node's token.
 func (s *Service) PublicRoutes(r core.Router) {
 	r.Handle("GET "+tunnel.Path, httpx.Handle(s.accept))
+	r.Handle("GET "+relay.PanelPath, httpx.Handle(s.acceptRelay))
 }
 
 func (s *Service) Routes(r core.Router) {
@@ -39,6 +41,8 @@ func (s *Service) Routes(r core.Router) {
 	r.Handle("PATCH /api/nodes/{nid}", admin(s.update))
 	r.Handle("DELETE /api/nodes/{nid}", admin(s.delete))
 	r.Handle("POST /api/nodes/{nid}/token", admin(s.rotate))
+	r.Handle("GET /api/relay", admin(s.getRelay))
+	r.Handle("PUT /api/relay", admin(s.putRelay))
 }
 
 func admin(h func(http.ResponseWriter, *http.Request, core.Actor) error) http.Handler {
@@ -51,12 +55,18 @@ func admin(h func(http.ResponseWriter, *http.Request, core.Actor) error) http.Ha
 	})
 }
 
-func (s *Service) accept(w http.ResponseWriter, r *http.Request) error {
+// caller is the node whose token comes with the request.
+func (s *Service) caller(r *http.Request) (store.Node, error) {
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	n, err := s.st.NodeByToken(r.Context(), hashToken(token))
 	if errors.Is(err, store.ErrNotFound) {
-		return httpx.Unauthorized()
+		return n, httpx.Unauthorized()
 	}
+	return n, err
+}
+
+func (s *Service) accept(w http.ResponseWriter, r *http.Request) error {
+	n, err := s.caller(r)
 	if err != nil {
 		return err
 	}
@@ -160,6 +170,17 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, a core.Actor) e
 		return err
 	}
 	var changed []string
+	var code, address string // of a relay
+	if req.RelayCode != nil && *req.RelayCode != "" {
+		c, err := relay.ParseCode(*req.RelayCode)
+		if err != nil {
+			return httpx.Invalid("Check the highlighted fields.", map[string]string{"relay_code": "This is not a relay code. It looks like gpr_…@relay.example.com:8421."})
+		}
+		if code, err = s.seal.Seal(c.String()); err != nil {
+			return err
+		}
+		address = c.Address()
+	}
 	n, err := s.st.UpdateNode(r.Context(), r.PathValue("nid"), func(n *store.Node) error {
 		assign(&changed, "name", &n.Name, req.Name)
 		assign(&changed, "public_host", &n.PublicHost, req.PublicHost)
@@ -168,6 +189,10 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, a core.Actor) e
 		assign(&changed, "memory_mb", &n.MemoryMB, req.MemoryMB)
 		assign(&changed, "disk_mb", &n.DiskMB, req.DiskMB)
 		assign(&changed, "open_ports", &n.OpenPorts, req.OpenPorts)
+		if req.RelayCode != nil && (code != "" || n.RelayCode != "") { // sealed anew it always looks different
+			n.RelayCode, n.RelayAddress = code, address
+			changed = append(changed, "relay")
+		}
 		return check(n)
 	})
 	if err != nil {
@@ -176,7 +201,7 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, a core.Actor) e
 	if len(changed) > 0 {
 		s.rec.Record(r.Context(), a, "node.update", nil, map[string]any{"node_id": n.ID, "name": n.Name, "changed": changed})
 	}
-	if slices.Contains(changed, "open_ports") {
+	if slices.Contains(changed, "open_ports") || slices.Contains(changed, "relay") {
 		if err := s.configure(r.Context(), n); err != nil {
 			return err
 		}
@@ -192,7 +217,7 @@ func (s *Service) configure(ctx context.Context, n store.Node) error {
 		if err != nil {
 			return err
 		}
-		return c.Do(ctx, "PUT", "/v1/settings", settingsOf(n), nil)
+		return c.Do(ctx, "PUT", "/v1/settings", s.settingsOf(n), nil)
 	})
 	var e *httpx.Error
 	switch {

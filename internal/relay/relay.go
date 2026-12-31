@@ -32,6 +32,12 @@ const (
 	upgrade    = "gapura-relay"
 )
 
+// Where Home calls: a panel, or `gapura relay`.
+const (
+	PanelPath  = "/api/node/relay"
+	PublicPath = "/relay/link"
+)
+
 // Offer is one port of a game that wants to be reached.
 type Offer struct {
 	ID       string `json:"id"`       // chosen by Home, stable: the public port stays the same for it

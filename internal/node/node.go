@@ -27,6 +27,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/node/shim"
 	"github.com/0xDxTz/gapura/internal/node/volume"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
+	"github.com/0xDxTz/gapura/internal/tunnel"
 )
 
 type Options struct {
@@ -37,6 +38,9 @@ type Options struct {
 	Driver string
 	// Router changes how the home router is found; tests bring their own.
 	Router portmap.Options
+	// Panel is how a remote node calls its panel. The relay of the panel is
+	// reached the same way.
+	Panel *tunnel.Options
 }
 
 type Node struct {
@@ -65,6 +69,8 @@ type Node struct {
 
 	diskWalk chan struct{} // one directory walk at a time
 	router   *portmap.Manager
+	atPanel  *relayLink // the relay of the panel
+	atRelay  *relayLink // the one of NodeSettings.RelayCode
 
 	mu       sync.Mutex
 	servers  map[string]*server
@@ -142,6 +148,13 @@ func New(o Options) (*Node, error) {
 	}
 	o.Router.Log, o.Router.File, o.Router.Changed = o.Log, n.path("router.json"), n.tellNetwork
 	n.router = portmap.New(o.Router)
+	n.atPanel, n.atRelay = n.newRelayLink(), n.newRelayLink()
+	if o.Panel != nil {
+		n.atPanel.call = panelRelay(*o.Panel)
+	}
+	if err := n.useRelay(n.settings.RelayCode); err != nil {
+		o.Log.Error("the saved relay code is not valid", "err", err)
+	}
 	n.router.Enable(n.settings.OpenPorts)
 	n.backups = backup.New(n.path("backups"), n, n.events.emit)
 	n.handler = n.routes()
@@ -205,6 +218,8 @@ func (n *Node) Run(ctx context.Context) error {
 	}
 	close(n.attached)
 	n.spawn(func() { n.router.Run(n.ctx) })
+	n.spawn(func() { n.atPanel.run(n.ctx) })
+	n.spawn(func() { n.atRelay.run(n.ctx) })
 
 	n.spawn(func() { // one after the other: a booting machine is busy enough
 		for i, s := range boot {

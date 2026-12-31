@@ -16,6 +16,13 @@ func TestJudge(t *testing.T) {
 	router := func(state, ip string) nodeapi.ServerNetwork {
 		return nodeapi.ServerNetwork{Router: api.PortStatus{State: state, ExternalIP: ip}}
 	}
+	at := func(state, host string, port int, more func(*nodeapi.RelayPort)) nodeapi.ServerNetwork {
+		r := nodeapi.RelayPort{State: state, Host: host, Port: port}
+		if more != nil {
+			more(&r)
+		}
+		return nodeapi.ServerNetwork{Relay: r}
+	}
 	seen := func(n nodeapi.ServerNetwork, at *time.Time) nodeapi.ServerNetwork { n.OutsideAt = at; return n }
 	tried := func(address string, ok bool, d time.Duration) check { return check{address, ok, now.Add(-d)} }
 	for name, c := range map[string]struct {
@@ -47,6 +54,16 @@ func TestJudge(t *testing.T) {
 		"tried another address":      {facts{host: "8.8.4.4", check: tried("8.8.8.8:25565", true, time.Minute)}, "8.8.4.4:25565", "direct", "unverified", "", "friend"},
 		"closed after somebody left": {facts{host: "8.8.4.4", net: seen(router("", ""), ago(time.Hour)), check: tried("8.8.4.4:25565", false, time.Minute)}, "8.8.4.4:25565", "direct", "unlikely", "closed", "firewall"},
 		"joined after a failed try":  {facts{host: "8.8.4.4", net: seen(router("", ""), ago(time.Minute)), check: tried("8.8.4.4:25565", false, time.Hour)}, "8.8.4.4:25565", "direct", "proven", "joined", ""},
+
+		"shared, but there is a relay":   {facts{host: "192.168.1.5", relays: true, openPorts: true, net: router("cgnat", "100.70.1.1")}, "192.168.1.5:25565", "local", "unlikely", "cgnat", "relay"},
+		"nothing done, a relay is there": {facts{host: "192.168.1.5", relays: true}, "192.168.1.5:25565", "local", "unlikely", "lan", "open_ports"},
+		"through a relay":                {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt = ago(time.Hour) })}, "vps.example.com:30001", "relay", "proven", "joined", ""},
+		"the node got through itself":    {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt, r.Tried = ago(time.Minute), true })}, "vps.example.com:30001", "relay", "proven", "checked", ""},
+		"nobody came yet":                {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, nil)}, "vps.example.com:30001", "relay", "unverified", "relay_connecting", ""},
+		"its firewall is closed":         {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.Closed = true })}, "vps.example.com:30001", "relay", "unlikely", "relay_closed", "relay_firewall"},
+		"a relay in the living room":     {facts{host: "192.168.1.5", relay: true, net: at("open", "192.168.1.9", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt = ago(time.Hour) })}, "192.168.1.9:30001", "relay", "unlikely", "relay_lan", "relay_look"},
+		"the relay is gone":              {facts{host: "192.168.1.5", relay: true, net: at("down", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt = ago(time.Hour) })}, "vps.example.com:30001", "relay", "unlikely", "relay_down", "relay_look"},
+		"there never was one":            {facts{host: "192.168.1.5", relay: true, net: at("missing", "", 0, nil)}, "192.168.1.5:25565", "relay", "unlikely", "relay_missing", "relay_look"},
 	} {
 		c.f.port, c.f.now = 25565, now
 		v := judge(c.f)
@@ -57,7 +74,7 @@ func TestJudge(t *testing.T) {
 		if len(v.steps) > 0 {
 			first = v.steps[0]
 		}
-		if got, want := []string{v.address(25565), v.way, v.reach, by, first}, []string{c.address, c.way, c.reach, c.by, c.first}; !slices.Equal(got, want) {
+		if got, want := []string{v.address(), v.way, v.reach, by, first}, []string{c.address, c.way, c.reach, c.by, c.first}; !slices.Equal(got, want) {
 			t.Errorf("%s: got %q, want %q", name, got, want)
 		}
 		if (v.reach == "proven") != (v.proof != nil) {

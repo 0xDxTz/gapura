@@ -110,6 +110,7 @@ type server struct {
 	outsideAt *time.Time             // when somebody was connected from the internet
 	external  netip.Addr             // address of the router that this is about
 	told      *nodeapi.ServerNetwork // what the panel knows
+	relayed   relayed
 
 	stats *api.ServerStats
 	meter meter

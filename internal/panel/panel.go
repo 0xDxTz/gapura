@@ -105,7 +105,7 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	}
 	p.webhooks = webhooks.New(p.st, sealer, o.WebhookAllowPrivate)
 	p.activity = activity.New(p.st, p.webhooks.Deliver)
-	p.nodes = nodes.New(p.ctx, p.st, p.activity, o.PublicURL)
+	p.nodes = nodes.New(p.ctx, p.st, sealer, p.activity, o.PublicURL)
 	p.auth, err = auth.New(ctx, auth.Options{Store: p.st, Sealer: sealer, Recorder: p.activity, PublicURL: o.PublicURL,
 		OnChange: func(userID string) { p.servers.Recheck(userID) }})
 	if err != nil {
@@ -141,6 +141,9 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 			return nil, err
 		}
 		p.localID = n.ID
+	}
+	if err := p.nodes.StartRelay(ctx); err != nil {
+		return nil, err
 	}
 
 	mux := http.NewServeMux()

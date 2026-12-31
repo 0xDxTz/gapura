@@ -35,6 +35,8 @@ type facts struct {
 	host      string // public host of the node, as an admin entered it or as it was detected
 	port      int    // that players type
 	openPorts bool   // the node may ask the router
+	relay     bool   // the server wants to be reached through a relay
+	relays    bool   // and there is one that it could use
 	net       nodeapi.ServerNetwork
 	check     check
 	now       time.Time
@@ -49,15 +51,73 @@ type check struct {
 
 type verdict struct {
 	host, way, reach, problem string
+	port                      int
 	steps                     []string
 	proof                     *api.InviteProof
 }
 
-func (v verdict) address(port int) string { return nodes.Address(v.host, strconv.Itoa(port)) }
+func (v verdict) address() string { return nodes.Address(v.host, strconv.Itoa(v.port)) }
 
 // judge has no side effects and asks nobody.
 func judge(f facts) verdict {
-	v := verdict{host: f.host, way: "direct", reach: "unverified"}
+	if f.relay {
+		return judgeRelay(f)
+	}
+	v := judgeDirect(f)
+	if v.reach == "proven" || v.problem == "searching" || v.problem == "no_address" || v.problem == "offline" {
+		return v
+	}
+	// A relay is second best to a port that is simply open, unless nothing can be opened.
+	step, at := "relay_setup", len(v.steps)
+	if f.relays {
+		step, at = "relay", min(1, at)
+	}
+	switch {
+	case v.reach == "unverified" && v.problem == "":
+		return v
+	case f.relays && (v.problem == "cgnat" || v.problem == "double_nat"):
+		at = 0
+	case v.problem == "closed":
+		at = len(v.steps)
+	}
+	v.steps = slices.Insert(v.steps, at, step)
+	return v
+}
+
+func judgeRelay(f facts) verdict {
+	r := f.net.Relay
+	v := verdict{host: r.Host, port: r.Port, way: "relay", reach: "unlikely"}
+	if v.host == "" || v.port == 0 { // it never had one, so the best we know is where the machine is
+		v.host, v.port = f.host, f.port
+	}
+	outside := r.OutsideAt
+	if outside != nil && f.now.Sub(*outside) > proofLasts {
+		outside = nil
+	}
+	switch {
+	case r.State == "" || r.State == "connecting":
+		v.reach, v.problem = "unverified", "relay_connecting"
+	case r.State == "idle": // it does not run, and that is said anyway
+		v.reach = "unverified"
+	case r.State != "open":
+		v.problem, v.steps = "relay_"+r.State, []string{"relay_look"}
+	case localName(r.Host):
+		v.problem, v.steps = "relay_lan", []string{"relay_look"}
+	case outside != nil:
+		v.reach, v.proof = "proven", &api.InviteProof{Kind: "joined", At: outside.UTC()}
+		if r.Tried {
+			v.proof.Kind = "checked"
+		}
+	case r.Closed:
+		v.problem, v.steps = "relay_closed", []string{"relay_firewall"}
+	default:
+		v.reach, v.problem = "unverified", "relay_connecting"
+	}
+	return v
+}
+
+func judgeDirect(f facts) verdict {
+	v := verdict{host: f.host, port: f.port, way: "direct", reach: "unverified"}
 	router := f.net.Router
 	_, err := netip.ParseAddr(f.host)
 	literal := err == nil
@@ -95,7 +155,7 @@ func judge(f facts) verdict {
 	}
 
 	checked := f.check
-	if checked.address != v.address(f.port) || f.now.Sub(checked.at) > proofLasts {
+	if checked.address != v.address() || f.now.Sub(checked.at) > proofLasts {
 		checked = check{}
 	}
 	switch {
@@ -150,7 +210,7 @@ func localName(host string) bool {
 
 // facts gathers what is known right now.
 func (s *Service) facts(srv store.Server) facts {
-	f := facts{host: srv.PublicHost, openPorts: srv.NodeOpensPorts, now: time.Now()}
+	f := facts{host: srv.PublicHost, openPorts: srv.NodeOpensPorts, relay: srv.Relay, relays: s.Nodes.RelayFor(srv), now: time.Now()}
 	if len(srv.Ports) > 0 {
 		f.port = srv.Ports[0].Port
 	}
@@ -167,7 +227,18 @@ func (s *Service) address(srv store.Server) string {
 	if len(srv.Ports) == 0 {
 		return ""
 	}
-	return judge(s.facts(srv)).address(srv.Ports[0].Port)
+	return judge(s.facts(srv)).address()
+}
+
+// RelayChanged implements nodes.Hooks.
+func (s *Service) RelayChanged() {
+	list, err := s.Store.ListServers(s.ctx, "", true)
+	if err != nil {
+		return
+	}
+	for _, srv := range list {
+		s.hub.server(api.Frame{Type: "network", ServerID: srv.ID, Address: s.address(srv)})
+	}
 }
 
 // networkChanged tells open pages about it. Called without locks.
@@ -189,8 +260,9 @@ func (s *Service) invite(w http.ResponseWriter, c call) error {
 		return httpx.Conflict("This server has no port that players could connect to.")
 	}
 	state, _, node := s.view(srv)
-	v := judge(s.facts(srv))
-	out := api.Invite{Address: v.address(srv.Ports[0].Port), Game: tpl.Game, Version: node.GameVersion, Way: v.way, Reach: v.reach, Proof: v.proof,
+	f := s.facts(srv)
+	v := judge(f)
+	out := api.Invite{Address: v.address(), Relay: f.relay, RelayReady: f.relays, Game: tpl.Game, Version: node.GameVersion, Way: v.way, Reach: v.reach, Proof: v.proof,
 		Problem: v.problem, Steps: v.steps, Ports: []api.ServerPort{}, NodeID: srv.NodeID, NodeName: srv.NodeName,
 		Up: state == "running" || state == "sleeping", Checkable: s.checkable(srv, v)}
 	if out.Steps == nil {
@@ -228,7 +300,7 @@ func (s *Service) checkable(srv store.Server, v verdict) bool {
 }
 
 func (s *Service) target(srv store.Server, v verdict) (netip.AddrPort, bool) {
-	if len(srv.Ports) == 0 || srv.Ports[0].Protocol == "udp" || v.way == "local" {
+	if len(srv.Ports) == 0 || srv.Ports[0].Protocol == "udp" || v.way == "local" || v.way == "relay" {
 		return netip.AddrPort{}, false
 	}
 	home, from := s.Nodes.Network(srv.NodeID)
@@ -282,7 +354,7 @@ func (s *Service) checkInvite(w http.ResponseWriter, c call) error {
 	if !ok {
 		return httpx.Conflict("The panel is not outside of the network of this node, so its own try would prove nothing.")
 	}
-	address := v.address(int(to.Port()))
+	address := v.address()
 	s.mu.Lock()
 	st := s.status[c.srv.ID]
 	recent := st == nil || time.Since(st.tried) < checkEvery

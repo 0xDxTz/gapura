@@ -154,10 +154,13 @@ type Node struct {
 	LastSeenAt *time.Time `json:"last_seen_at,omitempty"`
 	// OpenPorts lets the node ask the home router to pass the ports of running
 	// servers on. Off until an admin turns it on.
-	OpenPorts bool         `json:"open_ports"`
-	Network   *NodeNetwork `json:"network,omitempty"` // while it is online
-	Info      *NodeInfo    `json:"info,omitempty"`
-	Stats     *NodeStats   `json:"stats,omitempty"`
+	OpenPorts bool `json:"open_ports"`
+	// RelayAddress is host:port of the relay (gapura relay) that this node uses
+	// for the servers that want one. "" = the relay of the panel, if that is on.
+	RelayAddress string       `json:"relay_address,omitempty"`
+	Network      *NodeNetwork `json:"network,omitempty"` // while it is online
+	Info         *NodeInfo    `json:"info,omitempty"`
+	Stats        *NodeStats   `json:"stats,omitempty"`
 	// Reserved is the sum of the limits of the servers placed here.
 	Reserved    Quota     `json:"reserved"`
 	ServerCount int       `json:"server_count"`
@@ -207,6 +210,7 @@ type UpdateNodeRequest struct {
 	MemoryMB   *int    `json:"memory_mb,omitempty"`
 	DiskMB     *int    `json:"disk_mb,omitempty"`
 	OpenPorts  *bool   `json:"open_ports,omitempty"`
+	RelayCode  *string `json:"relay_code,omitempty"` // as "gapura relay add" prints it; "" = none
 }
 
 // NodeJoin is returned once, on create or token rotation.
@@ -271,10 +275,12 @@ type ServerDetail struct {
 	// SleepMinutes without players until the server sleeps, 0 = never. A sleeping
 	// server uses no memory and wakes when somebody joins. SleepSupported says
 	// whether the template can do that.
-	SleepMinutes   int                  `json:"sleep_minutes"`
-	SleepSupported bool                 `json:"sleep_supported"`
-	PublicStatus   PublicStatusSettings `json:"public_status"`
-	Transfer       *Transfer            `json:"transfer,omitempty"`
+	SleepMinutes   int  `json:"sleep_minutes"`
+	SleepSupported bool `json:"sleep_supported"`
+	// Relay: players come through a relay instead of straight to the machine.
+	Relay        bool                 `json:"relay"`
+	PublicStatus PublicStatusSettings `json:"public_status"`
+	Transfer     *Transfer            `json:"transfer,omitempty"`
 	// BackupStorage is where new backups go: "" = there is no bucket, so on the
 	// node; "node" or "s3" = the default of the two.
 	BackupStorage string `json:"backup_storage"`
@@ -338,6 +344,7 @@ type UpdateServerRequest struct {
 	CrashRestart *bool                 `json:"crash_restart,omitempty"`
 	Emblem       *string               `json:"emblem,omitempty"`
 	SleepMinutes *int                  `json:"sleep_minutes,omitempty"`
+	Relay        *bool                 `json:"relay,omitempty"`         // admin only
 	PublicStatus *PublicStatusSettings `json:"public_status,omitempty"` // url is ignored
 }
 

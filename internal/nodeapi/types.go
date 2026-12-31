@@ -28,6 +28,9 @@ type ServerSpec struct {
 	// Moving: the server is on its way to another node. It cannot start, and
 	// nothing but the transfer may read or change its files. Busy is "transfer".
 	Moving bool `json:"moving,omitempty"`
+	// Relay: players come through a relay, the one in NodeSettings or, without
+	// one there, the panel's.
+	Relay bool `json:"relay,omitempty"`
 }
 
 type ServerStatus struct {
@@ -62,7 +65,8 @@ type SyncRequest struct {
 // NodeSettings are about the machine. The node keeps them, also PUT
 // /v1/settings.
 type NodeSettings struct {
-	OpenPorts bool `json:"open_ports"` // see api.Node
+	OpenPorts bool   `json:"open_ports"`           // see api.Node
+	RelayCode string `json:"relay_code,omitempty"` // relay.Code; a secret
 }
 
 // ServerNetwork is how players get to a server, as far as the node can tell.
@@ -70,6 +74,20 @@ type ServerNetwork struct {
 	Router api.PortStatus `json:"router"`
 	// OutsideAt is when somebody was last seen connected straight from the internet.
 	OutsideAt *time.Time `json:"outside_at,omitempty"`
+	Relay     RelayPort  `json:"relay"`
+}
+
+// RelayPort is how a server does at its relay.
+type RelayPort struct {
+	State string `json:"state"`          // as api.Invite's relay states, "" = it uses none
+	Host  string `json:"host,omitempty"` // where players connect
+	Port  int    `json:"port,omitempty"` // for the primary port of the server
+	// Closed: the node could not reach the port itself, over the internet.
+	Closed bool `json:"closed,omitempty"`
+	// OutsideAt is when somebody last got through from the internet, Tried
+	// whether that was the node's own try.
+	OutsideAt *time.Time `json:"outside_at,omitempty"`
+	Tried     bool       `json:"tried,omitempty"`
 }
 
 type SyncResponse struct {

@@ -245,7 +245,8 @@ func runNode(args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	n, err := node.New(node.Options{DataDir: f.data, Log: slog.Default(), Driver: *driver})
+	tun := tunnel.Options{Panel: *panelURL, Token: *token, Insecure: *insecure, Log: slog.Default(), UserAgent: brand.Slug + "/" + version.Version}
+	n, err := node.New(node.Options{DataDir: f.data, Log: slog.Default(), Driver: *driver, Panel: &tun})
 	if err != nil {
 		return err
 	}
@@ -255,8 +256,8 @@ func runNode(args []string) error {
 		ran <- n.Run(ctx)
 		stop()
 	}()
-	err = tunnel.Run(ctx, tunnel.Options{Panel: *panelURL, Token: *token, Insecure: *insecure, Handler: n.Handler(),
-		Log: slog.Default(), UserAgent: brand.Slug + "/" + version.Version})
+	tun.Handler = n.Handler()
+	err = tunnel.Run(ctx, tun)
 	stop()
 	slog.Info("stopping; games keep running")
 	return errors.Join(err, <-ran)

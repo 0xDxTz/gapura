@@ -50,14 +50,18 @@ type Hooks interface {
 	Offline(nodeID string)
 	// Announce sends a frame to every connected admin.
 	Announce(f api.Frame)
+	// RelayChanged is called when the relay of the panel has other settings.
+	RelayChanged()
 }
 
 type Service struct {
 	ctx       context.Context // ends when the panel stops
 	st        *store.Store
 	rec       core.Recorder
+	seal      core.Sealer
 	publicURL string
 	hooks     Hooks
+	relay     relayService
 
 	mu    sync.Mutex
 	live  map[string]*live
@@ -78,8 +82,8 @@ type live struct {
 
 // New returns a service whose connections last until ctx ends. Attach must be
 // called before the first node connects.
-func New(ctx context.Context, st *store.Store, rec core.Recorder, publicURL string) *Service {
-	return &Service{ctx: ctx, st: st, rec: rec, publicURL: strings.TrimRight(publicURL, "/"),
+func New(ctx context.Context, st *store.Store, seal core.Sealer, rec core.Recorder, publicURL string) *Service {
+	return &Service{ctx: ctx, st: st, seal: seal, rec: rec, publicURL: strings.TrimRight(publicURL, "/"),
 		live: map[string]*live{}, locks: map[string]*sync.Mutex{}, paces: map[string]*core.Pace{}}
 }
 
@@ -228,7 +232,7 @@ func (s *Service) greet(ctx context.Context, n store.Node, l *live) error {
 	if err != nil {
 		return err
 	}
-	settings := settingsOf(now)
+	settings := s.settingsOf(now)
 	syncCtx, cancel := context.WithTimeout(ctx, syncTimeout)
 	defer cancel()
 	var res nodeapi.SyncResponse
@@ -361,8 +365,15 @@ func (s *Service) Network(nodeID string) (net api.NodeNetwork, from netip.Addr) 
 	return net, l.from
 }
 
-func settingsOf(n store.Node) nodeapi.NodeSettings {
-	return nodeapi.NodeSettings{OpenPorts: n.OpenPorts}
+func (s *Service) settingsOf(n store.Node) nodeapi.NodeSettings {
+	out := nodeapi.NodeSettings{OpenPorts: n.OpenPorts}
+	if n.RelayCode != "" {
+		var err error
+		if out.RelayCode, err = s.seal.Open(n.RelayCode); err != nil {
+			slog.Error("the relay code of a node cannot be read; enter it again", "node", n.Name, "err", err)
+		}
+	}
+	return out
 }
 
 func (s *Service) List(ctx context.Context) ([]api.Node, error) {
@@ -427,4 +438,5 @@ func (s *Service) disconnect(nodeID string) {
 	if l != nil {
 		l.conn.Close()
 	}
+	s.relay.drop(nodeID)
 }

@@ -27,3 +27,8 @@ func (t Template) ForPlayers(name, protocol string) bool {
 	}
 	return !slices.ContainsFunc(strings.Split(name, "_"), func(part string) bool { return slices.Contains(adminNames, part) })
 }
+
+// Follows tells whether the port keeps a fixed distance to the first one.
+func (t Template) Follows(name string) bool {
+	return slices.ContainsFunc(t.Ports, func(p Port) bool { return p.Name == name && p.Offset != 0 })
+}

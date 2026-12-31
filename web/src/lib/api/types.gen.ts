@@ -306,6 +306,23 @@ export interface PortStatus {
 export interface NodeNetwork {
   local_ip: string; // towards the internet
   router: PortStatus;
+  /**
+   * Relay is how the link to Node.RelayAddress does, "" = it is not needed
+   * now. See Invite.Problem without the "relay_".
+   */
+  relay?: string;
+}
+/**
+ * Relay is the panel itself as a way in for nodes that cannot be reached: it
+ * listens on public ports and passes players on through a connection that the
+ * node opened. Off until an admin turns it on.
+ */
+export interface Relay {
+  enabled: boolean;
+  host: string; // where players connect: a name or address of this machine
+  port_start: number /* int */; // public ports to give out; the firewall has to let them through
+  port_end: number /* int */;
+  mbit: number /* int */; // for each node, both directions together; 0 = no limit
 }
 /**
  * Invite answers what to send to friends who should play on a server, and how
@@ -320,6 +337,7 @@ export interface Invite {
    * 	local   only within the network of the machine
    * 	router  the home router passes the port on
    * 	direct  to the public host of the node; how it leads here is not known
+   * 	relay   through a relay, which has the public address
    */
   way: string;
   /**
@@ -332,7 +350,16 @@ export interface Invite {
   proof?: InviteProof;
   /**
    * Problem is why friends probably cannot connect: lan|no_address|closed, or a
-   * state of PortStatus: none|offline|cgnat|double_nat|refused|conflict.
+   * state of PortStatus: none|offline|cgnat|double_nat|refused|conflict. With a relay:
+   * 	relay_connecting  the link is being made
+   * 	relay_down        the relay does not answer
+   * 	relay_token       it does not know our token (any more)
+   * 	relay_key         something else answers in its place, or it was set up anew
+   * 	relay_disabled    it is turned off, or does not allow this port
+   * 	relay_full        it has no port left for us
+   * 	relay_missing     there is none to use
+   * 	relay_closed      the port did not answer from the internet; probably its firewall
+   * 	relay_lan         its address is not a public one
    */
   problem?: string;
   problem_port?: number /* int */;
@@ -345,12 +372,23 @@ export interface Invite {
    * 	port        choose another port for the server
    * 	host        enter the public address of the node (admin)
    * 	friend      ask somebody to try
+   * 	provider    ask the provider for a public address
+   * 	online      the router has to get online first
+   * 	relay       turn on Relay for this server (admin); one is there
+   * 	relay_setup set up a relay (admin)
+   * 	relay_firewall allow the public port on the relay's machine
+   * 	relay_look  look at the relay (admin)
    */
   steps: string[];
   ports: ServerPort[]; // that players need
   local_ip?: string;
   node_id: string;
   node_name: string;
+  /**
+   * Relay: this server asks for a relay. RelayReady: there is one it could use.
+   */
+  relay: boolean;
+  relay_ready: boolean;
   /**
    * Up tells whether somebody could join now: the server runs or sleeps.
    */
@@ -501,6 +539,11 @@ export interface Node {
    * servers on. Off until an admin turns it on.
    */
   open_ports: boolean;
+  /**
+   * RelayAddress is host:port of the relay (gapura relay) that this node uses
+   * for the servers that want one. "" = the relay of the panel, if that is on.
+   */
+  relay_address?: string;
   network?: NodeNetwork; // while it is online
   info?: NodeInfo;
   stats?: NodeStats;
@@ -553,6 +596,7 @@ export interface UpdateNodeRequest {
   memory_mb?: number /* int */;
   disk_mb?: number /* int */;
   open_ports?: boolean;
+  relay_code?: string; // as "gapura relay add" prints it; "" = none
 }
 /**
  * NodeJoin is returned once, on create or token rotation.
@@ -623,6 +667,10 @@ export interface ServerDetail extends Server {
    */
   sleep_minutes: number /* int */;
   sleep_supported: boolean;
+  /**
+   * Relay: players come through a relay instead of straight to the machine.
+   */
+  relay: boolean;
   public_status: PublicStatusSettings;
   transfer?: Transfer;
   /**
@@ -681,6 +729,7 @@ export interface UpdateServerRequest {
   crash_restart?: boolean;
   emblem?: string;
   sleep_minutes?: number /* int */;
+  relay?: boolean; // admin only
   public_status?: PublicStatusSettings; // url is ignored
 }
 export interface PowerRequest {
