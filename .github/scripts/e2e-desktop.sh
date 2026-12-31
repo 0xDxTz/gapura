@@ -24,7 +24,8 @@ is() { # what got want
 	ok "$1: $2"
 }
 api() { # METHOD path [json]
-	curl -fsS --max-time 60 -X "$1" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' ${3:+--data "$3"} "$url/api$2"
+	# From a file, because Windows changes the character set of arguments.
+	printf '%s' "${3:-}" | curl -fsS --max-time 60 -X "$1" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' ${3:+--data-binary @-} "$url/api$2"
 }
 code() { # METHOD path [json]: only the status
 	curl -sS -o "$answer" -w '%{http_code}' --max-time 60 -X "$1" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' ${3:+--data "$3"} "$url/api$2"
