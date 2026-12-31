@@ -37,8 +37,7 @@ for (const page of ['index.html', 'id/index.html', 'compare/index.html', 'id/com
       if (!html.includes(`id="${url.slice(1)}"`)) problems.push(`${page}: nothing has the id ${url}`)
     } else if (url.startsWith(`${REPO}/blob/main/`)) {
       const [path] = url.slice(`${REPO}/blob/main/`.length).split('#')
-      // docs/status.md is written at the same time as this page. Remove the exception when it is there.
-      if (!existsSync(join(root, path)) && !(path === 'docs/status.md' && process.env.SITE_PUBLIC !== '1')) problems.push(`${page}: the repository has no ${path}`)
+      if (!existsSync(join(root, path))) problems.push(`${page}: the repository has no ${path}`)
     } else if (url.startsWith(base)) {
       const [path] = url.split(/[?#]/)
       const target = path.endsWith('/') ? `${path}index.html` : path
