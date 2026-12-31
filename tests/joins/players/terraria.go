@@ -35,6 +35,7 @@ const (
 	terrariaMaySpawn    = 49
 	terrariaID          = 68
 	terrariaModule      = 82
+	terrariaIn          = 129
 )
 
 // TerrariaClient is a player.
@@ -141,7 +142,9 @@ func (c *TerrariaClient) login(password string) error {
 		case terrariaMaySpawn:
 			spawn := []byte{c.slot, 0xff, 0xff, 0xff, 0xff}
 			spawn = append(spawn, make([]byte, 4+2+2+1)...) // no waiting, no deaths, no team
-			return c.send(terrariaSpawn, append(spawn, 1))  // coming into the world
+			err = c.send(terrariaSpawn, append(spawn, 1))   // coming into the world
+		case terrariaIn:
+			return nil
 		}
 		if err != nil {
 			return err

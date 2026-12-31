@@ -105,20 +105,31 @@ func TestJavaSleep(t *testing.T) {
 	}
 }
 
-const relayPort, relayFirst = 22591, 22780
+// relayed is where "gapura relay" runs.
+type relayed struct {
+	host        string
+	first, last int      // of its public ports
+	in          []string // the command that runs programs over there
+}
 
-// startRelay runs "gapura relay" on this machine and publishes the server there.
-func startRelay(t testing.TB, s *server) (address string) {
+var nextDoor = relayed{"127.0.0.1", 22780, 22789, nil}
+
+const relayPort = 22591
+
+// startRelay runs "gapura relay" and publishes the server there.
+func startRelay(t testing.TB, s *server, r relayed) (address string) {
 	t.Helper()
 	p := s.p
 	dir := filepath.Join(filepath.Dir(p.dir), "relay")
-	add := exec.Command(p.bin, "relay", "add", "--data", dir, "home")
+	run := func(args ...string) *exec.Cmd {
+		args = append(append(r.in[:len(r.in):len(r.in)], p.bin, "relay"), args...)
+		return exec.Command(args[0], args[1:]...)
+	}
 	log, err := os.Create(filepath.Join(filepath.Dir(p.dir), "relay.log"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	relay := exec.Command(p.bin, "relay", "--data", dir, "--listen", fmt.Sprintf("127.0.0.1:%d", relayPort),
-		"--ports", fmt.Sprintf("%d-%d", relayFirst, relayFirst+9), "--public-host", "127.0.0.1")
+	relay := run("--data", dir, "--listen", fmt.Sprintf("%s:%d", r.host, relayPort), "--ports", fmt.Sprintf("%d-%d", r.first, r.last), "--public-host", r.host)
 	relay.Stdout, relay.Stderr = log, log
 	if err := relay.Start(); err != nil {
 		t.Fatal(err)
@@ -133,8 +144,7 @@ func startRelay(t testing.TB, s *server) (address string) {
 	})
 	var code string
 	p.eventually(20*time.Second, "the relay gives out a code", func() error {
-		c := exec.Command(add.Path, add.Args[1:]...)
-		out, err := c.CombinedOutput()
+		out, err := run("add", "--data", dir, "home").CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("%w: %s", err, out)
 		}
@@ -151,7 +161,7 @@ func startRelay(t testing.TB, s *server) (address string) {
 			return err
 		}
 		address = i.Address
-		if i.Way != "relay" || !strings.HasPrefix(address, fmt.Sprintf("127.0.0.1:%d", relayFirst/10)) {
+		if i.Way != "relay" || !strings.HasPrefix(address, r.host+":") {
 			return fmt.Errorf("%+v", i)
 		}
 		return nil
@@ -164,7 +174,7 @@ func TestJavaRelay(t *testing.T) {
 	p, g := startPanel(t), java("minecraft-paper", 22745)
 	s := g.add(p, g.port)
 	s.startUp()
-	address := startRelay(t, s)
+	address := startRelay(t, s, nextDoor)
 	p.step("two friends get in through the relay", func(t testing.TB) {
 		from := len(s.console())
 		ada := g.enter(t, s, address, "Ada")

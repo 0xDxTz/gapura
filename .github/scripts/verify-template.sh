@@ -75,6 +75,7 @@ minecraft-*)
 	memory=4096
 	command=list answer='players online'
 	save='world/level.dat'
+	[ "$id" != minecraft-bedrock ] || save='worlds/*/level.dat'
 	;;
 esac
 
@@ -219,6 +220,8 @@ while read -r name protocol port; do
 		done
 		if listens "$p" "$port"; then
 			pass "port $name listens on $port/$p"
+		elif [ "$id $p" = 'minecraft-bedrock udp' ]; then
+			note "- note: port $name listens on $port/udp only while somebody plays; the client below needs it"
 		elif [ "$port" = 22500 ]; then
 			bad "port $name does not listen on $port/$p"
 		else

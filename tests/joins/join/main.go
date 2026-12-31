@@ -116,17 +116,13 @@ func (t tour) visit(ctx context.Context, template string) ([]string, error) {
 		return t.knock(ctx, "game", players.SatisfactoryState)
 	case "valheim":
 		return t.knock(ctx, "game", players.SteamSockets, "query")
-	case "garrys-mod", "counter-strike-2":
-		return t.knock(ctx, "game", players.SourceEngine, "game")
-	case "project-zomboid":
-		return t.knock(ctx, "game", players.RakNet, "game")
 	case "rust":
 		return t.knock(ctx, "game", players.RakNet, "query")
 	case "palworld":
 		return t.knock(ctx, "game", players.Unreal)
 	case "ark-survival-evolved":
 		return t.knock(ctx, "game", players.Unreal, "query")
-	case "seven-days-to-die":
+	case "garrys-mod", "counter-strike-2", "project-zomboid", "seven-days-to-die": // one port for players and the server list
 		return t.knock(ctx, "", players.FirstPacket{}, "game")
 	}
 	return nil, fmt.Errorf("nobody knows how to get into %q", template)

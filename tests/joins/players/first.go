@@ -44,11 +44,6 @@ func raknetOpen(protocol byte) []byte {
 	return append(b, make([]byte, 1000-len(b))...)
 }
 
-// SourceEngine answers a challenge, which the real client asks for as well.
-var SourceEngine = FirstPacket{"the Source engine", [][]byte{[]byte("\xff\xff\xff\xffqconnect0x00000000\x00")}, func(b []byte) bool {
-	return len(b) > 5 && string(b[:4]) == "\xff\xff\xff\xff" && b[4] == 'A'
-}}
-
 // Unreal is the handshake without state that Unreal Engine makes before it
 // remembers a player. The server answers with a cookie, or, as Palworld does,
 // with a shorter packet that asks for another version of the handshake; both are
@@ -96,7 +91,7 @@ var SatisfactoryState = FirstPacket{"Satisfactory's lightweight query", [][]byte
 
 // FactorioInfo is what the game asks before it connects. The answer has the
 // name of the server, its version and its mods.
-var FactorioInfo = FirstPacket{"Factorio's question for the game", [][]byte{{16}}, func(b []byte) bool { return b[0] == 17 }}
+var FactorioInfo = FirstPacket{"Factorio's question for the game", [][]byte{{16}}, func(b []byte) bool { return b[0]&0x1f == 17 }}
 
 // Knock sends the first packet and returns the answer.
 func (f FirstPacket) Knock(ctx context.Context, address string) ([]byte, error) {

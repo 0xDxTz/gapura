@@ -75,6 +75,10 @@ func startPanel(t *testing.T) *panel {
 		t.Fatal(err)
 	}
 	os.Chmod(dir, 0o755) // each game may be a user of its own
+	if c, err := net.Dial("tcp", "127.0.0.1:"+strconv.Itoa(panelPort)); err == nil {
+		c.Close()
+		t.Fatalf("something else uses port %d; does another of these tests run?", panelPort)
+	}
 	bin := filepath.Join(dir, "gapura")
 	p := &panel{t: t, top: t, dir: filepath.Join(dir, "data"), bin: bin, url: "http://127.0.0.1:" + strconv.Itoa(panelPort)}
 	p.install(os.Getenv("GAPURA_BIN"))

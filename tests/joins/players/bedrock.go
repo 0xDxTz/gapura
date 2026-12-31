@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"strings"
 
+	"github.com/df-mc/go-nethernet"
 	"github.com/df-mc/go-nethernet/endpoint"
 	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft"
@@ -36,8 +39,54 @@ type BedrockClient struct {
 	listed bool
 }
 
+// onlyThere plays somebody far away, for whom nothing leads to the server but
+// the address they were given. The two sides tell each other where they can be
+// reached; on one machine that always finds a way, which would hide a port that
+// is closed for everybody else.
+type onlyThere struct {
+	*endpoint.Client
+	host, port string
+}
+
+func (o onlyThere) Signal(ctx context.Context, s *nethernet.Signal) error {
+	hidden := *s // the server cannot call a player at home
+	hidden.Data = keepCandidates(s.Data, func(_, _ string) bool { return false })
+	return o.Client.Signal(ctx, &hidden)
+}
+
+func (o onlyThere) Notify(n nethernet.Notifier) (stop func()) {
+	return o.Client.Notify(answers{n, o})
+}
+
+type answers struct {
+	nethernet.Notifier
+	to onlyThere
+}
+
+func (a answers) NotifySignal(s *nethernet.Signal) bool {
+	seen := *s
+	seen.Data = keepCandidates(s.Data, func(host, port string) bool {
+		// A server never names 127.0.0.1, so then any address of the machine will do.
+		return port == a.to.port && (host == a.to.host || a.to.host == "127.0.0.1")
+	})
+	return a.Notifier.NotifySignal(&seen)
+}
+
+// keepCandidates leaves out addresses: a=candidate:ID 1 udp PRIORITY HOST PORT typ host …
+func keepCandidates(sdp string, keep func(host, port string) bool) string {
+	var out strings.Builder
+	for line := range strings.Lines(sdp) {
+		if f := strings.Fields(line); strings.HasPrefix(line, "a=candidate:") && (len(f) < 6 || !keep(f[4], f[5])) {
+			continue
+		}
+		out.WriteString(line)
+	}
+	return out.String()
+}
+
 // JoinBedrock logs in and returns when the player stands in the world
-// and is in the list of players.
+// and is in the list of players. It uses no port but the one in the address,
+// over TCP and UDP.
 func JoinBedrock(ctx context.Context, address, name string) (*BedrockClient, error) {
 	d := minecraft.Dialer{
 		IdentityData: login.IdentityData{DisplayName: name, Identity: uuid.NewString()},
@@ -46,7 +95,11 @@ func JoinBedrock(ctx context.Context, address, name string) (*BedrockClient, err
 		// port in its answer must not lead us there unnoticed.
 		DisablePortFollowing: true,
 	}
-	conn, err := d.DialContextNetwork(ctx, minecraft.NetherNet{Signaling: endpoint.NewClient()}, "http://"+address)
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return nil, err
+	}
+	conn, err := d.DialContextNetwork(ctx, minecraft.NetherNet{Signaling: onlyThere{endpoint.NewClient(), host, port}}, "http://"+address)
 	if err != nil {
 		return nil, fmt.Errorf("login: %w", err)
 	}
