@@ -3,10 +3,12 @@ package joins
 import (
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -161,7 +163,9 @@ func startRelay(t testing.TB, s *server, r relayed) (address string) {
 			return err
 		}
 		address = i.Address
-		if i.Way != "relay" || !strings.HasPrefix(address, r.host+":") {
+		// Until the relay has answered, this is still the address at home.
+		_, port, _ := net.SplitHostPort(address)
+		if n, _ := strconv.Atoi(port); i.Way != "relay" || i.Problem == "relay_connecting" || n < r.first || n > r.last {
 			return fmt.Errorf("%+v", i)
 		}
 		return nil
