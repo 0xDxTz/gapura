@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"syscall"
 )
@@ -72,7 +73,17 @@ func Clean(p string) (string, error) {
 	if p = path.Clean("/" + p)[1:]; p == "" {
 		p = "."
 	}
-	return p, nil
+	return p, CheckName(p)
+}
+
+// CheckName refuses a cleaned name that this system would not take literally.
+func CheckName(name string) error {
+	for part := range strings.SplitSeq(name, "/") {
+		if badName(part) {
+			return Invalid("Windows does not allow the name %s.", strings.ToValidUTF8(part, "?"))
+		}
+	}
+	return nil
 }
 
 // Display is how a name appears in JSON: "/"-rooted, with every byte that is
@@ -125,7 +136,7 @@ func (f *FS) Find(p string) (string, error) {
 // ReadDir calls fn for the entries of a directory in no particular order,
 // without holding them all in memory.
 func (f *FS) ReadDir(name string, fn func(fs.DirEntry) error) error {
-	d, err := f.Root.OpenFile(name, os.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NONBLOCK, 0)
+	d, err := f.Root.OpenFile(name, os.O_RDONLY|openDir, 0)
 	if err != nil {
 		return err
 	}
@@ -156,7 +167,7 @@ func (f *FS) OpenFile(name string, flag int) (*os.File, fs.FileInfo, error) {
 }
 
 func (f *FS) openIn(dir *os.Root, name string, flag int) (*os.File, fs.FileInfo, error) {
-	h, err := dir.OpenFile(name, flag|syscall.O_NONBLOCK|syscall.O_NOCTTY, 0)
+	h, err := dir.OpenFile(name, flag|openFile, 0)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -175,13 +186,6 @@ func (f *FS) openIn(dir *os.Root, name string, flag int) (*os.File, fs.FileInfo,
 		return nil, nil, err
 	}
 	return h, info, nil
-}
-
-// foreign spots a hard link to a file of somebody else. The node may be root
-// and must not lend its rights to a game that linked such a file here.
-func (f *FS) foreign(info fs.FileInfo) bool {
-	st, ok := info.Sys().(*syscall.Stat_t)
-	return ok && f.vol.Chown && st.Nlink > 1 && int(st.Uid) != f.vol.UID
 }
 
 // Create makes a new file; it fails when the name is taken.
@@ -249,7 +253,7 @@ func (f *FS) MkdirAll(name string) error {
 // Symlink makes a symbolic link. Nothing on the node can follow it out of the
 // volume, whatever its target.
 func (f *FS) Symlink(target, name string) error {
-	if err := f.Root.Symlink(target, name); err != nil {
+	if err := f.Root.Symlink(filepath.FromSlash(target), name); err != nil {
 		return err
 	}
 	if f.vol.Chown {
@@ -273,6 +277,12 @@ func (f *FS) Chmod(name string, perm fs.FileMode) error {
 	return f.Root.Chmod(name, perm.Perm())
 }
 
+// Readlink returns the target of a link, with slashes on every system.
+func (f *FS) Readlink(name string) (string, error) {
+	target, err := f.Root.Readlink(name)
+	return filepath.ToSlash(target), err
+}
+
 const tempPrefix = ".gapura-tmp-"
 
 // TempName is a fresh name in dir for work in progress. Temporary entries live
@@ -292,12 +302,15 @@ func IsTemp(base string) bool { return strings.HasPrefix(base, tempPrefix) }
 // be split with Split: only os.Root knows what ".." means after a link.
 func (f *FS) Follow(name string) (string, error) {
 	for range 40 {
-		target, err := f.Root.Readlink(name)
-		if errors.Is(err, syscall.EINVAL) || errors.Is(err, fs.ErrNotExist) {
+		target, err := f.Readlink(name)
+		if notLink(err) || errors.Is(err, fs.ErrNotExist) {
 			return name, nil // not a link, or nothing there yet
 		}
 		if err != nil {
 			return "", err
+		}
+		if filepath.VolumeName(target) != "" {
+			return "", Invalid("%s leads outside the server's directory.", Display(name))
 		}
 		target = strings.TrimRight(target, "/")
 		if dir, _ := Split(name); target != "" && target[0] != '/' && dir != "." {

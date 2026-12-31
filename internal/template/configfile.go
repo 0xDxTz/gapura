@@ -12,7 +12,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-	"syscall"
 )
 
 const maxConfigBytes = 8 << 20
@@ -132,8 +131,7 @@ func (f ConfigFile) Pending(vars, last map[string]string) (set, fill map[string]
 }
 
 func readConfig(root *os.Root, name string) ([]byte, os.FileInfo, error) {
-	// O_NONBLOCK: a game could leave a FIFO here and hang us forever.
-	file, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	file, err := root.OpenFile(name, os.O_RDONLY|nonBlocking, 0)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -221,14 +219,6 @@ func makeDirs(root *os.Root, dir string) error {
 		return err
 	}
 	return chownLike(func(uid, gid int) error { return root.Lchown(dir, uid, gid) }, info)
-}
-
-func chownLike(chown func(uid, gid int) error, like os.FileInfo) error {
-	st, ok := like.Sys().(*syscall.Stat_t)
-	if !ok || os.Geteuid() != 0 {
-		return nil // only root can give files away, and only root needs to
-	}
-	return chown(int(st.Uid), int(st.Gid))
 }
 
 // textFile is a line-based config that remembers its byte order mark and line endings.

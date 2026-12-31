@@ -242,6 +242,9 @@ func clean(name string) (string, error) {
 		}
 	}
 	name = path.Clean("/" + name)[1:]
+	if err := volume.CheckName(name); err != nil && name != "" {
+		return "", err
+	}
 	if strings.Count(name, "/") >= maxNesting {
 		return "", volume.ErrTooDeep
 	}

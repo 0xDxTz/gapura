@@ -12,15 +12,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 
 	"github.com/pkg/sftp"
 
 	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 )
 
 func must(t testing.TB, err error) {
@@ -112,7 +113,7 @@ func TestSession(t *testing.T) {
 	must(t, c.Chtimes("/a/b/f", when, when))
 	info, err := c.Stat("/a/b/f")
 	must(t, err)
-	if info.Mode() != 0o750 || info.Size() != 1 || !info.ModTime().Equal(when) {
+	if info.Mode() != platformtest.Mode(0o750) || info.Size() != 1 || !info.ModTime().Equal(when) {
 		t.Errorf("%v %d %v", info.Mode(), info.Size(), info.ModTime())
 	}
 
@@ -151,7 +152,7 @@ func TestLinksAndSpecialFiles(t *testing.T) {
 	must(t, os.WriteFile(secret, []byte("SECRET"), 0o644))
 	must(t, os.Symlink(secret, filepath.Join(v.Dir, "abs")))
 	must(t, os.Symlink("..", filepath.Join(v.Dir, "up")))
-	must(t, syscall.Mkfifo(filepath.Join(v.Dir, "fifo"), 0o644))
+	must(t, platformtest.Mkfifo(filepath.Join(v.Dir, "fifo"), 0o644))
 	must(t, os.MkdirAll(filepath.Join(v.Dir, "d/e"), 0o755))
 	must(t, os.WriteFile(filepath.Join(v.Dir, "f"), []byte("fine"), 0o644))
 	c := connect(t, v, false)
@@ -164,17 +165,20 @@ func TestLinksAndSpecialFiles(t *testing.T) {
 		}
 	}
 	for name, err := range map[string]error{
-		"setstat": c.Chmod("/abs", 0o777), "rename out": c.Rename("/f", "/up/f"), "list": func() error { _, err := c.ReadDir("/up"); return err }(),
+		"rename out": c.Rename("/f", "/up/f"), "list": func() error { _, err := c.ReadDir("/up"); return err }(),
 		"link out": c.Symlink("../..", "/d/out"), "root": c.RemoveDirectory("/"),
 	} {
 		if err == nil {
 			t.Errorf("%s succeeded", name)
 		}
 	}
+	if err := c.Chmod("/abs", 0o777); err == nil && runtime.GOOS != "windows" { // where it changes the link itself
+		t.Error("setstat succeeded")
+	}
 	if _, err := os.Lstat(filepath.Join(v.Dir, "d/out")); err == nil {
 		t.Error("the refused link exists")
 	}
-	if target, err := c.ReadLink("/abs"); err != nil || target != secret {
+	if target, err := c.ReadLink("/abs"); err != nil || target != filepath.ToSlash(secret) {
 		t.Error(target, err)
 	}
 	must(t, c.Symlink("/f", "/d/e/in"))
@@ -182,7 +186,7 @@ func TestLinksAndSpecialFiles(t *testing.T) {
 	if get(t, c, "/d/e/in") != "fine" || get(t, c, "/d/in") != "fine" {
 		t.Error("links inside the volume do not work")
 	}
-	if info, err := os.Stat(secret); err != nil || info.Mode() != 0o644 {
+	if info, err := os.Stat(secret); err != nil || info.Mode() != platformtest.Mode(0o644) {
 		t.Error("the secret changed", err)
 	}
 }
@@ -325,7 +329,7 @@ rmdir nope
 			t.Errorf("%s differs: %d bytes, %v", p, len(b), err)
 		}
 	}
-	if info, err := os.Stat(filepath.Join(v.Dir, "big")); err != nil || info.Mode() != 0o755 {
+	if info, err := os.Stat(filepath.Join(v.Dir, "big")); err != nil || info.Mode() != platformtest.Mode(0o755) {
 		t.Error(info.Mode(), err)
 	}
 	if b, err := os.ReadFile(filepath.Join(v.Dir, "moved/sub/f")); err != nil || string(b) != "f" {

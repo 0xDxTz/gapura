@@ -15,7 +15,6 @@ import (
 	"syscall"
 
 	"github.com/pkg/sftp"
-	"golang.org/x/sys/unix"
 
 	"github.com/0xDxTz/gapura/internal/node/volume"
 )
@@ -30,7 +29,7 @@ func Serve(ctx context.Context, rwc io.ReadWriteCloser, v volume.Volume, readOnl
 		rwc.Close()
 		return err
 	}
-	defer f.Close()
+	f.Close() // it only keeps count; Windows would not let a restore replace a directory that is open
 	s := &session{base: f, dir: v.Dir, readOnly: readOnly}
 	srv := sftp.NewRequestServer(rwc, sftp.Handlers{FileGet: s, FilePut: s, FileCmd: s, FileList: s})
 	stop := context.AfterFunc(ctx, func() { srv.Close() })
@@ -378,14 +377,8 @@ func setstat(f *volume.FS, name string, r *sftp.Request) error {
 }
 
 func (s *session) StatVFS(r *sftp.Request) (*sftp.StatVFS, error) {
-	var st unix.Statfs_t
-	if err := unix.Statfs(s.dir, &st); err != nil {
-		return nil, explain("", err)
-	}
-	return &sftp.StatVFS{
-		Bsize: uint64(st.Bsize), Frsize: uint64(st.Frsize), Blocks: st.Blocks, Bfree: st.Bfree, Bavail: st.Bavail,
-		Files: st.Files, Ffree: st.Ffree, Favail: st.Ffree, Namemax: uint64(st.Namelen),
-	}, nil
+	st, err := statVFS(s.dir)
+	return st, explain("", err)
 }
 
 func (s *session) Filelist(r *sftp.Request) (sftp.ListerAt, error) {
@@ -432,7 +425,7 @@ func (s *session) stat(p string, link bool) (sftp.ListerAt, error) {
 
 func (s *session) Readlink(p string) (target string, err error) {
 	err = s.with(p, func(f *volume.FS, name string) (err error) {
-		target, err = f.Root.Readlink(name)
+		target, err = f.Readlink(name)
 		return err
 	})
 	return target, err

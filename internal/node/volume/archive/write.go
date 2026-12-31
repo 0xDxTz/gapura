@@ -23,6 +23,9 @@ import (
 // can claim exabytes while occupying nothing and would keep a core busy for years.
 const maxRead = 4 << 40
 
+// maxLockFile is the size of a file that may be nothing but a lock.
+const maxLockFile = 64
+
 // packer is what tar and zip have in common.
 type packer struct {
 	ctx   context.Context
@@ -52,7 +55,7 @@ func (p *packer) walk(names []string, fn func(volume.Entry, string) error) error
 			}
 			if err := fn(e, rel); err != nil && !volume.Gone(err) {
 				var known *volume.Error
-				if errors.Is(err, fs.ErrPermission) && !errors.As(err, &known) {
+				if (errors.Is(err, fs.ErrPermission) || volume.InUse(err)) && !errors.As(err, &known) {
 					return volume.Explain(e.Path, err)
 				}
 				return err
@@ -77,7 +80,10 @@ func (p *packer) copy(w io.Writer, r io.Reader, size int64) error {
 	w = struct{ io.Writer }{w}
 	r = volume.Reader(p.ctx, r)
 	n, err := io.CopyBuffer(w, io.LimitReader(r, size), p.buf)
-	if (err == nil || volume.Gone(err)) && n < size {
+	// On Windows a game keeps others from reading its lock file, such as the
+	// session.lock of a Minecraft world. What such a file says does not matter.
+	locked := size <= maxLockFile && volume.InUse(err)
+	if (err == nil || volume.Gone(err) || locked) && n < size {
 		err = nil
 		clear(p.buf)
 		for n < size && err == nil {

@@ -56,7 +56,7 @@ func unpack(f *volume.FS, w http.ResponseWriter, r *http.Request) error {
 
 // settle points a link of the old machine at the same file here, or removes it.
 func settle(f *volume.FS, link string, res *nodeapi.UnpackResult) error {
-	target, err := f.Root.Readlink(link)
+	target, err := f.Readlink(link)
 	if err != nil {
 		return nil // a later entry replaced it
 	}

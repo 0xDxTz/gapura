@@ -18,7 +18,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -26,6 +25,7 @@ import (
 
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 )
 
 type server struct {
@@ -128,10 +128,10 @@ func TestList(t *testing.T) {
 	s.write("noext", "plain text")
 	s.write("noext2", "bin\x00ary")
 	s.write("zdir/x", "")
-	s.write("bad\xff", "x")
+	s.write(platformtest.Odd, "x")
 	must(t, os.Symlink("b.txt", s.path("link")))
 	must(t, os.Symlink("/etc/passwd", s.path("out")))
-	must(t, syscall.Mkfifo(s.path("pipe"), 0o644))
+	must(t, platformtest.Mkfifo(s.path("pipe"), 0o644))
 	must(t, os.WriteFile(s.path("big.txt"), make([]byte, maxEditable+1), 0o644))
 
 	status, _, body := s.do("GET", "?path=/", nil)
@@ -144,22 +144,28 @@ func TestList(t *testing.T) {
 	for _, e := range l.Entries {
 		got = append(got, fmt.Sprint(e.Path, " ", e.Type, " ", e.Editable))
 	}
-	want := []string{"/zdir dir false", "/A.jar file false", "/b.txt file true", "/bad\uFFFD file true", "/big.txt file false",
-		"/link symlink true", "/noext file true", "/noext2 file false", "/out symlink false", "/pipe file false"}
+	want := []string{"/zdir dir false", "/A.jar file false", "/b.txt file true", "/big.txt file false",
+		"/link symlink true", "/noext file true", "/noext2 file false", "/odd\uFFFD file true", "/out symlink false"}
+	if platformtest.Fifos {
+		want = append(want, "/pipe file false")
+	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
-	if l.Entries[2].Mode != "0644" || l.Entries[2].Size != 2 {
+	if l.Entries[2].Mode != fmt.Sprintf("0%o", platformtest.Mode(0o644)) || l.Entries[2].Size != 2 {
 		t.Errorf("%+v", l.Entries[2])
 	}
 
 	for p, want := range map[string]int{"/nope": 404, "/b.txt": 400, "/pipe": 400, "/out": 400, "/../..": 200} {
+		if p == "/pipe" && !platformtest.Fifos {
+			continue
+		}
 		if status, _, body := s.do("GET", "?path="+url.QueryEscape(p), nil); status != want {
 			t.Errorf("list %s = %d %s", p, status, body)
 		}
 	}
-	s.op("", api.FileOp{Op: "delete", Paths: []string{"/bad\uFFFD"}})
-	if _, err := os.Lstat(s.path("bad\xff")); err == nil {
+	s.op("", api.FileOp{Op: "delete", Paths: []string{"/odd\uFFFD"}})
+	if _, err := os.Lstat(s.path(platformtest.Odd)); err == nil {
 		t.Error("a name that is not UTF-8 cannot be deleted")
 	}
 }
@@ -182,7 +188,7 @@ func TestUploadAndDownload(t *testing.T) {
 	status, _, body := s.do("PUT", content("/new/dir/a.sh"), strings.NewReader("#!/bin/sh\n"))
 	var e api.FileEntry
 	must(t, json.Unmarshal(body, &e))
-	if status != 200 || e.Path != "/new/dir/a.sh" || e.Size != 10 || !e.Editable || e.Mode != "0644" {
+	if status != 200 || e.Path != "/new/dir/a.sh" || e.Size != 10 || !e.Editable || e.Mode != fmt.Sprintf("0%o", platformtest.Mode(0o644)) {
 		t.Fatalf("%d %s", status, body)
 	}
 	must(t, os.Chmod(s.path("new/dir/a.sh"), 0o750))
@@ -191,7 +197,7 @@ func TestUploadAndDownload(t *testing.T) {
 	if status != 200 || s.read("new/dir/a.sh") != "two" {
 		t.Fatalf("%d %s", status, body)
 	}
-	if info, _ := os.Stat(s.path("new/dir/a.sh")); info.Mode() != 0o750 {
+	if info, _ := os.Stat(s.path("new/dir/a.sh")); info.Mode() != platformtest.Mode(0o750) {
 		t.Errorf("mode = %v", info.Mode())
 	}
 	must(t, os.Chtimes(s.path("new/dir/a.sh"), time.Now(), time.Now().Add(time.Hour)))
@@ -231,8 +237,11 @@ func TestAttacksOnContent(t *testing.T) {
 	must(t, os.Symlink("../secret", s.path("rel")))
 	must(t, os.Symlink("..", s.path("up")))
 	must(t, os.Symlink("/dev/zero", s.path("zero")))
-	must(t, syscall.Mkfifo(s.path("fifo"), 0o644))
+	must(t, platformtest.Mkfifo(s.path("fifo"), 0o644))
 	for _, p := range []string{"/abs", "/rel", "/up/secret", "/zero", "/fifo", "/up"} {
+		if p == "/fifo" && !platformtest.Fifos {
+			continue
+		}
 		if status, _, body := s.do("GET", content(p), nil); status != 400 || bytes.Contains(body, []byte("SECRET")) {
 			t.Errorf("GET %s = %d %s", p, status, body)
 		}
@@ -283,7 +292,7 @@ func TestFolderDownload(t *testing.T) {
 	s.write("world/a", "1")
 	s.write("world/sub/b", "2")
 	must(t, os.Link(s.path("world/a"), s.path("world/c")))
-	must(t, syscall.Mkfifo(s.path("world/fifo"), 0o644))
+	must(t, platformtest.Mkfifo(s.path("world/fifo"), 0o644))
 	must(t, os.Symlink("/etc", s.path("world/etc")))
 	must(t, os.Symlink("world", s.path("link")))
 	for p, prefix := range map[string]string{"/world": "world/", "/": "world/", "/link": ""} {
@@ -333,7 +342,7 @@ func TestSimpleOps(t *testing.T) {
 	s.op("invalid", api.FileOp{Op: "chmod", Path: "/a/f", Mode: "4755"})
 	s.op("invalid", api.FileOp{Op: "chmod", Path: "/a/f", Mode: "rwx"})
 	s.op("", api.FileOp{Op: "chmod", Path: "/a/f", Mode: "0700"})
-	if info, _ := os.Stat(s.path("a/f")); info.Mode() != 0o700 {
+	if info, _ := os.Stat(s.path("a/f")); info.Mode() != platformtest.Mode(0o700) {
 		t.Error(info.Mode())
 	}
 	s.op("", api.FileOp{Op: "delete", Paths: []string{"/a", "/x/y"}})
@@ -354,19 +363,21 @@ func TestCopy(t *testing.T) {
 		}
 	})
 	must(t, os.Symlink("run.sh", s.path("a/link")))
-	must(t, syscall.Mkfifo(s.path("a/fifo"), 0o644))
+	must(t, platformtest.Mkfifo(s.path("a/fifo"), 0o644))
 	s.op("", api.FileOp{Op: "copy", Path: "/a", To: "/b"})
 	if s.read("b/ro/f") != s.read("a/ro/f") || s.read("b/link") != "echo" {
 		t.Error("content differs")
 	}
-	if info, _ := os.Stat(s.path("b/run.sh")); info.Mode() != 0o755 {
+	if info, _ := os.Stat(s.path("b/run.sh")); info.Mode() != platformtest.Mode(0o755) {
 		t.Error(info.Mode())
 	}
-	if info, _ := os.Stat(s.path("b/ro")); info.Mode().Perm() != 0o555 {
+	if info, _ := os.Stat(s.path("b/ro")); info.Mode().Perm() != platformtest.Mode(0o555) {
 		t.Error(info.Mode())
 	}
 	s.op("conflict", api.FileOp{Op: "copy", Path: "/a", To: "/b"})
-	s.op("invalid", api.FileOp{Op: "copy", Path: "/a/fifo", To: "/c"})
+	if platformtest.Fifos {
+		s.op("invalid", api.FileOp{Op: "copy", Path: "/a/fifo", To: "/c"})
+	}
 	// Into itself through a link: must end.
 	must(t, os.Symlink("a", s.path("alias")))
 	s.op("", api.FileOp{Op: "copy", Path: "/a", To: "/alias/copy"})
@@ -381,7 +392,7 @@ func TestCopy(t *testing.T) {
 func TestCompressAndExtract(t *testing.T) {
 	s := newServer(t)
 	s.write("p/mods/run.sh", "echo")
-	s.write("p/mods/héllo\xff", "odd")
+	s.write("p/mods/"+platformtest.Odd, "odd")
 	must(t, os.Chmod(s.path("p/mods/run.sh"), 0o755))
 	s.write("p/conf/a.yml", "a: 1")
 	must(t, os.Symlink("run.sh", s.path("p/mods/link")))
@@ -389,10 +400,10 @@ func TestCompressAndExtract(t *testing.T) {
 		s.op("", api.FileOp{Op: "compress", Paths: []string{"/p/mods", "/p/conf/a.yml"}, To: "/out/x" + ext})
 		s.op("conflict", api.FileOp{Op: "compress", Paths: []string{"/p/mods"}, To: "/out/x" + ext})
 		s.op("", api.FileOp{Op: "extract", Path: "/out/x" + ext, To: "/res" + ext})
-		if s.read("res"+ext+"/mods/link") != "echo" || s.read("res"+ext+"/conf/a.yml") != "a: 1" || s.read("res"+ext+"/mods/héllo\xff") != "odd" {
+		if s.read("res"+ext+"/mods/link") != "echo" || s.read("res"+ext+"/conf/a.yml") != "a: 1" || s.read("res"+ext+"/mods/"+platformtest.Odd) != "odd" {
 			t.Error(ext, "content differs")
 		}
-		if info, _ := os.Stat(s.path("res" + ext + "/mods/run.sh")); info.Mode() != 0o755 {
+		if info, _ := os.Stat(s.path("res" + ext + "/mods/run.sh")); info.Mode() != platformtest.Mode(0o755) {
 			t.Error(ext, info.Mode())
 		}
 	}
@@ -531,7 +542,7 @@ func TestExtractAttacks(t *testing.T) {
 		file{"/abs/suid", "x", tar.TypeReg, 0o6755}, file{"dev", "", tar.TypeChar, 0o666}, file{"pipe", "", tar.TypeFifo, 0o666},
 		file{"inner", "abs/suid", tar.TypeSymlink, 0})))
 	s.op("", api.FileOp{Op: "extract", Path: "/ok.tar"})
-	if info, err := os.Stat(s.path("abs/suid")); err != nil || info.Mode() != 0o755 {
+	if info, err := os.Stat(s.path("abs/suid")); err != nil || info.Mode() != platformtest.Mode(0o755) {
 		t.Errorf("%v %v", info, err)
 	}
 	for _, name := range []string{"dev", "pipe"} {
@@ -615,8 +626,7 @@ func FuzzExtract(f *testing.F) {
 // Everything the node creates must belong to the server's user. Only root may
 // give files away, but anyone may give them to another of their own groups.
 func TestOwnership(t *testing.T) {
-	groups, err := os.Getgroups()
-	must(t, err)
+	groups, _ := os.Getgroups() // Windows has none
 	groups = slices.DeleteFunc(groups, func(g int) bool { return g == os.Getgid() })
 	if len(groups) == 0 {
 		t.Skip("needs a second group")
@@ -636,8 +646,8 @@ func TestOwnership(t *testing.T) {
 		must(t, err)
 		info, err := d.Info()
 		must(t, err)
-		if st := info.Sys().(*syscall.Stat_t); int(st.Uid) != s.UID || int(st.Gid) != s.GID {
-			t.Errorf("%s belongs to %d:%d", p, st.Uid, st.Gid)
+		if uid, gid := platformtest.Owner(info); uid != s.UID || gid != s.GID {
+			t.Errorf("%s belongs to %d:%d", p, uid, gid)
 		}
 		n++
 		return nil

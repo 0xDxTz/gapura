@@ -7,11 +7,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
-	"syscall"
 	"testing"
 	"time"
+
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 )
 
 func openTemp(t *testing.T, v Volume) *FS {
@@ -66,8 +68,11 @@ func TestRootHoldsTrailingSlashLinks(t *testing.T) {
 }
 
 func TestSpecialFilesNeverBlock(t *testing.T) {
+	if !platformtest.Fifos {
+		t.Skip("no such files here")
+	}
 	f := openTemp(t, Volume{})
-	must(t, syscall.Mkfifo(filepath.Join(f.vol.Dir, "fifo"), 0o644))
+	must(t, platformtest.Mkfifo(filepath.Join(f.vol.Dir, "fifo"), 0o644))
 	within(t, 5*time.Second, func() {
 		for _, flag := range []int{os.O_RDONLY, os.O_WRONLY, os.O_RDWR} {
 			if _, _, err := f.OpenFile("fifo", flag); err == nil || Explain("fifo", err).Status != 400 {
@@ -102,6 +107,9 @@ func TestClean(t *testing.T) {
 }
 
 func TestFindInvalidUTF8(t *testing.T) {
+	if !strings.HasSuffix(platformtest.Odd, "\xff") {
+		t.Skip("all names are UTF-8 here")
+	}
 	f := openTemp(t, Volume{})
 	must(t, os.MkdirAll(filepath.Join(f.vol.Dir, "d\xff\xfe", "x"), 0o755))
 	name, err := f.Find(Display("d\xff\xfe/x"))
@@ -155,9 +163,13 @@ func TestRemoveAll(t *testing.T) {
 	outside := t.TempDir()
 	must(t, os.WriteFile(filepath.Join(outside, "keep"), nil, 0o600))
 	must(t, f.MkdirAll("x/deep"))
-	deep(t, filepath.Join(f.vol.Dir, "x/deep"), 3000)
+	levels := 3000
+	if runtime.GOOS == "windows" { // where each level takes longer than the one before
+		levels = 2 * MaxDepth
+	}
+	deep(t, filepath.Join(f.vol.Dir, "x/deep"), levels)
 	must(t, os.Symlink(outside, filepath.Join(f.vol.Dir, "x/out")))
-	must(t, syscall.Mkfifo(filepath.Join(f.vol.Dir, "x/fifo"), 0))
+	must(t, platformtest.Mkfifo(filepath.Join(f.vol.Dir, "x/fifo"), 0))
 	must(t, f.MkdirAll("x/readonly/dir"))
 	must(t, os.Chmod(filepath.Join(f.vol.Dir, "x/readonly/dir"), 0))
 	must(t, os.Chmod(filepath.Join(f.vol.Dir, "x/readonly"), 0o555))
@@ -168,13 +180,13 @@ func TestRemoveAll(t *testing.T) {
 	if err := f.Walk(context.Background(), "x", func(Entry) error { return nil }); !errors.Is(err, ErrTooDeep) && !errors.Is(err, fs.ErrPermission) {
 		t.Errorf("Walk of a deep tree = %v", err)
 	}
-	before := openFDs(t)
+	before := platformtest.OpenFiles()
 	within(t, 30*time.Second, func() {
 		if err := RemoveAll(context.Background(), f.Root, "x"); err != nil {
 			t.Error(err)
 		}
 	})
-	if n := openFDs(t); n > before {
+	if n := platformtest.OpenFiles(); n > before {
 		t.Errorf("leaked %d descriptors", n-before)
 	}
 	if _, err := f.Root.Lstat("x"); !errors.Is(err, fs.ErrNotExist) {
@@ -187,22 +199,18 @@ func TestRemoveAll(t *testing.T) {
 	must(t, RemoveAll(context.Background(), f.Root, "no/such"))
 }
 
-func openFDs(t *testing.T) int {
-	entries, err := os.ReadDir("/proc/self/fd")
-	must(t, err)
-	return len(entries)
-}
-
 func TestUsageAndLimit(t *testing.T) {
 	const mib = 1 << 20
 	v := Volume{LimitBytes: 8 * mib, UsedBytes: 0} // the measurement is outdated
 	f := openTemp(t, v)
 	must(t, f.Root.WriteFile("a", make([]byte, 5*mib), 0o644))
-	must(t, f.Root.Link("a", "b"))
-	file, err := f.Create("sparse", 0o644)
-	must(t, err)
-	must(t, file.Truncate(1<<40))
-	file.Close()
+	if platformtest.Links {
+		must(t, f.Root.Link("a", "b"))
+		file, err := f.Create("sparse", 0o644)
+		must(t, err)
+		must(t, file.Truncate(1<<40))
+		file.Close()
+	}
 	used, err := Usage(context.Background(), f.vol.Dir)
 	must(t, err)
 	if used < 5*mib || used > 6*mib {
@@ -217,6 +225,9 @@ func TestUsageAndLimit(t *testing.T) {
 }
 
 func TestForeignHardLinks(t *testing.T) {
+	if !platformtest.Links {
+		t.Skip("there is only one user here")
+	}
 	f := openTemp(t, Volume{})
 	must(t, f.Root.WriteFile("a", []byte("x"), 0o644))
 	must(t, f.Root.Link("a", "b"))
@@ -240,7 +251,7 @@ func TestSymlinkSwapRace(t *testing.T) {
 	must(t, f.Root.WriteFile("real/file", []byte("public"), 0o644))
 	must(t, f.Root.WriteFile("real/sub/file", []byte("public"), 0o644))
 	must(t, os.Symlink(outside, filepath.Join(f.vol.Dir, "evil")))
-	must(t, syscall.Mkfifo(filepath.Join(f.vol.Dir, "fifo"), 0o644))
+	must(t, platformtest.Mkfifo(filepath.Join(f.vol.Dir, "fifo"), 0o644))
 
 	var stop atomic.Bool
 	swapped := make(chan struct{})

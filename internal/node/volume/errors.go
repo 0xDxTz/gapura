@@ -71,6 +71,9 @@ func Explain(name string, err error) *Error {
 		}
 		return false
 	}
+	if e := explainOS(p, err); e != nil {
+		return e
+	}
 	switch {
 	case is(ErrNotFound):
 		return newErr(404, "not_found", err, "This server does not exist on the node.")

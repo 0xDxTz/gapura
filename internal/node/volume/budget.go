@@ -4,8 +4,6 @@ import (
 	"context"
 	"sync"
 	"time"
-
-	"golang.org/x/sys/unix"
 )
 
 // budget enforces the disk limit while an operation writes.
@@ -96,17 +94,24 @@ func (g *DiskGuard) Take(n int64) error {
 		g.left -= n
 		return nil
 	}
-	var st unix.Statfs_t
-	if err := unix.Statfs(g.Dir, &st); err != nil {
+	st, err := DiskSpace(g.Dir)
+	if err != nil {
 		return err
 	}
-	size := int64(st.Bsize)
-	reserve := min(int64(st.Blocks)*size/20, 512<<20)
-	free := int64(st.Bavail)*size - reserve
+	reserve := min(st.Total/20, 512<<20)
+	free := st.Available - reserve
 	// Some file systems have no fixed number of inodes and report 0.
-	if n > free || (st.Files > 0 && st.Ffree < st.Files/100) {
+	if n > free || (st.Files > 0 && st.FreeFiles < st.Files/100) {
 		return errDiskFull
 	}
 	g.left = max(min(free, smallGrant), n) - n
 	return nil
 }
+
+// Space tells how full the disk under a directory is, in bytes and entries.
+type Space struct {
+	Total, Free, Available int64 // Available leaves out what is reserved for root
+	Files, FreeFiles       int64 // 0 when there is no fixed number
+}
+
+func DiskSpace(dir string) (Space, error) { return diskSpace(dir) }

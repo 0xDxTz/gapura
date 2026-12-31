@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"syscall"
 )
@@ -28,7 +29,10 @@ func (e Entry) Open() (*os.File, fs.FileInfo, error) {
 	return e.fs.openIn(e.dir, e.name, os.O_RDONLY)
 }
 
-func (e Entry) Readlink() (string, error) { return e.dir.Readlink(e.name) }
+func (e Entry) Readlink() (string, error) {
+	target, err := e.dir.Readlink(e.name)
+	return filepath.ToSlash(target), err
+}
 
 // Walk calls fn for name and everything below it, directories before their
 // content, in no particular order. The volume itself (".") is not reported.
@@ -156,29 +160,19 @@ func Usage(ctx context.Context, dir string) (int64, error) {
 	var total int64
 	linked := map[FileID]bool{}
 	err = f.Walk(ctx, ".", func(e Entry) error {
-		st := e.Info.Sys().(*syscall.Stat_t)
 		if id, ok := Linked(e.Info); ok {
 			if linked[id] {
 				return nil
 			}
 			linked[id] = true
 		}
-		total += st.Blocks * 512
+		total += occupied(e.Info)
 		return nil
 	})
 	return total, err
 }
 
 type FileID struct{ dev, ino uint64 }
-
-// Linked identifies a regular file that has more than one name.
-func Linked(info fs.FileInfo) (FileID, bool) {
-	st, ok := info.Sys().(*syscall.Stat_t)
-	if !ok || !info.Mode().IsRegular() || st.Nlink < 2 {
-		return FileID{}, false
-	}
-	return FileID{uint64(st.Dev), st.Ino}, true
-}
 
 // removeDepth is how many levels RemoveAll descends before it moves the rest
 // of a tree up.

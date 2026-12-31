@@ -7,10 +7,11 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/goccy/go-yaml"
+
+	"github.com/0xDxTz/gapura/internal/platform/platformtest"
 )
 
 func openRoot(t testing.TB) (*os.Root, string) {
@@ -143,7 +144,7 @@ top: "t"
 					t.Fatalf("got\n%s\nwant\n%s", got, tt.want)
 				}
 			}
-			if info, _ := os.Stat(file); info.Mode().Perm() != 0o640 {
+			if info, _ := os.Stat(file); info.Mode().Perm() != platformtest.Mode(0o640) {
 				t.Errorf("mode became %v", info.Mode())
 			}
 			if entries, _ := os.ReadDir(dir); len(entries) != 1 {
@@ -191,7 +192,7 @@ func TestApplyFileStaysInside(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := syscall.Mkfifo(filepath.Join(dir, "fifo"), 0o600); err != nil {
+	if err := platformtest.Mkfifo(filepath.Join(dir, "fifo"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range []string{"file", "dir/secret", "dir/new", "../x", "fifo"} {
