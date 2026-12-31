@@ -32,7 +32,8 @@ sftp client ──SSH──────▶ panel ──────┘ (local no
 cmd/gapura            wiring and CLI only
 internal/api          public JSON types                       (imports template)
 internal/nodeapi      panel ⇄ node types                      (imports api, template)
-internal/template     template format, catalog, egg importer  (imports nothing internal)
+internal/template     template format, catalog, egg importer  (imports platform)
+internal/platform     what differs between Linux, macOS and Windows (imports nothing internal)
 internal/tunnel       yamux over WebSocket                    (imports nothing internal)
 internal/netguard     refuses connections to private addresses (imports nothing internal)
 internal/panel/core   interfaces between panel packages       (imports api)

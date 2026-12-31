@@ -3,6 +3,13 @@
 Notable changes for people who run Gapura. Versions follow [Semantic Versioning](https://semver.org); before 1.0 anything may
 change between minor versions. A release needs a section here named like its tag, without the `v`.
 
+## Unreleased
+
+- Gapura runs on **Windows** 10 and 11 and on **macOS**, to host a game for friends on the computer you have. Installers that need no
+  administrator set it up. Games are not isolated there, and the panel says so. Minecraft works; games whose makers only offer a Linux server are
+  listed as such. [Windows](docs/install.md#windows), [macOS](docs/install.md#macos).
+- Templates name the systems they run on with `systems`. Without it that is Linux, so your own templates stay as they are.
+
 ## 0.1.1 – 29 December 2026
 
 Update by running the installer again; games keep running.

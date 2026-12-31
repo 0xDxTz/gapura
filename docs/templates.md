@@ -40,6 +40,7 @@ description: A small survival game with a server you can download.
 website: https://example.com/server
 version: 1                       # raise it with every change
 color: "#3c8f5a"                 # tints the emblem of the server
+systems: [linux]                 # where it runs; also macos and windows, if you tried it there
 
 variables:                       # what people can set, in this order
   - key: VERSION                 # the name in scripts and placeholders
@@ -144,6 +145,11 @@ It runs in the same sandbox as the game:
   `xz` and `bzip2`. **Do not use `jq` or `python`.**
 - With `runtime: { java: "21" }`, `java` is in the path. With `runtime: { steamcmd: true }`, `"$STEAMCMD"` is the
   program to call. Nothing else is provided.
+
+**On macOS and Windows** there is no sandbox: the server directory is where it really is, so use `$HOME` or relative paths, never
+`/home/container`. On Windows the script runs in the bash of [MSYS2](https://www.msys2.org) with the tools listed above, `unzip` only with `-q`, `-o`,
+`-p`, `-x` and `-d`. `$OS` is `Windows_NT` there and `uname -s` says `Darwin` on macOS, whose bash is version 3.2 and whose `sed -i` wants an argument.
+`ln -s` makes a copy on Windows.
 
 **It must be able to run again.** Reinstall is how people update, and it runs the script in the same
 directory. Replace the program, but keep worlds and edited settings:
@@ -285,6 +291,7 @@ that file the panel looks at the variable `VERSION`; when that is no number eith
 | `author`, `website` | Optional. The website should help people run the server. |
 | `version` | Whole number. Raise it with every change. |
 | `color` | `"#rrggbb"`, in quotes. |
+| `systems` | What the server runs on: `linux`, `macos`, `windows`. Without it only `linux`. SteamCMD and Wine are for Linux only, and on Windows there is no `tty`, and no way to stop a server but a command or `SIGINT` (Ctrl+C). |
 | `verified` | Only for templates that were really installed, started and stopped, by a person or by the workflow *Verify templates*. |
 | `runtime.java` | Java major version: `"21"`, or `"{{JAVA_VERSION}}"`. Downloaded when needed. |
 | `runtime.steamcmd` | `true` provides `$STEAMCMD`. |

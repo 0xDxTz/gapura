@@ -1,23 +1,29 @@
 # Install and operate
 
 1. [One machine](#one-machine)
-2. [Normal user or root?](#normal-user-or-root)
-3. [Settings](#settings)
-4. [Adding a node](#adding-a-node)
-5. [HTTPS and reverse proxies](#https-and-reverse-proxies)
-6. [Ports and firewall](#ports-and-firewall)
-7. [Upgrade](#upgrade)
-8. [Backup and restore](#backup-and-restore)
-9. [Databases for servers](#databases-for-servers)
-10. [Lost password, lost phone](#lost-password-lost-phone)
-11. [Uninstall](#uninstall)
-12. [Coming from Pterodactyl or Pelican](#coming-from-pterodactyl-or-pelican)
-13. [When something is wrong](#when-something-is-wrong)
+2. [Windows](#windows)
+3. [macOS](#macos)
+4. [Windows with WSL2](#windows-with-wsl2)
+5. [Normal user or root?](#normal-user-or-root)
+6. [Settings](#settings)
+7. [Adding a node](#adding-a-node)
+8. [HTTPS and reverse proxies](#https-and-reverse-proxies)
+9. [Ports and firewall](#ports-and-firewall)
+10. [Upgrade](#upgrade)
+11. [Backup and restore](#backup-and-restore)
+12. [Databases for servers](#databases-for-servers)
+13. [Lost password, lost phone](#lost-password-lost-phone)
+14. [Uninstall](#uninstall)
+15. [Coming from Pterodactyl or Pelican](#coming-from-pterodactyl-or-pelican)
+16. [When something is wrong](#when-something-is-wrong)
 
 > Gapura is an alpha. Everything here was tried as a normal user on Ubuntu 24.04. Installing, upgrading and removing it as root is tested
 > automatically on Ubuntu 24.04 and 26.04; other distributions follow from their documentation only. Please report what does not match.
 
 ## One machine
+
+This is about Linux, where Gapura can do most. To host a game for friends on the computer you have, see [Windows](#windows) and
+[macOS](#macos).
 
 You need Linux on x86-64 or arm64 with systemd, `curl`, and for an installation without root the package `bubblewrap`.
 
@@ -58,6 +64,103 @@ repository. With the [GitHub CLI](https://cli.github.com):
 ```sh
 gh attestation verify gapura_linux_amd64.tar.gz --repo 0xDxTz/gapura
 ```
+
+## Windows
+
+For Windows 10 (1809 or newer) and Windows 11. Open PowerShell, not as administrator, and paste:
+
+```powershell
+irm https://github.com/0xDxTz/gapura/releases/latest/download/install.ps1 | iex
+```
+
+It downloads the program for your user, checks its SHA-256, starts it and opens the panel in your browser with the setup code filled in. Choose a
+name and a password, pick Minecraft, done. Afterwards *Gapura* is in the start menu.
+
+To let it start whenever you sign in to Windows, and for the other options (`-PublicHost`, `-Version`, `-NoAutostart`, `-Uninstall`):
+
+```powershell
+& ([scriptblock]::Create((irm https://github.com/0xDxTz/gapura/releases/latest/download/install.ps1))) -Autostart
+```
+
+**Without the installer**: download `gapura_windows_amd64.zip` from the [releases](https://github.com/0xDxTz/gapura/releases), unpack it and
+double-click `gapura.exe`. The panel then runs as long as its window is open. The program is not signed, so Windows may warn about it; the page
+says "More info", then "Run anyway".
+
+What is different from Linux:
+
+- **Games are not isolated.** They run as you and can read and change everything you can. Only run what you trust, add plugins from known
+  sources, and give access to the panel only to people you trust: whoever can change a server's files can run programs on your computer.
+- **Not every game.** Minecraft works, Java and Bedrock Edition. Most other templates install the Linux server of a game; the panel lists them
+  under *Not for your machines*.
+- **Games end when you sign out**, shut down or restart Windows. They are asked to save, but Windows gives them only a few seconds, so stop large
+  worlds yourself first. Closing the window of the panel, or upgrading it, leaves games running. A computer that goes to sleep takes its games along.
+- **The panel only answers on this computer.** To open it on your phone or for others in your network, set `GAPURA_LISTEN=:8420` in
+  `%LocalAppData%\Gapura\gapura.env`, then run `gapura stop` and start it again.
+- The memory limit is enforced, but counts what a game has reserved and not only what it uses, so it is a quarter (at least 256 MB) higher than you set.
+- Templates are written for bash. On the first installation the panel downloads it with a few other tools from the
+  [MSYS2](https://www.msys2.org) project, about 45 MB, into its own directory. Java comes the same way as on Linux.
+
+| | |
+|---|---|
+| Program | `%LocalAppData%\Programs\Gapura` |
+| Data, settings and log | `%LocalAppData%\Gapura`, `gapura.env` and `gapura.log` in it |
+| Start and stop | `gapura start`, `gapura stop`, with the path of the program in front |
+
+**Friends cannot join?** When a game starts for the first time, Windows asks whether Java may use the network. Say yes for the kind of network you
+are in. If the question never came or was answered with no, an administrator can allow `java.exe` in the Windows Defender Firewall. From the internet,
+your router also has to pass the port of the game on to your computer; see [Ports and firewall](#ports-and-firewall).
+
+## macOS
+
+For Macs with Apple silicon or an Intel processor. In the Terminal:
+
+```sh
+curl -fsSL https://github.com/0xDxTz/gapura/releases/latest/download/install.sh | sh
+```
+
+It sets up an agent that starts when you log in, prints the setup code and opens the panel. Use this instead of downloading the program with the
+browser, because macOS blocks programs from there that are not signed.
+
+What the [section about Windows](#windows) says about isolation and about friends who cannot join holds here too: games run as you, and the panel only answers on
+this Mac unless you set `GAPURA_LISTEN=:8420`. Besides:
+
+- Minecraft: Java Edition works. Most other games have no server for macOS, and the panel says so before you create one.
+- macOS cannot limit memory and processor of a game. The memory you set is what the game is told to take.
+- Java 8 and 11 are not made for Apple silicon in every version. If the panel says so: `softwareupdate --install-rosetta`.
+- A Mac that sleeps takes its games along. `caffeinate -s` in a terminal keeps it awake while it is plugged in.
+
+| | |
+|---|---|
+| Program | `~/.local/bin/gapura` |
+| Data | `~/.local/share/gapura` |
+| Settings | `~/.config/gapura/gapura.env` |
+| Log | `~/Library/Logs/gapura.log` |
+| Restart | `launchctl kickstart -k gui/$(id -u)/dev.dxtz.gapura` |
+
+## Windows with WSL2
+
+WSL2 is a real Linux inside of Windows. Take it if you want games isolated from your files, or a game that only has a Linux server. It needs
+more setting up, and we have not tested it ourselves; tell us what does not match.
+
+1. In PowerShell as administrator: `wsl --install -d Ubuntu`, restart, and open *Ubuntu* from the start menu.
+2. Gapura needs systemd, which new installations have. If `systemctl --user status` fails, put these two lines into `/etc/wsl.conf` and run
+   `wsl --shutdown` in PowerShell:
+
+   ```ini
+   [boot]
+   systemd=true
+   ```
+3. Follow [One machine](#one-machine) inside of Ubuntu, including the package `bubblewrap`. Open the panel in Windows at `http://localhost:8420`.
+4. Friends reach only Windows, not the Linux in it. On Windows 11 (22H2 or newer) both can share the network: put this into
+   `%UserProfile%\.wslconfig`, run `wsl --shutdown`, and allow the port of the game in the Windows firewall.
+
+   ```ini
+   [wsl2]
+   networkingMode=mirrored
+   ```
+
+Windows ends WSL2 a while after its last window is closed, and games with it. Keep a window of Ubuntu open. Leave the servers in the file system of
+Linux: `/mnt/c` is slow and knows no Linux permissions.
 
 ## Normal user or root?
 
@@ -376,7 +479,9 @@ sh install.sh --uninstall             # with sudo if you installed with it; --dr
 
 This stops the games properly, then removes the program and the service. Data and settings stay, and it prints where they are.
 
-By hand: `systemctl --user disable --now gapura`, `systemctl --user stop gapura.slice` (this stops all games), delete the unit file
+On Windows run the installer with `-Uninstall`, see [Windows](#windows).
+
+By hand on Linux: `systemctl --user disable --now gapura`, `systemctl --user stop gapura.slice` (this stops all games), delete the unit file
 `~/.config/systemd/user/gapura.service` and the program. For the system service the same without `--user`, in `/etc/systemd/system`.
 
 ## Coming from Pterodactyl or Pelican
