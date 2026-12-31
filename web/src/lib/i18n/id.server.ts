@@ -133,6 +133,8 @@ export const server: Record<string, string> = {
     'Panel tidak berada di luar jaringan node ini, jadi percobaannya tidak membuktikan apa-apa.',
   '%s does not lead to the address this node calls from, so the panel cannot tell.':
     '{1} tidak mengarah ke alamat asal node ini, jadi panel tidak bisa memastikannya.',
+  'Only an admin can publish a server through a relay.': 'Hanya admin yang bisa membuka server lewat relay.',
+  'This is not a relay code. It looks like gpr_…@relay.example.com:8421.': 'Ini bukan kode relay. Bentuknya seperti gpr_…@relay.example.com:8421.',
   'Stop the server before moving it.': 'Hentikan server sebelum memindahkannya.',
   'A backup of this server is running. Wait until it is done.':
     'Pencadangan server ini sedang berjalan. Tunggu sampai selesai.',

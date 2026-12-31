@@ -19,6 +19,7 @@ export const EVENTS = {
   import: ['create', 'run', 'done', 'failed', 'cancel', 'delete'],
   backup_storage: ['save', 'delete'],
   database_host: ['create', 'update', 'delete'],
+  relay: ['save'],
 } as const satisfies Record<EventGroup, readonly string[]>
 
 export const GROUPS = Object.keys(EVENTS) as EventGroup[]

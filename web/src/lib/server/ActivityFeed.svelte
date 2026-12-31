@@ -18,6 +18,7 @@
   import Truck from '@lucide/svelte/icons/truck'
   import User from '@lucide/svelte/icons/user'
   import UsersRound from '@lucide/svelte/icons/users-round'
+  import Waypoints from '@lucide/svelte/icons/waypoints'
   import Webhook from '@lucide/svelte/icons/webhook'
   import { details, fold, groupOf, isBad, sentence, sentenceForMany, type EventGroup, type Line } from '$lib/activity'
   import { ApiError, type Activity, type Page } from '$lib/api'
@@ -51,7 +52,7 @@
   const ICONS: Record<EventGroup, Icon> = {
     server: ServerIcon, file: FileText, sftp: FolderSync, backup: Archive, schedule: CalendarClock, member: UsersRound,
     auth: KeyRound, account: User, user: User, node: HardDrive, webhook: Webhook, template: Blocks, addon: Puzzle, database: Database,
-    database_host: Database, backup_storage: Archive, import: Truck,
+    database_host: Database, backup_storage: Archive, import: Truck, relay: Waypoints,
   }
 
   /** Where the group alone says too little. */

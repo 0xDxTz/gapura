@@ -1,5 +1,5 @@
 /** The world the demo starts in. */
-import type { BackupStorage, DatabaseHost, Node, Quota, Server, ServerDetail, State, Template, TemplateSummary, User, Variable, Webhook } from '$lib/api'
+import type { BackupStorage, DatabaseHost, Node, Quota, Relay, Server, ServerDetail, State, Template, TemplateSummary, User, Variable, Webhook } from '$lib/api'
 import catalog from './catalog.json'
 import { NEWCOMER, regulars } from './people'
 import { ago, int, pick } from './random'
@@ -52,6 +52,9 @@ export const nodes: Node[] = [
   }),
 ]
 /** What players type: a home router knows its address, the machine behind it does not. */
+/** The relay of the panel; living-room could use it. */
+export const relay = { is: { enabled: false, host: 'play.gapura.example', port_start: 30000, port_end: 30099, mbit: 100 } as Relay }
+
 export const hostOf = (n: Node) => (n.open_ports && n.network?.router.external_ip) || n.public_host
 
 /** What the machine itself uses, besides its servers: memory, disk, processor. */
@@ -210,7 +213,7 @@ export function makeServer(seed: Seed): MockServer {
     detail: {
       ...server, start: '', start_default: t.start, variables, template: t,
       auto_start: true, crash_restart: true, sftp: { enabled: true, host: 'panel.gapura.example', port: 2022, username: `raka.${seed.id}` },
-      restart_needed: false, sleep_minutes: 0, sleep_supported: t.query?.type === 'minecraft', public_status: { slug: '', show_players: false, url: '' }, backup_storage: 'node', ...seed.more,
+      restart_needed: false, sleep_minutes: 0, relay: false, sleep_supported: t.query?.type === 'minecraft', public_status: { slug: '', show_players: false, url: '' }, backup_storage: 'node', ...seed.more,
     },
     players: up ? crowd.slice(0, online) : [],
     max, crowd, usual: online, cpu, memory, disk, since: ago_ms(seed.upMinutes ?? 0),

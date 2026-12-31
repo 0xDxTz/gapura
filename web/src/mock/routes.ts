@@ -231,12 +231,16 @@ function routerAnswers(node: T.Node) {
   readdress(node)
 }
 
+/** When a server began to use a relay. */
+const relayedAt = new Map<string, number>()
+const relayAddress = (r: Runner) => `${db.relay.is.host}:${db.relay.is.port_start + (r.s.detail.ports[0]!.port % 100)}`
+
 function readdress(node: T.Node) {
   broadcast({ type: 'node', node_id: node.id, online: node.online, node_network: node.network })
   for (const r of runners.values()) {
     const d = r.s.detail
     if (d.node_id !== node.id) continue
-    d.address = `${db.hostOf(node)}:${d.ports[0]!.port}`
+    d.address = d.relay && db.relay.is.enabled ? relayAddress(r) : `${db.hostOf(node)}:${d.ports[0]!.port}`
     broadcast({ type: 'network', server_id: r.id, address: d.address })
   }
 }
@@ -248,14 +252,22 @@ function inviteOf(r: Runner): T.Invite {
   const opened = node.network?.router.state === 'open'
   const up = d.state === 'running' || d.state === 'sleeping'
   const players = d.stats?.players?.online ?? 0
+  const ready = !!node.relay_address || (!node.local && db.relay.is.enabled)
   const base: T.Invite = {
+    relay: d.relay, relay_ready: ready,
     address: d.address, game: d.template.game, version: /^\d/.test(d.variables.VERSION ?? '') ? d.variables.VERSION! : '', up, node_id: node.id, node_name: node.name,
     way: home ? (opened ? 'router' : 'local') : 'direct', reach: 'unverified', steps: ['friend', 'firewall'],
     ports: d.ports.filter((p) => !/rcon|telnet|rest/.test(p.name)), local_ip: me!.role === 'admin' ? node.network!.local_ip : undefined, checkable: !home && !node.local,
   }
+  if (d.relay) {
+    if (!ready) return { ...base, way: 'relay', reach: 'unlikely', problem: 'relay_disabled', steps: ['relay_look'] }
+    const relayed = { ...base, way: 'relay', address: relayAddress(r), checkable: false, steps: [] }
+    if (Date.now() - (relayedAt.get(r.id) ?? 0) < 1500) return { ...relayed, problem: 'relay_connecting' }
+    return { ...relayed, reach: 'proven', proof: { kind: 'checked', at: new Date(relayedAt.get(r.id) ?? 0).toISOString() } }
+  }
   if (home && !opened) {
     if (node.open_ports) return { ...base, problem: 'searching', steps: [] }
-    return { ...base, reach: 'unlikely', problem: 'lan', steps: ['open_ports', 'forward', 'host'] }
+    return { ...base, reach: 'unlikely', problem: 'lan', steps: ['open_ports', ready ? 'relay' : 'forward', ready ? 'forward' : 'host', ...(ready ? ['host'] : ['relay_setup'])] }
   }
   const at = checked.get(r.id)
   if (at) return { ...base, reach: 'proven', proof: { kind: 'checked', at }, steps: [] }
@@ -383,6 +395,11 @@ export const routes: Record<string, Handler> = {
     if (body.port_end < body.port_start) throw invalid({ port_end: 'Must be between the first port and 65535.' })
     refresh()
     const target = Object.assign(find(db.nodes, params.nid!, 'Node'), body)
+    if (body.relay_code !== undefined) {
+      const { relay_code: code, ...bare } = target as T.Node & { relay_code?: string }
+      if (code && !/^gpr_[\w-]{43}\.[\w-]{43}@\S+:\d+$/.test(code)) throw invalid({ relay_code: 'This is not a relay code. It looks like gpr_…@relay.example.com:8421.' })
+      Object.assign(target, bare, { relay_address: code ? code.slice(code.indexOf('@') + 1) : undefined, relay_code: undefined, network: { ...target.network, relay: code ? 'idle' : '' } })
+    }
     if (body.open_ports !== undefined && target.network) {
       // The router takes a moment to answer, as at home.
       target.network = { ...target.network, router: { state: body.open_ports ? 'searching' : 'off' } }
@@ -541,6 +558,11 @@ export const routes: Record<string, Handler> = {
     if (ports) {
       d.ports = d.ports.map((p) => ({ ...p, port: ports[p.name] ?? p.port }))
       d.address = `${d.address.split(':')[0]}:${d.ports[0]!.port}`
+    }
+    if (rest.relay !== undefined) {
+      if (rest.relay) relayedAt.set(s.id, Date.now())
+      readdress(find(db.nodes, d.node_id, 'Node'))
+      if (rest.relay) setTimeout(() => broadcast({ type: 'network', server_id: s.id, address: d.address }), 1700)
     }
     if (d.state === 'running' && (variables || ports || start !== undefined || rest.limits)) d.restart_needed = true
     log('server.settings', { changed: Object.keys(r.body), variables: Object.keys(variables ?? {}) }, s)

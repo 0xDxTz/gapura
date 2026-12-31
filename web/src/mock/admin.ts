@@ -140,6 +140,17 @@ export const adminRoutes: Record<string, Handler> = {
     return publicOf(server)
   },
 
+  'GET /api/relay': () => (admin(), db.relay.is),
+  'PUT /api/relay': ({ body }) => {
+    admin()
+    const wrong: Record<string, string> = {}
+    if (!/^[\w.:-]+$/.test(body.host)) wrong.host = 'Enter the host name or IP address players connect to, without a port.'
+    if (body.port_start < 1024) wrong.port_start = 'A port for the relay is a number from 1024 to 65535.'
+    if (body.port_end < body.port_start) wrong.port_end = 'Must be between the first port and 65535.'
+    if (Object.keys(wrong).length) throw invalid(wrong)
+    log('relay.save', { enabled: body.enabled, host: body.host })
+    return (db.relay.is = body)
+  },
   'GET /api/backup-storage': () => (admin(), db.storage.is),
   'PUT /api/backup-storage': async ({ body }) => {
     admin()

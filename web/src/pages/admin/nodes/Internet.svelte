@@ -2,16 +2,19 @@
   import { api, type Node } from '$lib/api'
   import { Form } from '$lib/form.svelte'
   import { t } from '$lib/i18n'
+  import Button from '$ui/Button.svelte'
   import Copy from '$ui/Copy.svelte'
   import FormError from '$ui/FormError.svelte'
   import Panel from '$ui/Panel.svelte'
   import Switch from '$ui/Switch.svelte'
   import { nodes } from './live.svelte'
+  import RelayCode from './RelayCode.svelte'
 
   /** How players from the internet get to this machine. */
   let { node }: { node: Node } = $props()
 
   const router = $derived(node.network?.router)
+  let coding = $state(false)
   const form = new Form()
   async function set(on: boolean) {
     await form.run(() => api.nodes.update(node.id, { open_ports: on }))
@@ -42,9 +45,18 @@
           <dd><Copy value={router.external_ip} /></dd>
         {/if}
       {/if}
+      <dt>{t('nodes.relay')}</dt>
+      <dd>
+        {#if node.relay_address}
+          <span class="mono">{node.relay_address}</span>
+          {#if node.network?.relay}<small>{t(`nodes.relay.${node.network.relay}` as 'nodes.relay.idle')}</small>{/if}
+        {:else}{t(node.local ? 'nodes.relay.none.local' : 'nodes.relay.none')}{/if}
+        <div class="change"><Button size="small" onclick={() => (coding = true)}>{t(node.relay_address ? 'nodes.relay.change' : 'nodes.relay.add')}</Button></div>
+      </dd>
     </dl>
   {/if}
 </Panel>
+{#if coding}<RelayCode {node} onclose={() => (coding = false)} />{/if}
 
 <style>
   dl {
@@ -61,6 +73,9 @@
   }
   dd {
     overflow-wrap: anywhere;
+  }
+  .change {
+    margin-top: 8px;
   }
   small {
     display: block;

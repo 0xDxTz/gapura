@@ -104,6 +104,14 @@ channel where it may post. The token is stored encrypted and never shown again.
 | `server.transfer_failed` | it stayed where it was | `to_node_id`, `to`, `error` |
 | `server.transfer_cancel` | | `to_node_id`, `to` |
 
+### Relay
+
+| Event | When | `data` |
+|---|---|---|
+| `relay.save` | the panel's own relay was set up, turned on or off | `enabled`, `host`, `port_start`, `port_end` |
+
+That a server uses a relay is `server.settings` with `relay` in `changed`; a relay of its own for a node is `node.update`. The code never appears.
+
 ### Imports from another panel
 
 An import also records `user.create`, `server.create` and `template.import` for what it makes.

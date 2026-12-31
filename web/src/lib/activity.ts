@@ -14,12 +14,12 @@ export interface Part {
 /** The part of an event's name before the dot, which is also what the API filters by. */
 export type EventGroup =
   | 'server' | 'file' | 'sftp' | 'backup' | 'schedule' | 'member' | 'auth' | 'account' | 'user' | 'node' | 'webhook' | 'template'
-  | 'addon' | 'database' | 'database_host' | 'backup_storage' | 'import'
+  | 'addon' | 'database' | 'database_host' | 'backup_storage' | 'import' | 'relay'
 
 /** What can happen on one server, in the order of its tabs. */
 export const SERVER_GROUPS: EventGroup[] = ['server', 'file', 'addon', 'backup', 'schedule', 'database', 'member', 'sftp']
 /** What can happen anywhere. */
-export const ALL_GROUPS: EventGroup[] = [...SERVER_GROUPS, 'auth', 'account', 'user', 'node', 'webhook', 'template', 'import', 'backup_storage', 'database_host']
+export const ALL_GROUPS: EventGroup[] = [...SERVER_GROUPS, 'auth', 'account', 'user', 'node', 'webhook', 'template', 'import', 'backup_storage', 'database_host', 'relay']
 
 export const groupOf = (event: string) => event.split('.')[0] as EventGroup
 

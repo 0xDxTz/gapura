@@ -69,6 +69,12 @@ export const api = {
     rotateToken: (id: string) => post<T.NodeJoin>(`/api/nodes/${id}/token`),
   },
 
+  /** The panel as a way in for nodes that players cannot reach. */
+  relay: {
+    get: () => get<T.Relay>('/api/relay'),
+    save: (r: T.Relay) => put<T.Relay>('/api/relay', r),
+  },
+
   webhooks: {
     list: () => get<T.Webhook[]>('/api/webhooks'),
     create: (r: T.SaveWebhookRequest) => post<T.CreatedWebhook>('/api/webhooks', r),

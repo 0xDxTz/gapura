@@ -36,6 +36,7 @@ export const routes = {
   'admin.import': { path: '/admin/import', page: () => import('./pages/admin/Import.svelte'), frame: 'app', admin: true },
   'admin.import.run': { path: '/admin/import/:id', page: () => import('./pages/admin/ImportRun.svelte'), frame: 'app', admin: true },
   'admin.settings': { path: '/admin/settings', page: () => import('./pages/admin/Storage.svelte'), frame: 'app', admin: true },
+  'admin.settings.relay': { path: '/admin/settings/relay', page: () => import('./pages/admin/Relay.svelte'), frame: 'app', admin: true },
   'admin.settings.databases': { path: '/admin/settings/databases', page: () => import('./pages/admin/DatabaseHosts.svelte'), frame: 'app', admin: true },
 
   // Removed from production builds together with the page itself.

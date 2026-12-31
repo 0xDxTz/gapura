@@ -176,4 +176,8 @@ export const server: Record<string, string> = {
   '%s could not be brought over. The others are fine. The reasons are below; run those again when they are solved.':
     'Ada yang belum berhasil dipindahkan. Sisanya aman. Alasannya ada di bawah; ulangi setelah diatasi.',
   '%s did not hand out the archive (%s).': 'Node lama tidak memberikan arsipnya ({2}).',
+  'A port for the relay is a number from 1024 to 65535.': 'Port untuk relay adalah angka dari 1024 sampai 65535.',
+  'Use at most %d ports.': 'Paling banyak {1} port.',
+  'The node on this machine uses %d to %d for its own servers. Choose other ports.':
+    'Node di mesin ini memakai {1} sampai {2} untuk server-nya sendiri. Pilih port lain.',
 }

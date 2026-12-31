@@ -5,14 +5,15 @@
   import { href } from '$lib/router/router.svelte'
   import Button from '$ui/Button.svelte'
   import FormError from '$ui/FormError.svelte'
+  import { parts } from './invitation'
 
   /** What helps when friends cannot connect, the best first. Steps come from the panel, see api.Invite. */
-  let { invite, admin, onchange }: { invite: Invite; admin: boolean; onchange: () => Promise<void> } = $props()
+  let { invite, admin, server, onchange }: { invite: Invite; admin: boolean; server: string; onchange: () => Promise<void> } = $props()
 
   const WORDS = { tcp: 'TCP', udp: 'UDP', both: 'TCP + UDP' } as Record<string, string>
   const ports = $derived(invite.ports.map((p) => `${p.port} ${WORDS[p.protocol]}`).join(', '))
   /** Only an admin can change the node, so others learn whom to ask. */
-  const FOR_ADMINS = ['open_ports', 'host', 'router', 'forward', 'firewall', 'provider', 'online']
+  const FOR_ADMINS = ['open_ports', 'host', 'router', 'forward', 'firewall', 'provider', 'online', 'relay', 'relay_setup', 'relay_firewall', 'relay_look']
   const mine = $derived(invite.steps.filter((s) => admin || !FOR_ADMINS.includes(s)))
   const ask = $derived(mine.length < invite.steps.length)
 
@@ -21,6 +22,12 @@
     await api.nodes.update(invite.node_id, { open_ports: true })
     await onchange()
   })
+  const joining = new Form()
+  const useRelay = joining.submit(async () => {
+    await api.servers.update(server, { relay: true })
+    await onchange()
+  })
+  const reached = $derived(parts(invite.address))
 </script>
 
 <section>
@@ -33,6 +40,8 @@
           <p>{t('invite.step.forward.text', { ports, ip: invite.local_ip || invite.node_name })}</p>
         {:else if step === 'firewall'}
           <p>{t('invite.step.firewall.text', { ports, node: invite.node_name })}</p>
+        {:else if step === 'relay_firewall'}
+          <p>{t('invite.step.relay_firewall.text', { port: reached.port, host: reached.host })}</p>
         {:else if step === 'port'}
           <p>{t('invite.step.port.text', { port: String(invite.problem_port ?? '') })}</p>
         {:else}
@@ -41,6 +50,14 @@
         {#if step === 'open_ports'}
           <FormError message={opening.message} />
           <Button busy={opening.busy} onclick={open}>{t('invite.step.open_ports.do')}</Button>
+        {:else if step === 'relay'}
+          <FormError message={joining.message} />
+          <Button busy={joining.busy} onclick={useRelay}>{t('invite.step.relay.do')}</Button>
+        {:else if step === 'relay_setup' || step === 'relay_look'}
+          <div class="row">
+            <Button href={href('admin.settings.relay')}>{t('invite.step.relay.settings')}</Button>
+            <Button href={href('admin.node', { id: invite.node_id })}>{t('invite.step.host.do')}</Button>
+          </div>
         {:else if step === 'host'}
           <Button href={href('admin.node', { id: invite.node_id })}>{t('invite.step.host.do')}</Button>
         {/if}
@@ -98,7 +115,13 @@
     color: var(--ink-2);
     overflow-wrap: anywhere;
   }
-  li > :global(:is(a, button)) {
+  li > :global(:is(a, button)),
+  .row {
     margin-top: 8px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 </style>

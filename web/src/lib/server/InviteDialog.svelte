@@ -21,7 +21,7 @@
   import Skeleton from '$ui/Skeleton.svelte'
   import Time from '$ui/Time.svelte'
   import { untrack } from 'svelte'
-  import { invitation, parts, TONGUES, type Tongue } from './invitation'
+  import { invitation, TONGUES, type Tongue } from './invitation'
   import InviteSteps from './InviteSteps.svelte'
 
   /** What to send to friends, and an honest answer to whether they can connect. */
@@ -31,10 +31,10 @@
   let error = $state.raw<ApiError | null>(null)
   let tongue = $state<Tongue>(i18n.locale)
   let copied = $state(false)
-  const admin = $derived(session.user?.role === 'admin')
+  const admin = $derived(session.admin)
   const message = $derived(invite ? invitation(tongue, server.info.name, invite) : '')
   const home = $derived(
-    invite?.local_ip && invite.way !== 'local' ? `${invite.local_ip}:${parts(invite.address).port}` : '',
+    invite?.local_ip && invite.way !== 'local' && invite.ports[0] ? `${invite.local_ip}:${invite.ports[0].port}` : '',
   )
 
   async function load() {
@@ -66,6 +66,12 @@
       return () => off.forEach((stop) => stop())
     }),
   )
+
+  const relaying = new Form()
+  const leave = relaying.submit(async () => {
+    await api.servers.update(server.id, { relay: false })
+    await load()
+  })
 
   let timer: ReturnType<typeof setTimeout>
   async function take() {
@@ -105,9 +111,10 @@
             <p>{t(`invite.problem.${invite.problem}` as 'invite.problem.lan')}</p>
           </Notice>
         {:else}
-          <Notice icon={CircleHelp} title={t(checking.busy ? 'invite.checking' : invite.problem === 'searching' ? 'invite.searching' : 'invite.unverified')}>
+          <Notice icon={CircleHelp} title={t(checking.busy ? 'invite.checking' : invite.problem === 'searching' ? 'invite.searching' : invite.problem === 'relay_connecting' ? 'invite.connecting' : 'invite.unverified')}>
             <p>
               {#if invite.problem === 'searching'}{t('invite.problem.searching')}
+              {:else if invite.problem === 'relay_connecting'}{t('invite.problem.relay_connecting')}
               {:else if invite.way === 'router'}{t('invite.unverified.router')}
               {:else}{t('invite.unverified.text')}{/if}
             </p>
@@ -117,9 +124,18 @@
       <FormError message={checking.message} />
 
       {#if invite.reach !== 'proven' && invite.steps.length}
-        <InviteSteps {invite} {admin} onchange={load} />
+        <InviteSteps {invite} {admin} server={server.id} onchange={load} />
       {/if}
       {#if invite.way === 'router' && invite.reach !== 'unlikely'}<p class="note">{t('invite.changes')}</p>{/if}
+      {#if invite.relay}
+        <div class="note">
+          <p>{t('invite.relay.note')}</p>
+          {#if admin}
+            <FormError message={relaying.message} />
+            <Button size="small" busy={relaying.busy} onclick={leave}>{t('invite.relay.stop')}</Button>
+          {/if}
+        </div>
+      {/if}
       {#if home}<p class="note">{t('invite.home')} <Copy value={home} /></p>{/if}
     </div>
   {/if}
@@ -167,5 +183,8 @@
   .note {
     font-size: var(--t-13);
     color: var(--ink-2);
+  }
+  .note > :global(button) {
+    margin-top: 8px;
   }
 </style>
