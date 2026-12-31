@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"math"
 	"net"
 	"net/http"
 	"net/netip"
@@ -24,6 +25,8 @@ import (
 const (
 	openTime = 10 * time.Second // until the game at home has answered
 	udpIdle  = 90 * time.Second // a flow that says nothing for this long is over
+
+	maxAnswer = 8 << 10 // of the home, before the connection of a player begins
 )
 
 type ExitOptions struct {
@@ -460,7 +463,8 @@ func (l *link) open(ctx context.Context, o Offer, protocol string, from netip.Ad
 	req := &http.Request{Method: http.MethodGet, URL: &url.URL{Scheme: "http", Host: "home", Path: openPath,
 		RawQuery: url.Values{"offer": {o.ID}, "protocol": {protocol}, "from": {from.String()}}.Encode()},
 		Header: http.Header{"Connection": {"Upgrade"}, "Upgrade": {upgrade}}}
-	r := bufio.NewReaderSize(stream, 4<<10)
+	head := &io.LimitedReader{R: stream, N: maxAnswer} // or it could go on for ever, in our memory
+	r := bufio.NewReaderSize(head, 4<<10)
 	if err = req.Write(stream); err == nil {
 		var res *http.Response
 		if res, err = http.ReadResponse(r, req); err == nil && res.StatusCode != http.StatusSwitchingProtocols {
@@ -474,6 +478,7 @@ func (l *link) open(ctx context.Context, o Offer, protocol string, from netip.Ad
 		kill(stream)
 		return nil, err
 	}
+	head.N = math.MaxInt64
 	return buffered{stream, r}, nil
 }
 

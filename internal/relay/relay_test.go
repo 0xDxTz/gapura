@@ -568,6 +568,46 @@ func TestHostileHome(t *testing.T) {
 	}
 }
 
+// The answer to a player is read before anybody knows that it is short.
+func TestEndlessAnswer(t *testing.T) {
+	r := newRig(t, nil)
+	took := make(chan int64, 1)
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET "+offersPath, func(w http.ResponseWriter, q *http.Request) {
+		json.NewEncoder(w).Encode(offers{[]Offer{{ID: "a/game", Protocol: "tcp", Port: r.exit.o.First}}})
+		http.NewResponseController(w).Flush()
+		<-q.Context().Done()
+	})
+	mux.HandleFunc("PUT "+statusPath, func(http.ResponseWriter, *http.Request) {})
+	mux.HandleFunc("GET "+openPath, func(w http.ResponseWriter, _ *http.Request) {
+		c, _, err := http.NewResponseController(w).Hijack()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		c.SetDeadline(time.Now().Add(5 * time.Second))
+		io.WriteString(c, "HTTP/1.1 101 Switching Protocols\r\nX: ")
+		n, _ := io.Copy(c, io.LimitReader(repeat('a'), 64<<20))
+		took <- n
+	})
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { defer close(done); r.exit.Serve(ctx, "bad", tunnel.Local(mux), nil) }()
+	defer func() { cancel(); <-done }()
+	r.eventually("a player", func() bool {
+		c, err := net.Dial("tcp", fmt.Sprint("127.0.0.1:", r.exit.o.First))
+		if err == nil {
+			defer c.Close()
+			c.SetDeadline(time.Now().Add(10 * time.Second))
+			c.Read(make([]byte, 1))
+		}
+		return err == nil
+	})
+	if n := <-took; n > 1<<20 {
+		t.Errorf("%d MB were taken in", n>>20)
+	}
+}
+
 type repeat byte
 
 func (r repeat) Read(p []byte) (int, error) {
