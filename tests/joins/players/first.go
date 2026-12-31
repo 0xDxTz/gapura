@@ -50,8 +50,10 @@ var SourceEngine = FirstPacket{"the Source engine", [][]byte{[]byte("\xff\xff\xf
 }}
 
 // Unreal is the handshake without state that Unreal Engine makes before it
-// remembers a player: the server answers with a cookie.
-var Unreal = FirstPacket{"Unreal Engine", [][]byte{unreal(false, false), unreal(true, false), unreal(true, true)}, func(b []byte) bool { return len(b) >= 24 }}
+// remembers a player. The server answers with a cookie, or, as Palworld does,
+// with a shorter packet that asks for another version of the handshake; both are
+// padded with random bits.
+var Unreal = FirstPacket{"Unreal Engine", [][]byte{unreal(false, false), unreal(true, false), unreal(true, true)}, func(b []byte) bool { return len(b) >= 12 }}
 
 func unreal(versions, session bool) []byte {
 	var bits []bool

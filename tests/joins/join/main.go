@@ -138,6 +138,10 @@ func meet(ctx context.Context, what string, join func(ctx context.Context, name 
 		ctx, cancel := context.WithTimeout(ctx, time.Minute)
 		defer cancel()
 		p, err := join(ctx, name)
+		if err != nil && strings.Contains(err.Error(), "Connection throttled") {
+			time.Sleep(5 * time.Second) // Paper's rule for two people from one address
+			p, err = join(ctx, name)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("%s did not get in: %w", name, err)
 		}

@@ -75,7 +75,15 @@ func (e *expecting) Fatalf(format string, args ...any) {
 // enter has somebody join over that address, or it ends the step.
 func (g game) enter(t testing.TB, s *server, address, name string) player {
 	t.Helper()
+	begin := time.Now()
 	c, err := g.join(t, s, address, name)
+	// Some games say that they are ready a moment before they listen.
+	for err != nil && strings.Contains(err.Error(), "connection refused") && time.Since(begin) < 10*time.Second {
+		time.Sleep(100 * time.Millisecond)
+		if c, err = g.join(t, s, address, name); err == nil {
+			t.Logf("TOO EARLY: the panel said running, but for %s nobody could connect", time.Since(begin).Round(100*time.Millisecond))
+		}
+	}
 	if err != nil {
 		log := s.console()
 		t.Fatalf("%s did not get in at %s: %v\nThe console:\n%s", name, address, err, strings.Join(log[max(0, len(log)-25):], "\n"))

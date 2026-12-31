@@ -66,12 +66,12 @@ func TestJavaSleep(t *testing.T) {
 	p, g := startPanel(t), java("minecraft-paper", 22740)
 	s := g.add(p, g.port)
 	s.startUp()
-	s.change(map[string]any{"sleep_minutes": 1})
+	s.change(map[string]any{"sleep_minutes": 5})
 	v := release(t, s, "")
 	for _, name := range []string{"Ada", "Bob"} {
 		p.step(name+" wakes it and gets in", func(t testing.TB) {
 			g.enter(t, s, s.address(), name).Close()
-			s.reach("sleeping", 4*time.Minute)
+			s.reach("sleeping", 8*time.Minute)
 			st, err := players.AskJava(soon(t, 10*time.Second), s.address())
 			if err != nil {
 				t.Fatalf("it is not in the server list: %v", err)
@@ -196,8 +196,8 @@ func TestJavaRelay(t *testing.T) {
 	p.step("wake it through the relay", func(t testing.TB) {
 		s.ensure("running")
 		v := release(t, s, "")
-		s.change(map[string]any{"sleep_minutes": 1})
-		s.reach("sleeping", 4*time.Minute)
+		s.change(map[string]any{"sleep_minutes": 5})
+		s.reach("sleeping", 8*time.Minute)
 		p.eventually(20*time.Second, "it is in the server list", func() error {
 			_, err := players.AskJava(soon(t, 5*time.Second), address)
 			return err

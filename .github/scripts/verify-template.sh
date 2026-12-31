@@ -61,6 +61,10 @@ ark-survival-evolved)
 	save='ShooterGame/Saved/SavedArks/TheIsland.ark'
 	ready_wait=900
 	;;
+minecraft-velocity)
+	vars='{"ONLINE_MODE": "false"}'
+	memory=1024
+	;;
 minecraft-*)
 	if [ "${ACCEPT_MINECRAFT_EULA:-}" != true ]; then
 		echo "Minecraft servers only start for people who accept https://aka.ms/MinecraftEULA; whoever runs this has to say so."

@@ -329,7 +329,7 @@ func (c *JavaClient) configure() error {
 		case is("keep_alive"):
 			err = out("keep_alive", body.b)
 		case is("ping"):
-			err = out("pong", body.b)
+			err = out("pong", body.take(4)) // newer versions ask with more than they want back
 		case is("code_of_conduct"):
 			err = out("accept_code_of_conduct", nil)
 		case is("finish_configuration"):
@@ -366,7 +366,7 @@ func (c *JavaClient) handle(id int, body *reader) error {
 	case is("keep_alive"):
 		return out("keep_alive", body.b)
 	case is("ping"):
-		return out("pong", body.b)
+		return out("pong", body.take(4)) // newer versions ask with more than they want back
 	case is("chunk_batch_finished"):
 		return out("chunk_batch_received", binary.BigEndian.AppendUint32(nil, 0x41200000)) // 10 a tick
 	case is("player_position"):
