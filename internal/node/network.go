@@ -171,12 +171,13 @@ func (s *server) reachable() bool {
 }
 
 // playerPorts leaves out what was changed since the game started: until it
-// starts again, something else may be there, its rcon for example.
+// starts again, something else may be there, its rcon for example. And the panel
+// is no game.
 func (s *server) playerPorts() []api.ServerPort {
 	var out []api.ServerPort
 	op := s.saved.Op
 	for _, p := range s.spec.Ports {
-		if op != nil && op.Ports != nil && !slices.Contains(op.Ports, p) {
+		if slices.Contains(s.n.reserved, p.Port) || op != nil && op.Ports != nil && !slices.Contains(op.Ports, p) {
 			continue
 		}
 		if p.Protocol = s.spec.Template.PlayerProtocol(p.Name, p.Protocol); p.Protocol != "" {

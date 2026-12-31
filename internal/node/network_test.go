@@ -399,6 +399,29 @@ func TestTriesNothingAtHome(t *testing.T) {
 	}
 }
 
+// A server can be given the number of the panel or of SFTP. The game then fails
+// to start again and again, and what answers there is the panel.
+func TestPanelIsNoGame(t *testing.T) {
+	h := startWith(t, Options{DataDir: t.TempDir(), Driver: driver.Process, Reserved: []int{22490}})
+	defer h.finish()
+	id := newID("panel")
+	sp := javaSpec(t, id, 22490)
+	sp.SleepMinutes, sp.Relay = 0, true
+	h.create(sp)
+	h.power(id, "start")
+	h.waitState(id, running)
+	s, _ := h.n.server(id)
+	s.mu.Lock()
+	ports := s.playerPorts()
+	s.mu.Unlock()
+	if len(ports) != 0 {
+		t.Errorf("would be opened: %+v", ports)
+	}
+	if _, err := h.n.dialFor(t.Context(), id+"/game", "tcp", netip.MustParseAddrPort("8.8.8.8:1")); !errors.Is(err, relay.ErrNotOffered) {
+		t.Error(err)
+	}
+}
+
 // Whatever comes as a name, only ports for players of servers that want it can be reached.
 func TestDialsOnlyWhatIsAllowed(t *testing.T) {
 	h := start(t, t.TempDir(), driver.Process)

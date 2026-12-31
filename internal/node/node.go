@@ -41,6 +41,9 @@ type Options struct {
 	// Panel is how a remote node calls its panel. The relay of the panel is
 	// reached the same way.
 	Panel *tunnel.Options
+	// Reserved ports belong to the panel in the same process. They are never
+	// opened to the internet, whatever a server says.
+	Reserved []int
 }
 
 type Node struct {
@@ -56,6 +59,7 @@ type Node struct {
 	// Shortened by tests.
 	sleepMinute, queryEvery time.Duration
 	private                 func(netip.Addr) bool // not on the internet
+	reserved                []int
 	handler                 http.Handler
 	lock                    *os.File
 
@@ -90,7 +94,7 @@ func New(o Options) (*Node, error) {
 		return nil, err
 	}
 	n := &Node{
-		log: o.Log, dir: filepath.Join(data, "node"), events: newEventHub(), crash: defaultCrashPolicy, sleepMinute: time.Minute, queryEvery: queryEvery, private: netguard.IsPrivate,
+		log: o.Log, dir: filepath.Join(data, "node"), events: newEventHub(), crash: defaultCrashPolicy, sleepMinute: time.Minute, queryEvery: queryEvery, private: netguard.IsPrivate, reserved: o.Reserved,
 		attached: make(chan struct{}), diskWalk: make(chan struct{}, 1), servers: map[string]*server{},
 	}
 	// Games of a root node run under their own uids and must be able to walk

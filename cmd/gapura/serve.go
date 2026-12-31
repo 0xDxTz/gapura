@@ -92,7 +92,7 @@ func serve(args []string) error {
 	nodeCtx, stopNode := context.WithCancel(context.Background())
 	defer stopNode()
 	if !*noNode {
-		n, err := node.New(node.Options{DataDir: f.data, Log: slog.Default(), Driver: *driver})
+		n, err := node.New(node.Options{DataDir: f.data, Log: slog.Default(), Driver: *driver, Reserved: portsOf(ln.Addr().String(), *sftp)})
 		if err != nil {
 			return fmt.Errorf("local node: %w", err)
 		}
@@ -175,6 +175,18 @@ func listenOn(address string) (net.Listener, error) {
 	}
 	defer limitSocket()()
 	return net.Listen("unix", path)
+}
+
+// portsOf leaves out what has none, such as a Unix socket.
+func portsOf(addresses ...string) (ports []int) {
+	for _, a := range addresses {
+		if _, port, err := net.SplitHostPort(a); err == nil {
+			if n, err := net.LookupPort("tcp", port); err == nil {
+				ports = append(ports, n)
+			}
+		}
+	}
+	return ports
 }
 
 // welcome prints where the panel is and returns that.
