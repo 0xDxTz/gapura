@@ -4,6 +4,8 @@
   import { Form } from '$lib/form.svelte'
   import { t } from '$lib/i18n'
   import type { LiveServer } from '$lib/live/servers.svelte'
+  import { session } from '$lib/live/session.svelte'
+  import { href } from '$lib/router/router.svelte'
   import Button from '$ui/Button.svelte'
   import Checkbox from '$ui/Checkbox.svelte'
   import Dialog from '$ui/Dialog.svelte'
@@ -49,6 +51,7 @@
       <Field label={t('members.add.login')} hint={t('members.add.login.hint')} error={form.fields.login}>
         <TextInput bind:value={login} autofocus required autocomplete="off" autocapitalize="off" spellcheck={false} />
       </Field>
+      {#if session.admin}<p class="new"><a href={href('admin.users', undefined, { add: '1' })}>{t('members.add.new')}</a></p>{/if}
     {/if}
     <div class="level">
       <Segmented label={t('members.level')} bind:value={() => level, pick} options={levels} />
@@ -106,6 +109,10 @@
     font-size: var(--t-13);
     font-weight: 600;
     color: var(--ink-3);
+  }
+  .new {
+    margin-top: -14px;
+    font-size: var(--t-13);
   }
   .note {
     display: flex;
