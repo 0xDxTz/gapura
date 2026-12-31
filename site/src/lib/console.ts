@@ -1,13 +1,13 @@
 /** The console in the page: people talk, and it answers the visitor. Nothing is sent anywhere. */
 const box = document.querySelector<HTMLElement>('[data-console]')!
-const log = box.querySelector<HTMLOListElement>('[data-log]')!
+const log = box.querySelector<HTMLElement>('[data-log]')!
 const form = box.querySelector<HTMLFormElement>('[data-command]')!
 const input = form.querySelector('input')!
 const words = JSON.parse(box.dataset.console!) as { log: string[]; list: string; time: string; stop: string; unknown: string }
 let next = log.children.length
 
 function line(text: string, typed = false) {
-  const item = document.createElement('li')
+  const item = document.createElement('p')
   if (typed) item.className = 'typed'
   else {
     const time = document.createElement('time')

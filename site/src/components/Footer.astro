@@ -115,6 +115,16 @@ const t = copy(lang).footer
     margin-top: 48px;
     color: var(--ink-3);
   }
+  @media (max-width: 819px) {
+    nav a,
+    .choices a,
+    label {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding-block: 0;
+    }
+  }
   @media (min-width: 820px) {
     .top {
       grid-template-columns: 5fr 4fr 4fr;

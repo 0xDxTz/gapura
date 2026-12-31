@@ -42,6 +42,8 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
       </fieldset>
 
       <div class="map" aria-hidden="true">
+        <p class="side out">{t.outside}</p>
+        <p class="side in">{t.inside}</p>
         <div class="house" />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
           <path class="to home" d="M66 62H86" />
@@ -131,6 +133,18 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
     inset: 0 0 0 50%;
     background: var(--carved);
   }
+  .side {
+    position: absolute;
+    z-index: 1;
+    top: 18px;
+    left: 28px;
+    font-size: var(--small);
+    color: var(--ink-3);
+  }
+  .in {
+    left: auto;
+    right: 28px;
+  }
   .map > svg {
     position: absolute;
     inset: 0;
@@ -140,8 +154,8 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
   .to {
     fill: none;
     stroke: var(--ink-3);
-    stroke-width: 2;
-    stroke-dasharray: 2 7;
+    stroke-width: 2.5;
+    stroke-dasharray: 1 8;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
     opacity: 0;
@@ -152,7 +166,7 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
     left: 50%;
     top: 25cqh;
     width: 0;
-    height: 54cqh;
+    height: 56cqh;
   }
   .gate :global(svg) {
     top: 0;
@@ -315,7 +329,7 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
       grid-template-columns: repeat(3, 1fr);
     }
     .map {
-      height: 410px;
+      height: 360px;
     }
     .message {
       padding-inline: 28px;

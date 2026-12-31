@@ -19,7 +19,6 @@ const home = shot('home', lang)
 
 <section class="hero" data-hero style={`--ratio: ${home ? home.width / home.height : 1.6}`}>
   <div class="stage">
-    <div class="walls"><Gate part="walls" /></div>
     <div class="cloth" aria-hidden="true"><Gate part="cloth" /></div>
     <div class="words">
       <h1>{t.hero.title.split(/(\S+-\S+)/).map((x, i) => (i % 2 ? <span class="together">{x}</span> : x))}</h1>
@@ -45,6 +44,8 @@ const home = shot('home', lang)
         <a class="button full" href={demo(lang)}>{t.demo.full}</a>
       </div>
     </div>
+    {/* Last, though it stands behind: on a phone it hangs from the lower edge, which is only known here. Earlier, it would jump while the page arrives. */}
+    <div class="walls"><Gate part="walls" /></div>
   </div>
 </section>
 
@@ -216,11 +217,11 @@ const home = shot('home', lang)
       display: none;
     }
     .hero {
-      --ajar: clamp(410px, 31vw, 640px);
+      --ajar: clamp(410px, 31vw, 720px);
       --bar: 84px;
-      --shot: min(100vw - 2 * var(--side), (100svh - 44px - var(--bar)) * var(--ratio), 1560px);
+      --shot: min(100vw - 2 * var(--side), (100svh - 32px - var(--bar)) * var(--ratio), var(--wide));
       --high: calc(var(--shot) / var(--ratio) + var(--bar));
-      --above: calc((100svh - var(--high)) / 2 + 8px);
+      --above: calc((100svh - var(--high)) / 2 + 6px);
       --open: var(--ajar);
       --cloth: 12.5svh;
     }
@@ -244,15 +245,18 @@ const home = shot('home', lang)
       align-items: center;
       justify-content: center;
       gap: clamp(14px, 2.4svh, 28px);
-      width: min(2 * var(--ajar) - 48px, 900px);
+      width: calc(2 * var(--ajar) - 48px);
       height: 100svh;
       margin-inline: auto;
       padding-block: calc(var(--beam) + var(--cloth)) 12px;
       text-align: center;
     }
     h1 {
-      font-size: min(4.2vw, 6.6svh, 4.75rem);
+      font-size: min(3.9vw, 6.2svh, 5.25rem);
       text-wrap: balance;
+    }
+    .words > :global(.install) {
+      max-width: 860px;
     }
     .say {
       max-width: 36em;
@@ -277,6 +281,9 @@ const home = shot('home', lang)
 
   /* Without scroll-driven animations, or without motion, the picture simply stands below the foot of the gate. */
   @media (prefers-reduced-motion: no-preference) {
+    .cloth {
+      animation: unroll 900ms var(--ease) both;
+    }
     @supports (animation-timeline: view()) {
       @media (min-width: 1000px) and (min-height: 660px) {
         .hero {
@@ -306,6 +313,12 @@ const home = shot('home', lang)
           animation-timeline: --gate;
           animation-range: contain 0% contain calc(100% - var(--hold));
         }
+        .cloth {
+          animation:
+            leave linear both,
+            unroll 900ms var(--ease) both;
+          animation-timeline: --gate, auto;
+        }
         .view {
           animation-name: rise;
         }
@@ -333,6 +346,12 @@ const home = shot('home', lang)
           animation-name: part-left;
         }
       }
+    }
+  }
+  /* From behind the beam. */
+  @keyframes unroll {
+    from {
+      transform: translateY(-100%);
     }
   }
   @keyframes leave {

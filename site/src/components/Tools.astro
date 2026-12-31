@@ -13,7 +13,7 @@ const t = copy(lang).tools
 const { ui } = copy(lang)
 const paper = template('minecraft-paper')
 const survival = [{ id: 'survival', color: paper.color }]
-const said = t.log.slice(0, 9)
+const said = t.log.slice(0, 8)
 const at = (time: string) => { const [h, m] = time.split(':').map(Number); return (h! + m! / 60) / 24 }
 const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
 ---
@@ -28,9 +28,9 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
       <article class="card console" data-scene data-console={JSON.stringify({ log: t.log, ...t.answers })}>
         <header><h3>{t.console[0]}</h3><p set:html={rich(t.console[1]!, lang)} /></header>
         <div class="screen">
-          <ol data-log role="log" aria-label={t.console[0]} aria-live="off" tabindex="0">
-            {said.map((line, i) => <li><time>[20:4{Math.floor(i / 2) + 2}:{String(12 + i * 4).padStart(2, '0')} INFO]:</time> {line}</li>)}
-          </ol>
+          <div class="log" data-log role="log" aria-label={t.console[0]} aria-live="off" tabindex="0">
+            {said.map((line, i) => <p><time>[20:4{Math.floor(i / 2) + 2}:{String(12 + i * 4).padStart(2, '0')} INFO]:</time> {line.replace(/ \[.*/, '')}{line.includes(' [') && <span class="good"> {line.slice(line.indexOf('['))}</span>}</p>)}
+          </div>
           <form class="needs-js" data-command>
             <span aria-hidden="true">›</span>
             <input type="text" aria-label={ui.command} placeholder={ui.command} maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" />
@@ -180,7 +180,7 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     border-top: 1px solid var(--line);
     background: var(--surface);
   }
-  ol {
+  .log {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -193,17 +193,18 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     font: 400 0.8125rem/1.95 var(--mono);
     font-variant-ligatures: none;
   }
-  ol :global(li) {
+  .log :global(p) {
     flex: none;
+    margin: 0;
     text-wrap: wrap;
   }
-  ol :global(time) {
+  .log :global(time) {
     color: var(--ink-3);
   }
-  ol :global(.typed) {
+  .log :global(.typed) {
     color: var(--gold-ink);
   }
-  ol :global(.good) {
+  .log :global(.good) {
     color: var(--ok);
   }
   form {
@@ -303,7 +304,9 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     top: auto;
     bottom: 0;
     height: 96%;
-    opacity: 0.75;
+  }
+  .page .walls :global(path) {
+    stroke: var(--cut);
   }
   .page .cloth {
     position: absolute;
@@ -543,7 +546,7 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
       grid-column: 1 / -1;
     }
     .page {
-      grid-row: span 2;
+      grid-row: span 3;
     }
   }
   @media (min-width: 1040px) {
@@ -571,18 +574,22 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     .update {
       grid-area: 4 / 8 / 5 / 13;
     }
-    ol {
+    .log {
       height: 100%;
       min-height: 330px;
     }
   }
   @media (max-width: 639px) {
-    ol {
+    .log {
       height: 260px;
       padding-inline: 14px;
       font-size: 0.75rem;
     }
-    ol :global(time) {
+    .log :global(time) {
+      display: none;
+    }
+    .plugins li:nth-child(3),
+    .backups li:nth-child(3) {
       display: none;
     }
     form {

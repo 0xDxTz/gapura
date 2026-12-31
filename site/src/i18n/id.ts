@@ -106,11 +106,11 @@ export const id: Copy = {
   tools: {
     title: 'Urusan harian, di satu tempat',
     console: ['Konsol', 'Langsung. Coba ketik `list`.'],
-    files: ['Berkas', 'Ubah dari browser, atau lewat SFTP.'],
+    files: ['Berkas', 'Dari browser, atau lewat SFTP.'],
     plugins: ['Plugin dan mod', 'Dari Modrinth dan Hangar.'],
     backups: ['Cadangan', 'Di mesinmu atau di penyimpanan S3.'],
     page: ['Halaman untuk pemainmu', 'Siapa yang main, dan cara masuknya.'],
-    schedules: ['Jadwal', 'Beres sendiri selagi kamu tidur.'],
+    schedules: ['Jadwal', 'Beres selagi kamu tidur.'],
     update: ['Perbarui selagi orang bermain', 'Panelnya mulai ulang, gamenya jalan terus.'],
     more: 'Ada juga: anggota dengan izin masing-masing, database, kuota, login dua langkah, webhook, dan API.',
     log: [
@@ -135,16 +135,16 @@ export const id: Copy = {
     lead: '“Undang teman” menuliskan pesannya, dan memberi tahu jalan mana yang cocok dengan koneksimu.',
     label: 'Jalan masuk',
     ways: {
-      home: ['Serumah', 'Cukup dengan alamat di jaringanmu.'],
-      port: ['Port terbuka', 'Router meloloskan pemain. Gapura bisa memintanya.'],
-      relay: ['Relay', 'Kena CGNAT? Server sewaan kecil jadi perantaranya.'],
+      home: ['Serumah', 'Cukup pakai alamat di jaringan rumah.'],
+      port: ['Port terbuka', 'Gapura bisa meminta routermu meloloskan pemain.'],
+      relay: ['Relay', 'Kena CGNAT pun bisa, lewat server sewaan kecil.'],
     },
-    friend: 'Teman', router: 'Routermu', computer: 'Komputermu', relay: 'Relay',
+    outside: 'Internet', inside: 'Rumahmu', friend: 'Teman', router: 'Routermu', computer: 'Komputermu', relay: 'Relay',
   },
 
   games: {
     title: (tried) => `${tried} game sudah dicoba, dan tiap server punya kainnya sendiri`,
-    lead: 'Pilih game dan beri nama servermu. Di daftar yang panjang, batiknya lebih cepat dikenali daripada namanya.',
+    lead: 'Pilih game dan beri nama servermu. Batiknya akan kamu kenali sebelum sempat membaca namanya.',
     pick: 'Game',
     name: 'Nama servermu',
     initial: 'Desa',
@@ -164,30 +164,30 @@ export const id: Copy = {
 
   light: {
     title: (memory) => `Cukup ${memory}. Sisanya buat gamemu.`,
-    figure: 'Memori panel dan node',
-    method: (runs) => `Tanpa game yang berjalan, Docker tidak dihitung, median ${runs} kali pengukuran. [Cara mengukurnya, dan semua angkanya](compare:#measured)`,
+    figure: 'Memori panel dan node saat menganggur.',
+    method: 'Tanpa game yang berjalan, Docker tidak dihitung. [Semua angkanya](compare:#measured)',
     sleep: 'Server yang sepi bisa tidur',
-    sleepText: 'Server Minecraft: Java Edition berhenti saat tidak ada yang main, lalu bangun begitu ada yang masuk.',
+    sleepText: 'Minecraft: Java Edition berhenti saat tidak ada yang main, lalu bangun begitu ada yang masuk.',
     toggle: 'Tidur saat tidak ada yang main',
     total: 'Memori terpakai',
     playing: (n) => `${n} pemain`,
     empty: 'kosong',
     servers: ['Survival', 'Petak kreatif', 'Dunia akhir pekan'],
-    example: 'Contoh saja, bukan hasil ukur.',
+    example: 'Angka contoh saja.',
   },
 
   honest: {
     title: 'Yang perlu kamu tahu dulu',
     lead: 'Gapura masih alfa pertama, dan **kodenya belum pernah diaudit.** Pakai untuk server yang tidak apa-apa kalau hilang, dan simpan cadanganmu sendiri.',
-    instead: 'Punya pelanggan yang membayar, atau butuh yang sudah teruji bertahun-tahun? Pilih [panel lain](compare:).',
+    instead: 'Untuk pelanggan yang membayar, pilih [panel lain](compare:).',
     head: ['Berjalan di', 'Game', 'Dijauhkan dari berkasmu'],
     rows: [
-      ['Linux', 'semua game', 'ya, dengan bubblewrap atau sebagai root'],
+      ['Linux', 'semua game', 'ya, di dalam sandbox'],
       ['Windows', 'Minecraft, programmu sendiri', 'tidak'],
       ['macOS', 'Minecraft: Java Edition', 'tidak'],
     ],
     compare: 'Bandingkan dengan enam lainnya',
-    status: 'Yang sudah dicoba, dan yang belum',
+    status: 'Yang sudah dicoba sejauh ini',
   },
 
   closing: { title: 'Buka gerbangmu', guide: 'Panduan pemasangan' },

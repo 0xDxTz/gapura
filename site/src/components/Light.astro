@@ -41,7 +41,7 @@ const [total, busy] = [sum(servers), sum(servers.filter((s) => s.players))]
             </li>
           ))}
         </ul>
-        <p class="fine"><span aria-hidden="true">{t.figure}. </span><Fragment set:html={rich(t.method(benchmark.runs), lang)} /></p>
+        <p class="fine"><span aria-hidden="true">{t.figure} </span><Fragment set:html={rich(t.method, lang)} /></p>
       </figure>
 
       <div class="card sleep" data-sleep data-scene>
