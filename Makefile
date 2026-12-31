@@ -5,7 +5,7 @@ LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT)
 
 OUT     ?= bin/gapura
 
-.PHONY: build go web demo site site-dev types dev check test budget release-local clean
+.PHONY: build go web demo site site-dev types dev check test joins budget release-local clean
 
 build: web go                                    ## one binary with the UI inside
 
@@ -40,6 +40,14 @@ dev: web/node_modules
 
 test:
 	go test ./...
+
+# TEST is Java, JavaSleep, JavaRelay, Velocity, Bedrock, Terraria, TShock, Mumble or Luanti.
+joins:                                           ## real players in real games, see tests/joins/README.md
+	@[ -n "$(TEST)" ] || { echo "Say which: make joins TEST=Bedrock"; exit 2; }
+	$(MAKE) go OUT=bin/joins/gapura VERSION=v0.0.0
+	$(MAKE) go OUT=bin/joins/gapura-newer VERSION=v0.0.1
+	cd tests/joins && GAPURA_BIN=$(CURDIR)/bin/joins/gapura GAPURA_BIN_NEW=$(CURDIR)/bin/joins/gapura-newer \
+	  GAPURA_TEST_MINECRAFT_EULA=true JOINS_KEEP=$(CURDIR)/bin/joins go test -count 1 -v -timeout 30m -run '^Test$(TEST)$$' .
 
 check: web/node_modules budget
 	test -z "$$(gofmt -l cmd internal templates web/*.go)"
