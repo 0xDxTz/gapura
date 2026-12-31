@@ -76,45 +76,95 @@ func TestBedrockRelay(t *testing.T) {
 	p.expect(noWay, "a friend gets in through the relay", func(t testing.TB) { g.enter(t, s, address, "Ada") })
 }
 
-// The way around that: the same number on both sides, and the address of the
-// relay as public address. It needs a second machine, or a network of its own.
-func TestBedrockRelaySameNumber(t *testing.T) {
-	needMinecraft(t)
+// A network of its own that stands for a machine elsewhere.
+const elsewhere, home, away = "joins-away", "10.99.22.1", "10.99.22.2"
+
+func secondNetwork(t *testing.T) {
+	t.Helper()
 	if os.Getuid() != 0 || os.Getenv("CI") == "" {
 		t.Skip("sets up a network, so it runs as root on machines to throw away")
 	}
-	const ns, home, away = "joins-relay", "10.99.22.1", "10.99.22.2"
-	t.Cleanup(func() { exec.Command("ip", "netns", "del", ns).Run() })
-	for _, line := range []string{
-		"ip netns add " + ns,
-		"ip link add joins0 type veth peer name joins1 netns " + ns,
-		"ip addr add " + home + "/24 dev joins0",
+	t.Cleanup(func() { exec.Command("ip", "netns", "del", elsewhere).Run() })
+	shell(t,
+		"ip netns add "+elsewhere,
+		"ip link add joins0 type veth peer name joins1 netns "+elsewhere,
+		"ip addr add "+home+"/24 dev joins0",
 		"ip link set joins0 up",
-		"ip -n " + ns + " addr add " + away + "/24 dev joins1",
-		"ip -n " + ns + " link set joins1 up",
-		"ip -n " + ns + " link set lo up",
-	} {
+		"ip -n "+elsewhere+" addr add "+away+"/24 dev joins1",
+		"ip -n "+elsewhere+" link set joins1 up",
+		"ip -n "+elsewhere+" link set lo up",
+	)
+}
+
+func shell(t *testing.T, lines ...string) {
+	t.Helper()
+	for _, line := range lines {
 		f := strings.Fields(line)
 		if out, err := exec.Command(f[0], f[1:]...).CombinedOutput(); err != nil {
 			t.Fatalf("%s: %v %s", line, err, out)
 		}
 	}
-	p, g := startPanel(t), bedrock
-	g.port = 22875
-	g.variables = maps.Clone(g.variables)
-	g.variables["PUBLIC_IP"] = away
-	s := g.add(p, g.port)
+}
+
+func bedrockAt(t *testing.T, port int, publicIP string) (game, *server) {
+	g := bedrock
+	g.port, g.variables = port, maps.Clone(g.variables)
+	g.variables["PUBLIC_IP"] = publicIP
+	s := g.add(startPanel(t), port)
 	s.startUp()
-	address := startRelay(t, s, relayed{away, g.port, g.port, []string{"ip", "netns", "exec", ns}})
+	return g, s
+}
+
+// lostUDP is a failure after the HTTP request got an answer.
+func lostUDP(what string) *flaw {
+	return &flaw{what: what, is: func(message string) bool {
+		return strings.Contains(message, "start ICE") && !strings.Contains(message, "refused")
+	}}
+}
+
+// Through a relay the same number on both sides and the address of the relay as
+// public address are not enough either.
+func TestBedrockRelaySameNumber(t *testing.T) {
+	needMinecraft(t)
+	secondNetwork(t)
+	g, s := bedrockAt(t, 22875, away)
+	address := startRelay(t, s, relayed{away, g.port, g.port, []string{"ip", "netns", "exec", elsewhere}})
 	if want := fmt.Sprintf("%s:%d", away, g.port); address != want {
 		t.Fatalf("published at %s, not %s", address, want)
 	}
 	bob := g.enter(t, s, s.address(), "Bob")
-	out, _ := exec.Command("ss", "-Hlun", fmt.Sprintf("sport = :%d", g.port)).Output()
-	t.Logf("while Bob is in, the server listens on\n%s", out)
-	ada := g.enter(t, s, address, "Ada")
-	talk(t, ada, bob, "hello home")
-	talk(t, bob, ada, "hello out there")
+	s.p.expect(lostUDP("the node passes UDP on to 127.0.0.1, where Bedrock does not listen"), "a friend gets in through the relay", func(t testing.TB) {
+		out, _ := exec.Command("ss", "-Hlun", fmt.Sprintf("sport = :%d", g.port)).Output()
+		t.Logf("while Bob is in, the server listens on\n%s", out)
+		ada := g.enter(t, s, address, "Ada")
+		talk(t, ada, bob, "hello home")
+		talk(t, bob, ada, "hello out there")
+	})
+}
+
+// A friend comes over the internet, and the router at home passes the port on.
+func TestBedrockRouter(t *testing.T) {
+	needMinecraft(t)
+	secondNetwork(t)
+	const port = 22877
+	in := "ip netns exec " + elsewhere + " "
+	shell(t, in+"sysctl -qw net.ipv4.ip_forward=1", in+"iptables -t nat -A POSTROUTING -j MASQUERADE")
+	for _, protocol := range []string{"tcp", "udp"} {
+		shell(t, fmt.Sprintf("%siptables -t nat -A PREROUTING -d %s -p %s --dport %d -j DNAT --to-destination %s", in, away, protocol, port, home))
+	}
+	g, s := bedrockAt(t, port, "")
+	address := fmt.Sprintf("%s:%d", away, port)
+	s.p.expect(lostUDP("without the setting for the public address Bedrock only names addresses at home"), "without a public address", func(t testing.TB) {
+		g.enter(t, s, address, "Ada")
+	})
+	s.p.step("with the public address in its settings", func(t testing.TB) {
+		s.ensure("offline")
+		s.change(map[string]any{"variables": map[string]string{"PUBLIC_IP": away}})
+		s.startUp()
+		ada, bob := g.enter(t, s, address, "Ada"), g.enter(t, s, s.address(), "Bob")
+		talk(t, ada, bob, "hello home")
+		talk(t, bob, ada, "hello out there")
+	})
 }
 
 // Bedrock leaves connections behind that keep every other game from its port
