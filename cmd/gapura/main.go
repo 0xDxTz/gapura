@@ -22,6 +22,7 @@ const usage = `Usage: gapura <command> [flags]
   admin create             create an account
   admin reset-password     give an account a new password
   admin disable-2fa        turn off two-factor sign-in for an account
+  stop-games               stop every game server while the panel does not run
   backup-db FILE           copy the panel's database, also while it runs
   version                  print the version
 
@@ -32,15 +33,18 @@ environment: --public-url is GAPURA_PUBLIC_URL.
 func main() { os.Exit(run(os.Args[1:])) }
 
 func run(args []string) int {
-	if len(args) == 0 {
-		fmt.Fprint(os.Stderr, usage)
-		return 2
-	}
 	// The shim lives as long as its game; it gets nothing it does not need.
-	if args[0] == "shim" {
+	if len(args) > 0 && args[0] == "shim" {
 		return shim.Main(args[1:])
 	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	if known, err := osCommand(args); known {
+		return report(err)
+	}
+	if len(args) == 0 {
+		fmt.Fprint(os.Stderr, usage+osUsage)
+		return 2
+	}
 	var err error
 	switch cmd, rest := args[0], args[1:]; cmd {
 	case "serve":
@@ -49,16 +53,23 @@ func run(args []string) int {
 		err = runNode(rest)
 	case "admin":
 		err = admin(rest)
+	case "stop-games":
+		err = stopGames(rest)
 	case "backup-db":
 		err = backupDB(rest)
 	case "version", "--version", "-v":
 		fmt.Printf("%s %s (%s)\n", brand.Name, version.Version, version.Commit)
 	case "help", "--help", "-h":
-		fmt.Print(usage)
+		fmt.Print(usage + osUsage)
 	default:
-		fmt.Fprintf(os.Stderr, "Unknown command %q.\n\n%s", cmd, usage)
+		fmt.Fprintf(os.Stderr, "Unknown command %q.\n\n%s", cmd, usage+osUsage)
 		return 2
 	}
+	return report(err)
+}
+
+// report tells what went wrong and returns the exit code for it.
+func report(err error) int {
 	var bad usageError
 	switch {
 	case errors.Is(err, flag.ErrHelp):
@@ -87,13 +98,6 @@ func newFlags(name string) *flags {
 	f := &flags{FlagSet: flag.NewFlagSet("gapura "+name, flag.ContinueOnError)}
 	f.StringVar(&f.data, "data", defaultData(), "data `directory`")
 	return f
-}
-
-func defaultData() string {
-	if home, err := os.UserHomeDir(); err == nil && os.Geteuid() != 0 {
-		return filepath.Join(home, ".local", "share", brand.Slug)
-	}
-	return "/var/lib/" + brand.Slug
 }
 
 // parse reads the environment, then args, and requires want positional arguments.

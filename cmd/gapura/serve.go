@@ -23,6 +23,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/panel"
 	"github.com/0xDxTz/gapura/internal/panel/httpx"
 	"github.com/0xDxTz/gapura/internal/panel/nodes"
+	"github.com/0xDxTz/gapura/internal/platform"
 	"github.com/0xDxTz/gapura/internal/tunnel"
 	"github.com/0xDxTz/gapura/internal/version"
 )
@@ -41,6 +42,7 @@ func serve(args []string) error {
 	metricsToken := f.String("metrics-token", "", "`token` for reading /metrics; without one there are no metrics")
 	webhookPrivate := f.Bool("webhook-allow-private", false, "allow webhooks to private and loopback addresses")
 	dev := f.Bool("dev", false, "serve the UI from Vite on localhost:5173")
+	osFlags(f)
 	if err := f.parse(args, 0); err != nil {
 		return err
 	}
@@ -60,7 +62,7 @@ func serve(args []string) error {
 	if (*cert == "") != (*key == "") {
 		return usageError("--tls-cert and --tls-key belong together")
 	}
-	if err := os.MkdirAll(f.data, 0o700); err != nil {
+	if err := platform.MkdirPrivate(f.data); err != nil {
 		return err
 	}
 
@@ -140,7 +142,7 @@ func serve(args []string) error {
 		stop()
 	}()
 
-	welcome(scheme, host, *publicURL, ln.Addr(), p.SetupCode())
+	started(f, welcome(scheme, host, *publicURL, ln.Addr(), p.SetupCode()), p.SetupCode(), stop)
 	<-ctx.Done()
 	stop() // a second Ctrl+C ends the process at once
 	slog.Info("stopping; games keep running")
@@ -171,13 +173,12 @@ func listenOn(address string) (net.Listener, error) {
 	if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSocket != 0 {
 		os.Remove(path) //nolint:errcheck // Listen reports what is wrong
 	}
-	// Owner and group only. The mask counts for the whole process, but nothing
-	// else has started yet.
-	defer syscall.Umask(syscall.Umask(0o117))
+	defer limitSocket()()
 	return net.Listen("unix", path)
 }
 
-func welcome(scheme, host, publicURL string, addr net.Addr, code string) {
+// welcome prints where the panel is and returns that.
+func welcome(scheme, host, publicURL string, addr net.Addr, code string) string {
 	if tcp, ok := addr.(*net.TCPAddr); publicURL == "" && ok {
 		if !tcp.IP.IsUnspecified() {
 			host = tcp.IP.String()
@@ -191,6 +192,7 @@ func welcome(scheme, host, publicURL string, addr net.Addr, code string) {
 		fmt.Printf("\n  Open it to create the first admin account.\n  Setup code: %s\n", code)
 	}
 	fmt.Println()
+	return publicURL
 }
 
 // detectHost returns the address other machines most likely reach us at: the
@@ -238,7 +240,7 @@ func runNode(args []string) error {
 	if *panelURL == "" || *token == "" {
 		return usageError("--panel and --token are required; the panel shows both when you add a node")
 	}
-	if err := os.MkdirAll(f.data, 0o700); err != nil {
+	if err := platform.MkdirPrivate(f.data); err != nil {
 		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

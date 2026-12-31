@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/panel"
@@ -21,8 +20,8 @@ import (
 	"github.com/0xDxTz/gapura/internal/panel/store"
 )
 
-// openExisting opens the database of a panel that may be running. It insists
-// on being the same user: files that root leaves behind would lock the panel out.
+// openExisting opens the database of a panel that may be running. See
+// checkOwner.
 func openExisting(ctx context.Context, data string) (*store.Store, error) {
 	info, err := os.Stat(filepath.Join(panel.Dir(data), "gapura.db"))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -31,8 +30,8 @@ func openExisting(ctx context.Context, data string) (*store.Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	if st, ok := info.Sys().(*syscall.Stat_t); ok && int(st.Uid) != os.Geteuid() {
-		return nil, fmt.Errorf("%s belongs to user id %d; run this command as that user (sudo -u '#%d' gapura …)", data, st.Uid, st.Uid)
+	if err := checkOwner(data, info); err != nil {
+		return nil, err
 	}
 	return panel.OpenStore(ctx, data)
 }
