@@ -51,6 +51,9 @@ func InUse(error) bool { return false }
 // which here it is not: a deleted entry is gone at once.
 func beingDeleted(error) bool { return false }
 
+// errNotDir is what a file is called that should have been a directory.
+const errNotDir = syscall.ENOTDIR
+
 // notADir helps where opening a file as a directory does not say what is wrong.
 func notADir(_ *os.Root, _ string, err error) error { return err }
 

@@ -188,7 +188,7 @@ func Gone(err error) bool { return gone(err) }
 
 func gone(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, errChanged) || errors.Is(err, ErrNotRegular) ||
-		errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.EISDIR) || errors.Is(err, syscall.ELOOP) ||
+		errors.Is(err, syscall.ENOTDIR) || errors.Is(err, errNotDir) || errors.Is(err, syscall.EISDIR) || errors.Is(err, syscall.ELOOP) ||
 		errors.Is(err, syscall.ENXIO) || errors.Is(err, syscall.ESTALE) || Escapes(err)
 }
 

@@ -235,7 +235,7 @@ func (f *FS) MkdirAll(name string) error {
 	info, err := f.Root.Stat(name)
 	if err == nil {
 		if !info.IsDir() {
-			return &fs.PathError{Op: "mkdir", Path: name, Err: syscall.ENOTDIR}
+			return &fs.PathError{Op: "mkdir", Path: name, Err: errNotDir}
 		}
 		return nil
 	}

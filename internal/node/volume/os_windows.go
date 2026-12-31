@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 
 	"golang.org/x/sys/windows"
 
@@ -61,11 +60,15 @@ func InUse(err error) bool { return platform.InUse(err) }
 // beingDeleted recognises what may only mean that an entry is on its way out.
 func beingDeleted(err error) bool { return errors.Is(err, fs.ErrPermission) || InUse(err) }
 
+// errNotDir is what a file is called that should have been a directory. What Go
+// calls ENOTDIR here is the error of a path that does not exist.
+const errNotDir = windows.ERROR_DIRECTORY
+
 // notADir: Windows does not find the way through something that is not a directory.
 func notADir(root *os.Root, name string, err error) error {
 	if errors.Is(err, fs.ErrNotExist) {
 		if info, serr := root.Stat(name); serr == nil && !info.IsDir() {
-			return &fs.PathError{Op: "open", Path: name, Err: syscall.ENOTDIR}
+			return &fs.PathError{Op: "open", Path: name, Err: errNotDir}
 		}
 	}
 	return err
