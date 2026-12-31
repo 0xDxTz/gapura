@@ -81,7 +81,7 @@ func Listen(ctx context.Context, conf Config, mayWake func(name string) bool, on
 			}
 			ln, err = bind(ctx, conf.Port)
 		}
-		defer context.AfterFunc(ctx, func() { ln.Close() })()
+		defer context.AfterFunc(ctx, func() { release(ln) })()
 		l.accept(ctx, ln)
 	})
 	return l
@@ -118,7 +118,7 @@ func hangUp(c net.Conn) {
 }
 
 func (l *Listener) accept(ctx context.Context, ln net.Listener) {
-	defer ln.Close()
+	defer release(ln)
 	for {
 		c, err := ln.Accept()
 		if ctx.Err() != nil {
