@@ -4,7 +4,7 @@ name: Windows and macOS
 # what reaches main, or when somebody asks.
 on:
   push:
-    branches: [main, platforms]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -56,7 +56,6 @@ jobs:
           New-Item -ItemType Directory C:\t | Out-Null
           $env:TMP = $env:TEMP = 'C:\t'
           go test ./...
-          if ($env:GITHUB_REF_NAME -eq 'platforms') { go test ./internal/node -run 'Stop|Lifecycle|RightAfter' -count 10 }
 
   windows:
     needs: build
@@ -181,7 +180,7 @@ jobs:
   # Every template that says it runs there, for real. It depends on the servers
   # of half a dozen projects, so it is only done by hand.
   templates:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_name == 'platforms' }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     strategy:
       fail-fast: false
       matrix:
