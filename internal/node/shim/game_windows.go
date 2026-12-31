@@ -223,19 +223,21 @@ func (g *game) signal(syscall.Signal) {
 		pids := JobProcesses(g.job)
 		args := []string{"--winpid", "-INT"}
 		for _, pid := range pids {
-			if image := program(pid); strings.EqualFold(filepath.Dir(image), tools) {
-				args = append(args, strconv.Itoa(pid))
-			} else if !strings.EqualFold(filepath.Base(image), "conhost.exe") {
+			image := program(pid)
+			if image == "" || strings.EqualFold(filepath.Base(image), "conhost.exe") {
+				continue // it just ended, or belongs to Windows
+			}
+			if !strings.EqualFold(filepath.Dir(image), tools) {
 				args = nil
 				break
 			}
+			args = append(args, strconv.Itoa(pid))
 		}
 		if len(args) > 2 {
 			kill := exec.Command(filepath.Join(tools, "kill.exe"), args...)
 			kill.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-			if kill.Run() == nil {
-				return
-			}
+			kill.Run() //nolint:errcheck // it also complains about what ended meanwhile
+			return
 		}
 	}
 	if err := windows.GenerateConsoleCtrlEvent(windows.CTRL_C_EVENT, 0); err != nil {
