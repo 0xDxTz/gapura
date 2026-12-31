@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -37,11 +38,24 @@ func (b *Book) port(key string) int {
 	return 0
 }
 
-// takenFor tells whether a port is promised to somebody else.
-func (b *Book) takenFor(key string, port int) bool {
+// Whom a port is promised to, seen from an offer.
+const (
+	toNobody = iota // or to this offer itself
+	toUs            // to another offer of the same link
+	toOthers
+)
+
+func (b *Book) promised(link, key string, port int) int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return slices.ContainsFunc(b.list, func(e Entry) bool { return e.Port == port && e.Key != key })
+	i := slices.IndexFunc(b.list, func(e Entry) bool { return e.Port == port })
+	switch {
+	case i < 0 || b.list[i].Key == key:
+		return toNobody
+	case strings.HasPrefix(b.list[i].Key, link+"/"):
+		return toUs
+	}
+	return toOthers
 }
 
 func (b *Book) set(key string, port int) {

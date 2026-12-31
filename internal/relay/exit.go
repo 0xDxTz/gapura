@@ -346,11 +346,11 @@ func (l *link) key(o Offer) string { return l.name + "/" + o.ID }
 // is the only port that will do for the first of them, 0 = any.
 func (l *link) place(ctx context.Context, open map[string]*public, status Status, group []Offer, at int) {
 	first := group[0]
-	try := func(port int, evenIfPromised bool) bool {
+	try := func(port, promised int) bool {
 		var got []*sockets
 		for _, o := range group {
 			p := port + o.Port - first.Port
-			if p < l.e.o.First || p > l.e.o.Last || (!evenIfPromised && l.e.o.Book.takenFor(l.key(o), p)) {
+			if p < l.e.o.First || p > l.e.o.Last || l.e.o.Book.promised(l.name, l.key(o), p) > promised {
 				break
 			}
 			s, err := listen(l.e.o.Listen, p, o)
@@ -378,7 +378,9 @@ func (l *link) place(ctx context.Context, open map[string]*public, status Status
 			ports = append(ports, p)
 		}
 	}
-	for _, promised := range []bool{false, true} { // when all are promised, those not in use now go to whoever is here
+	// When all are promised, those not in use now go to whoever is here, but first
+	// everybody gives up their own.
+	for _, promised := range []int{toNobody, toUs, toOthers} {
 		for _, p := range ports {
 			if p != 0 && try(p, promised) {
 				return

@@ -649,6 +649,25 @@ func TestKeepsDistances(t *testing.T) {
 	})
 }
 
+// Friends of a home that is away must not land at somebody else's, just because
+// that one kept asking for new ports.
+func TestTakesNoPromisedPortFromOthers(t *testing.T) {
+	r := newRig(t, func(o *ExitOptions) {
+		list := []Entry{{"neighbour/x/game", o.First + 7}}
+		for p := o.First; p <= o.Last; p++ {
+			if p != o.First+7 {
+				list = append(list, Entry{fmt.Sprint("home/old/", p), p})
+			}
+		}
+		o.Book = NewBook(list, nil)
+	})
+	r.offer("a", Offer{ID: "a/game", Protocol: "tcp", Port: r.exit.o.First + 7})
+	r.public("a/game")
+	if p := r.home.Status().Ports["a/game"].Port; p == r.exit.o.First+7 {
+		t.Error("it got the port of a neighbour although it had 19 of its own")
+	}
+}
+
 func maps2(m map[string]Assigned) func(func(Assigned) bool) {
 	return func(yield func(Assigned) bool) {
 		for _, v := range m {
