@@ -320,6 +320,11 @@ func (im *importer) run() Template {
 		im.t.Description = "Imported from the " + name + " egg."
 	}
 	im.runtime()
+	// The API of Pterodactyl does not tell the features of an egg, and that for
+	// Paper does not name the game. Nobody would be counted on such a server.
+	if im.t.Category == "generic" && im.t.Runtime.Java != "" && im.configures("server.properties") {
+		im.t.Category = "minecraft"
+	}
 	// Pterodactyl gives every game a terminal. Without one, C programs hold their
 	// output back and never look ready; Java writes line by line anyway.
 	im.t.TTY = im.t.Runtime.Java == ""
@@ -909,6 +914,18 @@ func (im *importer) ready() {
 var listIndex = regexp.MustCompile(`\[([0-9]+)\]`)
 
 var inList = regexp.MustCompile(`(^|\.)[0-9]+(\.|$)`)
+
+// configures tells whether the egg writes settings into that file.
+func (im *importer) configures(name string) bool {
+	var files orderedMap
+	_ = json.Unmarshal(im.egg.Config.Files.raw, &files)
+	for _, file := range files {
+		if strings.TrimLeft(file.key, "/") == name {
+			return true
+		}
+	}
+	return false
+}
 
 func (im *importer) files() {
 	var files orderedMap

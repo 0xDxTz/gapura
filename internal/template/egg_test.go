@@ -129,6 +129,29 @@ func TestImportEggDetails(t *testing.T) {
 }
 
 // Pterodactyl runs start commands with bash, where [ accepts ==. In sh it is an error.
+// The stock egg for Paper as the API of Pterodactyl tells it: without features,
+// and without a word about Minecraft.
+func TestImportEggKnowsMinecraft(t *testing.T) {
+	egg := func(image, file string) Template {
+		t.Helper()
+		out, _, err := ImportEgg([]byte(`{"name":"Paper","description":"High performance Spigot fork.","startup":"java -jar server.jar",
+			"docker_images":{"x":"` + image + `"},"config":{"files":{"` + file + `":{"parser":"properties","find":{"server-port":"{{server.build.default.port}}"}}},"stop":"stop"}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	if p := egg("ghcr.io/pterodactyl/yolks:java_25", "server.properties"); p.Category != "minecraft" || p.Query == nil || p.Query.Type != "minecraft" {
+		t.Errorf("category %q, query %+v", p.Category, p.Query)
+	}
+	if p := egg("ghcr.io/pterodactyl/yolks:java_25", "bot.properties"); p.Category != "generic" || p.Query != nil {
+		t.Errorf("a bot in Java became %q, query %+v", p.Category, p.Query)
+	}
+	if p := egg("ghcr.io/pterodactyl/yolks:debian", "server.properties"); p.Category != "generic" || p.Query != nil {
+		t.Errorf("a program without Java became %q, query %+v", p.Category, p.Query)
+	}
+}
+
 func TestImportEggKeepsBash(t *testing.T) {
 	tpl, _, err := ImportEgg([]byte(`{"name": "x", "startup": "./srv $( [ \"$ADMIN\" == \"1\" ] || printf %s +exec )",
 		"variables": [{"name": "Admin", "env_variable": "ADMIN", "default_value": "0", "rules": "required|boolean"}]}`))
