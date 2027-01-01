@@ -20,6 +20,8 @@ export class OpenServer {
   /** The backup being put back, as far as we know. Set it when asking for a restore. */
   restoring = $state<string | null>(null)
   readonly console = new ConsoleBuffer()
+  /** The dialog with the text for an issue. */
+  reporting = $state(false)
   /** The console has told what it had: when it is empty now, there is nothing. */
   heard = $state(false)
   #addons = new Set<() => void>()

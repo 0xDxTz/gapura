@@ -4,6 +4,7 @@
   import Ellipsis from '@lucide/svelte/icons/ellipsis'
   import Hourglass from '@lucide/svelte/icons/hourglass'
   import KeyRound from '@lucide/svelte/icons/key-round'
+  import LifeBuoy from '@lucide/svelte/icons/life-buoy'
   import Pencil from '@lucide/svelte/icons/pencil'
   import Trash from '@lucide/svelte/icons/trash-2'
   import X from '@lucide/svelte/icons/x'
@@ -46,6 +47,7 @@
 
   let editing = $state(false)
   let join = $state.raw<NodeJoin | null>(null)
+  let reporting = $state(false)
 
   const back = { href: href('admin.nodes'), label: t('nav.nodes') }
 
@@ -118,11 +120,12 @@
     </div>
     {#snippet actions()}
       <Button icon={Pencil} onclick={() => (editing = true)}>{t('nodes.edit')}</Button>
-      {#if !info.local}
-        <Menu
-          items={[
+      <Menu
+        items={[
+          { label: t('report.open'), icon: LifeBuoy, run: () => (reporting = true) },
+          ...(info.local ? [] : [
             { label: t('nodes.token'), icon: KeyRound, run: newToken },
-            'line',
+            'line' as const,
             {
               label: t('nodes.delete'),
               icon: Trash,
@@ -131,11 +134,11 @@
               disabled: info.server_count > 0,
               hint: info.server_count ? t('nodes.delete.servers', { n: info.server_count }) : undefined,
             },
-          ]}
-        >
-          {#snippet trigger(props)}<IconButton {...props} icon={Ellipsis} variant="plain" label={t('ui.actions')} />{/snippet}
-        </Menu>
-      {/if}
+          ]),
+        ]}
+      >
+        {#snippet trigger(props)}<IconButton {...props} icon={Ellipsis} variant="plain" label={t('ui.actions')} />{/snippet}
+      </Menu>
     {/snippet}
   </PageHeader>
 
@@ -203,6 +206,11 @@
   </div>
 
   {#if editing}<NodeForm node={info} onclose={() => (editing = false)} />{/if}
+  {#if reporting}
+    {#await import('$lib/server/ReportDialog.svelte') then { default: ReportDialog }}
+      <ReportDialog load={() => api.nodes.report(id)} onclose={() => (reporting = false)} />
+    {/await}
+  {/if}
   {#if join}
     <Dialog open title={t('nodes.join.title', { name: info.name })} width={620} onclose={() => (join = null)}>
       <Join {join} />

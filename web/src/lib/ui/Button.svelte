@@ -13,6 +13,8 @@
     busy?: boolean
     /** Renders a link that looks like a button. */
     href?: string
+    /** The link leaves the panel: it opens in a new tab and does not tell where from. */
+    away?: boolean
     /** Fills its container. */
     wide?: boolean
     children: Snippet
@@ -23,6 +25,7 @@
     icon: Glyph,
     busy = false,
     href,
+    away = false,
     wide = false,
     type = 'button',
     disabled = false,
@@ -40,7 +43,7 @@
 {/snippet}
 
 {#if href && !disabled}
-  <a class={cls} {href} aria-label={rest['aria-label']} title={rest.title}>{@render content()}</a>
+  <a class={cls} {href} target={away ? '_blank' : undefined} rel={away ? 'noopener noreferrer' : undefined} aria-label={rest['aria-label']} title={rest.title}>{@render content()}</a>
 {:else}
   <button
     {...rest}

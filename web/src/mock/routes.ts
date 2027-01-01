@@ -9,6 +9,7 @@ import { entry, type MockFile } from './files'
 import { downloadOf } from './games'
 import { ipOf } from './people'
 import { activity, record } from './past'
+import { memberReport, panelReport, serverReport } from './report'
 import { ago, int, newId, nowIso } from './random'
 
 export class Problem {
@@ -309,6 +310,8 @@ function inviteOf(r: Runner): T.Invite {
   if (up && players) return { ...base, reach: 'proven', proof: { kind: 'joined', at: d.stats!.at }, steps: [] }
   return base
 }
+
+const report = (text: string): T.Report => ({ text, issue_url: 'https://github.com/0xDxTz/gapura/issues/new?template=bug.yml' })
 
 export const routes: Record<string, Handler> = {
   'GET /api/bootstrap': (): T.Bootstrap => ({ name: 'Gapura', version: db.VERSION, needs_setup: needsSetup, user: me ?? undefined }),
@@ -618,6 +621,17 @@ export const routes: Record<string, Handler> = {
     broadcast({ type: 'server_deleted', server_id: s.id })
   },
   'GET /api/servers/:id/invite': (r) => inviteOf(server(r)),
+  'GET /api/servers/:id/report': (r): T.Report => {
+    const s = server(r, 'console.read')
+    const d = s.s.detail
+    const head = me!.role === 'admin' ? panelReport(db.VERSION, db.nodes[0]!, (refresh(), find(db.nodes, d.node_id, 'Node'))) : memberReport(db.VERSION)
+    return report(`${head}\n${serverReport(d, inviteOf(s), rights(s), db.templates.some((t) => t.id === d.template_id), s.lines)}`)
+  },
+  'GET /api/report': ({ query }): T.Report => {
+    admin()
+    refresh()
+    return report(panelReport(db.VERSION, db.nodes[0]!, query.get('node') ? find(db.nodes, query.get('node')!, 'Node') : db.nodes[0]!))
+  },
   'POST /api/servers/:id/invite/check': async (r) => {
     await new Promise((done) => setTimeout(done, 1500))
     checked.set(server(r).id, nowIso())

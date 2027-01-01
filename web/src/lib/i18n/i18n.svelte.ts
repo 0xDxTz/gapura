@@ -3,6 +3,7 @@ import { load, save } from '$lib/storage'
 import type { en } from './en'
 import type { activity } from './en.activity'
 import type { admin } from './en.admin'
+import type { report } from './en.report'
 import type { tabs } from './en.tabs'
 import { translator } from './server'
 
@@ -10,13 +11,14 @@ import { translator } from './server'
 export type Text = string | { one: string; other: string }
 
 export type Locale = 'en' | 'id'
-type English = typeof en & typeof admin & typeof tabs & typeof activity
+type English = typeof en & typeof admin & typeof tabs & typeof activity & typeof report
 export type Key = keyof English
 export type BaseMessages = Record<keyof typeof en, Text>
 export type AdminMessages = Record<keyof typeof admin, Text>
 export type TabsMessages = Record<keyof typeof tabs, Text>
 export type ActivityMessages = Record<keyof typeof activity, Text>
-export type Messages = BaseMessages & AdminMessages & TabsMessages & ActivityMessages
+export type ReportMessages = Record<keyof typeof report, Text>
+export type Messages = BaseMessages & AdminMessages & TabsMessages & ActivityMessages & ReportMessages
 
 type Names<S> = S extends `${string}{${infer Name}}${infer Rest}` ? Name | Names<Rest> : never
 type VarsOf<M> = M extends string ? Names<M> : M extends { one: infer A; other: infer B } ? 'n' | Names<A> | Names<B> : never
@@ -47,6 +49,8 @@ const parts = {
   /** What templates say. It has no keys, only sentences. */
   games: { en: async () => ({}), id: async () => ({}) },
   activity: { en: async () => (await import('./en.activity')).activity, id: async () => (await import('./id.activity')).activity },
+  /** Of a dialog that few people ever open. */
+  report: { en: async () => (await import('./en.report')).report, id: async () => (await import('./id.report')).report },
 } satisfies Record<string, Record<Locale, () => Promise<Partial<Messages>>>>
 export type Part = keyof typeof parts
 /** Sentences that only come up on the pages of a part. English needs none. */

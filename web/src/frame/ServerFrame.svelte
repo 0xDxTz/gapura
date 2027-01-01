@@ -7,7 +7,7 @@
   import PowerControls from '$lib/server/PowerControls.svelte'
   import TransferBand from '$lib/server/TransferBand.svelte'
   import { toasts } from '$lib/toasts.svelte'
-  import type { Perm } from '$lib/api'
+  import { api, type Perm } from '$lib/api'
   import { workOf } from '../pages/server/files/work.svelte'
   import Copy from '$ui/Copy.svelte'
   import Emblem from '$ui/Emblem.svelte'
@@ -108,6 +108,11 @@
     {#if router.query.has('invite') && live}
       {#await import('$lib/server/InviteDialog.svelte') then { default: InviteDialog }}
         <InviteDialog {server} onclose={() => router.setQuery({ invite: undefined })} />
+      {/await}
+    {/if}
+    {#if server.reporting}
+      {#await import('$lib/server/ReportDialog.svelte') then { default: ReportDialog }}
+        <ReportDialog load={() => api.servers.report(id)} onclose={() => (server.reporting = false)} />
       {/await}
     {/if}
     <div class="tabs"><Tabs label={t('server.tabs')} {tabs} /></div>

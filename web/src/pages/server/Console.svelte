@@ -62,6 +62,14 @@
 </script>
 
 {#snippet toSettings()}<Button href={href('server.settings', { id: server.id })}>{t('notice.settings')}</Button>{/snippet}
+<!-- Quiet: most people get along with what stands beside it. -->
+{#snippet report()}
+  {#if live.can('console.read')}<Button variant="quiet" onclick={() => (server.reporting = true)}>{t('report.open')}</Button>{/if}
+{/snippet}
+{#snippet crashed()}
+  {@render report()}
+  {#if cause && live.can('settings.write')}{@render toSettings()}{/if}
+{/snippet}
 
 <div class="notices">
   {#if live.phase === 'suspended'}
@@ -75,6 +83,7 @@
       <p>{detail?.install_error || t('notice.install_failed.body')}</p>
       <FormError message={retry.message} />
       {#snippet actions()}
+        {@render report()}
         {#if live.can('settings.write')}
           <Button href={href('server.settings', { id: server.id })}>{t('notice.settings')}</Button>
           <Button
@@ -91,7 +100,7 @@
       <p>{t('notice.sleeping.body')}</p>
     </Notice>
   {:else if live.phase === 'crashed' || (live.phase === 'starting' && cause)}
-    <Notice icon={TriangleAlert} tone="bad" actions={cause && live.can('settings.write') ? toSettings : undefined} title={cause ? t(`notice.cause.${cause}`, { port }) : t('notice.crashed')}>
+    <Notice icon={TriangleAlert} tone="bad" actions={crashed} title={cause ? t(`notice.cause.${cause}`, { port }) : t('notice.crashed')}>
       {#if cause === 'memory'}
         {const limits = $derived(live.info.limits)}
         <p>{t('notice.cause.memory.text', { now: fmt.megabytes(limits.memory_mb), name: live.info.template_name, wanted: fmt.megabytes(detail?.template.limits.memory_mb ?? limits.memory_mb) })}</p>
@@ -112,6 +121,7 @@
     <Notice icon={TriangleAlert} tone="bad" title={t('notice.closed')}>
       <p>{t('notice.closed.body', { port: String(live.closedPort) })}</p>
       {#snippet actions()}
+        {@render report()}
         {#if live.can('power')}
           <Button icon={RotateCw} busy={live.asked === 'restart'} onclick={() => power(live, 'restart')}
             >{t('power.restart')}</Button
@@ -134,6 +144,7 @@
     <Notice icon={TriangleAlert} tone="warn" title={t('notice.silent')}>
       <p>{t('notice.silent.body', { port })}</p>
       {#snippet actions()}
+        {@render report()}
         {#if live.can('settings.write')}{@render toSettings()}{/if}
         {#if live.can('power')}
           <Button icon={RotateCw} busy={live.asked === 'restart'} onclick={() => power(live, 'restart')}>{t('power.restart')}</Button>

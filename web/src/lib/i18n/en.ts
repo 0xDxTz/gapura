@@ -155,6 +155,7 @@ export const en = {
   'stat.players': 'Players',
   'stat.unlimited': 'no limit',
 
+  'report.open': 'Report a problem',
   'server.denied': 'You do not have access to this part of the server. Its owner can change that under Members.',
   'server.gone': '{name} was deleted',
   'server.missing': 'This server does not exist, or you do not have access to it.',

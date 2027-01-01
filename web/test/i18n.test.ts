@@ -4,10 +4,12 @@ import { i18n } from '$lib/i18n'
 import { en } from '$lib/i18n/en'
 import { activity as enActivity } from '$lib/i18n/en.activity'
 import { admin as enAdmin } from '$lib/i18n/en.admin'
+import { report as enReport } from '$lib/i18n/en.report'
 import { tabs as enTabs } from '$lib/i18n/en.tabs'
 import { id } from '$lib/i18n/id'
 import { activity as idActivity } from '$lib/i18n/id.activity'
 import { admin as idAdmin } from '$lib/i18n/id.admin'
+import { report as idReport } from '$lib/i18n/id.report'
 import { tabs as idTabs } from '$lib/i18n/id.tabs'
 import { games } from '$lib/i18n/id.games'
 import { server } from '$lib/i18n/id.server'
@@ -18,13 +20,14 @@ import catalog from '../src/mock/catalog.json'
 const vars = (text: unknown) => [...new Set(JSON.stringify(text).match(/\{\w+\}/g) ?? [])].sort()
 
 test('translations use the same variables', () => {
-  const english = { ...en, ...enAdmin, ...enTabs, ...enActivity }
-  const other = { ...id, ...idAdmin, ...idTabs, ...idActivity }
+  const english = { ...en, ...enAdmin, ...enTabs, ...enActivity, ...enReport }
+  const other = { ...id, ...idAdmin, ...idTabs, ...idActivity, ...idReport }
   for (const key of Object.keys(english) as (keyof typeof english)[]) expect(vars(other[key]), key).toEqual(vars(english[key]))
 })
 
 test.each([
   ['the administration', enAdmin, /^(lib\/i18n|mock|pages\/admin)\//],
+  ['the report', enReport, /^(lib\/i18n)\/|^lib\/server\/Report/],
   ['the server pages', enTabs, /^(lib\/i18n|mock|pages\/server)\/|^lib\/(live\/server\.|server\/)|^frame\/ServerFrame/],
 ] as const)('text of %s is used nowhere else, where it would not be loaded', (_, texts, own) => {
   const root = new URL('../src/', import.meta.url)

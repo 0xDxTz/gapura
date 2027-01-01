@@ -153,6 +153,7 @@ export const id: BaseMessages = {
   'stat.players': 'Pemain',
   'stat.unlimited': 'tanpa batas',
 
+  'report.open': 'Laporkan masalah',
   'server.denied': 'Kamu tidak punya akses ke bagian ini. Pemilik server bisa mengubahnya di Anggota.',
   'server.gone': '{name} dihapus',
   'server.missing': 'Server ini tidak ada, atau kamu tidak punya akses.',

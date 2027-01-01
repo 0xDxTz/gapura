@@ -67,6 +67,8 @@ export const api = {
     update: (id: string, r: T.UpdateNodeRequest) => patch<T.Node>(`/api/nodes/${id}`, r),
     remove: (id: string) => del(`/api/nodes/${id}`),
     rotateToken: (id: string) => post<T.NodeJoin>(`/api/nodes/${id}/token`),
+    /** About the panel and this node. */
+    report: (id: string) => get<T.Report>('/api/report', { node: id }),
   },
 
   /** The panel as a way in for nodes that players cannot reach. */
@@ -132,6 +134,7 @@ export const api = {
     invite: (id: string) => get<T.Invite>(`${at(id)}/invite`),
     /** The panel tries the address itself, which takes up to four seconds. Only when the invite is `checkable`. */
     checkInvite: (id: string) => post<T.Invite>(`${at(id)}/invite/check`),
+    report: (id: string) => get<T.Report>(`${at(id)}/report`),
   },
 
   addons: {

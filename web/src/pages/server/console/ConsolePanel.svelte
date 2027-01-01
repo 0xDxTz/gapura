@@ -4,6 +4,7 @@
   import Clock from '@lucide/svelte/icons/clock'
   import CopyIcon from '@lucide/svelte/icons/copy'
   import CornerDownLeft from '@lucide/svelte/icons/corner-down-left'
+  import LifeBuoy from '@lucide/svelte/icons/life-buoy'
   import Search from '@lucide/svelte/icons/search'
   import WrapText from '@lucide/svelte/icons/wrap-text'
   import X from '@lucide/svelte/icons/x'
@@ -113,6 +114,7 @@
       <IconButton icon={Clock} label={t('console.times')} pressed={times} onclick={() => (times = !times)} />
       <IconButton icon={WrapText} label={t('console.wrap')} pressed={wrap} onclick={() => (wrap = !wrap)} />
       <IconButton icon={CopyIcon} label={t('console.copy')} onclick={copyAll} />
+      {#if readable}<IconButton icon={LifeBuoy} label={t('report.open')} onclick={() => (server.reporting = true)} />{/if}
     </div>
   </header>
 
