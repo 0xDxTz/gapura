@@ -151,8 +151,8 @@ GET    /api/placements       → []Node (id, name, public_host, online, memory o
 GET    /api/servers          → []Server ("?all=1": admin sees everyone's)
 POST   /api/servers          CreateServerRequest → ServerDetail    admin, or quota.servers > 0
 GET    /api/world            → World             what the caller uploaded to start a server with, and how far that is
-PUT    /api/world            a zip, streamed → World with a preview; 400 says why it cannot be used. Replaces the last one
-POST   /api/world/server     BringWorldRequest → World, 202; progress with GET    as for creating a server
+PUT    /api/world            a zip, streamed, with Content-Length → World with a preview; 400 says why it cannot be used, 409 that there is no room. Replaces the last one
+POST   /api/world/server     BringWorldRequest → World, 202; progress with GET; 409 for another revision    as for creating a server
 DELETE /api/world            → 204               cancels an upload or a run, otherwise deletes the zip
 
 one server
@@ -367,11 +367,20 @@ server or a node for it. The panel only reads it: the index, `level.dat`, and on
 packed anew as a tar of plain files while it is sent, and the node unpacks that with the extractor it uses for backups and uploads, in a mode
 without links and programs. So remote nodes need nothing else, and nothing is ever extracted on the panel.
 
-The archive decides one thing, the version of Minecraft, and with it that of Java. Everything else goes through the checks of `POST /api/servers`.
+The archive decides one thing, the version of Minecraft, and with it that of Java. Everything else goes through the checks of `POST /api/servers`. Each
+upload has a revision, and creating a server names the one whose preview was seen.
+
+An upload says its size first and has it reserved (`worlds.room`): all of them share half of what is free beyond 2 GB, and a person gets no more than their quota for
+disk leaves. Before a world is unpacked on the panel's own machine, its size is reserved there as well; unpacking and the final place are the same files. Worlds
+are brought one after the other.
 
 The server is suspended from the moment it exists until its world is in place, in the database and in the node's own copy of its settings, so
-whatever breaks, it cannot start; people see it as installing. Its id is written down before it exists. A try that fails, is cancelled or is cut off
+whatever breaks, it cannot start; people see it as installing. `servers.world_import` holds the id of the import that it waits for and is cleared in the
+transaction that releases it. As long as it is set nobody can lift the suspension, and only that import cleans the server up; anybody who may delete it still can. A try that fails, is cancelled or is cut off
 by a restart of the panel ends with the server deleted, and the zip stays for another try until it expires.
+
+What the preview says is taken from the plan of what will be copied. When a dimension is there twice, or only where nothing would read it, the archive is refused
+(`world.sides`).
 
 Before 26.1, Paper keeps the Nether and the End in folders of their own; since then, both use the folders of the game, but Paper keeps five files
 with the Overworld. `world.plan` maps one to the other where the game does not do it by itself: Paper takes worlds of single player as they are.

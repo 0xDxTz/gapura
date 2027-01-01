@@ -29,7 +29,7 @@ Reports about anything in the right column help most: [open an issue](https://gi
 | Backups in S3 storage | MinIO | AWS, Cloudflare R2, Backblaze |
 | Databases | MariaDB 10.11 and 11.8, MySQL 8.0 and 8.4 | |
 | Moving a server | between two nodes on one machine, interrupted at every step; between a laptop and a rented server, x86-64 and arm64 | servers of many gigabytes over a slow line |
-| [Bringing a world](bring-a-world.md) | Minecraft 1.21.11 and 26.3, each from Vanilla and from Paper into both, with blocks in all three dimensions, seed, spawn and the things of a player; broken, hostile and interrupted uploads | worlds of a real single player or of Aternos, worlds of many gigabytes, other versions |
+| [Bringing a world](bring-a-world.md) | Minecraft 1.21.11 and 26.3, each from Vanilla and from Paper into both, with blocks in all three dimensions, seed, spawn and the things of a player; broken, hostile and interrupted uploads, full disks | worlds of a real single player or of Aternos, worlds of many gigabytes, other versions |
 | Import | Pterodactyl 1.15.3 and 2.0.0, Pelican 1.0.1, with a stand-in for their node software | a complete installation that has been in use |
 | Telegram messages | an imitation of its interface | the real service |
 

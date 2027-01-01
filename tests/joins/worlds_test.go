@@ -112,6 +112,7 @@ func enterJava(p *panel, s *server, name string) player {
 
 type uploaded struct {
 	State, Step, Error string
+	Revision           string
 	ServerID           string `json:"server_id"`
 	Preview            struct {
 		Name, Version string
@@ -169,7 +170,7 @@ func TestWorlds(t *testing.T) {
 				if v := w.Preview; v.Version != from.version || !v.Nether || !v.End || v.Players.ByName != 1 || v.DataPackCount != 0 {
 					t.Errorf("the preview says %+v", v)
 				}
-				p.api("POST", "/world/server", map[string]any{"server": map[string]any{
+				p.api("POST", "/world/server", map[string]any{"revision": w.Revision, "server": map[string]any{
 					"name": "Brought", "template_id": to, "node_id": p.node, "ports": map[string]int{"game": port}, "limits": map[string]int{"memory_mb": 2048},
 					"variables": map[string]string{"EULA": "true", "ONLINE_MODE": "false"},
 				}}, nil)
