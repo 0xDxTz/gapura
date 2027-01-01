@@ -90,7 +90,7 @@ export const en = {
       title: (own: string, other: string) => [`${own}.`, `Pterodactyl takes ${other}.`],
       text: 'Panel, web interface, database and node are one program. There is no PHP, no Redis and no database server to maintain.',
       figure: (version: string) => `Memory of panel and node at rest, with no game running, measured with Gapura ${version}.`,
-      method: 'Docker, which the other three need as well, is not counted. [How it was measured](compare:#measured) · [Compare panels](compare:)',
+      method: 'The memory of Docker in the other three setups is counted separately. [How it was measured](compare:#measured) · [Compare panels](compare:)',
     },
     sandbox: {
       title: 'Every game in its own sandbox. No Docker or root required.',
@@ -140,7 +140,7 @@ export const en = {
     text: 'Bring your users, servers, eggs and files. Gapura reads the running panel, shows you a plan, and copies the servers you choose.',
     from: 'Pterodactyl or Pelican',
     items: ['Users', 'Servers', 'Most eggs', 'Files'],
-    note: 'Passwords, members, schedules and the contents of databases are set up again. Tried on small installations so far.',
+    note: 'Passwords, members, schedules and the contents of databases are set up again. Tried so far with small real panels and a stand-in for Wings.',
     link: 'How the import works',
   },
 

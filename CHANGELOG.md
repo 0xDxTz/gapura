@@ -19,7 +19,8 @@ Update by running the installer again; games keep running. With the Docker image
 
 - Each server can have a public address of its own, with a port, for a tunnel or a proxy in front of it. Invitations then use it. There is a
   [guide to tunnels](https://github.com/0xDxTz/gapura/blob/main/docs/tunnels.md) for connections behind carrier-grade NAT, for Minecraft: Java Edition.
-- *Invite friends* says who can join before you copy the message: everybody who has the address, or only invited players. You can add a name to the list right there.
+- For Minecraft, *Invite friends* shows before you copy the message whether the server was last set to let in everybody or only invited players. With access to the console, you can
+  add players to the list right there while the server runs.
 - The message says that a sleeping server may need a second try.
 
 **When something does not work**

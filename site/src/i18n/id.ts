@@ -83,7 +83,7 @@ export const id: Copy = {
       title: (own, other) => [`${own}.`, `Pterodactyl ${other}.`],
       text: 'Panel, antarmuka web, database, dan node adalah satu program. Tidak ada PHP, Redis, atau server database yang harus dirawat.',
       figure: (version) => `Memori panel dan node saat menganggur, tanpa game yang berjalan, diukur dengan Gapura ${version}.`,
-      method: 'Docker, yang juga dibutuhkan tiga panel lainnya, tidak dihitung. [Cara mengukurnya](compare:#measured) · [Bandingkan panel](compare:)',
+      method: 'Memori Docker pada ketiga panel pembanding dihitung terpisah. [Cara mengukurnya](compare:#measured) · [Bandingkan panel](compare:)',
     },
     sandbox: {
       title: 'Setiap game di sandbox sendiri. Tanpa memerlukan Docker atau root.',
@@ -113,7 +113,7 @@ export const id: Copy = {
 
   built: {
     title: 'Sudah tersedia, tanpa tambahan',
-    lead: 'Hal-hal yang sering diserahkan ke ekstensi, alat terpisah, atau dirimu sendiri.',
+    lead: 'Fitur bawaan untuk pekerjaan yang biasanya memerlukan alat tambahan.',
     plugins: ['Plugin dan mod', 'Cari, pasang, dan perbarui dari Modrinth dan Hangar.'],
     sleep: ['Server yang bisa tidur', 'Jika fitur tidur dinyalakan, server Minecraft: Java Edition berhenti saat tidak ada pemain. Pemain pertama membangunkannya, dan mungkin perlu mencoba lagi.'],
     invite: ['Undangan', 'Pesan berisi alamat dan cara masuk, serta apa yang masih menghalangi.'],
@@ -133,7 +133,7 @@ export const id: Copy = {
     text: 'Bawa pengguna, server, egg, dan berkasmu. Gapura membaca panel yang sedang berjalan, menampilkan rencananya, lalu menyalin server yang kamu pilih.',
     from: 'Pterodactyl atau Pelican',
     items: ['Pengguna', 'Server', 'Sebagian besar egg', 'Berkas'],
-    note: 'Kata sandi, anggota, jadwal, dan isi basis data perlu diatur lagi. Sejauh ini dicoba pada instalasi kecil.',
+    note: 'Kata sandi, anggota, jadwal, dan isi basis data perlu diatur lagi. Sejauh ini dicoba pada panel kecil yang asli, dengan Wings tiruan.',
     link: 'Cara kerja impor',
   },
 
