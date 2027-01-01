@@ -21,6 +21,8 @@ export const en = {
     title: 'Game servers for your friends, on the computer you already have.',
     lead: 'Install a game server from your browser, and see when it is up. “Invite friends” shows how to join from the same Wi-Fi or from elsewhere, and what may still need checking.',
     demo: 'Try the live demo',
+    /** Only on a phone, which has one of the two. */
+    send: { share: 'Send this page to your computer', link: 'Copy the link for your computer' },
     note: 'Free and open source. A first alpha.',
     noteSoon: 'Preview: the commands work once the repository is public.',
   },
@@ -119,7 +121,7 @@ export const en = {
     backups: ['Backups', 'On your machine or in S3 storage.'],
     page: ['A page for your players', 'Who is on, and how to join.'],
     schedules: ['Schedules', 'Done while you sleep.'],
-    update: ['Update while people play', 'The panel restarts, the game goes on.'],
+    update: ['Update while people play', 'The panel restarts, the game goes on. Not with Docker.'],
     more: 'Also: members with permissions, databases, quotas, two-factor sign-in, webhooks, an API.',
     log: [
       'Bayu_ joined the game', '<Ujang> who moved the lighthouse?', '<Anouk> it was in the way', 'cendol joined the game',
@@ -160,14 +162,14 @@ export const en = {
     /** How far a template was tested: the field `evidence`, explained in docs/status.md. */
     evidence: {
       played: '**Played** by people outside the project',
-      joined: '**Joined** by our test players, without accounts',
-      answers: '**Answers** a question, but nobody was in',
+      joined: '**Two automated players joined**',
+      answers: '**The server answers**; nobody has joined yet',
       starts: '**Starts**, nothing more',
       none: '**Not tried** yet',
     },
     voice: 'voice',
     other: 'Anything else',
-    more: 'Something else? [Import its egg](repo:docs/templates.md#importing-pterodactyl-and-pelican-eggs) from Pterodactyl or Pelican, or [write one YAML file](repo:docs/templates.md). [How each game was tested](repo:docs/status.md#games)',
+    more: 'Tested on Linux, without account checks: [the details](repo:docs/status.md#games). Something else? [Import its egg](repo:docs/templates.md#importing-pterodactyl-and-pelican-eggs) from Pterodactyl or Pelican, or [write one YAML file](repo:docs/templates.md).',
     motifs: {
       kawung: 'Sugar palm fruit cut open, four ovals meeting at a point.',
       parang: 'Slanting rows of S-curves, like blades or waves.',
@@ -183,7 +185,7 @@ export const en = {
     figure: (version: string) => `Memory of panel and node of v${version}, with nobody using them.`,
     method: 'No game running, Docker not counted. [Every number](compare:#measured)',
     sleep: 'Empty servers can sleep',
-    sleepText: 'Minecraft: Java Edition stops when nobody plays, and wakes when somebody joins.',
+    sleepText: 'If sleeping is turned on, Minecraft: Java Edition stops when nobody plays. The first player wakes it, and may have to try again.',
     toggle: 'Sleep when nobody plays',
     total: 'Memory in use',
     playing: (n: number) => `${n} playing`,
@@ -196,9 +198,9 @@ export const en = {
     title: 'Know this before you start',
     lead: 'Gapura is a first alpha, and **nobody has audited the code.** Use it for servers you can afford to lose, and keep your own backups.',
     instead: 'For paying customers, take [another panel](compare:).',
-    head: ['Runs on', 'Games', 'Kept away from your files'],
+    head: ['Runs on', 'Games', 'Each game in a sandbox'],
     rows: [
-      ['Linux', 'the widest choice on x86-64, less on ARM64', 'yes, with bubblewrap'],
+      ['Linux', 'the widest choice on x86-64, less on ARM64', 'yes, except in Docker'],
       ['Windows', 'Minecraft: Java and Bedrock Edition', 'no'],
       ['macOS', 'Minecraft: Java Edition only', 'no'],
     ],
@@ -225,7 +227,7 @@ export const en = {
     theirs: (name: string) => `Take ${name} if`,
     ours: 'Take Gapura if',
     aspects: ['Maturity', 'Games run on', 'What it needs', 'Docker for the games', 'Without root', 'Isolation of games', 'More than one machine', 'Ready-made games', 'Minecraft plugins and mods', 'Sign-in', 'Languages', 'Licence'],
-    gapura: ['first alpha', 'Linux, with the widest choice on x86-64; Windows: Minecraft, Java and Bedrock; macOS: Java only', 'systemd; bubblewrap without root', 'not used', 'yes', 'systemd sandbox or bubblewrap; the network is shared with the machine', 'yes; the node calls the panel', '{games} games: test players were in {joined}, {answered} more only answered; {voice} voice servers; imports eggs, with limits', 'built in, from Modrinth and Hangar', 'password, two-factor', 'English, Indonesian', 'MIT'],
+    gapura: ['first alpha', 'Linux, with the widest choice on x86-64; Windows: Minecraft, Java and Bedrock; macOS: Java only', 'systemd; bubblewrap without root', 'not used', 'yes', 'systemd sandbox or bubblewrap; the network is shared with the machine; in the Docker image games are not isolated from each other', 'yes; the node calls the panel', '{games} games: test players were in {joined}, {answered} more only answered; {voice} voice servers; imports eggs, with limits', 'built in, from Modrinth and Hangar', 'password, two-factor', 'English, Indonesian', 'MIT'],
     others: {
       mcsmanager: {
         theirs: ['your computer runs Windows, where we are new and they are not', 'you want something that has been in use for years', 'you need mods from CurseForge or plugins from SpigotMC', 'you want to run any program or Docker image beside your games'],

@@ -29,6 +29,7 @@ const pieces = (text: string) => text.split(/(\S+-\S+)/)
       <InstallBox lang={lang} />
       <p class="acts">
         <a class="button" href={demo(lang)} data-demo>{t.hero.demo} <Icon name="right" size={18} /></a>
+        <button type="button" class="button send" data-send={t.hero.send.share} data-done={t.install.copied}><span data-label>{t.hero.send.link}</span></button>
         <span>{PUBLIC ? t.hero.note : t.hero.noteSoon}</span>
       </p>
     </div>
@@ -53,7 +54,15 @@ const pieces = (text: string) => text.split(/(\S+-\S+)/)
 </section>
 <div class="later" data-later></div>
 <script is:inline>
-  if ('phone' in document.documentElement.dataset) document.querySelector('[data-later]').append(document.querySelector('[data-install]'))
+  if ('phone' in document.documentElement.dataset) {
+    document.querySelector('[data-later]').append(document.querySelector('[data-install]'))
+    // The sheet of the phone where there is one, else the clipboard.
+    var send = document.querySelector('[data-send]')
+    if (navigator.share) {
+      send.dataset.share = ''
+      send.textContent = send.dataset.send
+    } else send.dataset.copy = document.querySelector('.carry [data-copy]').dataset.copy
+  }
 </script>
 
 <style>
@@ -65,7 +74,15 @@ const pieces = (text: string) => text.split(/(\S+-\S+)/)
   .later:empty {
     display: none;
   }
-  :global(html[data-phone]) .acts .button {
+  .acts .send {
+    display: none;
+    min-width: 17em;
+    font-size: 1rem;
+  }
+  :global(html[data-phone]) .acts .send {
+    display: inline-flex;
+  }
+  :global(html[data-phone]) .acts .button:not(.send) {
     border-color: transparent;
     background: var(--gold);
     color: var(--on-gold);

@@ -6,6 +6,7 @@
  */
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
+import { invitation } from '$lib/server/invitation'
 import { template } from '../data/templates'
 import Batik from './Batik.svelte'
 import Gate from './Gate.svelte'
@@ -20,8 +21,7 @@ const ways = [
   { id: 'port', words: t.ways.port, address: '203.0.113.7:25565' },
   { id: 'relay', words: t.ways.relay, address: '198.51.100.24:25565' },
 ] as const
-const hello = lang === 'en' ? `Come and play on my server “${steps.server}”.` : `Ayo main di server saya “${steps.server}”.`
-const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\n${ui.address}: ${address}`
+const message = (w: (typeof ways)[number]) => invitation(lang, steps.server, { address: w.address, game: 'Minecraft: Java Edition', version: '' }, w.id === 'home' ? 'home' : 'away')
 ---
 
 <section class="block" id="friends">
@@ -65,8 +65,8 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
         <p><Icon name="chat" size={18} />{ui.sendThis}</p>
         {ways.map((w) => (
           <div class="text" data-of={w.id}>
-            <pre>{hello}{'\n'}<span>{ui.address}:</span> <b>{w.address}</b></pre>
-            <button type="button" class="button needs-js" data-copy={message(w.address)} data-done={copy(lang).install.copied}><span data-label>{ui.copyMessage}</span></button>
+            <pre>{message(w).split(/\n+/).flatMap((line, i) => [i ? '\n' : '', ...line.split(w.address).flatMap((x, j) => (j ? [<b>{w.address}</b>, x] : [x]))])}</pre>
+            <button type="button" class="button needs-js" data-copy={message(w)} data-done={copy(lang).install.copied}><span data-label>{ui.copyMessage}</span></button>
           </div>
         ))}
       </div>
@@ -297,9 +297,6 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
   .text pre {
     font: 500 1.0625rem/1.6 var(--sans);
     white-space: pre-wrap;
-  }
-  .text pre span {
-    color: var(--ink-2);
   }
   .text pre b {
     font: 600 1rem/1.6 var(--mono);
