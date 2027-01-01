@@ -1,0 +1,84 @@
+name: Verify import
+
+# Moves servers that were played on from a real Pterodactyl or Pelican with its
+# real Wings into Gapura, and plays on them there: tests/joins/movein_test.go.
+# Every panel gets a machine of its own.
+on:
+  workflow_dispatch:
+    inputs:
+      panels:
+        description: Which ones, as a JSON list
+        default: '["pterodactyl 1", "pterodactyl 2", "pelican 1"]'
+      accept_minecraft_eula:
+        description: I accept the Minecraft EULA (https://aka.ms/MinecraftEULA) for the servers of this test
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      - run: |
+          go build -trimpath -o gapura ./cmd/gapura
+          cd tests/joins
+          go vet ./...
+          CGO_ENABLED=0 go test -c -trimpath -o ../../movein .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: movein
+          retention-days: 1
+          path: |
+            gapura
+            movein
+
+  move:
+    needs: build
+    if: inputs.accept_minecraft_eula
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: ${{ fromJSON(inputs.panels) }}
+    name: ${{ matrix.panel }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Install the old panel and its Wings
+        timeout-minutes: 12
+        env:
+          PANEL: ${{ matrix.panel }}
+        run: |
+          [ "$PANEL" != 'pterodactyl 1' ] || export PTERODACTYL_PANEL=v1.15.3
+          sudo --preserve-env=PTERODACTYL_PANEL .github/scripts/old-panel.sh "${PANEL% *}" /root/old-panel.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: movein }
+      - name: Play there, move in, play here
+        run: |
+          chmod +x gapura movein
+          sudo mkdir -m 755 /srv/joins
+          sudo env CI=true TMPDIR=/srv/joins GAPURA_DRIVER=systemd-system GAPURA_BIN="$PWD/gapura" GAPURA_TEST_MINECRAFT_EULA=true \
+            OLD_PANEL=/root/old-panel.json JOINS_JAVA="$JAVA_HOME_25_X64/bin/java" ./movein -test.v -test.timeout 30m -test.run '^TestMoveIn$' | tee log.txt
+          exit "${PIPESTATUS[0]}"
+      - name: Result
+        if: always()
+        run: |
+          {
+            echo "## ${{ matrix.panel }}"
+            sudo jq -c .versions /root/old-panel.json || true
+            grep -E '^ *--- |PROVED|DIFFERS' log.txt | sed -E 's/^ *(--- )?/- /' || true
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: What went wrong
+        if: failure()
+        run: |
+          free -m; df -h /; sudo docker ps -a || true
+          sudo journalctl -u wings -n 60 --no-pager -o cat || true
+          for c in $(sudo docker ps -aq); do sudo docker logs --tail 40 "$c" 2>&1 || true; done
