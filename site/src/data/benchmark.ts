@@ -43,11 +43,11 @@ export const cell = (lang: Lang, metric: Metric, contender: Contender): string =
   const value = contender.metrics[metric.id]
   if (value) return show(lang, metric.unit, value.median)
   const t = copy(lang).measured
-  return metric.id === 'memory_docker' ? t.unused : t.missing
+  return metric.id.endsWith('_docker') ? t.unused : t.missing
 }
 
 /**
  * Pelican's memory without containers for the panel: one run, so not part of
  * the data. From "Installations without containers" in docs/benchmarks.md.
  */
-export const PELICAN_NATIVE_MEMORY = 241e6
+export const PELICAN_NATIVE_MEMORY = 242e6

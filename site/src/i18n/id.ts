@@ -337,7 +337,7 @@ export const id: Copy = {
     total: (value) => `${value} dengan Docker`,
     limitsTitle: 'Cara membaca angkanya',
     limits: (pelican) => [
-      'Semua angka diambil saat menganggur. Kecepatan, beban tinggi, dan tambahan memori per game yang berjalan tidak diukur. Gamenya sendiri membutuhkan memori yang sama di keempatnya.',
+      'Diukur saat menganggur, dan saat dipakai satu orang dengan satu server game. Kecepatan dan beban tinggi tidak diukur. Gamenya sendiri membutuhkan memori yang sama di keempatnya.',
       'Docker baru jadi tambahan kalau belum berjalan di mesinmu.',
       'Di mesin yang hanya menjadi node, Wings milik Pterodactyl atau Pelican saja kira-kira seringan Gapura. Selisihnya berasal dari panel.',
       `Tanpa kontainer untuk panelnya, tiga panel lainnya jauh lebih hemat disk, dan memori Pelican ${pelican}. Memori Pterodactyl dan Calagopus hampir tidak berubah. Dicoba masing-masing sekali.`,
@@ -349,6 +349,8 @@ export const id: Copy = {
     runner: (host, cpus, memory) => `${host} dengan ${cpus} prosesor virtual dan memori ${memory}\u00a0GB`,
     more: '[Cara mengukurnya](repo:docs/benchmarks.md), lengkap dengan skrip untuk mengulanginya.',
     small: 'Sisanya, juga saat menganggur',
+    use: 'Saat dipakai',
+    useText: 'Satu server Minecraft berjalan, konsolnya terbuka, dan satu orang melihat halamannya tiap lima detik. Termasuk Docker, tanpa gamenya.',
     table: 'Semua angka, dengan hasil terendah dan tertinggi',
     metric: 'Yang diukur',
     range: (min, max) => `${min} sampai ${max}`,

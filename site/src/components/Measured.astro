@@ -14,7 +14,8 @@ if (PUBLIC && benchmark.sample) throw new Error('SITE_PUBLIC=1, but src/data/ben
 
 const date = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(benchmark.measured_at))
 const [memory, docker, disk] = [metric('memory_idle'), metric('memory_docker'), metric('disk_added')]
-const small = metrics.filter((m) => ![memory, docker, disk].includes(m))
+const small = metrics.filter((m) => ![memory, docker, disk].includes(m) && !m.id.includes('_use'))
+const use = [metric('memory_use_total'), metric('cpu_use_total')]
 const of = (m: Metric, c: Contender) => c.metrics[m.id]?.median ?? 0
 const [own, ...others] = contenders
 const list = others.map((c, i) => t.other(c.name, cell(lang, memory, c), i === 0)).join(', ')
@@ -60,18 +61,20 @@ const lowest = (m: Metric) => Math.min(...contenders.map((c) => c.metrics[m.id]?
         ))}
       </figure>
       <div class="small">
-        <table>
-          <caption>{t.small}</caption>
-          <thead><tr><th scope="col"><span class="sr">{t.metric}</span></th>{contenders.map((c) => <th scope="col">{c.name}</th>)}</tr></thead>
-          <tbody>
-            {small.map((m) => (
-              <tr>
-                <th scope="row">{m.label[lang]}</th>
-                {contenders.map((c) => <td class:list={[{ best: c.metrics[m.id]?.median === lowest(m) }]}>{cell(lang, m, c)}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {[{ title: t.use, text: t.useText, rows: use }, { title: t.small, text: '', rows: small }].map(({ title, text, rows }) => (
+          <table>
+            <caption>{title}{text && <span>{text}</span>}</caption>
+            <thead><tr><th scope="col"><span class="sr">{t.metric}</span></th>{contenders.map((c) => <th scope="col">{c.name}</th>)}</tr></thead>
+            <tbody>
+              {rows.map((m) => (
+                <tr>
+                  <th scope="row">{m.label[lang]}</th>
+                  {contenders.map((c) => <td class:list={[{ best: c.metrics[m.id]?.median === lowest(m) }]}>{cell(lang, m, c)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ))}
       </div>
     </div>
 
@@ -235,6 +238,17 @@ const lowest = (m: Metric) => Math.min(...contenders.map((c) => c.metrics[m.id]?
   }
   .small table {
     width: 100%;
+  }
+  .small table + table {
+    margin-top: 48px;
+  }
+  caption span {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--small);
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink-2);
   }
   caption {
     margin-bottom: 14px;

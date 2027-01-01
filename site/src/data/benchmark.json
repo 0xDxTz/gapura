@@ -1,26 +1,26 @@
 {
   "sample": false,
-  "measured_at": "2026-12-29",
-  "runner": "GitHub Actions, ubuntu-24.04: 2 virtual CPUs, 8 GB of memory",
+  "measured_at": "2027-01-01",
+  "runner": "GitHub Actions, ubuntu-24.04: 4 virtual CPUs, 15 GB of memory",
   "runs": 3,
   "method_url": "docs/benchmarks.md",
   "contenders": [
     {
       "id": "gapura",
       "name": "Gapura",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "setup": "Installed by its installer as a system service: panel, web interface, database (SQLite) and node in one process. Docker was off.",
       "metrics": {
         "memory_idle": {
-          "median": 29995008,
-          "min": 29892608,
-          "max": 30449664
+          "median": 33611776,
+          "min": 33566720,
+          "max": 33710080
         },
         "memory_docker": null,
         "disk_added": {
-          "median": 21671936,
-          "min": 21671936,
-          "max": 21671936
+          "median": 22974464,
+          "min": 22974464,
+          "max": 22974464
         },
         "processes": {
           "median": 1,
@@ -33,19 +33,61 @@
           "max": 0
         },
         "cpu_idle": {
-          "median": 0.01,
+          "median": 0.02,
           "min": 0.01,
           "max": 0.02
         },
         "login_page_bytes": {
-          "median": 134750,
-          "min": 134750,
-          "max": 134750
+          "median": 136641,
+          "min": 136641,
+          "max": 136641
         },
         "login_page_requests": {
           "median": 34,
           "min": 34,
           "max": 34
+        },
+        "memory_use": {
+          "median": 35639296,
+          "min": 35571712,
+          "max": 35831808
+        },
+        "memory_use_helper": {
+          "median": 11118592,
+          "min": 11091968,
+          "max": 11169792
+        },
+        "memory_use_docker": null,
+        "cpu_use": {
+          "median": 0.09,
+          "min": 0.09,
+          "max": 0.1
+        },
+        "cpu_use_helper": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "cpu_use_docker": null,
+        "memory_use_total": {
+          "median": 46743552,
+          "min": 46690304,
+          "max": 47001600
+        },
+        "cpu_use_total": {
+          "median": 0.09,
+          "min": 0.09,
+          "max": 0.1
+        },
+        "processes_use": {
+          "median": 1,
+          "min": 1,
+          "max": 1
+        },
+        "processes_use_helper": {
+          "median": 1,
+          "min": 1,
+          "max": 1
         }
       },
       "notes": [
@@ -59,24 +101,24 @@
       "setup": "The project's own example Compose file (panel, MariaDB, Redis), with Wings as a system service.",
       "metrics": {
         "memory_idle": {
-          "median": 282368000,
-          "min": 282362880,
-          "max": 282616832
+          "median": 283955200,
+          "min": 282793984,
+          "max": 284087296
         },
         "memory_docker": {
-          "median": 157842432,
-          "min": 157370368,
-          "max": 158914560
+          "median": 159364096,
+          "min": 158716928,
+          "max": 165614592
         },
         "disk_added": {
-          "median": 1044500480,
-          "min": 1043812352,
-          "max": 1044512768
+          "median": 1044488192,
+          "min": 1043800064,
+          "max": 1044508672
         },
         "processes": {
-          "median": 10,
-          "min": 10,
-          "max": 10
+          "median": 12,
+          "min": 12,
+          "max": 12
         },
         "containers": {
           "median": 3,
@@ -84,9 +126,9 @@
           "max": 3
         },
         "cpu_idle": {
-          "median": 1.91,
-          "min": 1.74,
-          "max": 1.96
+          "median": 2.2,
+          "min": 1.86,
+          "max": 2.64
         },
         "login_page_bytes": {
           "median": 417490,
@@ -97,13 +139,63 @@
           "median": 87,
           "min": 87,
           "max": 87
+        },
+        "memory_use": {
+          "median": 335034368,
+          "min": 334530560,
+          "max": 335154176
+        },
+        "memory_use_helper": {
+          "median": 10032128,
+          "min": 9887744,
+          "max": 10368000
+        },
+        "memory_use_docker": {
+          "median": 164190208,
+          "min": 162671616,
+          "max": 169677824
+        },
+        "cpu_use": {
+          "median": 3.09,
+          "min": 2.61,
+          "max": 3.83
+        },
+        "cpu_use_helper": {
+          "median": 0.11,
+          "min": 0.08,
+          "max": 0.13
+        },
+        "cpu_use_docker": {
+          "median": 0.76,
+          "min": 0.67,
+          "max": 0.93
+        },
+        "memory_use_total": {
+          "median": 508381184,
+          "min": 507889664,
+          "max": 514589696
+        },
+        "cpu_use_total": {
+          "median": 3.96,
+          "min": 3.36,
+          "max": 4.89
+        },
+        "processes_use": {
+          "median": 14,
+          "min": 14,
+          "max": 14
+        },
+        "processes_use_helper": {
+          "median": 3,
+          "min": 3,
+          "max": 3
         }
       },
       "notes": [
         "2.0 supports MariaDB and MySQL only, so the database server cannot be left out.",
         "PHP workers start on demand here, so none are left when nobody uses the panel.",
         "Its login page also loads Google reCAPTCHA by default. That is not counted.",
-        "Without containers for the panel, its other documented way, it used 293 MB of memory at rest (one run)."
+        "Without containers for the panel, its other documented way, it used 296 MB of memory at rest (one run)."
       ]
     },
     {
@@ -113,19 +205,19 @@
       "setup": "The Compose file of its documentation: one container with SQLite, and Wings as a system service.",
       "metrics": {
         "memory_idle": {
-          "median": 341926912,
-          "min": 333378560,
-          "max": 342757376
+          "median": 344564736,
+          "min": 341223424,
+          "max": 347261952
         },
         "memory_docker": {
-          "median": 142214144,
-          "min": 141233152,
-          "max": 142731264
+          "median": 143104000,
+          "min": 142289920,
+          "max": 145672192
         },
         "disk_added": {
-          "median": 754737152,
-          "min": 754683904,
-          "max": 754802688
+          "median": 754733056,
+          "min": 754163712,
+          "max": 754737152
         },
         "processes": {
           "median": 10,
@@ -138,24 +230,74 @@
           "max": 1
         },
         "cpu_idle": {
-          "median": 4.19,
-          "min": 3.64,
-          "max": 4.65
+          "median": 3.22,
+          "min": 3.18,
+          "max": 3.72
         },
         "login_page_bytes": {
-          "median": 497677,
-          "min": 497674,
-          "max": 497686
+          "median": 497688,
+          "min": 497680,
+          "max": 497688
         },
         "login_page_requests": {
           "median": 19,
           "min": 19,
           "max": 19
+        },
+        "memory_use": {
+          "median": 391394304,
+          "min": 391020544,
+          "max": 392531968
+        },
+        "memory_use_helper": {
+          "median": 11936768,
+          "min": 11689984,
+          "max": 12016640
+        },
+        "memory_use_docker": {
+          "median": 147790848,
+          "min": 147614720,
+          "max": 151097344
+        },
+        "cpu_use": {
+          "median": 5.12,
+          "min": 5.07,
+          "max": 5.68
+        },
+        "cpu_use_helper": {
+          "median": 0.09,
+          "min": 0.08,
+          "max": 0.09
+        },
+        "cpu_use_docker": {
+          "median": 0.35,
+          "min": 0.33,
+          "max": 0.36
+        },
+        "memory_use_total": {
+          "median": 551943168,
+          "min": 550647808,
+          "max": 554062848
+        },
+        "cpu_use_total": {
+          "median": 5.56,
+          "min": 5.51,
+          "max": 6.1
+        },
+        "processes_use": {
+          "median": 10,
+          "min": 10,
+          "max": 10
+        },
+        "processes_use_helper": {
+          "median": 3,
+          "min": 3,
+          "max": 3
         }
       },
       "notes": [
         "The leanest of the documented Docker setups. The one-command script adds Docker Swarm and Traefik.",
-        "Without containers for the panel, its other documented way, it used 241 MB of memory at rest (one run) and less disk.",
+        "Without containers for the panel, its other documented way, it used 242 MB of memory at rest (one run) and less disk.",
         "Four PHP workers wait for visitors at all times; that is its default."
       ]
     },
@@ -166,19 +308,19 @@
       "setup": "The project's own all-in-one Compose file: one container with panel and Wings, one with PostgreSQL, one with Valkey. Wings starts a small fourth one for the firewall.",
       "metrics": {
         "memory_idle": {
-          "median": 295329792,
-          "min": 289152000,
-          "max": 305410048
+          "median": 288079872,
+          "min": 287719424,
+          "max": 289889280
         },
         "memory_docker": {
-          "median": 156491776,
-          "min": 155961344,
-          "max": 158347264
+          "median": 161379328,
+          "min": 161173504,
+          "max": 162652160
         },
         "disk_added": {
-          "median": 900444160,
-          "min": 900435968,
-          "max": 900452352
+          "median": 900456448,
+          "min": 900136960,
+          "max": 900526080
         },
         "processes": {
           "median": 23,
@@ -191,26 +333,76 @@
           "max": 4
         },
         "cpu_idle": {
-          "median": 0.39,
-          "min": 0.34,
-          "max": 0.39
+          "median": 0.29,
+          "min": 0.24,
+          "max": 0.36
         },
         "login_page_bytes": {
-          "median": 812110,
-          "min": 812109,
-          "max": 812111
+          "median": 812111,
+          "min": 812110,
+          "max": 812114
         },
         "login_page_requests": {
           "median": 45,
           "min": 45,
           "max": 45
+        },
+        "memory_use": {
+          "median": 315205632,
+          "min": 314690560,
+          "max": 315671552
+        },
+        "memory_use_helper": {
+          "median": 9734144,
+          "min": 9484288,
+          "max": 9777152
+        },
+        "memory_use_docker": {
+          "median": 167240704,
+          "min": 164448256,
+          "max": 169446400
+        },
+        "cpu_use": {
+          "median": 0.48,
+          "min": 0.45,
+          "max": 0.52
+        },
+        "cpu_use_helper": {
+          "median": 0.09,
+          "min": 0.08,
+          "max": 0.09
+        },
+        "cpu_use_docker": {
+          "median": 0.37,
+          "min": 0.34,
+          "max": 0.4
+        },
+        "memory_use_total": {
+          "median": 492544000,
+          "min": 488605696,
+          "max": 494926848
+        },
+        "cpu_use_total": {
+          "median": 0.93,
+          "min": 0.88,
+          "max": 1
+        },
+        "processes_use": {
+          "median": 23,
+          "min": 23,
+          "max": 23
+        },
+        "processes_use_helper": {
+          "median": 3,
+          "min": 3,
+          "max": 3
         }
       },
       "notes": [
         "The setup its documentation recommends for a single machine. The larger \"heavy\" images are only needed for extensions.",
         "The panel supports PostgreSQL only, so the database server cannot be left out.",
         "Its login page asks for the user name first and for the password on a second step, without loading the page again.",
-        "Without containers for the panel, its other documented way, it used 282 MB of memory at rest (one run) and about half the disk space."
+        "Without containers for the panel, its other documented way, it used 289 MB of memory at rest (one run) and about half the disk space."
       ]
     }
   ],
@@ -317,6 +509,136 @@
       "explain": {
         "en": "How often the browser asks the panel for something during that first visit.",
         "id": "Berapa kali browser meminta sesuatu ke panel pada kunjungan pertama itu."
+      }
+    },
+    {
+      "id": "memory_use",
+      "unit": "bytes",
+      "lower_is_better": true,
+      "label": {
+        "en": "Memory in use: panel and node",
+        "id": "Memori saat dipakai: panel dan node"
+      },
+      "explain": {
+        "en": "While one Minecraft server runs, its console is open and one person looks at its page. The game itself is not included.",
+        "id": "Saat satu server Minecraft berjalan, konsolnya terbuka, dan satu orang melihat halamannya. Gamenya sendiri tidak dihitung."
+      }
+    },
+    {
+      "id": "memory_use_helper",
+      "unit": "bytes",
+      "lower_is_better": true,
+      "label": {
+        "en": "Memory in use: helpers of this game",
+        "id": "Memori saat dipakai: proses pendamping game ini"
+      },
+      "explain": {
+        "en": "What runs next to each game: the shim of Gapura, or the shim and port proxies of Docker.",
+        "id": "Yang berjalan di samping tiap game: shim milik Gapura, atau shim dan proxy port milik Docker."
+      }
+    },
+    {
+      "id": "memory_use_docker",
+      "unit": "bytes",
+      "lower_is_better": true,
+      "label": {
+        "en": "Memory in use: the rest of Docker",
+        "id": "Memori saat dipakai: Docker selebihnya"
+      },
+      "explain": {
+        "en": "The Docker engine without the helpers of this game.",
+        "id": "Mesin Docker tanpa proses pendamping game ini."
+      }
+    },
+    {
+      "id": "memory_use_total",
+      "unit": "bytes",
+      "lower_is_better": true,
+      "label": {
+        "en": "Memory in use, all together",
+        "id": "Memori saat dipakai, semuanya"
+      },
+      "explain": {
+        "en": "Panel, node, helpers and Docker, without the game.",
+        "id": "Panel, node, proses pendamping, dan Docker, tanpa gamenya."
+      }
+    },
+    {
+      "id": "cpu_use",
+      "unit": "percent",
+      "lower_is_better": true,
+      "label": {
+        "en": "Processor time in use: panel and node",
+        "id": "Pemakaian prosesor saat dipakai: panel dan node"
+      },
+      "explain": {
+        "en": "Share of one processor core, in the same five minutes.",
+        "id": "Bagian dari satu inti prosesor, dalam lima menit yang sama."
+      }
+    },
+    {
+      "id": "cpu_use_helper",
+      "unit": "percent",
+      "lower_is_better": true,
+      "label": {
+        "en": "Processor time in use: helpers of this game",
+        "id": "Pemakaian prosesor saat dipakai: proses pendamping game ini"
+      },
+      "explain": {
+        "en": "Share of one processor core.",
+        "id": "Bagian dari satu inti prosesor."
+      }
+    },
+    {
+      "id": "cpu_use_docker",
+      "unit": "percent",
+      "lower_is_better": true,
+      "label": {
+        "en": "Processor time in use: the rest of Docker",
+        "id": "Pemakaian prosesor saat dipakai: Docker selebihnya"
+      },
+      "explain": {
+        "en": "Share of one processor core.",
+        "id": "Bagian dari satu inti prosesor."
+      }
+    },
+    {
+      "id": "cpu_use_total",
+      "unit": "percent",
+      "lower_is_better": true,
+      "label": {
+        "en": "Processor time in use, all together",
+        "id": "Pemakaian prosesor saat dipakai, semuanya"
+      },
+      "explain": {
+        "en": "Panel, node, helpers and Docker, without the game. Share of one processor core.",
+        "id": "Panel, node, proses pendamping, dan Docker, tanpa gamenya. Bagian dari satu inti prosesor."
+      }
+    },
+    {
+      "id": "processes_use",
+      "unit": "count",
+      "lower_is_better": true,
+      "label": {
+        "en": "Processes in use, without helpers",
+        "id": "Proses saat dipakai, tanpa pendamping"
+      },
+      "explain": {
+        "en": "Processes of panel and node in the same five minutes.",
+        "id": "Proses panel dan node dalam lima menit yang sama."
+      }
+    },
+    {
+      "id": "processes_use_helper",
+      "unit": "count",
+      "lower_is_better": true,
+      "label": {
+        "en": "Helpers of this game",
+        "id": "Proses pendamping game ini"
+      },
+      "explain": {
+        "en": "Processes that run next to each game.",
+        "id": "Proses yang berjalan di samping tiap game."
       }
     }
   ]

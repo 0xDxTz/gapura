@@ -345,7 +345,7 @@ export const en = {
     total: (value: string) => `${value} with Docker`,
     limitsTitle: 'How to read the numbers',
     limits: (pelican: string) => [
-      'These are values at rest. Speed, heavy load and what each running game adds were not measured. The game itself needs the same memory under all four.',
+      'Measured at rest, and with one person and one game server. Speed and heavy load were not measured. The game itself needs the same memory under all four.',
       'Docker is extra only if you do not run it already.',
       'On a machine that is only a node, the Wings of Pterodactyl or Pelican alone is about as light as Gapura. The difference is made by the panel.',
       `Without containers for the panel, the other three take much less disk, and Pelican ${pelican} of memory. For Pterodactyl and Calagopus memory hardly changes. Tried once each.`,
@@ -357,6 +357,8 @@ export const en = {
     runner: (host: string, cpus: string, memory: string) => `${host} with ${cpus} virtual processors and ${memory}\u00a0GB of memory`,
     more: '[How it was measured](repo:docs/benchmarks.md), with the script to repeat it.',
     small: 'The rest, at rest too',
+    use: 'In use',
+    useText: 'One Minecraft server runs, its console is open, and one person looks at its page every five seconds. With Docker, without the game.',
     table: 'All numbers, with the lowest and highest run',
     metric: 'Measured',
     range: (min: string, max: string) => `${min} to ${max}`,
