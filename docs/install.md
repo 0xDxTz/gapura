@@ -583,8 +583,9 @@ Gapura can bring users, servers, eggs and files over from a running panel: Ptero
 with one exception: for each server a temporary archive of its files is made there, downloaded and deleted again. So you can try it with one
 server, and go on using the old panel until you are sure.
 
-> The import was tried against the panels themselves, Pterodactyl 1.15.3 and 2.0.0 and Pelican 1.0.1, but with a stand-in for their node, Wings, and
-> on small installations. Keep the old panel until each server has run here, and please report what does not work.
+> Tested automatically with fresh installations of Pterodactyl 1.15.3 and 2.0.0 and of Pelican 1.0.1, each with its real node, Wings, on the same machine as Gapura: three
+> Minecraft servers with Paper moved with every file unchanged, and test clients found their world again. [How far that goes](status.md#import). No installation that
+> was in use for months, and no other game, was tried yet. Keep the old panel until each server has run here, and please report what does not work.
 
 **1. Make two keys in the old panel**, as an administrator:
 
@@ -609,6 +610,10 @@ What comes along: accounts (name and email address, without extra rights and wit
 commands, all files, and the original ports where they are free. Someone whose email address is already known here keeps their account. A server that was
 suspended stays suspended. (Pterodactyl hands out no files of a suspended server, so lift the suspension there while you copy.) An accepted Minecraft EULA only comes along when the old server shows that it was accepted; otherwise the owner
 has to accept it here.
+
+Three things are different afterwards. Empty folders do not come along from Pterodactyl, because its Wings does not pack them. Of the permissions of a file only
+stays whether it is a program. And a Paper, Purpur, Vanilla or Velocity server whose version was set to *latest* keeps the version it had, which may be an older one: reinstalling it here
+fetches the newest, which converts the world for good. Write the real version into its settings before you reinstall it or add plugins from the panel.
 
 What you have to do again:
 

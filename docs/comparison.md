@@ -99,7 +99,7 @@ measure them, so they are not in [the benchmark](benchmarks.md).
 ## Coming from Pterodactyl or Pelican
 
 Gapura imports users, servers, eggs and files from a running Pterodactyl or Pelican panel, and not yet from Calagopus. Passwords, members, schedules, old backups and the contents of databases do
-not come along. It was tried with real panels, but with a stand-in for Wings. The steps are in
+not come along. It is tested with fresh installations of both and Minecraft servers only, see [status](status.md#import). The steps are in
 [Install and operate](install.md#coming-from-pterodactyl-or-pelican).
 
 Pterodactyl is a registered trademark of its owner. Gapura is not affiliated with any of the six projects.
