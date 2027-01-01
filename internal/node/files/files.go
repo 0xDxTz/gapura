@@ -58,7 +58,6 @@ func Register(mux *http.ServeMux, v volume.Volumes) {
 	handle("POST /v1/servers/{id}/files/fetch", newFetcher().fetch)
 	handle("POST /v1/servers/{id}/files/hash", hashFiles)
 	handle("POST /v1/servers/{id}/files/unpack", unpack)
-	handle("POST /v1/servers/{id}/files/world", putWorld)
 }
 
 func list(f *volume.FS, w http.ResponseWriter, r *http.Request) error {

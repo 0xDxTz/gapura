@@ -108,6 +108,8 @@ func (n *Node) routes() http.Handler {
 	}))
 	handle("GET /v1/servers/{id}/console", one(n.streamConsole))
 	handle("GET /v1/servers/{id}/sftp", n.serveSFTP)
+	handle("GET /v1/servers/{id}/world", one(worldState))
+	mux.Handle("POST /v1/servers/{id}/world", n.usingFiles(n.putWorld))
 	mux.Handle("/v1/servers/{id}/files", n.fileRoutes())
 	mux.Handle("/v1/servers/{id}/files/", n.fileRoutes())
 	n.backups.Register(mux)

@@ -6,12 +6,14 @@ import (
 	"compress/gzip"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/0xDxTz/gapura/internal/node/volume"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
@@ -111,8 +113,9 @@ func TestPutWorld(t *testing.T) {
 	s.write("server.jar", "installed here")
 	refused := func(what string, body []byte, status int) {
 		t.Helper()
-		if got, _, out := s.do("POST", "/world", bytes.NewReader(body)); got != status {
-			t.Errorf("%s: %d %s", what, got, out)
+		var e *volume.Error
+		if err := PutWorld(t.Context(), s.Volume, bytes.NewReader(body)); !errors.As(err, &e) || e.Status != status {
+			t.Errorf("%s: %v", what, err)
 		}
 		if _, err := os.Lstat(s.path("world_nether")); err == nil {
 			t.Errorf("%s: a part of it is there", what)
@@ -137,9 +140,7 @@ func TestPutWorld(t *testing.T) {
 		t.Errorf("the world that was there is now %q", got)
 	}
 	must(t, os.RemoveAll(s.path("world")))
-	if status, _, out := s.do("POST", "/world", bytes.NewReader(good)); status != 200 {
-		t.Fatalf("%d %s", status, out)
-	}
+	must(t, PutWorld(t.Context(), s.Volume, bytes.NewReader(good)))
 	if s.read("world/level.dat") != "level" || s.read("world_nether/level.dat") != "nether" || s.read("server.jar") != "installed here" {
 		t.Error("not what was sent")
 	}

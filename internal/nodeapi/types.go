@@ -23,8 +23,12 @@ type ServerSpec struct {
 	Limits       template.Limits   `json:"limits"`
 	AutoStart    bool              `json:"auto_start"`
 	CrashRestart bool              `json:"crash_restart"`
-	Suspended    bool              `json:"suspended"`     // refuse to start
-	SleepMinutes int               `json:"sleep_minutes"` // see api.ServerDetail
+	Suspended    bool              `json:"suspended"` // refuse to start
+	// WorldImport is the import whose world the server waits for, suspended. A
+	// server that has run got its world: the panel is from a backup then, and
+	// the node does not stop a game for it.
+	WorldImport  string `json:"world_import,omitempty"`
+	SleepMinutes int    `json:"sleep_minutes"` // see api.ServerDetail
 	// Moving: the server is on its way to another node. It cannot start, and
 	// nothing but the transfer may read or change its files. Busy is "transfer".
 	Moving bool `json:"moving,omitempty"`

@@ -91,6 +91,14 @@ func (s *server) settle() {
 func (n *Node) fileRoutes() http.Handler {
 	mux := http.NewServeMux()
 	files.Register(mux, n)
+	return n.usingFiles(func(_ *server, w http.ResponseWriter, r *http.Request) error {
+		mux.ServeHTTP(w, r)
+		return nil
+	})
+}
+
+// usingFiles runs h as a user of the files of the server in the address.
+func (n *Node) usingFiles(h func(s *server, w http.ResponseWriter, r *http.Request) error) http.Handler {
 	return volume.Handle(func(w http.ResponseWriter, r *http.Request) error {
 		s, err := n.server(r.PathValue("id"))
 		if err != nil {
@@ -107,8 +115,7 @@ func (n *Node) fileRoutes() http.Handler {
 				http.NewResponseController(w).SetReadDeadline(time.Now()) //nolint:errcheck // not every transport can
 			}
 		})()
-		mux.ServeHTTP(w, r.WithContext(ctx))
-		return nil
+		return h(s, w, r.WithContext(ctx))
 	})
 }
 

@@ -696,6 +696,7 @@ export interface NodeInfo {
   disk_mb: number /* int */;
   driver: string; // systemd-system|systemd-user|process
   isolation: string; // strong|sandbox|none
+  worlds: boolean; // it can take a world for a new server; older nodes cannot
   /**
    * Warnings are full sentences an admin should read.
    */
@@ -763,6 +764,7 @@ export interface Server {
   busy: string; // what keeps a stopped server from starting: ""|"restore"|"transfer"
   closed_port?: number /* int */; // of a running server: players need it and nothing listens on it
   suspended: boolean;
+  world_wait?: string; // import = one is bringing its world; lost = it is marked so, but no import here knows of it, and an admin has to release it
   address: string; // host:port that players use, as far as the panel knows; more in Invite
   ports: ServerPort[];
   limits: Limits;

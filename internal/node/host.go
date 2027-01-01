@@ -15,7 +15,7 @@ import (
 func hostInfo(dir string, d *driver.Driver) api.NodeInfo {
 	info := api.NodeInfo{
 		Version: version.Version, System: platform.Name, Arch: runtime.GOARCH, CPUCores: runtime.NumCPU(),
-		Driver: d.Name, Isolation: d.Isolation, Warnings: append([]string{}, d.Warnings...),
+		Driver: d.Name, Isolation: d.Isolation, Worlds: true, Warnings: append([]string{}, d.Warnings...),
 	}
 	info.Hostname, _ = os.Hostname()
 	describeSystem(&info)

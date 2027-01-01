@@ -66,6 +66,10 @@ type saved struct {
 	// Ended and Started are for problem reports. They are never changed, only replaced.
 	Ended   *nodeapi.Ending `json:"ended,omitempty"`
 	Started *nodeapi.Start  `json:"started,omitempty"`
+	// World is the last import whose world is completely in place, and Created
+	// when this node got the server. See nodeapi.WorldState.
+	World   string    `json:"world,omitempty"`
+	Created time.Time `json:"created,omitzero"`
 	// Written holds, by file, the settings behind the keys that people also
 	// change in the game (template.ConfigFile.Keep) as of the last start. Null
 	// when it is not known: the server is older than this, or its files came
@@ -151,7 +155,7 @@ func (n *Node) loadServer(id string) (*server, error) {
 // createServer makes the directories of a new server. Called with n.mu held.
 func (n *Node) createServer(spec nodeapi.ServerSpec) (*server, error) {
 	s := n.newServer(spec.ID)
-	s.spec, s.print, s.saved.Boot = spec, fingerprint(spec), n.bootID
+	s.spec, s.print, s.saved.Boot, s.saved.Created = spec, fingerprint(spec), n.bootID, time.Now().UTC()
 	if n.drv.BaseUID != 0 {
 		s.saved.UID = n.nextUID
 		if err := n.saveNextUID(n.nextUID + 1); err != nil {
@@ -241,6 +245,9 @@ func (s *server) update(spec nodeapi.ServerSpec) error {
 	defer s.mu.Unlock()
 	if s.retired {
 		return volume.ErrNotFound
+	}
+	if spec.WorldImport != "" && s.hasRun() {
+		spec.Suspended = false // see nodeapi.ServerSpec
 	}
 	if !reflect.DeepEqual(spec, s.spec) {
 		if err := writeJSONFile(s.file("spec.json"), spec); err != nil {

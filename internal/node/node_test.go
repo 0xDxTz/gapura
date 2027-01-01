@@ -1,7 +1,9 @@
 package node
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -1061,4 +1063,54 @@ func TestRealRuntimes(t *testing.T) {
 		}
 	}
 	t.Log(log)
+}
+
+// A panel that was restored from a backup may think that a server still waits
+// for a world. The node knows better.
+func TestWorldOfAServer(t *testing.T) {
+	h := start(t, t.TempDir(), "")
+	defer h.finish()
+	id := newID("world")
+	waiting := spec(id, fakeGame)
+	waiting.Suspended, waiting.WorldImport = true, "imported"
+	h.create(waiting)
+	ask := func() (w nodeapi.WorldState) {
+		t.Helper()
+		if code, out := h.call("GET", "/v1/servers/"+id+"/world", nil); code != 200 || json.Unmarshal([]byte(out), &w) != nil {
+			t.Fatalf("%d %s", code, out)
+		}
+		return w
+	}
+	if w := ask(); w.Import != "" || w.Started {
+		t.Errorf("%+v", w)
+	}
+	if code, _ := h.call("POST", "/v1/servers/"+id+"/power", api.PowerRequest{Action: "start"}); code != 409 {
+		t.Errorf("started without its world: %d", code)
+	}
+	var b bytes.Buffer
+	zw := gzip.NewWriter(&b)
+	tw := tar.NewWriter(zw)
+	tw.WriteHeader(&tar.Header{Name: "world/level.dat", Mode: 0o755, Size: 5})
+	tw.Write([]byte("level"))
+	tw.Close()
+	zw.Close()
+	res := httptest.NewRecorder()
+	h.n.Handler().ServeHTTP(res, httptest.NewRequest("POST", "/v1/servers/"+id+"/world?import=imported", &b))
+	if res.Code != 200 {
+		t.Fatalf("%d %s", res.Code, res.Body)
+	}
+	if w := ask(); w.Import != "imported" || w.Started || w.KnownMS <= 0 {
+		t.Errorf("%+v", w)
+	}
+	h.must("PUT", "/v1/servers/"+id, spec(id, fakeGame))
+	h.power(id, "start")
+	h.waitState(id, running)
+	h.must("PUT", "/v1/servers/"+id, waiting)
+	time.Sleep(300 * time.Millisecond)
+	h.waitState(id, running) // or it would be stopping
+	if w := ask(); !w.Started {
+		t.Errorf("%+v", w)
+	}
+	h.power(id, "kill")
+	h.waitState(id, offline)
 }

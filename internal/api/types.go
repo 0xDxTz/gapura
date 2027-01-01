@@ -180,6 +180,7 @@ type NodeInfo struct {
 	DiskMB    int    `json:"disk_mb"`
 	Driver    string `json:"driver"`    // systemd-system|systemd-user|process
 	Isolation string `json:"isolation"` // strong|sandbox|none
+	Worlds    bool   `json:"worlds"`    // it can take a world for a new server; older nodes cannot
 	// Warnings are full sentences an admin should read.
 	Warnings []string `json:"warnings"`
 }
@@ -250,7 +251,8 @@ type Server struct {
 	Busy         string          `json:"busy"`                  // what keeps a stopped server from starting: ""|"restore"|"transfer"
 	ClosedPort   int             `json:"closed_port,omitempty"` // of a running server: players need it and nothing listens on it
 	Suspended    bool            `json:"suspended"`
-	Address      string          `json:"address"` // host:port that players use, as far as the panel knows; more in Invite
+	WorldWait    string          `json:"world_wait,omitempty"` // import = one is bringing its world; lost = it is marked so, but no import here knows of it, and an admin has to release it
+	Address      string          `json:"address"`              // host:port that players use, as far as the panel knows; more in Invite
 	Ports        []ServerPort    `json:"ports"`
 	Limits       template.Limits `json:"limits"`
 	Stats        *ServerStats    `json:"stats,omitempty"` // of a stopped server: only what is on disk

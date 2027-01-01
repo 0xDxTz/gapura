@@ -309,6 +309,9 @@ func (x *extractor) file(name string, mode fs.FileMode, modified time.Time, r io
 	} else {
 		_, err = io.CopyBuffer(struct{ io.Writer }{x.fs.Writer(x.ctx, file)}, struct{ io.Reader }{r}, x.buf)
 	}
+	if err == nil && x.plain && !volume.FlushesAll {
+		err = file.Sync()
+	}
 	if cerr := file.Close(); err == nil {
 		err = cerr
 	}

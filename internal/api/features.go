@@ -319,7 +319,7 @@ type World struct {
 	// nobody agrees to a world that they have not seen.
 	Revision  string        `json:"revision,omitempty"`
 	State     string        `json:"state"`                // none|ready|running|done
-	Step      string        `json:"step,omitempty"`       // while running: waiting (for the worlds of others)|checking|installing|copying|finishing
+	Step      string        `json:"step,omitempty"`       // while running: settling (after a restart of the panel)|waiting (for the worlds of others)|checking|installing|copying|finishing
 	Percent   int           `json:"percent"`              // of the step, -1 = unknown
 	Error     string        `json:"error,omitempty"`      // why the last try failed; nothing was left of it
 	ServerID  string        `json:"server_id,omitempty"`  // when done
