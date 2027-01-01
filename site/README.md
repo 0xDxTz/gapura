@@ -16,7 +16,7 @@ cd site && npm run preview
 |---|---|
 | `src/i18n/en.ts`, `id.ts` | every word. Both files have the same keys, or `npm run check` fails |
 | `src/components/` | one file for each section, in the order of `Landing.astro` and `ComparePage.astro`. `Hero.astro` is the first screen: `Night.astro` behind it, `Product.astro` in it |
-| `src/lib/` | the only JavaScript: `common.ts` on every page (theme, copy buttons), `page.ts` on the first (motion, the panel one can use in place), `console.ts` (the console that answers), `cloth.ts` (the emblem one can type) |
+| `src/lib/` | the only JavaScript: `common.ts` on every page (theme, copy buttons), `page.ts` on the first (motion, the panel one can use in place), `console.ts` (the console that answers), `cloth.ts` (the emblem one can type), `stage.ts` (the first screen while it holds the page) |
 | `src/data/platforms.ts` | where Gapura runs, for the data that search engines read. After a change here, look over `install`, `why` and `compare` in the copy |
 | `src/data/compare.ts` | who is in the comparison, and the order of its rows. The words are in `compare` of the copy, one cell for each aspect |
 | `src/data/benchmark.json` | measured numbers; the text around the charts is computed from them |
@@ -42,13 +42,19 @@ beginning and the one at the end reach the edges of the window.
 **Phones.** Nobody hosts on one. A script in `InstallBox.astro` recognises phones and tablets; there the box begins with a way to take the page to a computer.
 
 **Motion.** Every scene is drawn in its final state, and begins somewhere else only when JavaScript runs and nobody asked for less motion. Animate
-`transform` and `opacity`, nothing else. A scene has `data-scene`, so it stands still off screen, and also after *Pause*. The gate opens with the
-scrolling, by a timeline in CSS; in a browser without it, it stays as it is.
+`transform` and `opacity`, nothing else. A scene has `data-scene`, so it stands still off screen, and also after *Pause*. While a layer moves, nothing may be painted
+anew: no `filter`, `mask`, `mix-blend-mode` or `backdrop-filter` there. That is why the sky of the first screen is a picture.
+
+**The first screen holds.** Its section is taller than its stage, which stays in place for up to 75 % of a window (45 % on a phone) while the gate opens and the panel comes forward. `stage.ts` only
+reads how far one has scrolled; wheel, touch and keys are never intercepted, and the page keeps its speed. Near the end the panel moves as fast as the page, so nothing jerks when the page goes on. Nothing holds with
+less motion asked for, without JavaScript, in a window lower than 560 px and on an upright tablet.
 
 **Rules.** Every claim needs a source in `README.md` or `docs/`, with the same limits. Numbers about resources come only from
 `benchmark.json`; the one exception stands in `benchmark.ts` with its source. Facts about other projects carry a link and the date they were checked, first in `docs/comparison.md`, then here.
 
 **New numbers.** Run the benchmark (`docs/benchmarks.md`) and replace `benchmark.json`.
+
+**Another sky.** `node scripts/night.mjs` draws `src/assets/night/` anew.
 
 **New screenshots.** `node scripts/shots.mjs` takes them from the demo, with Chrome, and makes the pictures of the README from them. Sizes and alternative texts are in the script.
 

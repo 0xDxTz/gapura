@@ -2,7 +2,7 @@
 /**
  * The panel itself: a screenshot of the demo that becomes the demo, in place, when
  * one clicks on it (lib/page.ts). On a smaller screen it is a link. A phone gets a
- * picture of its own; only one of the two is loaded.
+ * picture of its own; only one of the two is loaded. Hero.astro knows their shapes.
  */
 import { copy, type Lang } from '../i18n'
 import { at, demo } from '../data/site'
@@ -13,7 +13,7 @@ const path = '/servers/survival'
 const [wide, phone] = [shot('server', lang), shot('phone-server', lang)]
 ---
 
-<div class="stand" style={`--wide: ${wide.width / wide.height}; --phone: ${phone.width / phone.height}`}>
+<div class="stand">
   <span class="example">{t.example}</span>
   <div class="product" data-product={path} data-src={at('/demo/')} data-title={t.frame} data-size={wide.width}>
     <picture>
@@ -32,7 +32,7 @@ const [wide, phone] = [shot('server', lang), shot('phone-server', lang)]
   }
   .product {
     position: relative;
-    aspect-ratio: var(--wide);
+    aspect-ratio: var(--ratio);
     overflow: clip;
     border-radius: 14px;
     background: #0e1412;
@@ -87,10 +87,5 @@ const [wide, phone] = [shot('server', lang), shot('phone-server', lang)]
     font-weight: 600;
     line-height: 1.35;
     color: #c5cfc7;
-  }
-  @media (max-width: 699px) {
-    .product {
-      aspect-ratio: var(--phone);
-    }
   }
 </style>

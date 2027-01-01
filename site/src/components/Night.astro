@@ -1,12 +1,20 @@
 ---
 /**
  * The gate at night: the light is on the other side. It falls through the
- * opening on the stone. Further down the page the two halves move apart. Nothing
- * else here has an edge, or one would see it when they have left. It fills
- * the section it stands in, which says how far the gate is open (--open, from the
- * middle). scripts/night.mjs draws the same for the pictures.
+ * opening on the stone. Nothing else here has an edge, or one would see it when
+ * the two halves have left. It fills the stage it stands in, which says how far
+ * the gate is open (--open, from the middle). scripts/night.mjs draws the same
+ * for the pictures.
+ *
+ * The sky, with light, batik and a far gate, is one flat picture (scripts/night.mjs):
+ * as gradients, masks and blending it would be put together anew for every frame.
+ * What moves is a layer of its own, and moves by transform and opacity only.
  */
-import Gate from './Gate.svelte'
+import { HEIGHT, WIDTH, courses, outline } from '$web/frame/gate'
+import narrow from '../assets/night/narrow.webp?url'
+import wide from '../assets/night/wide.webp?url'
+/** A soft shadow around the stone without a filter: ever wider strokes, each of them faint. */
+const shadow = [[48, 0.015], [40, 0.03], [32, 0.04], [24, 0.055], [16, 0.06], [8, 0.07]]
 ---
 
 <svg class="paints" aria-hidden="true">
@@ -24,14 +32,23 @@ import Gate from './Gate.svelte'
   </defs>
 </svg>
 <div class="scene" aria-hidden="true">
-  <div class="far"><Gate part="walls" /></div>
-  <div class="light">
-    <div class="glow" />
-    <div class="cloth"><Gate part="cloth" /></div>
+  <div class="sky">
+    <picture>
+      <source media="(max-width: 759px)" srcset={narrow} />
+      <img src={wide} alt="" fetchpriority="high" />
+    </picture>
   </div>
-  <div class="shade" />
-  <div class="grain" />
-  <div class="near"><Gate part="walls" /></div>
+  <div class="dusk" data-dusk />
+  {(['left', 'right'] as const).map((side) => (
+    <div class:list={['stone', side]} data-stone={side}>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
+        {shadow.map(([width, opacity]) => <path class="shadow" d={outline} stroke-width={width} stroke-opacity={opacity} />)}
+        <path class="wall" d={outline} />
+        <path class="course" d={courses} />
+      </svg>
+    </div>
+  ))}
+  <div class="foot" />
 </div>
 
 <style>
@@ -48,117 +65,106 @@ import Gate from './Gate.svelte'
   .scene div {
     position: absolute;
   }
-  .near,
-  .far {
-    inset: var(--beam) 0 auto;
-    height: calc(100svh - var(--beam));
-    mask: linear-gradient(#000 80%, transparent);
+  .sky {
+    inset: 0;
+    overflow: clip;
+    background: #060a08;
+    will-change: transform;
   }
-  .scene :global(svg:is(.left, .right)) {
-    bottom: 0;
-    height: 100%;
+  /* The picture is three halves as wide as a window in which the gate stands open by 26.5vw. */
+  .sky img {
+    position: absolute;
+    top: 0;
+    left: calc(50% - var(--open) * 2.8302);
+    width: calc(var(--open) * 5.6604);
     max-width: none;
+    height: 100svh;
   }
-  .near :global(svg.right) {
+  .sky::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('../assets/night/grain.png');
+  }
+  /* The light goes down while the panel takes over the window. */
+  .dusk {
+    inset: 0;
+    background: #060a08;
+    opacity: 0;
+    will-change: opacity;
+  }
+
+  .stone {
+    top: var(--beam);
     left: calc(50% + var(--open));
+    height: calc(100svh - var(--beam));
+    aspect-ratio: 420 / 900;
+    will-change: transform;
   }
-  .near :global(svg.left) {
+  .stone.left {
+    left: auto;
     right: calc(50% + var(--open));
   }
-  .near :global(.wall) {
+  .stone svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .left svg {
+    transform: scaleX(-1);
+  }
+  .shadow {
+    fill: none;
+    stroke: #000;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .wall {
     fill: url(#stone);
     stroke: url(#edge);
     stroke-width: 1.6;
   }
-  .near :global(.course) {
+  .course {
     fill: url(#carved);
     stroke: url(#edge);
     stroke-width: 1.3;
   }
-  .near :global(svg) {
-    filter: drop-shadow(0 0 22px rgb(0 0 0 / 0.55));
+  /* The ground is dark, whatever stands on it. */
+  .foot {
+    inset: auto 0 0;
+    height: calc(100% - 82svh);
+    background: linear-gradient(transparent, #0e1412 18svh);
   }
-  /* A second gate behind it, which only the night air separates from the first. */
-  .far {
-    opacity: 0.5;
-  }
-  .far :global(svg.right) {
-    left: calc(50% + var(--open) + 15vw);
-  }
-  .far :global(svg.left) {
-    right: calc(50% + var(--open) + 15vw);
-  }
-  .far :global(path) {
-    fill: #0d1512;
-    stroke: #1b2822;
-  }
-  /* One light, behind the upper edge of the panel. It dims while the panel takes over the window. */
-  .light,
-  .glow {
-    inset: 0;
-  }
-  .glow {
-    background:
-      radial-gradient(calc(var(--open) * 1.15) 19svh at 50% 57svh, rgb(255 238 196 / 0.7), rgb(255 206 112 / 0.28) 46%, rgb(255 198 98 / 0.08) 76%, transparent),
-      radial-gradient(calc(var(--open) * 1.6) 46svh at 50% 63svh, rgb(255 190 84 / 0.62), rgb(232 166 62 / 0.33) 36%, rgb(218 152 50 / 0.1) 68%, transparent),
-      radial-gradient(calc(var(--open) * 2.7) 74svh at 50% 74svh, rgb(206 144 48 / 0.2), rgb(206 144 48 / 0.06) 56%, transparent),
-      linear-gradient(transparent 70svh, #0e1412);
-  }
-  .cloth {
-    inset: 0 0 auto;
-    height: 100svh;
-    mix-blend-mode: overlay;
-    opacity: 0.55;
-    mask: radial-gradient(calc(var(--open) * 1.5) 40svh at 50% 58svh, #000, transparent);
-  }
-  /* The words stand on dark ground: night sky, and no wall. */
-  .shade {
-    inset: 0 0 auto;
-    height: 100svh;
-    background: radial-gradient(calc(var(--open) * 1.3) 40svh at 50% 19svh, rgb(6 10 8 / 0.92), rgb(6 10 8 / 0.82) 40%, rgb(6 10 8 / 0.36) 74%, transparent);
-  }
-  /* Dark gradients show steps on most screens; a little noise hides them. */
-  .grain {
-    inset: 0;
-    opacity: 0.2;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .7 .16 0 0 0 -.05'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
+
   @media (max-width: 759px) {
-    .near {
+    .stone {
       height: 620px;
     }
-    .far {
-      display: none;
+    .foot {
+      height: calc(100% - 556px);
+      background: linear-gradient(transparent, #0e1412 124px);
     }
-    .glow {
-      background:
-        radial-gradient(62vw 120px at 50% 400px, rgb(255 238 196 / 0.62), rgb(255 206 112 / 0.2) 56%, transparent),
-        radial-gradient(96vw 330px at 50% 430px, rgb(255 190 84 / 0.6), rgb(226 158 52 / 0.26) 44%, transparent),
-        linear-gradient(transparent 560px, #0e1412);
-    }
-    .cloth {
+    .sky img {
+      left: 0;
+      width: 100%;
       height: 700px;
-      mask: radial-gradient(70vw 260px at 50% 430px, #000, transparent);
-    }
-    .shade {
-      height: 560px;
-      background: radial-gradient(74vw 230px at 50% 175px, rgb(6 10 8 / 0.9), rgb(6 10 8 / 0.74) 50%, transparent);
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .near :global(svg) {
+    .stone {
       --way: 1;
-      animation: open 1400ms var(--ease) both;
+      animation: open 1400ms var(--ease) backwards;
     }
-    .near :global(svg.left) {
+    .stone.left {
       --way: -1;
     }
-    .glow,
-    .cloth {
-      animation: dawn 1800ms var(--ease) backwards;
+    .sky {
+      animation: dawn 1400ms var(--ease) backwards;
     }
+    /* Where the stage does not hold the page (Hero.astro), the gate at least opens with the scrolling. */
     @supports (animation-timeline: scroll()) {
-      .near :global(svg) {
+      .stone {
         animation:
           open 1400ms var(--ease) backwards,
           part linear both;
@@ -166,19 +172,16 @@ import Gate from './Gate.svelte'
         animation-range: normal, 0 90svh;
         animation-composition: add;
       }
-      .light {
-        animation: dim linear both;
-        animation-timeline: scroll();
-        animation-range: 0 100svh;
+    }
+    @media (min-height: 560px) and ((min-aspect-ratio: 1/1) or (max-width: 699px)) {
+      :global(html.js) .stone {
+        animation: open 1400ms var(--ease) backwards;
       }
     }
   }
   @keyframes open {
     from {
       translate: calc(var(--way) * -0.55 * var(--open));
-    }
-    to {
-      translate: 0;
     }
   }
   @keyframes part {
@@ -187,11 +190,6 @@ import Gate from './Gate.svelte'
     }
     to {
       translate: calc(var(--way) * 15vw);
-    }
-  }
-  @keyframes dim {
-    to {
-      opacity: 0.4;
     }
   }
   @keyframes dawn {

@@ -1,39 +1,73 @@
 ---
-/** The first screen: words and panel stand in the opening of the gate, in the light. */
+/**
+ * The first screen: words and panel stand in the opening of the gate, in the light.
+ * It holds the page for a while: the section is taller than its stage, which
+ * stays in place while one scrolls. In that time the gate opens, the words leave
+ * upwards and the panel comes forward (lib/stage.ts). Scrolling itself is never
+ * touched. Nothing holds without JavaScript, with less motion asked for, in a very low
+ * window, and on an upright tablet, which the panel could not fill. That condition
+ * also stands in Night.astro and lib/stage.ts.
+ */
 import { copy, type Lang } from '../i18n'
 import { demo } from '../data/site'
+import { shot } from '../data/shots'
 import Icon from './Icon.astro'
 import Night from './Night.astro'
 import Product from './Product.astro'
 const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang).hero
+const [wide, phone] = [shot('server', lang), shot('phone-server', lang)]
 ---
 
-<section>
-  <Night />
-  <div class="words">
-    <h1>{t.title.map((x) => <><span>{x}</span>{' '}</>)}</h1>
-    <p class="say">{t.lead}</p>
-    <div class="actions">
-      <a class="button gold" href="#install">{t.install}<Icon name="right" size={18} /></a>
-      <a class="button" href={demo(lang)}>{t.demo}</a>
+<section data-hold style={`--wide: ${wide.width / wide.height}; --phone: ${phone.width / phone.height}`}>
+  <div class="stage" data-stage>
+    <Night />
+    <div class="words" data-words>
+      <h1>{t.title.map((x) => <><span>{x}</span>{' '}</>)}</h1>
+      <p class="say">{t.lead}</p>
+      <div class="actions">
+        <a class="button gold" href="#install">{t.install}<Icon name="right" size={18} /></a>
+        <a class="button" href={demo(lang)}>{t.demo}</a>
+      </div>
+      <small>{t.note}</small>
     </div>
-    <small>{t.note}</small>
+    <div class="view" data-view><Product lang={lang} /></div>
   </div>
-  <div class="view"><Product lang={lang} /></div>
 </section>
 
 <style>
   /* Dark in both themes: it is night. */
   section {
     --open: clamp(330px, 26.5vw, 500px);
+    --panel: min(100vw - 40px, clamp(700px, 81vw, 1540px));
+    --ratio: var(--wide);
+    --foot: clamp(56px, 6vw, 96px);
+    /* How much further one scrolls while the stage stands, how large the panel gets meanwhile, and how close it comes to the menu. */
+    --hold: min(75svh, 680px);
+    --grow: 1.16;
+    --gap: 16px;
+    color-scheme: dark;
+    color: var(--ink);
+  }
+  .stage {
     position: relative;
     isolation: isolate;
     overflow: clip;
-    padding-bottom: clamp(56px, 6vw, 96px);
-    background: #060a08;
-    color-scheme: dark;
-    color: var(--ink);
+    padding-bottom: var(--foot);
+  }
+  @media (min-height: 560px) and ((min-aspect-ratio: 1/1) or (max-width: 699px)) and (prefers-reduced-motion: no-preference) {
+    :global(html.js) section {
+      --stage: max(100svh, var(--beam) + var(--gap) + min(var(--panel) * var(--grow), 100vw - 16px) / var(--ratio) + var(--foot));
+      height: calc(var(--stage) + var(--hold));
+    }
+    :global(html.js) .stage {
+      position: sticky;
+      top: 0;
+      height: var(--stage);
+    }
+    :global(html.js) :is(.words, .view) {
+      will-change: transform;
+    }
   }
   .words {
     display: grid;
@@ -91,8 +125,9 @@ const t = copy(lang).hero
     color: #eef2ea;
   }
   .view {
-    width: min(100% - 2 * 20px, clamp(700px, 81vw, 1540px));
+    width: var(--panel);
     margin-inline: auto;
+    transform-origin: 50% 0;
   }
 
   /* A low window: closer together, and wide enough for the lead on two lines. */
@@ -114,6 +149,10 @@ const t = copy(lang).hero
   @media (max-width: 759px) {
     section {
       --open: 41vw;
+      --panel: min(100vw - 40px, 420px);
+      --hold: 45svh;
+      --grow: 1.06;
+      --gap: 10px;
     }
     .words {
       gap: 12px;
@@ -123,8 +162,11 @@ const t = copy(lang).hero
     h1 {
       font-size: min(8.9vw, 3rem);
     }
-    .view {
-      width: min(100% - 2 * 20px, 420px);
+  }
+  /* The other picture, see Product.astro. */
+  @media (max-width: 699px) {
+    section {
+      --ratio: var(--phone);
     }
   }
   @media (max-width: 480px) {

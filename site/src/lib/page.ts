@@ -1,6 +1,7 @@
 import './common'
 import './cloth'
 import './console'
+import { front } from './stage'
 
 /** The front page: what moves and when, and the panel that one can use in place. */
 
@@ -85,6 +86,6 @@ box.querySelector('a')!.addEventListener('click', (event) => {
   }).observe(box)
   box.append(frame)
   box.dataset.mine = ''
-  scrollTo({ top: box.getBoundingClientRect().top + scrollY - 92, behavior: calm.matches ? 'instant' : 'smooth' })
+  scrollTo({ top: front() ?? box.getBoundingClientRect().top + scrollY - 92, behavior: calm.matches ? 'instant' : 'smooth' })
   frame.focus({ preventScroll: true })
 })
