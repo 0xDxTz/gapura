@@ -4,7 +4,7 @@
 
 # Gapura
 
-**Server game untuk teman-temanmu, di komputer yang sudah kamu punya.**
+**Panel server game, dibangun ulang.**
 
 [![Rilis](https://img.shields.io/github/v/release/0xDxTz/gapura?color=dcb25a&label=rilis)](https://github.com/0xDxTz/gapura/releases)
 [![CI](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml)
@@ -15,31 +15,37 @@
 
 </div>
 
-Gapura adalah panel untuk server game. Pasang server dari browser, dan lihat kapan servernya sudah menyala. *Undang teman* menunjukkan cara masuk dari Wi-Fi yang sama atau
-dari tempat lain, dan apa yang masih perlu dicek. Temanmu juga bisa ikut mengurus servernya, sesuai izin yang kamu berikan.
+Gapura adalah panel server game lengkap dalam satu program, bukan tumpukan Docker, PHP, dan database. Jalankan Minecraft, Valheim, Terraria, dan game lain di VPS, server rumah, atau PC-mu, dengan konsol,
+berkas, cadangan, jadwal, dan izin tim di satu tempat. Pindah dari Pterodactyl atau Pelican? [Bawa pengguna, server, egg, dan berkasmu](docs/install.md#coming-from-pterodactyl-or-pelican).
 
 ![Daftar server di Gapura](docs/images/home-dark.png)
 
 > [!NOTE]
-> Gapura masih versi alfa. Pakai untuk server yang tidak apa-apa kalau hilang, dan simpan cadanganmu sendiri.
+> Gapura masih alfa, dan kodenya belum diaudit pihak luar. Simpan cadangan untuk data yang penting.
 > [Status proyek](docs/status.md) mencatat apa yang sudah dan belum teruji.
+
+## Yang membedakannya
+
+- **Satu program.** Panel, antarmuka web, database, dan node jadi satu, tanpa PHP, Redis, atau server database yang harus dirawat. Saat menganggur tanpa game yang berjalan, panel dan node memakai
+  [memori 30 MB](docs/benchmarks.md); Pterodactyl 282 MB, belum termasuk Docker (diukur dengan v0.1.0).
+- **Sandbox untuk setiap game, tanpa Docker dan tanpa root.** Di Linux, pemasangnya mengurung tiap game dengan bubblewrap, atau dengan systemd dan user id per server jika dipasang sebagai root.
+  [Image Docker](docs/install.md#docker-nas-unraid-casaos-and-mac) yang opsional tidak memisahkan game satu sama lain.
+- **Node tanpa port terbuka.** Setiap node menghubungi panel, jadi VPS, server rumah, dan PC bergabung dengan cara yang sama, juga di balik CGNAT. Pemain terhubung langsung ke gamenya.
+- **Linux, Windows, dan macOS.** Semua templat di Linux, Minecraft di dua lainnya. [Apa yang berjalan di mana](#apa-yang-berjalan-di-mana)
+- **Impor dari Pterodactyl dan Pelican.** Pengguna, server, berkas, dan sebagian besar egg, setelah rencana yang bisa kamu baca dulu.
 
 ## Fitur
 
-- **Ringan.** Panel, antarmuka web, dan databasenya jadi satu program. Tanpa Docker dan tanpa server database. Panel dan node v0.1.0 memakai [memori 30 MB](docs/benchmarks.md) saat menganggur, tanpa game yang berjalan; gamenya butuh memori sendiri.
-- **Berjalan sebagai pengguna biasa.** Di Linux, pemasangnya mengurung tiap game di sandbox sendiri, dan lebih kuat kalau dipasang sebagai root. [Image Docker](docs/install.md#docker-nas-unraid-casaos-and-mac) tidak memisahkan game satu sama lain.
-- **Undang teman.** Gapura menulis undangannya dan bisa meminta routermu membuka port. Undangan menunjukkan cara masuk, bukan memberi izin: server Minecraft baru menerima siapa pun yang
-  punya alamatnya, kecuali *Hanya pemain yang diundang* dinyalakan.
-- **Relay milikmu sendiri**, untuk rumah yang tidak bisa dijangkau dari internet, misalnya karena CGNAT. Kamu menjalankan sendiri [`gapura relay`](docs/relay.md) di mesin sewaan dengan alamat publik, yang mungkin
-  berbayar. Tidak untuk Minecraft: Bedrock Edition.
-- **Perlengkapan harian.** Konsol langsung, pengelola berkas dengan editor, SFTP, jadwal, cadangan di disk atau penyimpanan S3, serta database MySQL dan MariaDB.
+- **Pengelolaan harian.** Konsol langsung, pengelola berkas dengan editor, SFTP, jadwal, cadangan di node atau penyimpanan S3, serta basis data MySQL dan MariaDB.
+- **Tim.** Anggota dengan izin satuan, kuota, login dua langkah, catatan aktivitas, kunci API, dan webhook.
 - **Plugin dan mod** Minecraft: cari, pasang, dan perbarui dari Modrinth dan Hangar.
-- **Server bisa tidur.** Kalau fitur tidur dinyalakan, server Minecraft: Java Edition berhenti saat sepi. Pemain pertama membangunkannya, dan mungkin perlu mencoba masuk sekali lagi.
-- **Beberapa mesin.** Sambungkan komputer lain sebagai node. Node yang menghubungi panel, jadi tidak perlu domain atau port terbuka.
-- **Pembaruan tanpa gangguan.** Game tetap berjalan saat panel dimulai ulang atau diperbarui. Dengan image Docker, game berhenti lalu menyala lagi.
-- **Bisa dikelola bersama.** Anggota dengan izin satuan, kuota, login dua langkah, kunci API, catatan aktivitas, halaman status publik, dan webhook.
-
-Pindah dari Pterodactyl atau Pelican? [Impor](docs/install.md#coming-from-pterodactyl-or-pelican) pengguna, server, berkas, dan sebagian besar egg.
+- **Server yang bisa tidur.** Jika fitur tidur dinyalakan, server Minecraft: Java Edition berhenti saat tidak ada pemain. Pemain pertama membangunkannya, dan mungkin perlu mencoba lagi.
+- **Halaman status publik** untuk tiap server, lengkap dengan lencana untuk situs lain.
+- **Undangan.** Gapura menulis pesannya dan bisa meminta routermu membuka port. Undangan menunjukkan cara masuk, bukan memberi izin: server Minecraft baru menerima siapa pun yang punya alamatnya, kecuali
+  *Hanya pemain yang diundang* dinyalakan.
+- **Relay milikmu sendiri**, untuk mesin yang tidak bisa dijangkau dari internet. Kamu menjalankan sendiri [`gapura relay`](docs/relay.md) di mesin sewaan dengan alamat publik, yang mungkin berbayar. Tidak
+  untuk Minecraft: Bedrock Edition.
+- **Pembaruan.** Game tetap berjalan saat panel dimulai ulang atau diperbarui. Dengan image Docker, game berhenti lalu menyala lagi.
 
 ## Pemasangan
 
@@ -121,11 +127,10 @@ flowchart LR
 Pemain tersambung langsung ke gamenya. `gapura serve` menjalankan panel beserta node bawaannya, dan itu cukup untuk satu komputer. Dengan `gapura serve --no-local-node` dan
 `gapura node`, keduanya berjalan di mesin yang berbeda. [Arsitektur](docs/architecture.md)
 
-## Pilihan lain
+## Perbandingan
 
-Kalau kamu butuh yang sudah terbukti bertahun-tahun, lihat [MCSManager](https://mcsmanager.com), [Crafty Controller](https://craftycontrol.com), atau
-[PufferPanel](https://pufferpanel.com). Untuk usaha hosting dengan banyak pelanggan, [Pterodactyl](https://pterodactyl.io),
-[Pelican](https://pelican.dev), dan [Calagopus](https://calagopus.com) lebih cocok. Di [perbandingan](docs/comparison.md) tertulis di mana masing-masing lebih unggul.
+[Gapura di samping Pterodactyl, Pelican, Calagopus, PufferPanel, MCSManager, dan Crafty Controller](docs/comparison.md) (bahasa Inggris): apa yang dibutuhkan masing-masing, cara mengisolasi game, cara node
+terhubung, hasil pengukuran, dan apa yang belum ada di Gapura.
 
 ## Dokumentasi
 

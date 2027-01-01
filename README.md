@@ -4,7 +4,7 @@
 
 # Gapura
 
-**Game servers for your friends, on the computer you already have.**
+**The game server panel, rebuilt.**
 
 [![Release](https://img.shields.io/github/v/release/0xDxTz/gapura?color=dcb25a)](https://github.com/0xDxTz/gapura/releases)
 [![CI](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml)
@@ -15,31 +15,37 @@
 
 </div>
 
-Gapura is a panel for game servers. Install one from your browser, and see when it is up. *Invite friends* shows how to join from the same Wi-Fi or from
-somewhere else, and what may still need checking. Friends can also help to run the server, with exactly the permissions you give them.
+Gapura is a complete game server panel in one program instead of Docker, PHP and a database server. Run Minecraft, Valheim, Terraria and more on your VPS, home server or PC, with console,
+files, backups, schedules and team permissions in one place. Coming from Pterodactyl or Pelican? [Bring your users, servers, eggs and files](docs/install.md#coming-from-pterodactyl-or-pelican).
 
 ![The server list of Gapura](docs/images/home-dark.png)
 
 > [!NOTE]
-> Gapura is in alpha. Use it for servers you can afford to lose, and keep your own backups.
+> Gapura is in alpha, and its code has not been audited from outside yet. Keep backups of what matters.
 > [Project status](docs/status.md) lists what has been tested and what has not.
+
+## What is different
+
+- **One program.** Panel, web interface, database and node in one, with no PHP, Redis or database server to maintain. At rest, with no game running, panel and node took [30 MB of memory](docs/benchmarks.md);
+  Pterodactyl took 282 MB, without counting Docker (measured with v0.1.0).
+- **A sandbox for every game, without Docker and without root.** On Linux the installer locks each game in with bubblewrap, or with systemd and a user id per server when installed as root. The optional
+  [Docker image](docs/install.md#docker-nas-unraid-casaos-and-mac) does not isolate games from each other.
+- **Nodes without an open port.** Each node calls the panel, so a VPS, a home server and a PC join the same way, also behind carrier-grade NAT. Players connect to the game itself.
+- **Linux, Windows and macOS.** All templates on Linux, Minecraft on the other two. [What runs where](#what-runs-where)
+- **Import from Pterodactyl and Pelican.** Users, servers, files and most eggs, after a plan you can read first.
 
 ## Features
 
-- **Light.** One program with panel, web interface and database in it. No Docker, no database server. Panel and node of v0.1.0 took [30 MB of memory](docs/benchmarks.md) while idle, with no game running; games need their own on top.
-- **Runs as a normal user.** On Linux the installer locks each game into its own sandbox, more strongly when installed as root. The [Docker image](docs/install.md#docker-nas-unraid-casaos-and-mac) does not isolate games from each other.
-- **Invite friends.** Gapura writes the invitation and can ask your router to open the port. It tells how to join, but gives no permission by itself: a new Minecraft server lets in everybody who
-  has the address, unless *Only invited players* is on.
-- **A relay of your own**, for homes that cannot be reached from the internet. You run [`gapura relay`](docs/relay.md) yourself on a rented machine with a public address, which may cost money. Not for
-  Minecraft: Bedrock Edition.
-- **Daily tools.** Live console, file manager with editor, SFTP, schedules, backups on disk or in S3 storage, MySQL and MariaDB databases.
+- **Daily operation.** Live console, file manager with editor, SFTP, schedules, backups on the node or in S3 storage, MySQL and MariaDB databases.
+- **Teams.** Members with single permissions, quotas, two-factor sign-in, activity log, API keys and webhooks.
 - **Plugins and mods** for Minecraft, found, installed and updated from Modrinth and Hangar.
 - **Sleeping servers.** If sleeping is turned on, a Minecraft: Java Edition server stops when nobody plays. The first player wakes it, and may have to try again.
-- **Several machines.** Connect computers as nodes. They call the panel, so they need no domain and no open port.
-- **Updates without interruption.** Games keep running while the panel restarts or updates. With the Docker image they stop and start again.
-- **Made for sharing.** Members with single permissions, quotas, two-factor sign-in, API keys, activity log, public status pages, webhooks.
-
-Moving from Pterodactyl or Pelican? [Import](docs/install.md#coming-from-pterodactyl-or-pelican) users, servers, files and most eggs.
+- **Public status pages** for each server, with a badge for other websites.
+- **Invitations.** Gapura writes the message and can ask your router to open the port. It tells how to join, but gives no permission by itself: a new Minecraft server lets in everybody who
+  has the address, unless *Only invited players* is on.
+- **A relay of your own**, for machines that cannot be reached from the internet. You run [`gapura relay`](docs/relay.md) yourself on a rented machine with a public address, which may cost money. Not for
+  Minecraft: Bedrock Edition.
+- **Updates.** Games keep running while the panel restarts or updates. With the Docker image they stop and start again.
 
 ## Installation
 
@@ -120,11 +126,10 @@ flowchart LR
 Players connect to the games directly. `gapura serve` runs the panel with a node built in, which is all you need on one computer. With `gapura serve --no-local-node` and
 `gapura node` the two run on different machines. [Architecture](docs/architecture.md)
 
-## Alternatives
+## Comparison
 
-If you need years of proven use, look at [MCSManager](https://mcsmanager.com), [Crafty Controller](https://craftycontrol.com) or
-[PufferPanel](https://pufferpanel.com). For a hosting business with many customers, [Pterodactyl](https://pterodactyl.io),
-[Pelican](https://pelican.dev) and [Calagopus](https://calagopus.com) are the better fit. The [comparison](docs/comparison.md) shows where each of them is ahead.
+[Gapura beside Pterodactyl, Pelican, Calagopus, PufferPanel, MCSManager and Crafty Controller](docs/comparison.md): what each needs, how it isolates games, how nodes connect, what was measured, and
+what is not in Gapura yet.
 
 ## Documentation
 
