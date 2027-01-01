@@ -348,7 +348,8 @@ comes with Gapura, such as a template of the catalog and its settings. Errors of
 `port-in-use`, and to `other` when it does not know them; a new error worth telling apart needs a line in `reasons.go`. The same holds for what a node says, which may be broken or in
 the wrong hands. A test fills every field with a secret and looks for it in the text.
 
-The node notes how each run ended in `state.json` (`ended`), with the word for what the console said, so no console line has to travel for it. `gapura report` reads the same files
+The node notes in `state.json` how each run ended (`ended`), with the word for what the console said, and what the ports were like around the last start (`started`), so no
+console line has to travel for it. That a start waited for a port is a fact; the reason is not known and not claimed. The commit of a remote node is compared and never printed: a token could look just like it. `gapura report` reads the same files
 without `node.New` or `store.Open`, which lock, migrate and write. It takes the version of the database from the bytes of its first page, newest copy in the write-ahead log first.
 
 ## Security model
