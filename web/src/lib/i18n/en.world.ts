@@ -69,6 +69,7 @@ export const world = {
 
   'world.run.title': 'Bringing your world',
   'world.run.text': 'This goes on when you leave the page. The server can start when everything is there, not before.',
+  'world.run.settling': 'The panel was restarted. Asking the node how far it came',
   'world.run.waiting': 'Waiting: another world comes first',
   'world.run.checking': 'Checking the zip',
   'world.run.installing': 'Installing Minecraft',

@@ -38,6 +38,10 @@ export const tabs: TabsMessages = {
   'notice.sleeping.body':
     'Server tidak memakai memori sekarang dan bangun saat ada yang masuk. Percobaan masuk pertama bisa gagal selagi server memulai.',
   'notice.start.again': 'Setelah itu, jalankan lagi.',
+  'notice.world': 'Belum jelas apakah dunianya sudah sampai',
+  'notice.world.body': 'Server ini terkunci. Gapura pernah membawa dunia ke sini, dan setelah panel dipulihkan dari cadangan tidak tahu lagi apakah itu selesai. Periksa berkasnya: kalau folder “world” ada, kuncinya bisa dilepas.',
+  'notice.world.ask': 'Minta admin untuk melepas kuncinya.',
+  'notice.world.release': 'Lepas kuncinya',
   'notice.suspended': 'Server ini ditangguhkan',
   'notice.suspended.body': 'Admin menonaktifkannya. Berkas dan cadangan tetap ada, tetapi server tidak bisa mulai sampai dibuka lagi.',
   'notice.trying': 'Server sedang mencoba lagi.',

@@ -21,7 +21,9 @@ export const server: Record<string, string> = {
   'This world needs mods, and they cannot be brought over: %s. Without them, every block and item of theirs would be gone for good.': 'Dunia ini butuh mod, dan mod tidak bisa dibawa: {1}. Tanpa mod itu, semua blok dan barangnya akan hilang selamanya.',
   'The upload was interrupted. Nothing was kept of it; try again.': 'Unggahan terputus. Tidak ada yang disimpan; coba lagi.',
   'Your last world is still being brought over. Wait until that is done, or cancel it.': 'Dunia terakhirmu masih dibawa. Tunggu sampai selesai, atau batalkan.',
-  'The server of the last try is still being deleted. Try again in a few minutes.': 'Server dari percobaan terakhir masih dihapus. Coba lagi beberapa menit lagi.',
+  'What became of your last try is not settled yet, because its node has to answer first. Try again in a few minutes.': 'Nasib percobaan terakhirmu belum jelas karena node-nya harus menjawab dulu. Coba lagi beberapa menit lagi.',
+  'The panel was restarted while the world was brought over, and it cannot tell whether the server got it. The server was kept and is locked; an admin can look at its files and release it.': 'Panel dimulai ulang saat dunia dibawa, dan tidak tahu apakah server sudah menerimanya. Servernya disimpan dan terkunci; admin bisa memeriksa berkasnya lalu melepas kuncinya.',
+  'This account may not create servers any more, so the world was not brought over.': 'Akun ini tidak boleh membuat server lagi, jadi dunianya tidak dibawa.',
   'Upload the zip with your world first.': 'Unggah dulu zip berisi duniamu.',
   'Servers of this template cannot start with a world.': 'Server dari templat ini tidak bisa dimulai dengan dunia yang sudah ada.',
   'With this world the server needs at least %d MB.': 'Dengan dunia ini, server butuh paling sedikit {1} MB.',
@@ -40,5 +42,5 @@ export const server: Record<string, string> = {
   'Mojang knows no Minecraft %s.': 'Mojang tidak mengenal Minecraft {1}.',
   'The panel was restarted while the world was brought over. Nothing was left behind; try again.': 'Panel dimulai ulang saat dunia dibawa. Tidak ada yang tertinggal; coba lagi.',
   'Cancelled. Nothing was left behind.': 'Dibatalkan. Tidak ada yang tertinggal.',
-  'The node of this server is too old to take a world. Update it first.': 'Versi node server ini terlalu lama untuk menerima dunia. Perbarui dulu.',
+  'The node is too old to take a world. Update it first.': 'Versi node ini terlalu lama untuk menerima dunia. Perbarui dulu.',
 }

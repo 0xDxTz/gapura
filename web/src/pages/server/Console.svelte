@@ -12,6 +12,7 @@
   import { fmt, t } from '$lib/i18n'
   import { Form } from '$lib/form.svelte'
   import { useServer } from '$lib/live/server.svelte'
+  import { session } from '$lib/live/session.svelte'
   import { href, router } from '$lib/router/router.svelte'
   import { power } from '$lib/server/power'
   import { load, save } from '$lib/storage'
@@ -59,6 +60,7 @@
 
   // Reinstalling keeps the files, so trying again is always safe.
   const retry = new Form()
+  const release = new Form()
 </script>
 
 {#snippet toSettings()}<Button href={href('server.settings', { id: server.id })}>{t('notice.settings')}</Button>{/snippet}
@@ -72,7 +74,18 @@
 {/snippet}
 
 <div class="notices">
-  {#if live.phase === 'suspended'}
+  {#if live.phase === 'suspended' && live.info.world_wait === 'lost'}
+    <Notice icon={Ban} tone="warn" title={t('notice.world')}>
+      <p>{t('notice.world.body')}{#if !session.admin}{' '}{t('notice.world.ask')}{/if}</p>
+      <FormError message={release.message} />
+      {#snippet actions()}
+        {#if live.can('files.read')}<Button href={href('server.files', { id: server.id })}>{t('tab.files')}</Button>{/if}
+        {#if session.admin}
+          <Button variant="primary" busy={release.busy} onclick={release.submit(async () => server.set(await api.servers.update(server.id, { suspended: false })))}>{t('notice.world.release')}</Button>
+        {/if}
+      {/snippet}
+    </Notice>
+  {:else if live.phase === 'suspended'}
     <Notice icon={Ban} title={t('notice.suspended')}><p>{t('notice.suspended.body')}</p></Notice>
   {:else if live.phase === 'unknown'}
     <Notice icon={CloudOff} title={t('notice.unknown', { node: live.info.node_name })}>

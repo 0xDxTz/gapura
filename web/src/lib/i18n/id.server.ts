@@ -156,8 +156,9 @@ export const server: Record<string, string> = {
   'Use 3 to 40 lower-case letters, digits and dashes.': 'Pakai 3 sampai 40 huruf kecil, angka, dan tanda hubung.',
   'This address is reserved. Choose another one.': 'Alamat ini dicadangkan. Pilih yang lain.',
 
-  'This server is still getting its world. Wait until that is done, or delete it.':
-    'Server ini masih menerima dunianya. Tunggu sampai selesai, atau hapus servernya.',
+  'This server is still getting its world. Wait until that is done.': 'Server ini masih menerima dunianya. Tunggu sampai selesai.',
+  'This server is locked, because the panel does not know whether its world arrived. That happens after the panel was restored from a backup. An admin can look at its files and release it.':
+    'Server ini terkunci karena panel tidak tahu apakah dunianya sudah sampai. Itu terjadi setelah panel dipulihkan dari cadangan. Admin bisa memeriksa berkasnya lalu melepas kuncinya.',
 
   // keys and links
   'API keys cannot manage the account. Sign in to the panel for this.':

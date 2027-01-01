@@ -33,21 +33,21 @@ const node = (id: string, name: string, host: string, more: Partial<Node>): Node
 export const nodes: Node[] = [
   node('n-jkt', 'jakarta-1', 'play.gapura.example', {
     local: true,
-    info: { version: VERSION, system: 'linux', hostname: 'jkt1', os: 'Ubuntu 24.04', kernel: '6.8.0-90-generic', arch: 'amd64', cpu_model: 'AMD Ryzen 9 7950X', cpu_cores: 32, memory_mb: 65536, disk_mb: 1907348, driver: 'systemd-system', isolation: 'strong', warnings: [] },
+    info: { version: VERSION, system: 'linux', hostname: 'jkt1', os: 'Ubuntu 24.04', kernel: '6.8.0-90-generic', arch: 'amd64', cpu_model: 'AMD Ryzen 9 7950X', cpu_cores: 32, memory_mb: 65536, disk_mb: 1907348, driver: 'systemd-system', isolation: 'strong', worlds: true, warnings: [] },
     stats: { cpu_percent: 0, memory_used_mb: 0, disk_used_mb: 0, load1: 0, uptime_seconds: 3921000, at: ago(0) },
   }),
   node('n-home', 'living-room', '192.168.1.20', {
     open_ports: true, network: { local_ip: '192.168.1.20', router: { state: 'open', external_ip: '203.0.113.24', method: 'upnp' } },
     memory_mb: 12288,
     created_at: ago(40 * 1440),
-    info: { version: VERSION, system: 'linux', hostname: 'nuc', os: 'Fedora 43', kernel: '6.17.8', arch: 'amd64', cpu_model: 'Intel Core i5-1240P', cpu_cores: 16, memory_mb: 15820, disk_mb: 476837, driver: 'systemd-user', isolation: 'sandbox', warnings: [
+    info: { version: VERSION, system: 'linux', hostname: 'nuc', os: 'Fedora 43', kernel: '6.17.8', arch: 'amd64', cpu_model: 'Intel Core i5-1240P', cpu_cores: 16, memory_mb: 15820, disk_mb: 476837, driver: 'systemd-user', isolation: 'sandbox', worlds: true, warnings: [
       "CPU limits are not enforced because systemd does not delegate them to users here. To fix it run: sudo mkdir -p /etc/systemd/system/user@.service.d && printf '[Service]\\nDelegate=cpu memory pids\\n' | sudo tee /etc/systemd/system/user@.service.d/delegate.conf && sudo systemctl daemon-reload, then log in again.",
     ] },
     stats: { cpu_percent: 0, memory_used_mb: 0, disk_used_mb: 0, load1: 0, uptime_seconds: 1391000, at: ago(0) },
   }),
   node('n-sgp', 'singapore-1', 'sgp.gapura.example', {
     created_at: ago(82 * 1440),
-    info: { version: VERSION, system: 'linux', hostname: 'sgp1', os: 'Debian 13', kernel: '6.12.57', arch: 'amd64', cpu_model: 'Intel Xeon E-2388G', cpu_cores: 16, memory_mb: 65536, disk_mb: 953674, driver: 'systemd-system', isolation: 'strong', warnings: [] },
+    info: { version: VERSION, system: 'linux', hostname: 'sgp1', os: 'Debian 13', kernel: '6.12.57', arch: 'amd64', cpu_model: 'Intel Xeon E-2388G', cpu_cores: 16, memory_mb: 65536, disk_mb: 953674, driver: 'systemd-system', isolation: 'strong', worlds: true, warnings: [] },
     stats: { cpu_percent: 0, memory_used_mb: 0, disk_used_mb: 0, load1: 0, uptime_seconds: 8112000, at: ago(0) },
   }),
 ]

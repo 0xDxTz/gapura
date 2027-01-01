@@ -70,6 +70,7 @@ export const world: WorldMessages = {
 
   'world.run.title': 'Membawa duniamu',
   'world.run.text': 'Ini tetap berjalan saat kamu meninggalkan halaman. Server baru bisa dimulai setelah semuanya ada.',
+  'world.run.settling': 'Panel dimulai ulang. Menanyakan ke node sudah sejauh mana',
   'world.run.waiting': 'Menunggu: dunia lain didahulukan',
   'world.run.checking': 'Memeriksa zip',
   'world.run.installing': 'Memasang Minecraft',

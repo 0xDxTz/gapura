@@ -40,6 +40,10 @@ export const tabs = {
   'notice.sleeping.body':
     'It uses no memory now and wakes when somebody joins. The first attempt to join may time out while it starts.',
   'notice.start.again': 'Then start it again.',
+  'notice.world': 'It is not known whether the world arrived',
+  'notice.world.body': 'This server is locked. Gapura once brought a world to it, and after the panel was restored from a backup it cannot tell any more whether that was finished. Look at its files: when the folder “world” is there, it can be released.',
+  'notice.world.ask': 'Ask an admin to release it.',
+  'notice.world.release': 'Release it',
   'notice.suspended': 'This server is suspended',
   'notice.suspended.body': 'An admin turned it off. Files and backups are kept, but it cannot start until it is released.',
   'notice.trying': 'It is trying again now.',
