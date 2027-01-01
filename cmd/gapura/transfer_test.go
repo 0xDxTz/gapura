@@ -31,13 +31,6 @@ import (
 // These tests run the real commands as processes of their own: a panel and two
 // nodes that are killed, frozen and restarted.
 
-func TestMain(m *testing.M) {
-	if os.Getenv("GAPURA_TEST_RUN") != "" || (len(os.Args) > 1 && os.Args[1] == "shim") {
-		os.Exit(run(os.Args[1:]))
-	}
-	os.Exit(m.Run())
-}
-
 const panelAddr = "127.0.0.1:22000"
 
 type world struct {
