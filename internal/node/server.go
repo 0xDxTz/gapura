@@ -69,6 +69,7 @@ type saved struct {
 	// World is the last import whose world is completely in place, and Created
 	// when this node got the server. See nodeapi.WorldState.
 	World   string    `json:"world,omitempty"`
+	Ran     bool      `json:"ran,omitempty"` // its game was started on a node it came from
 	Created time.Time `json:"created,omitzero"`
 	// Written holds, by file, the settings behind the keys that people also
 	// change in the game (template.ConfigFile.Keep) as of the last start. Null

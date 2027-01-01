@@ -252,7 +252,7 @@ func TestWhitelistChangedInTheGameStays(t *testing.T) {
 	sp.Moving = true
 	h.must("PUT", "/v1/servers/"+id, sp)
 	inFile("turned off, and then moved", "false")
-	if err := h.n.MovedIn(id); err != nil { // what the other node does
+	if err := h.n.MovedIn(id, nodeapi.WorldState{}); err != nil { // what the other node does
 		t.Fatal(err)
 	}
 	inGame("true")

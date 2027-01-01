@@ -218,10 +218,15 @@ func TestStorageFailures(t *testing.T) {
 type movingEnv struct {
 	*env
 	arrived atomic.Bool
+	was     nodeapi.WorldState
 }
 
 func (e *movingEnv) MovingVolume(id string) (volume.Volume, error) { return e.env.Volume(id) }
-func (e *movingEnv) MovedIn(string) error                          { e.arrived.Store(true); return nil }
+func (e *movingEnv) MovedIn(_ string, was nodeapi.WorldState) error {
+	e.was = was
+	e.arrived.Store(true)
+	return nil
+}
 
 func newMovingEnv(t *testing.T) *movingEnv {
 	e := &movingEnv{env: newEnv(t)}
@@ -276,8 +281,11 @@ func TestMove(t *testing.T) {
 			t.Errorf("%s: %d %s", name, w.Code, w.Body)
 		}
 	}
-	if w := to.send("POST", "s1/restore?sha256="+res.SHA256, bytes.NewReader(archive)); w.Code != 204 || !to.arrived.Load() {
+	if w := to.send("POST", "s1/restore?sha256="+res.SHA256+"&world=%7B%22import%22:%22i%22,%22started%22:true%7D", bytes.NewReader(archive)); w.Code != 204 || !to.arrived.Load() {
 		t.Fatal(w.Code, w.Body)
+	}
+	if to.was != (nodeapi.WorldState{Import: "i", Started: true}) {
+		t.Errorf("what the other node knew became %+v", to.was)
 	}
 	if got := to.snapshot(); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)

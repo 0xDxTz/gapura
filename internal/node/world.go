@@ -10,7 +10,9 @@ import (
 )
 
 // hasRun tells whether the game was ever started. Called with s.mu held.
-func (s *server) hasRun() bool { return s.saved.Started != nil || s.saved.GameVersion != "" }
+func (s *server) hasRun() bool {
+	return s.saved.Started != nil || s.saved.Ran || s.saved.GameVersion != ""
+}
 
 func worldState(s *server, w http.ResponseWriter, _ *http.Request) error {
 	s.mu.Lock()

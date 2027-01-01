@@ -30,8 +30,9 @@ import (
 // volume.Volumes, which refuses a server that is moving.
 type Mover interface {
 	MovingVolume(id string) (volume.Volume, error)
-	// MovedIn is called when the files of a server have arrived.
-	MovedIn(id string) error
+	// MovedIn is called when the files of a server have arrived, with what the
+	// other node knew about it.
+	MovedIn(id string, was nodeapi.WorldState) error
 }
 
 func (s *Service) movingVolume(id string) (volume.Volume, error) {
@@ -416,6 +417,12 @@ func (s *Service) moveIn(w http.ResponseWriter, r *http.Request) error {
 	if !validSum(sum) {
 		return volume.Invalid("The checksum is missing.")
 	}
+	var was nodeapi.WorldState // stays empty when the panel or the other node is older
+	if v := r.URL.Query().Get("world"); v != "" {
+		if err := json.Unmarshal([]byte(v), &was); err != nil {
+			return volume.Invalid("What is known about the world is not valid.")
+		}
+	}
 	vol, err := s.movingVolume(id)
 	if err != nil {
 		return err
@@ -436,7 +443,7 @@ func (s *Service) moveIn(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if m, ok := s.v.(Mover); ok {
-		if err := m.MovedIn(id); err != nil {
+		if err := m.MovedIn(id, was); err != nil {
 			return err
 		}
 	}

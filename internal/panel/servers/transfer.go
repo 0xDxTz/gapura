@@ -378,6 +378,15 @@ func (s *Service) transfer(ctx context.Context, m *move) (kept, error) {
 		return out, err
 	}
 
+	// The new node cannot see what happened to the world of the server here.
+	know, err := worldOn(ctx, from, id)
+	if err != nil {
+		return out, err
+	}
+	world, err := json.Marshal(know)
+	if err != nil {
+		return out, err
+	}
 	archive := nodePath(id) + "/backups/" + nodeapi.MoveID
 	size, sum, err := s.pack(ctx, m, from, archive)
 	if err != nil {
@@ -414,7 +423,7 @@ func (s *Service) transfer(ctx context.Context, m *move) (kept, error) {
 			out.damaged = append(out.damaged, b.ID)
 		}
 	}
-	err = from.CopyTo(ctx, archive, to, "POST", nodePath(id)+"/restore?sha256="+url.QueryEscape(sum), archiveType, func(n int) {
+	err = from.CopyTo(ctx, archive, to, "POST", nodePath(id)+"/restore?sha256="+url.QueryEscape(sum)+"&world="+url.QueryEscape(string(world)), archiveType, func(n int) {
 		if copied(n); n == 0 {
 			s.progress(m, "unpacking", -1) //nolint:errcheck // checked again below
 		}

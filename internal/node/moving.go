@@ -9,6 +9,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/node/backup"
 	"github.com/0xDxTz/gapura/internal/node/files"
 	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 // A server that moves to another node (spec.Moving) stands still on both: it
@@ -136,8 +137,9 @@ func (n *Node) MovingVolume(id string) (volume.Volume, error) {
 	return s.volume(), nil
 }
 
-// MovedIn implements backup.Mover: what arrived was installed elsewhere.
-func (n *Node) MovedIn(id string) error {
+// MovedIn implements backup.Mover: what arrived was installed elsewhere, and
+// what the other node knew about its past is still true.
+func (n *Node) MovedIn(id string, was nodeapi.WorldState) error {
 	s, err := n.server(id)
 	if err != nil {
 		return err
@@ -145,6 +147,10 @@ func (n *Node) MovedIn(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.saved.Installed, s.saved.InstallError, s.saved.State, s.saved.Written = true, "", offline, nil
+	s.saved.World, s.saved.Ran = was.Import, was.Started
+	if was.KnownMS > 0 {
+		s.saved.Created = time.Now().UTC().Add(-time.Duration(was.KnownMS) * time.Millisecond)
+	}
 	s.disk.expire()
 	if err := s.save(); err != nil {
 		return err

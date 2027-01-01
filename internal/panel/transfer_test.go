@@ -66,6 +66,9 @@ func TestLateNewsOfAnEarlierTransfer(t *testing.T) {
 				a.emit(nodeapi.Event{Type: "backup", ServerID: r.PathValue("id"), Backup: &nodeapi.BackupResult{BackupID: nodeapi.MoveID, OK: true}})
 			})
 		},
+		"GET /v1/servers/{id}/world": func(w http.ResponseWriter, r *http.Request) {
+			json.NewEncoder(w).Encode(nodeapi.WorldState{Import: "imported", Started: true, KnownMS: 7})
+		},
 		"GET /v1/servers/{id}/backups/{bid}": func(w http.ResponseWriter, r *http.Request) {
 			if !packed.Load() {
 				w.WriteHeader(409)
@@ -79,6 +82,10 @@ func TestLateNewsOfAnEarlierTransfer(t *testing.T) {
 	to, _ := e.movingNode("b", map[string]http.HandlerFunc{
 		"POST /v1/servers/{id}/restore": func(w http.ResponseWriter, r *http.Request) {
 			b, _ := io.ReadAll(r.Body)
+			var was nodeapi.WorldState
+			if err := json.Unmarshal([]byte(r.URL.Query().Get("world")), &was); err != nil || was.Import != "imported" || !was.Started || was.KnownMS != 7 {
+				t.Errorf("the new node hears %+v (%v)", was, err)
+			}
 			got <- string(b) + r.URL.Query().Get("sha256")
 			w.WriteHeader(204)
 		},

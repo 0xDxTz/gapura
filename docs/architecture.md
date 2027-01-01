@@ -250,7 +250,7 @@ POST /v1/servers/{id}/world?import= body tar.gz of plain files → {}; unpacked 
      its folders is there already. Only nodes with `worlds` in their info
 GET  /v1/servers/{id}/world → WorldState, to ask after an interruption
 POST /v1/servers/{id}/restore RestoreFromURLRequest → 202 (ends with a restore event); with the archive of a moving
-     server as body (Content-Type application/zstd, ?sha256=) → 204 when it is unpacked and verified
+     server as body (Content-Type application/zstd, ?sha256=, ?world= the WorldState of the old node) → 204 when it is unpacked and verified
 GET  /v1/servers/{id}/allow-list → AllowList: whether a Minecraft server was last set to let in only listed players
 GET  /v1/servers/{id}/sftp?read_only=1  WebSocket, binary messages = SFTP byte stream
 ```

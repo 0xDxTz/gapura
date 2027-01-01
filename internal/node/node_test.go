@@ -1113,4 +1113,17 @@ func TestWorldOfAServer(t *testing.T) {
 	}
 	h.power(id, "kill")
 	h.waitState(id, offline)
+
+	// Another node is told what this one knew.
+	moved := newID("moved")
+	arriving := spec(moved, fakeGame)
+	arriving.Moving = true
+	h.must("PUT", "/v1/servers/"+moved, arriving)
+	if err := h.n.MovedIn(moved, nodeapi.WorldState{Import: "imported", Started: true, KnownMS: 60_000}); err != nil {
+		t.Fatal(err)
+	}
+	id = moved
+	if w := ask(); w.Import != "imported" || !w.Started || w.KnownMS < 60_000 || w.KnownMS > 120_000 {
+		t.Errorf("after the move: %+v", w)
+	}
 }
