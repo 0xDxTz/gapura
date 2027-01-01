@@ -10,12 +10,13 @@ Something wrong or out of date? Please open an issue.
 
 - **Games are locked in, no Docker required.** Each runs in a sandbox, also when Gapura runs as a normal user, as long as the machine allows it; the panel says when
   not. PufferPanel does something similar with `unshare` and recommends Docker for strong isolation, MCSManager needs Docker for it, and in Crafty we found none.
-- **Less to run and to update.** With nobody using it and no game running, Gapura used 30 MB of memory in one process,
-  Pterodactyl 282 MB and Pelican 342 MB in ten processes each, Calagopus 295 MB in 23, without counting Docker. On disk it was 22 MB against
-  1045, 755 and 900 MB. That is one kind of machine at rest, not under load. Without containers for the panel, all three take less disk
+- **Less to run and to update.** With nobody using it and no game running, Gapura 0.3.0 used 34 MB of memory in one process,
+  Pterodactyl 284 MB in twelve, Pelican 345 MB in ten and Calagopus 288 MB in 23, without counting Docker. On disk it was 23 MB against
+  1044, 755 and 900 MB. With one Minecraft server running and one person watching it, everything but the game took 47 MB against 508, 552 and 493 MB,
+  this time with Docker, and 0.09 % of one processor core against 4.0, 5.6 and 0.93 %. That is one person on one kind of machine, not heavy load. Without containers for the panel, all three take less disk
   space, and Pelican less memory.
-  [How we measured](benchmarks.md), with the scripts and every run. Gapura adds about 3.5 MB for the helper process of each server
-  (one laptop, December 2026); we have not measured what a server adds in the others.
+  [How we measured](benchmarks.md), with the scripts and every run. The helper process of that one server took 11 MB with Gapura,
+  more than half of it the program file it shares with the panel, and Docker's helpers took 10 to 12 MB with the others.
 - **No root, not even to install it**, once bubblewrap is there.
 - **Nodes without an open port.** A node dials out to the panel, so management needs no port forwarding. At home, in a data centre or both. Players reach the game through an open port, which Gapura can ask a home router for, or through a [relay](relay.md) you run.
 - **Servers that sleep.** A Minecraft: Java Edition server can stop when nobody plays and start when somebody joins. That first player is asked to come back
@@ -94,7 +95,7 @@ measure them, so they are not in [the benchmark](benchmarks.md).
 - **As many ready-made games** as in the egg collections, in MCSManager or PufferPanel. Most eggs can be [imported](templates.md#importing-pterodactyl-and-pelican-eggs).
 - **Schedules that start on events**, such as a crash or a line in the console, a history of edited files, and backups to other places than the node and S3. [Calagopus](https://calagopus.com/docs/panel/features/server/schedules) has [all](https://calagopus.com/docs/panel/features/server/files) [three](https://calagopus.com/docs/wings/advanced/backup-configurations).
 - **An audit from outside, and years of use.** Gapura is in alpha since December 2026. Remote backups, transfers and databases are new; [status](status.md) says how far each was tried.
-- **Measurements under load.** Calagopus publishes [its own](https://calagopus.com/docs/about/benchmarks). We have not checked them, and have not measured Gapura or anyone else under load.
+- **Measurements under heavy load.** We measured [one person with one server](benchmarks.md#in-use), not many of either. Calagopus publishes [its own](https://calagopus.com/docs/about/benchmarks) measurements under load; we have not checked them.
 
 ## Coming from Pterodactyl or Pelican
 

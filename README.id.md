@@ -27,7 +27,7 @@ rumah, atau PC-mu, tanpa memerlukan Docker, PHP, atau server database. Pindah da
 ## Yang membedakannya
 
 - **Satu program.** Panel, antarmuka web, database, dan node jadi satu, tanpa PHP, Redis, atau server database yang harus dirawat. Saat menganggur tanpa game yang berjalan, panel dan node memakai
-  [memori 30 MB](docs/benchmarks.md); Pterodactyl 282 MB, belum termasuk Docker (diukur dengan v0.1.0).
+  [memori 34 MB](docs/benchmarks.md); Pterodactyl 284 MB, belum termasuk Docker. Saat satu server Minecraft berjalan dan satu orang membuka konsolnya, semuanya di luar game memakai 47 MB, sedangkan Pterodactyl bersama Docker 508 MB (v0.3.0, Januari 2027).
 - **Sandbox untuk setiap game, tanpa memerlukan Docker atau root.** Di Linux, pemasangnya mengurung tiap game dengan bubblewrap, atau dengan systemd dan user id per server jika dipasang sebagai root.
   [Image Docker](docs/install.md#docker-nas-unraid-casaos-and-mac) yang opsional tidak memisahkan game satu sama lain.
 - **Node tanpa port terbuka.** Setiap node menghubungi panel, jadi VPS, server rumah, dan PC bergabung dengan cara yang sama, juga di balik CGNAT. Pemain terhubung langsung ke gamenya.

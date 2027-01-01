@@ -1,0 +1,1750 @@
+{
+  "contender": "gapura",
+  "date": "2027-01-01T17:32:35Z",
+  "machine": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "kernel": "7.0.0-1020-azure",
+    "runner_image": "20261129.29.1",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpus": 4,
+    "memory": 16759279616
+  },
+  "settings": {
+    "settle_s": 120,
+    "window_s": 180,
+    "every_s": 5,
+    "warmup_requests": 20
+  },
+  "product": {
+    "name": "Gapura",
+    "versions": {
+      "gapura": "Gapura v0.1.0 (4040b12)"
+    },
+    "setup": "System service from the release, installed by install.sh: panel, web interface, SQLite and node in one process",
+    "login": "http://10.1.0.44:8420/"
+  },
+  "disk": {
+    "added": 21671936,
+    "places": {
+      "/usr/local/bin/gapura": 21180416,
+      "/etc/gapura": 8192,
+      "/var/lib/gapura": 479232,
+      "/etc/systemd/system/gapura.service": 4096
+    },
+    "file_system_grew_by": 21700608
+  },
+  "page": {
+    "url": "http://10.1.0.44:8420/",
+    "status": 200,
+    "opened": "http://10.1.0.44:8420/ Gapura",
+    "has_password_field": true,
+    "browser": "Chrome/158.0.8127.88",
+    "bytes": 134750,
+    "requests": 34,
+    "from_other_hosts": 0,
+    "bytes_from_other_hosts": 0,
+    "list": [
+      {
+        "url": "http://10.1.0.44:8420/",
+        "type": "Document",
+        "status": 200,
+        "bytes": 1089,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/theme.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 928,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/index-DKx9P_mQ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 56368,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/index-yEPitHZC.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 6929,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/en-DnmgbF21.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 5665,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/api/bootstrap",
+        "type": "Fetch",
+        "status": 200,
+        "bytes": 453,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Home-CX0_rWWP.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 3739,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/plus-CLEoC_zJ.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 946,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/sliders-horizontal-BZjRwXz7.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 998,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/PageHeader-ClF6f0hW.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1246,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/chevron-left-CZucri0g.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 944,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/PageHeader-D4vIlo10.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 1094,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Rows-Bjd3uDap.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 987,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Rows-DOU7Z7q3.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 912,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Segmented-DKhnRxL9.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1359,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Segmented-mWB0SdKg.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 1134,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Select-CEkkKff6.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1265,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Select-iIJaXQkB.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 980,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Skeleton-U1Ay1ZWG.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1050,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Skeleton-DVYpurKB.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 855,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/cols-CSK2yBPK.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1903,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Sparkline-Bx147Usm.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1320,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Sparkline-UZVyHilp.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 886,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/cols-DxJ86gxP.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 1588,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/Home-B-ayEcdu.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 1321,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/favicon.svg",
+        "type": "Other",
+        "status": 200,
+        "bytes": 816,
+        "encoding": null,
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/SignIn-CZjA87vE.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 2008,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/PasswordInput-DIKqciBq.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1287,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/eye-off-0UIpH1TD.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1145,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/PasswordInput-FoIHZP16.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 907,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/GatePage-DiXNcG_f.js",
+        "type": "Script",
+        "status": 200,
+        "bytes": 1966,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/GatePage-Ct69DkYI.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 1394,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/SignIn-gPejJVEf.css",
+        "type": "Stylesheet",
+        "status": 200,
+        "bytes": 925,
+        "encoding": "gzip",
+        "finished": true
+      },
+      {
+        "url": "http://10.1.0.44:8420/assets/plus-jakarta-sans-latin-wght-normal-Bt7XTwU7.woff2",
+        "type": "Font",
+        "status": 200,
+        "bytes": 28343,
+        "encoding": null,
+        "finished": true
+      }
+    ]
+  },
+  "metrics": {
+    "memory_idle": 30986240,
+    "memory_docker": null,
+    "disk_added": 21671936,
+    "processes": 1,
+    "containers": 0,
+    "cpu_idle": 0.01,
+    "login_page_bytes": 134750,
+    "login_page_requests": 34
+  },
+  "check": {
+    "memory_mean": 30929892,
+    "memory_min": 30744576,
+    "memory_max": 31109120,
+    "memory_first_minute": 30986240,
+    "memory_last_minute": 30744576,
+    "swapped": 0,
+    "cgroup": {
+      "anon": 11972608,
+      "shmem": 0,
+      "file": 684032,
+      "file_mapped": 32768,
+      "kernel": 819200,
+      "current": 13475840
+    },
+    "available_fell_by": 17532928,
+    "docker_before": 0,
+    "cpu_docker": null,
+    "strays": 0
+  },
+  "samples": [
+    {
+      "t": 0,
+      "pss": 30920704,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15803748352
+    },
+    {
+      "t": 5,
+      "pss": 30932992,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15804063744
+    },
+    {
+      "t": 10,
+      "pss": 30932992,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15804182528
+    },
+    {
+      "t": 15,
+      "pss": 30957568,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15803846656
+    },
+    {
+      "t": 20,
+      "pss": 30986240,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15804104704
+    },
+    {
+      "t": 25,
+      "pss": 30986240,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15818805248
+    },
+    {
+      "t": 30,
+      "pss": 30986240,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15818076160
+    },
+    {
+      "t": 35,
+      "pss": 31002624,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15817293824
+    },
+    {
+      "t": 40,
+      "pss": 31014912,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15816978432
+    },
+    {
+      "t": 45,
+      "pss": 31019008,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15816273920
+    },
+    {
+      "t": 50,
+      "pss": 31035392,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15815958528
+    },
+    {
+      "t": 55,
+      "pss": 31039488,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15815454720
+    },
+    {
+      "t": 60,
+      "pss": 31039488,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15814782976
+    },
+    {
+      "t": 65,
+      "pss": 31055872,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15814189056
+    },
+    {
+      "t": 70,
+      "pss": 31059968,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15813926912
+    },
+    {
+      "t": 75,
+      "pss": 31068160,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15813898240
+    },
+    {
+      "t": 80,
+      "pss": 31068160,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15813685248
+    },
+    {
+      "t": 85,
+      "pss": 31068160,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15813652480
+    },
+    {
+      "t": 90,
+      "pss": 31068160,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15814168576
+    },
+    {
+      "t": 95,
+      "pss": 31068160,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15814172672
+    },
+    {
+      "t": 100,
+      "pss": 31084544,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15814443008
+    },
+    {
+      "t": 105,
+      "pss": 31088640,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15813984256
+    },
+    {
+      "t": 110,
+      "pss": 31109120,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15813951488
+    },
+    {
+      "t": 115,
+      "pss": 31109120,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15814463488
+    },
+    {
+      "t": 120,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15814463488
+    },
+    {
+      "t": 125,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15815258112
+    },
+    {
+      "t": 130,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15815270400
+    },
+    {
+      "t": 135,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15815069696
+    },
+    {
+      "t": 140,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15807979520
+    },
+    {
+      "t": 145,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15798657024
+    },
+    {
+      "t": 150,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15820464128
+    },
+    {
+      "t": 155,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15819669504
+    },
+    {
+      "t": 160,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15819108352
+    },
+    {
+      "t": 165,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15819812864
+    },
+    {
+      "t": 170,
+      "pss": 30744576,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15819628544
+    },
+    {
+      "t": 175,
+      "pss": 30756864,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15819857920
+    },
+    {
+      "t": 180,
+      "pss": 30756864,
+      "swap": 0,
+      "processes": 1,
+      "docker_pss": 0,
+      "available": 15819915264
+    }
+  ],
+  "processes": [
+    {
+      "group": "gapura.service",
+      "command": "/usr/local/bin/gapura serve",
+      "pss": 30756864,
+      "rss": 30765056
+    }
+  ],
+  "strays": [],
+  "use": {
+    "settings": {
+      "settle_s": 180,
+      "window_s": 300,
+      "every_s": 3
+    },
+    "session": {
+      "every_s": 5,
+      "counted_s": 300,
+      "page": "/servers/ID",
+      "page_requests": 60,
+      "api_requests": 60,
+      "failed": 0,
+      "page_ms": 1.0,
+      "api_ms": 1.6,
+      "page_bytes": 415,
+      "api_bytes": 7123,
+      "console_compressed": false,
+      "console_messages": 150,
+      "console_bytes": 26977,
+      "console_events": {
+        "stats": 150
+      },
+      "minecraft": "26.3-279-ver/26.3@feb0a53"
+    },
+    "metrics": {
+      "memory_use": 32677888,
+      "memory_use_helper": 9994240,
+      "memory_use_docker": null,
+      "cpu_use": 0.09,
+      "cpu_use_helper": 0,
+      "cpu_use_docker": null,
+      "memory_use_total": 42778624,
+      "cpu_use_total": 0.09,
+      "processes_use": 1,
+      "processes_use_helper": 1
+    },
+    "check": {
+      "memory_min": 32669696,
+      "memory_max": 32784384,
+      "memory_first_minute": 32669696,
+      "memory_last_minute": 32784384,
+      "swapped": 0,
+      "cgroup": {
+        "anon": 18927616,
+        "shmem": 0,
+        "file": 201375744,
+        "file_mapped": 28979200,
+        "kernel": 7311360,
+        "current": 228380672
+      },
+      "game": {
+        "group": "gapura-9v2649yeumtb.service",
+        "memory": 972085248,
+        "cpu": 1.09
+      },
+      "strays": 0
+    },
+    "samples": [
+      {
+        "t": 0,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14828855296,
+        "helper": 10571776,
+        "game": 962017280
+      },
+      {
+        "t": 3,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14829813760,
+        "helper": 10571776,
+        "game": 962017280
+      },
+      {
+        "t": 6,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14829568000,
+        "helper": 10571776,
+        "game": 962050048
+      },
+      {
+        "t": 9,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14829420544,
+        "helper": 10571776,
+        "game": 962066432
+      },
+      {
+        "t": 12,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14829342720,
+        "helper": 10571776,
+        "game": 962066432
+      },
+      {
+        "t": 15,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14828789760,
+        "helper": 10571776,
+        "game": 962066432
+      },
+      {
+        "t": 18,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14828789760,
+        "helper": 10571776,
+        "game": 962070528
+      },
+      {
+        "t": 21,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14828326912,
+        "helper": 10571776,
+        "game": 962070528
+      },
+      {
+        "t": 24,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14828560384,
+        "helper": 10571776,
+        "game": 962082816
+      },
+      {
+        "t": 27,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14826844160,
+        "helper": 10571776,
+        "game": 962086912
+      },
+      {
+        "t": 30,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14826692608,
+        "helper": 10571776,
+        "game": 962086912
+      },
+      {
+        "t": 33,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14826762240,
+        "helper": 10571776,
+        "game": 962086912
+      },
+      {
+        "t": 36,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14825889792,
+        "helper": 10571776,
+        "game": 962086912
+      },
+      {
+        "t": 39,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14824808448,
+        "helper": 10571776,
+        "game": 962148352
+      },
+      {
+        "t": 42,
+        "pss": 32669696,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14825246720,
+        "helper": 10571776,
+        "game": 962148352
+      },
+      {
+        "t": 45,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14824984576,
+        "helper": 10571776,
+        "game": 962152448
+      },
+      {
+        "t": 48,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14824792064,
+        "helper": 10571776,
+        "game": 962172928
+      },
+      {
+        "t": 51,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14823825408,
+        "helper": 10571776,
+        "game": 962181120
+      },
+      {
+        "t": 54,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14823698432,
+        "helper": 10571776,
+        "game": 962181120
+      },
+      {
+        "t": 57,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14819639296,
+        "helper": 10571776,
+        "game": 965986304
+      },
+      {
+        "t": 60,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14818910208,
+        "helper": 10633216,
+        "game": 966006784
+      },
+      {
+        "t": 63,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14818648064,
+        "helper": 10633216,
+        "game": 966019072
+      },
+      {
+        "t": 66,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14818119680,
+        "helper": 10633216,
+        "game": 966019072
+      },
+      {
+        "t": 69,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14817878016,
+        "helper": 10633216,
+        "game": 966019072
+      },
+      {
+        "t": 72,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14817828864,
+        "helper": 10633216,
+        "game": 966076416
+      },
+      {
+        "t": 75,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14818766848,
+        "helper": 10633216,
+        "game": 966076416
+      },
+      {
+        "t": 78,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14818697216,
+        "helper": 10633216,
+        "game": 966080512
+      },
+      {
+        "t": 81,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14818775040,
+        "helper": 10633216,
+        "game": 969570304
+      },
+      {
+        "t": 84,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14818480128,
+        "helper": 10633216,
+        "game": 969574400
+      },
+      {
+        "t": 87,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14816944128,
+        "helper": 10633216,
+        "game": 969590784
+      },
+      {
+        "t": 90,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14817439744,
+        "helper": 10633216,
+        "game": 969611264
+      },
+      {
+        "t": 93,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14816911360,
+        "helper": 10633216,
+        "game": 969644032
+      },
+      {
+        "t": 96,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14817259520,
+        "helper": 10633216,
+        "game": 969652224
+      },
+      {
+        "t": 99,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14816825344,
+        "helper": 10633216,
+        "game": 969656320
+      },
+      {
+        "t": 102,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14816608256,
+        "helper": 10633216,
+        "game": 969693184
+      },
+      {
+        "t": 105,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14815846400,
+        "helper": 10633216,
+        "game": 969721856
+      },
+      {
+        "t": 108,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14816178176,
+        "helper": 10633216,
+        "game": 969721856
+      },
+      {
+        "t": 111,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14815907840,
+        "helper": 10633216,
+        "game": 969754624
+      },
+      {
+        "t": 114,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14815285248,
+        "helper": 10633216,
+        "game": 969754624
+      },
+      {
+        "t": 117,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14813589504,
+        "helper": 10633216,
+        "game": 971933696
+      },
+      {
+        "t": 120,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14813298688,
+        "helper": 9994240,
+        "game": 971974656
+      },
+      {
+        "t": 123,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14813638656,
+        "helper": 9994240,
+        "game": 972007424
+      },
+      {
+        "t": 126,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14813782016,
+        "helper": 9994240,
+        "game": 972007424
+      },
+      {
+        "t": 129,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14814269440,
+        "helper": 9994240,
+        "game": 972007424
+      },
+      {
+        "t": 132,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14814887936,
+        "helper": 9994240,
+        "game": 972007424
+      },
+      {
+        "t": 135,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14814244864,
+        "helper": 9994240,
+        "game": 972064768
+      },
+      {
+        "t": 138,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14814740480,
+        "helper": 9994240,
+        "game": 972064768
+      },
+      {
+        "t": 141,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14814511104,
+        "helper": 9994240,
+        "game": 972072960
+      },
+      {
+        "t": 144,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14814810112,
+        "helper": 9994240,
+        "game": 972077056
+      },
+      {
+        "t": 147,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14813966336,
+        "helper": 9994240,
+        "game": 972085248
+      },
+      {
+        "t": 150,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14814228480,
+        "helper": 9994240,
+        "game": 972085248
+      },
+      {
+        "t": 153,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14813712384,
+        "helper": 9994240,
+        "game": 972109824
+      },
+      {
+        "t": 156,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14813634560,
+        "helper": 9994240,
+        "game": 972109824
+      },
+      {
+        "t": 159,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14813712384,
+        "helper": 9994240,
+        "game": 972109824
+      },
+      {
+        "t": 162,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14813614080,
+        "helper": 9994240,
+        "game": 972118016
+      },
+      {
+        "t": 165,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14813208576,
+        "helper": 9994240,
+        "game": 972118016
+      },
+      {
+        "t": 168,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14812340224,
+        "helper": 9994240,
+        "game": 972134400
+      },
+      {
+        "t": 171,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14812561408,
+        "helper": 9994240,
+        "game": 972142592
+      },
+      {
+        "t": 174,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14812340224,
+        "helper": 9994240,
+        "game": 972150784
+      },
+      {
+        "t": 177,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14810062848,
+        "helper": 9994240,
+        "game": 974260224
+      },
+      {
+        "t": 180,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14809456640,
+        "helper": 9994240,
+        "game": 974260224
+      },
+      {
+        "t": 183,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807429120,
+        "helper": 9994240,
+        "game": 974288896
+      },
+      {
+        "t": 186,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807904256,
+        "helper": 9994240,
+        "game": 974288896
+      },
+      {
+        "t": 189,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807015424,
+        "helper": 9994240,
+        "game": 974288896
+      },
+      {
+        "t": 192,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807650304,
+        "helper": 9994240,
+        "game": 974301184
+      },
+      {
+        "t": 195,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807388160,
+        "helper": 9994240,
+        "game": 974309376
+      },
+      {
+        "t": 198,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807388160,
+        "helper": 9994240,
+        "game": 974342144
+      },
+      {
+        "t": 201,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14806945792,
+        "helper": 9994240,
+        "game": 974358528
+      },
+      {
+        "t": 204,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807052288,
+        "helper": 9994240,
+        "game": 974358528
+      },
+      {
+        "t": 207,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807089152,
+        "helper": 9994240,
+        "game": 974358528
+      },
+      {
+        "t": 210,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14806917120,
+        "helper": 9994240,
+        "game": 974358528
+      },
+      {
+        "t": 213,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807633920,
+        "helper": 9994240,
+        "game": 974358528
+      },
+      {
+        "t": 216,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807093248,
+        "helper": 9994240,
+        "game": 974403584
+      },
+      {
+        "t": 219,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807736320,
+        "helper": 9994240,
+        "game": 974403584
+      },
+      {
+        "t": 222,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807625728,
+        "helper": 9994240,
+        "game": 974407680
+      },
+      {
+        "t": 225,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807576576,
+        "helper": 9994240,
+        "game": 974419968
+      },
+      {
+        "t": 228,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807584768,
+        "helper": 9994240,
+        "game": 974419968
+      },
+      {
+        "t": 231,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807855104,
+        "helper": 9994240,
+        "game": 974432256
+      },
+      {
+        "t": 234,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807687168,
+        "helper": 9994240,
+        "game": 974432256
+      },
+      {
+        "t": 237,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807744512,
+        "helper": 9994240,
+        "game": 974432256
+      },
+      {
+        "t": 240,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807605248,
+        "helper": 9994240,
+        "game": 974432256
+      },
+      {
+        "t": 243,
+        "pss": 32677888,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807228416,
+        "helper": 9994240,
+        "game": 974440448
+      },
+      {
+        "t": 246,
+        "pss": 32681984,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14805991424,
+        "helper": 9994240,
+        "game": 974440448
+      },
+      {
+        "t": 249,
+        "pss": 32686080,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14806855680,
+        "helper": 9994240,
+        "game": 974460928
+      },
+      {
+        "t": 252,
+        "pss": 32739328,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14807019520,
+        "helper": 9994240,
+        "game": 974465024
+      },
+      {
+        "t": 255,
+        "pss": 32739328,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14808215552,
+        "helper": 9994240,
+        "game": 974465024
+      },
+      {
+        "t": 258,
+        "pss": 32739328,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14808227840,
+        "helper": 9994240,
+        "game": 974465024
+      },
+      {
+        "t": 261,
+        "pss": 32739328,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14809133056,
+        "helper": 9994240,
+        "game": 974465024
+      },
+      {
+        "t": 264,
+        "pss": 32743424,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14809378816,
+        "helper": 9994240,
+        "game": 974485504
+      },
+      {
+        "t": 267,
+        "pss": 32776192,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14810566656,
+        "helper": 9994240,
+        "game": 974485504
+      },
+      {
+        "t": 270,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14810595328,
+        "helper": 9994240,
+        "game": 974485504
+      },
+      {
+        "t": 273,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14810746880,
+        "helper": 9994240,
+        "game": 974485504
+      },
+      {
+        "t": 276,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14810624000,
+        "helper": 9994240,
+        "game": 974485504
+      },
+      {
+        "t": 279,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14810472448,
+        "helper": 9994240,
+        "game": 974489600
+      },
+      {
+        "t": 282,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14810275840,
+        "helper": 9994240,
+        "game": 974489600
+      },
+      {
+        "t": 285,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14810537984,
+        "helper": 9994240,
+        "game": 974489600
+      },
+      {
+        "t": 288,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14809628672,
+        "helper": 9994240,
+        "game": 974489600
+      },
+      {
+        "t": 291,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14809247744,
+        "helper": 9994240,
+        "game": 974489600
+      },
+      {
+        "t": 294,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14809550848,
+        "helper": 9994240,
+        "game": 974497792
+      },
+      {
+        "t": 297,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14809161728,
+        "helper": 9994240,
+        "game": 974575616
+      },
+      {
+        "t": 300,
+        "pss": 32784384,
+        "swap": 0,
+        "processes": 1,
+        "docker_pss": 0,
+        "available": 14808391680,
+        "helper": 9994240,
+        "game": 974575616
+      }
+    ],
+    "processes": [
+      {
+        "group": "gapura.service",
+        "command": "/usr/local/bin/gapura serve",
+        "pss": 32784384,
+        "rss": 38883328
+      },
+      {
+        "group": "gapura-9v2649yeumtb.service",
+        "command": "/usr/local/bin/gapura shim /var/lib/gapura/node/run/9v2649yeumtb",
+        "pss": 9994240,
+        "rss": 16093184
+      },
+      {
+        "group": "gapura-9v2649yeumtb.service",
+        "command": "java -Xms256M -Xmx1587M -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+DisableExplicitGC -Dtermi",
+        "pss": 974573568,
+        "rss": 978874368
+      }
+    ],
+    "strays": []
+  }
+}
