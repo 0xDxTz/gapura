@@ -544,6 +544,7 @@ type details struct {
 	Suspended                bool
 	Busy                     string
 	Variables                map[string]string
+	UnknownVersion           string `json:"unknown_version"`
 	Limits                   struct {
 		Memory int `json:"memory_mb"`
 		Disk   int `json:"disk_mb"`
@@ -739,6 +740,13 @@ func TestMoveIn(t *testing.T) {
 					here[s] = &server{p: p, ID: moved.ServerID}
 				}
 			}
+			if said := strings.Contains(strings.Join(moved.Warnings, "\n"), "It has Minecraft "+beforeMove); said != (moved.Name == "Veteran") {
+				t.Errorf("%s: a word about its version: %v", moved.Name, said)
+			}
+		}
+		// What follows is checked for those that are here.
+		if len(here) != 3 {
+			t.Fatalf("%d of 3 servers are here", len(here))
 		}
 	})
 
@@ -751,6 +759,9 @@ func TestMoveIn(t *testing.T) {
 	})
 
 	together(t, "every file, byte for byte", o, p, func(t testing.TB) {
+		if len(here) != 3 {
+			t.Errorf("only of %d servers", len(here))
+		}
 		for s := range here {
 			was := before[s]
 			s.compare(t, was, snapshot(t, here[s].volume()))
@@ -758,6 +769,9 @@ func TestMoveIn(t *testing.T) {
 	})
 
 	together(t, "people, limits, settings and ports", o, p, func(t testing.TB) {
+		if len(here) != 3 {
+			t.Errorf("only of %d servers", len(here))
+		}
 		var users []struct{ Username, Email, Role string }
 		p.api("GET", "/users", nil, &users)
 		for _, name := range []string{"ada", "bob"} {
@@ -779,7 +793,11 @@ func TestMoveIn(t *testing.T) {
 			if d.Ports[0].Port != s.port {
 				t.Errorf("%s has the ports %+v, not %d", d.Name, d.Ports, s.port)
 			}
-			want := map[string]string{"VERSION": s.env["MINECRAFT_VERSION"].(string), "JAVA_VERSION": s.java, "EULA": "true", "MOTD": "Old home of " + s.version,
+			if d.UnknownVersion != "" {
+				t.Errorf("nobody knows the version of %s", d.Name)
+			}
+			// Not what the old panel says, which is "latest" for one of them.
+			want := map[string]string{"VERSION": s.version, "JAVA_VERSION": s.java, "EULA": "true", "MOTD": "Old home of " + s.version,
 				"MAX_PLAYERS": "33", "DIFFICULTY": "hard", "GAMEMODE": "survival", "ONLINE_MODE": "false", "WHITELIST": "true"}
 			if s == tuned {
 				want = map[string]string{"MINECRAFT_VERSION": s.version, "JAVA_VERSION": s.java, "SERVER_JARFILE": "server.jar", "BUILD_NUMBER": "latest"}
@@ -840,7 +858,8 @@ func TestMoveIn(t *testing.T) {
 
 	for _, s := range []*oldServer{home, veteran, tuned} {
 		if here[s] == nil {
-			continue // said above
+			t.Errorf("nobody can play here on %s (%d)", s.version, s.port)
+			continue
 		}
 		together(t, fmt.Sprintf("Ada and Bob play here on %s (%d)", s.version, s.port), o, p, func(t testing.TB) {
 			h := here[s]
@@ -869,9 +888,29 @@ func TestMoveIn(t *testing.T) {
 		})
 	}
 
-	if here[home] == nil {
+	if here[home] == nil || here[veteran] == nil {
 		return
 	}
+	// The old panel says "latest", which would convert the world by now.
+	together(t, "installed again, Veteran stays what it is", o, p, func(t testing.TB) {
+		h := here[veteran]
+		was := snapshot(t, h.volume())
+		if b, err := os.ReadFile(h.volume(".game-version")); err != nil || strings.TrimSpace(string(b)) != veteran.version {
+			t.Errorf(".game-version says %q, %v", b, err)
+		}
+		p.api("POST", "/servers/"+h.ID+"/reinstall", object{"wipe": false}, nil)
+		h.reach("offline", 5*time.Minute)
+		for _, d := range differences(was, snapshot(t, h.volume())) {
+			if !strings.HasPrefix(d, "server.jar was ") && !strings.HasPrefix(d, ".game-version was ") {
+				t.Errorf("the installation changed more than the program: %s", d)
+			}
+		}
+		if d := h.details(); d.Variables["VERSION"] != veteran.version {
+			t.Errorf("it is set to %s", d.Variables["VERSION"])
+		}
+		h.again(t, veteran.version)
+		h.shutDown()
+	})
 	together(t, "a backup brings it all back", o, p, func(t testing.TB) {
 		h := here[home]
 		saved := snapshot(t, h.volume())
