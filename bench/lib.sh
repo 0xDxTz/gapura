@@ -5,9 +5,11 @@ set -euo pipefail
 
 # The address the documentation of both others tells you to take.
 ip=$(hostname -I | awk '{print $1}')
-# Lives as long as this machine and is not written down anywhere.
-# shellcheck disable=SC2034 # used by the scripts that read this file
+# Lives as long as this machine, and outside of STATE because that may be kept
+# to look for a mistake. bench/use.py signs in with it.
 password="Bench-$(openssl rand -hex 12)-9A"
+install -m 600 /dev/null /run/gapura-bench-password
+printf %s "$password" >/run/gapura-bench-password
 
 die() {
 	echo "$*" >&2
