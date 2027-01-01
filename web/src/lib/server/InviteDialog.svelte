@@ -11,7 +11,7 @@
   import { events } from '$lib/live/events.svelte'
   import type { OpenServer } from '$lib/live/server.svelte'
   import { session } from '$lib/live/session.svelte'
-  import { router } from '$lib/router/router.svelte'
+  import { href } from '$lib/router/router.svelte'
   import { power } from '$lib/server/power'
   import Button from '$ui/Button.svelte'
   import Copy from '$ui/Copy.svelte'
@@ -27,7 +27,8 @@
   import InviteSteps from './InviteSteps.svelte'
   import JoinChecks from './JoinChecks.svelte'
   import JoinHow from './JoinHow.svelte'
-  import { addresses, bedrockVersion, guideFor, parts, troubleOf, type Facts, type Place } from './joining'
+  import { addresses, bedrockVersion, guideFor, parts, portIsGuess, PUBLIC_ADDRESS, troubleOf, type Facts, type Place } from './joining'
+  import WhoJoins from './WhoJoins.svelte'
 
   /** How to join, what to send to friends, and an honest answer to whether they can connect. */
   let { server, onclose }: { server: OpenServer; onclose: () => void } = $props()
@@ -39,12 +40,6 @@
   let copied = $state(false)
   const admin = $derived(session.admin)
 
-  // Some steps lead to a setting, and the dialog must not stand in front of it.
-  const where = $derived(`${router.view.name}?${router.query}`)
-  const opened = untrack(() => where)
-  $effect(() => {
-    if (where !== opened) onclose()
-  })
   const guide = $derived(guideFor(invite?.game ?? ''))
   const known = $derived(invite ? addresses(invite) : {})
   /** Those at home first while nobody else could join anyway. */
@@ -52,7 +47,10 @@
   const place = $derived<Place>(!invite || !known.home ? 'away' : (chosen ?? (known.away ? 'away' : 'home')))
   const address = $derived(known[place] ?? '')
   const typed = $derived(guide.apart && address ? parts(address) : null)
-  const message = $derived(invite && address ? invitation(tongue, live.info.name, { ...invite, address }, place) : '')
+  /** What the game itself says; anything else is not known. */
+  const list = $derived(invite?.allow_list === 'on' || invite?.allow_list === 'off' ? invite.allow_list : null)
+  const sleeps = $derived(!!server.detail?.sleep_supported && server.detail.sleep_minutes > 0)
+  const message = $derived(invite && address ? invitation(tongue, live.info.name, { ...invite, address }, place, { listed: list === 'on', sleeps }) : '')
 
   const facts = $derived.by((): Facts => {
     const settings = server.detail?.variables ?? {}
@@ -63,7 +61,7 @@
       up: invite!.up,
       answers: players ? true : server.silent ? false : undefined,
       trouble: troubleOf(invite!),
-      invitedOnly: [settings.WHITELIST, settings.ALLOWLIST].includes('true'),
+      invitedOnly: list ? list === 'on' : [settings.WHITELIST, settings.ALLOWLIST].includes('true'),
     }
   })
 
@@ -79,6 +77,9 @@
       error = e
     }
   }
+
+  /** After a step of the list. Settings may have changed, too. */
+  const changed = async () => void (await Promise.all([load(), server.reload()]))
 
   // The panel may be able to look from outside. It costs a moment, so the answer comes in two steps.
   const checking = new Form()
@@ -103,7 +104,7 @@
   const relaying = new Form()
   const leave = relaying.submit(async () => {
     await api.servers.update(server.id, { relay: false })
-    await load()
+    await changed()
   })
 
   let timer: ReturnType<typeof setTimeout>
@@ -172,11 +173,12 @@
             <p>{t(`invite.problem.${invite.problem}` as 'invite.problem.lan')}</p>
           </Notice>
         {:else}
-          <Notice icon={CircleHelp} title={t(checking.busy ? 'invite.checking' : invite.problem === 'searching' ? 'invite.searching' : invite.problem === 'relay_connecting' ? 'invite.connecting' : invite.problem === 'public_ip_restart' ? 'notice.restart' : 'invite.unverified')}>
+          <Notice icon={CircleHelp} title={t(checking.busy ? 'invite.checking' : invite.problem === 'searching' ? 'invite.searching' : invite.problem === 'relay_connecting' ? 'invite.connecting' : invite.problem === 'public_ip_restart' ? 'notice.restart' : invite.way === 'custom' ? 'invite.custom' : 'invite.unverified')}>
             <p>
               {#if invite.problem === 'searching'}{t('invite.problem.searching')}
               {:else if invite.problem === 'relay_connecting'}{t('invite.problem.relay_connecting')}
               {:else if invite.problem === 'public_ip_restart'}{t('invite.problem.public_ip_restart')}
+              {:else if invite.way === 'custom'}{t(invite.problem ? (`invite.problem.${invite.problem}` as 'invite.problem.custom_game') : 'invite.custom.text')}
               {:else if invite.way === 'router'}{t('invite.unverified.router')}
               {:else}{t('invite.unverified.text')}{/if}
             </p>
@@ -185,13 +187,25 @@
         {#if checking.message}<div class="failed"><FormError message={checking.message} /></div>{/if}
       </div>
 
+      <!-- Before the steps, so that nobody copies the message without having seen it. -->
+      {#if list && address}<WhoJoins {server} guide={guide.id} {list} />{/if}
+
       {#if place === 'away'}
         {#if invite.reach !== 'proven' && invite.steps.length}
-          <InviteSteps {invite} {admin} server={live} onchange={load} />
+          <InviteSteps {invite} {admin} server={live} onchange={changed} />
         {/if}
         {#if !address}<p class="note">{t('join.away.none')}</p>{/if}
         {#if invite.way === 'router' && invite.reach !== 'unlikely'}<p class="note">{t('invite.changes')}</p>{/if}
-        {#if invite.relay && invite.problem !== 'relay_game'}
+        {#if live.can('settings.write') && (invite.way === 'custom' || (guide.id !== 'bedrock' && invite.reach !== 'proven' && !invite.steps.includes('custom')))}
+          <p class="note">
+            {t(invite.way === 'custom' ? 'invite.custom.note' : 'invite.custom.offer')}
+            {#if invite.way === 'custom' && portIsGuess(guide, server.detail?.public_address ?? '', facts.port)}
+              {t('settings.address.port', { port: String(facts.port), usual: String(guide.usual) })}
+            {/if}
+            <a href={href('server.settings', { id: server.id }, { variable: PUBLIC_ADDRESS })}>{t(invite.way === 'custom' ? 'invite.custom.change' : 'invite.custom.enter')}</a>
+          </p>
+        {/if}
+        {#if invite.way === 'relay' && invite.problem !== 'relay_game'}
           <div class="note">
             <p>{t('invite.relay.note')}</p>
             {#if admin}

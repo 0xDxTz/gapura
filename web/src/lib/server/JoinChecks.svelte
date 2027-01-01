@@ -13,6 +13,8 @@
 
   const list = $derived(checks(facts))
   const port = $derived(String(facts.port))
+  /** A relay or a tunnel has ports of its own. */
+  const here = $derived(String(invite.ports[0]?.port ?? facts.port))
   const ICONS = { ok: CircleCheck, bad: TriangleAlert, look: CircleHelp }
   const SAID = { ok: 'join.ok', bad: 'join.problem', look: 'join.check' } as const
 
@@ -22,10 +24,12 @@
       case 'up':
         return state === 'ok' ? [t('join.up.ok')] : [t('join.up.bad'), t('join.up.bad.text')]
       case 'answers':
-        return state === 'ok' ? [t('join.answers.ok', { port })] : [t('join.answers.bad', { port }), t('join.answers.bad.text')]
+        return state === 'ok' ? [t('join.answers.ok', { port: here })] : [t('join.answers.bad', { port: here }), t('join.answers.bad.text')]
       case 'public_ip':
       case 'public_ip_changed':
         return [t(`join.${id}`), t('join.public_ip.text')]
+      case 'custom_game':
+        return [t('join.custom_game'), t('join.custom_game.text')]
       case 'relay_game':
         return [t('join.relay_game'), t('join.relay_game.text')]
       case 'full':

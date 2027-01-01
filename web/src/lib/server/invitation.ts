@@ -29,12 +29,21 @@ const WHERE: Record<Tongue, Partial<Record<GuideId, string>>> = {
 }
 
 const WORDS = {
-  en: { hello: (name: string) => `Come and play on my server “${name}”.`, game: 'Game', version: 'version', address: 'Address', port: 'Port', home: 'This only works on the same Wi-Fi as the server.' },
-  id: { hello: (name: string) => `Ayo main di serverku, “${name}”.`, game: 'Game', version: 'versi', address: 'Alamat', port: 'Port', home: 'Hanya bisa dari Wi-Fi yang sama dengan server.' },
+  en: { hello: (name: string) => `Come and play on my server “${name}”.`, game: 'Game', version: 'version', address: 'Address', port: 'Port', home: 'This only works on the same Wi-Fi as the server.',
+    listed: 'Send me your Minecraft name so that I can add you.', sleeps: 'The server sleeps while nobody plays. The first try may fail while it wakes up, so try again after a moment.' },
+  id: { hello: (name: string) => `Ayo main di serverku, “${name}”.`, game: 'Game', version: 'versi', address: 'Alamat', port: 'Port', home: 'Hanya bisa dari Wi-Fi yang sama dengan server.',
+    listed: 'Kirim nama Minecraft-mu, biar aku tambahkan dulu.', sleeps: 'Servernya tidur kalau tidak ada yang main. Percobaan pertama mungkin gagal karena server baru bangun, jadi coba lagi sebentar kemudian.' },
 } as const
 
+export interface Notes {
+  /** Only listed players get in. */
+  listed?: boolean
+  /** It sleeps when nobody is on. */
+  sleeps?: boolean
+}
+
 /** The message to paste into a chat. */
-export function invitation(tongue: Tongue, name: string, invite: Pick<Invite, 'address' | 'game' | 'version'>, place: Place = 'away'): string {
+export function invitation(tongue: Tongue, name: string, invite: Pick<Invite, 'address' | 'game' | 'version'>, place: Place = 'away', { listed, sleeps }: Notes = {}): string {
   const w = WORDS[tongue]
   const guide = guideFor(invite.game)
   const lines = [w.hello(name), '', `${w.game}: ${invite.game}${invite.version ? `, ${w.version} ${invite.version}` : ''}`]
@@ -44,6 +53,7 @@ export function invitation(tongue: Tongue, name: string, invite: Pick<Invite, 'a
   } else lines.push(`${w.address}: ${invite.address}`)
   const where = WHERE[tongue][guide.id]
   if (where) lines.push('', where)
-  if (place === 'home') lines.push(...(where ? [] : ['']), w.home)
+  const notes = [place === 'home' && w.home, listed && w.listed, sleeps && w.sleeps].filter((note) => note !== false && note !== undefined)
+  if (notes.length) lines.push(...(where ? [] : ['']), ...notes)
   return lines.join('\n')
 }

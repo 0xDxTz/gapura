@@ -148,3 +148,19 @@ test('the demo shows both ways in which Bedrock keeps friends elsewhere out', as
   expect(invite('pocket')).toMatchObject({ problem: 'public_ip_restart', steps: ['restart'] })
   expect(() => ask('PATCH /api/servers/:id', 'pocket', { relay: true })).toThrow()
 })
+
+test('the demo knows who may join, and takes the address of a tunnel', async () => {
+  const { routes } = await import('../src/mock/routes')
+  const ask = (route: string, id: string, body = {}) => routes[route]!({ params: { id }, query: new URLSearchParams(), body } as never) as unknown
+  const invite = (id: string) => ask('GET /api/servers/:id/invite', id)
+  expect(invite('survival')).toMatchObject({ allow_list: 'on' })
+  expect(invite('plots-2')).toMatchObject({ allow_list: 'off' })
+  expect((invite('voice') as { allow_list?: string }).allow_list).toBeUndefined()
+  const enter = (id: string, public_address: string) => ask('PATCH /api/servers/:id', id, { public_address })
+  expect(enter('voice', ' ABC.joinmc.link:41234 ')).toMatchObject({ public_address: 'abc.joinmc.link:41234', address: 'abc.joinmc.link:41234' })
+  expect(invite('voice')).toMatchObject({ way: 'custom', reach: 'unverified', checkable: false, steps: ['custom_try', 'custom_look'] })
+  for (const bad of ['https://abc.joinmc.link', 'abc.joinmc.link:70000', 'two words.example']) expect(() => enter('voice', bad), bad).toThrow()
+  enter('pocket', 'abc.joinmc.link:41234')
+  expect(invite('pocket')).toMatchObject({ problem: 'custom_game', reach: 'unlikely' })
+  expect(enter('pocket', '')).toMatchObject({ address: '203.0.113.24:19132' })
+})

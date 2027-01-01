@@ -80,7 +80,7 @@
       </Fold>
     {/if}
     <ul>
-      <li>{t('transfer.address')}</li>
+      <li>{detail.public_address ? t('transfer.address.own', { address: detail.public_address }) : t('transfer.address')}</li>
       <li>{t('transfer.backups')}</li>
     </ul>
     <StopFirst server={live} />

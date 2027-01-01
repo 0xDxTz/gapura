@@ -174,6 +174,7 @@ export const activity = {
   'activity.setting.ports': 'ports',
   'activity.setting.open_ports': 'opening ports on the router',
   'activity.setting.relay': 'relay',
+  'activity.setting.public_address': 'address for friends',
   'activity.setting.public_host': 'address',
   'activity.setting.public_status': 'public page',
   'activity.setting.quota': 'quota',

@@ -235,12 +235,29 @@ function routerAnswers(node: T.Node) {
 const relayedAt = new Map<string, number>()
 const relayAddress = (r: Runner) => `${db.relay.is.host}:${db.relay.is.port_start + (r.s.detail.ports[0]!.port % 100)}`
 
+/** Like cleanPublicAddress in internal/panel/servers/address.go, as far as a demo needs it. */
+function publicAddress(typed: string): string {
+  const text = typed.trim().toLowerCase()
+  const [, host, port] = /^((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]*[a-z0-9]|\[[0-9a-f:]+\])(?::(\d+))?$/.exec(text) ?? []
+  if (text && !host) throw invalid({ public_address: 'Enter a host name or IP address, with a port if it needs one: play.example.com:25565. An IPv6 address goes in brackets.' })
+  if (port && (Number(port) < 1 || Number(port) > 65535)) throw invalid({ public_address: 'A port is a number from 1 to 65535.' })
+  return text
+}
+
+/** What players elsewhere type. */
+export function addressOf(r: Runner): string {
+  const d = r.s.detail
+  const port = d.ports[0]!.port
+  if (d.public_address) return /:\d+$/.test(d.public_address.replace(/^\[.*\]/, '')) ? d.public_address : `${d.public_address}:${port}`
+  return d.relay && db.relay.is.enabled ? relayAddress(r) : `${db.hostOf(find(db.nodes, d.node_id, 'Node'))}:${port}`
+}
+
 function readdress(node: T.Node) {
   broadcast({ type: 'node', node_id: node.id, online: node.online, node_network: node.network })
   for (const r of runners.values()) {
     const d = r.s.detail
     if (d.node_id !== node.id) continue
-    d.address = d.relay && db.relay.is.enabled ? relayAddress(r) : `${db.hostOf(node)}:${d.ports[0]!.port}`
+    d.address = addressOf(r)
     broadcast({ type: 'network', server_id: r.id, address: d.address })
   }
 }
@@ -254,11 +271,19 @@ function inviteOf(r: Runner): T.Invite {
   const players = d.stats?.players?.online ?? 0
   const bedrock = d.template.query?.type === 'bedrock'
   const ready = !bedrock && (!!node.relay_address || (!node.local && db.relay.is.enabled))
+  const listed = /^(?:white|allow)-list=(true|false)$/m.exec(r.files.get('/server.properties')?.content ?? '')?.[1]
   const base: T.Invite = {
+    allow_list: listed && (listed === 'true' ? 'on' : 'off'),
     relay: d.relay, relay_ready: ready,
     address: d.address, game: d.template.game, version: /^\d/.test(d.variables.VERSION ?? '') ? d.variables.VERSION! : '', up, node_id: node.id, node_name: node.name,
     way: home ? (opened ? 'router' : 'local') : 'direct', reach: 'unverified', steps: ['friend', 'firewall'],
     ports: d.ports.filter((p) => !/rcon|telnet|rest/.test(p.name)), local_ip: me!.role === 'admin' ? node.network!.local_ip : undefined, checkable: !home && !node.local,
+  }
+  if (d.public_address && d.address !== `${db.hostOf(node)}:${d.ports[0]!.port}`) {
+    return {
+      ...base, way: 'custom', home: home && !opened ? `${node.public_host}:${d.ports[0]!.port}` : undefined, checkable: false, steps: ['custom_try', 'custom_look'],
+      ...(bedrock && { problem: 'custom_game', reach: d.address.endsWith(`:${d.ports[0]!.port}`) ? 'unverified' : 'unlikely' }),
+    }
   }
   if (d.relay && bedrock) return { ...base, way: 'relay', address: relayAddress(r), reach: 'unlikely', problem: 'relay_game', steps: ['relay_leave'], checkable: false }
   if (d.relay) {
@@ -560,13 +585,18 @@ export const routes: Record<string, Handler> = {
     if (status?.slug && !/^[a-z0-9-]{3,40}$/.test(status.slug)) throw invalid({ 'public_status.slug': 'Use 3 to 40 lower-case letters, digits and dashes.' })
     if (status?.slug && [...runners.values()].some((o) => o !== s && o.s.detail.public_status.slug === status.slug)) throw invalid({ 'public_status.slug': 'Already in use.' })
     if (status) rest.public_status = { ...status, url: status.slug ? `${location.origin}${import.meta.env.BASE_URL}status/${status.slug}` : '' }
+    if (rest.public_address !== undefined) rest.public_address = publicAddress(rest.public_address)
     const d = Object.assign(s.s.detail, rest)
     if (variables) d.variables = { ...d.variables, ...variables }
     if (start !== undefined) d.start = start
     if (owner_id) Object.assign(d, { owner_id, owner_name: find(db.users, owner_id, 'User').username })
     if (ports) {
       d.ports = d.ports.map((p) => ({ ...p, port: ports[p.name] ?? p.port }))
-      d.address = `${d.address.split(':')[0]}:${d.ports[0]!.port}`
+      d.address = addressOf(s)
+    }
+    if (rest.public_address !== undefined) {
+      d.address = addressOf(s)
+      broadcast({ type: 'network', server_id: s.id, address: d.address })
     }
     if (rest.relay !== undefined) {
       if (rest.relay) relayedAt.set(s.id, Date.now())

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Invite } from '$lib/api'
 import { causeBefore, causeOf } from '$lib/console/causes'
-import { addresses, bedrockVersion, checks, guideFor, troubleOf, type Facts } from '$lib/server/joining'
+import { addresses, addToList, bedrockVersion, checks, guideFor, portIsGuess, troubleOf, type Facts } from '$lib/server/joining'
 
 const ports = [{ name: 'game', protocol: 'both', port: 19132 }]
 const at = (more: Partial<Invite>) => addresses({ address: '203.0.113.24:19132', way: 'router', ports, ...more })
@@ -18,6 +18,32 @@ test('people at home and people elsewhere get different addresses', () => {
   // A game that cannot use one has no address elsewhere, so there is nothing to send.
   expect(at({ way: 'relay', problem: 'relay_game', address: 'vps.example.com:30001', local_ip: '10.0.0.4' })).toEqual({ home: '10.0.0.4:19132' })
   expect(at({ way: 'relay', problem: 'relay_game', address: 'vps.example.com:30001' })).toEqual({})
+})
+
+test('an address of its own is for those elsewhere; at home nothing changes', () => {
+  const tunnel = { way: 'custom', address: 'abc.joinmc.link:41234' }
+  expect(at({ ...tunnel, home: '192.168.1.20:19132' })).toEqual({ home: '192.168.1.20:19132', away: 'abc.joinmc.link:41234' })
+  expect(at({ ...tunnel, local_ip: '192.168.1.20' })).toEqual({ home: '192.168.1.20:19132', away: 'abc.joinmc.link:41234' })
+  expect(at(tunnel)).toEqual({ away: 'abc.joinmc.link:41234' })
+})
+
+test('a name without a port is questioned when the server has another one than the game assumes', () => {
+  const java = guideFor('Minecraft: Java Edition')
+  expect(portIsGuess(java, 'kampung.joinmc.link', 25566)).toBe(true)
+  expect(portIsGuess(java, '[2001:db8::1]', 25566)).toBe(true)
+  expect(portIsGuess(java, 'kampung.joinmc.link:25565', 25566)).toBe(false)
+  expect(portIsGuess(java, 'kampung.joinmc.link', 25565)).toBe(false)
+  expect(portIsGuess(java, ' ', 25566)).toBe(false)
+  expect(portIsGuess(guideFor('Valheim'), 'kampung.example', 2456)).toBe(false)
+})
+
+test('only what can be a name reaches the console', () => {
+  expect(addToList('java', ' Budi_01 ')).toBe('whitelist add Budi_01')
+  for (const bad of ['', 'two words', 'a\nop a', 'x; stop', '@a', 'seventeen_letters']) expect(addToList('java', bad), bad).toBe('')
+  expect(addToList('bedrock', 'Budi Jaya')).toBe('allowlist add "Budi Jaya"')
+  expect(addToList('bedrock', 'Budi#1234')).toBe('allowlist add Budi#1234')
+  for (const bad of ['a"b', 'a\nstop', 'a\\']) expect(addToList('bedrock', bad), bad).toBe('')
+  expect(addToList('other', 'Budi')).toBe('')
 })
 
 test('every game leads to a guide', () => {
@@ -48,6 +74,7 @@ test('what keeps friends elsewhere out of Bedrock is on their list only', () => 
   expect(troubleOf({ problem: 'public_ip_changed', steps: ['public_ip'] })).toBe('public_ip_changed')
   expect(troubleOf({ problem: 'closed', steps: ['firewall', 'public_ip'] })).toBe('public_ip')
   expect(troubleOf({ problem: 'relay_game', steps: ['relay_leave'] })).toBe('relay_game')
+  expect(troubleOf({ problem: 'custom_game', steps: ['custom_try'] })).toBe('custom_game')
   expect(troubleOf({ problem: 'lan', steps: ['open_ports'] })).toBeUndefined()
   const facts: Facts = { place: 'away', guide: guideFor('Minecraft: Bedrock Edition'), port: 19132, up: true, answers: true, invitedOnly: false, trouble: 'public_ip' }
   expect(checks(facts)[0]).toEqual({ id: 'public_ip', state: 'bad' })

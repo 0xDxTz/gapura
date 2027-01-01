@@ -7,7 +7,9 @@
   import { href } from '$lib/router/router.svelte'
   import Button from '$ui/Button.svelte'
   import Copy from '$ui/Copy.svelte'
+  import Field from '$ui/Field.svelte'
   import FormError from '$ui/FormError.svelte'
+  import TextInput from '$ui/TextInput.svelte'
   import { parts } from './joining'
   import { portWords } from './ports'
   import { power } from './power'
@@ -19,7 +21,7 @@
   /** Only an admin can change the node, so others learn whom to ask. */
   const FOR_ADMINS = ['open_ports', 'host', 'router', 'forward', 'firewall', 'provider', 'online', 'relay', 'relay_setup', 'relay_firewall', 'relay_look', 'relay_leave', 'rented']
   const may = (step: string) =>
-    step === 'public_ip' ? server.can('settings.write') : step === 'restart' ? server.can('power') : admin || !FOR_ADMINS.includes(step)
+    step === 'public_ip' || step === 'custom' ? server.can('settings.write') : step === 'restart' ? server.can('power') : admin || !FOR_ADMINS.includes(step)
   const mine = $derived(invite.steps.filter(may))
   const ask = $derived(mine.length < invite.steps.length)
 
@@ -34,6 +36,13 @@
     await onchange()
   })
   const reached = $derived(parts(invite.address))
+
+  let custom = $state('')
+  const entering = new Form()
+  const enter = entering.submit(async () => {
+    await api.servers.update(server.id, { public_address: custom })
+    await onchange()
+  })
 </script>
 
 <section>
@@ -51,6 +60,10 @@
         {:else if step === 'public_ip' && invite.public_ip}
           <p>{t('invite.step.public_ip.known')}</p>
           <div class="value"><Copy block value={invite.public_ip} name={t('invite.step.host')} /></div>
+        {:else if step === 'custom'}
+          <p>{t('invite.step.custom.text')} <a href="https://github.com/0xDxTz/gapura/blob/main/docs/tunnels.md" target="_blank" rel="noreferrer">{t('invite.step.custom.more')}</a></p>
+        {:else if step === 'custom_look'}
+          <p>{t('invite.step.custom_look.text', { port: String(invite.ports[0]?.port ?? ''), node: invite.node_name })}</p>
         {:else if step === 'port'}
           <p>{t('invite.step.port.text', { port: String(invite.problem_port ?? '') })}</p>
         {:else}
@@ -62,6 +75,16 @@
         {:else if step === 'relay'}
           <FormError message={joining.message} />
           <Button busy={joining.busy} onclick={useRelay(true)}>{t('invite.step.relay.do')}</Button>
+        {:else if step === 'custom'}
+          <form onsubmit={enter} novalidate>
+            <FormError message={entering.message} />
+            <Field label={t('settings.address')} error={entering.fields.public_address}>
+              <div class="enter">
+                <TextInput bind:value={custom} mono autocomplete="off" autocapitalize="off" spellcheck={false} placeholder="play.example.com:25565" />
+                <Button type="submit" busy={entering.busy} disabled={!custom.trim()}>{t('settings.address.save')}</Button>
+              </div>
+            </Field>
+          </form>
         {:else if step === 'relay_leave'}
           <FormError message={joining.message} />
           <Button busy={joining.busy} onclick={useRelay(false)}>{t('invite.relay.stop')}</Button>
@@ -142,6 +165,15 @@
   }
   .value {
     max-width: 260px;
+  }
+  form {
+    max-width: 400px;
+    margin-top: 10px;
+  }
+  .enter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
   }
   .row {
     display: flex;

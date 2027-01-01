@@ -60,12 +60,13 @@ describe('access', () => {
 describe('settings', () => {
   const base: Fields = {
     name: 'A', emblem: 'aaaaaaaa', description: '', limits: { memory_mb: 1024, cpu_percent: 0, disk_mb: 0 },
-    variables: { SLOTS: '20', SECRET: '' }, start: 'run {{PORT}}', ports: { game: 1, query: 2 }, auto_start: true, crash_restart: true, sleep_minutes: 0,
+    variables: { SLOTS: '20', SECRET: '' }, start: 'run {{PORT}}', ports: { game: 1, query: 2 }, auto_start: true, crash_restart: true, sleep_minutes: 0, public_address: '',
     public_status: { slug: '', show_players: false }, owner_id: 'u',
   }
   test('only what differs is sent', () => {
     expect(patchOf(base, apply(base, { name: 'A', limits: { ...base.limits } }), base.start)).toEqual({})
     expect(patchOf(base, apply(base, { variables: { SLOTS: '30' }, ports: { query: 3 } }), base.start)).toEqual({ variables: { SLOTS: '30' }, ports: { query: 3 } })
+    expect(patchOf({ ...base, public_address: 'abc.joinmc.link' }, apply(base, { public_address: '' }), base.start)).toEqual({ public_address: '' })
   })
   test("the template's command is saved as no command", () => {
     const own = { ...base, start: 'mine' }

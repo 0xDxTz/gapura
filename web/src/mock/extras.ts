@@ -6,7 +6,7 @@ import type { Jar } from './files'
 import { gameOf } from './minecraft'
 import { record } from './past'
 import { ago, int, newId, nowIso, pick } from './random'
-import { accepted, admin, both, conflict, find, invalid, json, log, missing, need, Problem, server, type Handler } from './routes'
+import { accepted, addressOf, admin, both, conflict, find, invalid, json, log, missing, need, Problem, server, type Handler } from './routes'
 
 // ---------- add-ons ----------
 
@@ -185,7 +185,7 @@ function move(s: Runner, to: T.Node, ports: Record<string, number>) {
     } else {
       detail.transfer = undefined
       Object.assign(detail, { node_id: to.id, node_name: to.name, ports: detail.ports.map((p) => ({ ...p, port: ports[p.name] ?? p.port })) })
-      detail.address = `${to.public_host}:${detail.ports[0]!.port}`
+      detail.address = addressOf(s)
       addActivity(record('server.transfer_done', 'system', 0, s.s, { from: from.name, to: to.name, backups: s.backups.length }))
     }
     s.setBusy('')

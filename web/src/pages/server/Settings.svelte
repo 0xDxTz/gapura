@@ -8,6 +8,7 @@
   import { session } from '$lib/live/session.svelte'
   import { router } from '$lib/router/router.svelte'
   import { freeMemory, limitProblems, quotaRoom, type Room } from '$lib/server/limits'
+  import { guideFor, portIsGuess, PUBLIC_ADDRESS } from '$lib/server/joining'
   import LimitsFields from '$lib/server/LimitsFields.svelte'
   import PortFields from '$lib/server/PortFields.svelte'
   import { power } from '$lib/server/power'
@@ -125,6 +126,13 @@
     return Number.isFinite(room.memory) ? t('settings.limits.quota', { max: fmt.megabytes(room.memory) }) : undefined
   })
 
+  const addressHint = $derived.by(() => {
+    const guide = guideFor(template?.game ?? '')
+    const port = now?.ports[template?.ports[0]?.name ?? ''] ?? 0
+    if (now && portIsGuess(guide, now.public_address, port)) return t('settings.address.port', { port: String(port), usual: String(guide.usual) })
+    return t(guide.id === 'bedrock' ? 'settings.address.bedrock' : 'settings.address.hint')
+  })
+
   /** Everything {{…}} can stand for in the start command. */
   const values = $derived.by((): Record<string, string> => {
     if (!now || !detail) return {}
@@ -216,6 +224,11 @@
 
       <Section title={t('settings.ports')} text={t('settings.ports.text', { node: detail.node_name })}>
         <PortFields ports={template.ports} bind:values={() => now.ports, setPorts} errors={form.fields} disabled={!write} />
+        <div class="address" data-variable={PUBLIC_ADDRESS}>
+          <Field label={t('settings.address')} note={t('settings.address.optional')} hint={addressHint} error={form.fields.public_address}>
+            <TextInput bind:value={() => now.public_address, (public_address) => set({ public_address })} mono autocomplete="off" autocapitalize="off" spellcheck={false} placeholder="play.example.com:25565" />
+          </Field>
+        </div>
       </Section>
 
       <Section title={t('settings.behaviour')} text={t('settings.behaviour.text')}>
@@ -302,6 +315,10 @@
   .checks {
     display: grid;
     gap: 10px;
+  }
+  .address {
+    max-width: 480px;
+    margin-top: 18px;
   }
   .owner {
     max-width: 360px;

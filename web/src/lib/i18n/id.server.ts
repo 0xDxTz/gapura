@@ -29,6 +29,10 @@ export const server: Record<string, string> = {
   'Another node already has this name.': 'Sudah ada node dengan nama ini.',
   'Enter the host name or IP address players connect to, without a port.':
     'Isi nama host atau alamat IP yang dituju pemain, tanpa port.',
+  'Enter a host name or IP address, with a port if it needs one: play.example.com:25565. An IPv6 address goes in brackets.':
+    'Isi nama host atau alamat IP, dengan port kalau perlu: play.example.com:25565. Alamat IPv6 ditulis dalam kurung siku.',
+  'This address only leads back to the computer it is typed on. Enter the one that friends use.':
+    'Alamat ini hanya mengarah ke komputer yang dipakai mengetiknya. Isi alamat yang dipakai teman.',
   'A port is a number from 1 to 65535.': 'Port adalah angka dari 1 sampai 65535.',
   'Must be between the first port and 65535.': 'Harus di antara port pertama dan 65535.',
   'Must be at least %d MB.': 'Paling sedikit {1} MB.',

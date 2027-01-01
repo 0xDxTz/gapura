@@ -36,13 +36,26 @@ export function guideFor(game: string): Guide {
 export const isPrivate = (host: string): boolean =>
   /^(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|f[cd][0-9a-f]{2}:|fe80:)/i.test(host)
 
+/**
+ * Somebody entered a name without a port, and gets the one of the server with it. A tunnel for Java Edition may mean
+ * 25565 instead, or the SRV record that the game only looks for with that port. Nobody here can tell, so people are told.
+ */
+export function portIsGuess(guide: Guide, entered: string, port: number): boolean {
+  return guide.id === 'java' && !!entered.trim() && port !== guide.usual && !/:\d*$/.test(entered.trim().replace(/^\[.*\]/, ''))
+}
+
 export type Place = 'home' | 'away'
 
+/** Leads to that field of the settings, next to the variables of the game: ?variable=public_address. */
+export const PUBLIC_ADDRESS = 'public_address'
+
 /** What people type, by where they are. Missing: nothing would work there, or it is not known. */
-export function addresses(invite: Pick<Invite, 'address' | 'way' | 'local_ip' | 'ports' | 'problem'>): Partial<Record<Place, string>> {
+export function addresses(invite: Pick<Invite, 'address' | 'way' | 'local_ip' | 'home' | 'ports' | 'problem'>): Partial<Record<Place, string>> {
   if (invite.way === 'local') return { home: invite.address }
   // The address of a relay leads nowhere for a game that cannot use one.
   const away = invite.problem === 'relay_game' ? {} : { away: invite.address }
+  // Next to an address of its own, the one that everybody at home had before.
+  if (invite.home) return { home: invite.home, ...away }
   const port = invite.ports[0]?.port
   if (!invite.local_ip || !isPrivate(invite.local_ip) || !port) return away
   return { home: `${invite.local_ip}:${port}`, ...away }
@@ -61,11 +74,22 @@ export function bedrockVersion(lines: readonly { text: string }[]): string {
 }
 
 /** What keeps friends elsewhere out although the port may be open. The panel decides, see api.Invite. */
-export type Trouble = 'public_ip' | 'public_ip_changed' | 'relay_game'
+export type Trouble = 'public_ip' | 'public_ip_changed' | 'relay_game' | 'custom_game'
 
 export function troubleOf(invite: Pick<Invite, 'problem' | 'steps'>): Trouble | undefined {
-  if (invite.problem === 'relay_game' || invite.problem === 'public_ip_changed') return invite.problem
+  if (invite.problem === 'relay_game' || invite.problem === 'public_ip_changed' || invite.problem === 'custom_game') return invite.problem
   return invite.steps.includes('public_ip') ? 'public_ip' : undefined
+}
+
+/**
+ * What to type in the console of Minecraft to let somebody in, or '' when that cannot be a name. Names of Java Edition
+ * are strict; gamertags may have spaces and need quotes then.
+ */
+export function addToList(guide: GuideId, name: string): string {
+  const who = name.trim()
+  if (guide === 'java') return /^\w{1,16}$/.test(who) ? `whitelist add ${who}` : ''
+  if (guide === 'bedrock') return /^[\p{L}\p{M}\p{N}_# ]{1,32}$/u.test(who) ? `allowlist add ${who.includes(' ') ? `"${who}"` : who}` : ''
+  return ''
 }
 
 export type CheckId = Trouble | 'up' | 'answers' | 'full' | 'invited' | 'version' | 'edition' | 'port' | 'wifi' | 'account' | 'firewall'
