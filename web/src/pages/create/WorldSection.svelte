@@ -26,7 +26,9 @@
   let chooser = $state<HTMLInputElement>()
   let removing = $state(false)
 
-  const problem = $derived(world.preview?.targets.find((x) => x.template_id === template)?.problem)
+  const target = $derived(world.preview?.targets.find((x) => x.template_id === template))
+  const problem = $derived(target?.problem)
+  const failure = $derived(world.error === 'big' ? t('world.too_big', { size: fmt.bytes(world.file!.size), max: fmt.bytes(world.is!.max_bytes) }) : world.error)
   const list = (names: string[], all: number) => {
     const text = names.map((n) => `“${n}”`).join(', ')
     return all > names.length ? t('world.left.more', { names: text, n: all - names.length }) : text
@@ -35,7 +37,7 @@
     [
       t('world.version', { version: p.version }),
       p.last_played && t('world.played', { date: fmt.date(p.last_played) }),
-      t('world.size', { size: fmt.bytes(p.size_bytes) }),
+      target && t('world.size', { size: fmt.bytes(target.size_bytes) }),
       p.hardcore && t('world.hardcore'),
     ].filter(Boolean)
   const dimensions = (p: WorldPreview) =>
@@ -75,6 +77,10 @@
     </Progress>
   {:else if world.preview}
     {const p = $derived(world.preview)}
+    {#if world.changed}
+      <Notice icon={TriangleAlert} tone="warn" title={t('world.changed')}><p>{t('world.changed.text')}</p></Notice>
+    {/if}
+    {#if world.error}<FormError message={failure} />{/if}
     {#if world.is?.error}
       <Notice icon={TriangleAlert} tone="bad" title={t('world.run.failed')}><p>{i18n.server(world.is.error)}</p></Notice>
     {/if}
@@ -98,7 +104,7 @@
       <dd>{dimensions(p)}</dd>
       <dt>{t('world.players')}</dt>
       <dd>
-        {#if keep}<p>{t('world.players.keep', { n: keep })}</p>{/if}
+        {#if keep}<p>{t(accounts ? 'world.players.keep' : 'world.players.keep.names', { n: keep })}</p>{/if}
         {#if lose}<p>{t(accounts ? 'world.players.lose.on' : 'world.players.lose.off', { n: lose })}</p>{/if}
         {#if !keep && !lose}<p>{t('world.players.none')}</p>{/if}
         {#if p.players.owner === 'lost'}<p>{t('world.players.owner')}</p>{/if}
@@ -106,6 +112,7 @@
       <dt>{t('world.left')}</dt>
       <dd>
         <p>{t('world.left.text')}</p>
+        <p>{t('world.left.mods')}</p>
         {#if p.left_out_count}<p class="names">{t('world.left.found', { names: list(p.left_out, p.left_out_count) })}</p>{/if}
       </dd>
       {#if p.data_pack_count}
@@ -133,7 +140,7 @@
   {:else}
     <p>{t('world.text')}</p>
     {#if world.error}
-      <FormError message={world.error === 'big' ? t('world.too_big', { size: fmt.bytes(world.file!.size), max: fmt.bytes(world.is!.max_bytes) }) : world.error} />
+      <FormError message={failure} />
     {/if}
     <div class="ways">
       {#if world.error && world.again && world.file}

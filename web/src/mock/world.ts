@@ -1,6 +1,7 @@
 /** Starting a server with a world: a made-up one, whatever zip somebody chooses. Nothing of it leaves the browser. */
 import type * as T from '$lib/api'
 import { broadcast, runners } from './engine'
+import { newId } from './random'
 import { both, conflict, invalid, json, log, Problem, routes, user, type Handler, type Request } from './routes'
 
 const DAY = 864e5
@@ -13,16 +14,17 @@ const preview = (): T.WorldPreview => ({
   name: both('The old village', 'Desa lama'),
   version: '1.21.11',
   last_played: new Date(Date.now() - 46 * DAY).toISOString(),
-  size_bytes: 1_340_000_000,
   nether: true,
   end: true,
   hardcore: false,
+  difficulty: 'hard',
+  game_mode: 'survival',
   players: { by_account: 4, by_name: 1, owner: 'account' },
   data_packs: ['more-mob-heads.zip'],
   data_pack_count: 1,
   left_out: ['ops.json', 'plugins', 'server.properties', 'whitelist.json'],
   left_out_count: 4,
-  targets: [{ template_id: 'minecraft-paper' }, { template_id: 'minecraft-vanilla' }],
+  targets: [{ template_id: 'minecraft-paper', size_bytes: 1_340_000_000 }, { template_id: 'minecraft-vanilla', size_bytes: 1_340_000_000 }],
 })
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -54,7 +56,7 @@ export const worldRoutes: Record<string, Handler> = {
     world = none()
     const head = raw instanceof Blob ? await raw.slice(0, 2).text() : ''
     if (head !== 'PK') throw new Problem(400, 'invalid', 'This is not a zip file, or it is damaged. Pack the world as zip and try again.')
-    world = { ...none(), state: 'ready', expires_at: new Date(Date.now() + DAY).toISOString(), preview: preview() }
+    world = { ...none(), revision: newId(), state: 'ready', expires_at: new Date(Date.now() + DAY).toISOString(), preview: preview() }
     return world
   },
   'DELETE /api/world': () => {
@@ -68,6 +70,7 @@ export const worldRoutes: Record<string, Handler> = {
     user()
     const body = r.body as T.BringWorldRequest
     if (world.state !== 'ready') throw conflict('Upload the zip with your world first.')
+    if (body.revision !== world.revision) throw conflict('This is not the world you looked at: another one was uploaded since, maybe in another tab. Look at it again before you go on.')
     const wrong: Record<string, string> = {}
     if (!body.server.name.trim()) wrong.name = 'Enter a name.'
     if (body.server.variables.EULA !== 'true') wrong['variables.EULA'] = 'You need to accept this to continue.'

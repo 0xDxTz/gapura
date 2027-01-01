@@ -61,11 +61,23 @@
   const SERVER_MB = 512
   let packs = $state(false)
   let loader = $state(false)
+  // Each upload is agreed to anew. Its two settings are a proposal: what people choose themselves counts.
+  const RULES = { DIFFICULTY: 'difficulty', GAMEMODE: 'game_mode' } as const
+  const ofWorld = (key: string) => world.preview?.[RULES[key as keyof typeof RULES]]
+  let shown = ''
+  $effect(() => {
+    const revision = world.preview ? world.is!.revision! : ''
+    if (!template || revision === shown) return
+    shown = revision
+    packs = loader = false
+    for (const key of Object.keys(RULES)) values[key] = ofWorld(key) ?? template.variables.find((v) => v.key === key)?.default ?? ''
+  })
   const unfitWorld = $derived(!!world.preview?.targets.find((x) => x.template_id === summary.id)?.problem)
   // A large world needs more than the recommendation, which has to leave room to build as well.
   $effect(() => {
     if (!world.preview || !template || !limits.disk_mb) return
-    const wanted = Math.ceil((world.preview.size_bytes / 2 ** 20 + SERVER_MB) * 1.5)
+    const size = world.preview.targets.find((x) => x.template_id === summary.id)?.size_bytes ?? 0
+    const wanted = Math.ceil((size / 2 ** 20 + SERVER_MB) * 1.5)
     if (limits.disk_mb < wanted && limits.disk_mb < room.disk) limits = { ...limits, disk_mb: Math.min(wanted, room.disk) }
   })
   let element = $state<HTMLFormElement>()
@@ -159,7 +171,11 @@
         ports: Object.fromEntries(wishes),
         start_after_install: startAfter,
       }
-      if (world.preview) return void (await world.bring({ server: request, accept_data_packs: packs, accept_loader: loader }))
+      if (world.preview) {
+        await world.bring({ server: request, accept_data_packs: packs, accept_loader: loader })
+        if (world.changed) element?.querySelector('#world-title')?.scrollIntoView({ block: 'start' })
+        return
+      }
       const made = await api.servers.create(request)
       await router.go(href('server.console', { id: made.id }))
     })
@@ -210,7 +226,7 @@
             {#if asked.first.length}
               <div class="fields">
                 {#each asked.first as variable (variable.key)}
-                  <VariableField {variable} note={blank(variable) ? t('create.required') : undefined} bind:value={values[variable.key]!} error={form.fields[`variables.${variable.key}`]} />
+                  <VariableField {variable} note={blank(variable) ? t('create.required') : values[variable.key] && ofWorld(variable.key) === values[variable.key] ? t('world.settings.field') : undefined} bind:value={values[variable.key]!} error={form.fields[`variables.${variable.key}`]} />
                 {/each}
               </div>
             {/if}

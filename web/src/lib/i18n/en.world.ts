@@ -12,7 +12,7 @@ export const world = {
   'world.sent': '{sent} of {total}',
   'world.looking': 'Looking at the world',
   'world.cancel': 'Cancel upload',
-  'world.too_big': 'This zip has {size}. At most {max} can be uploaded.',
+  'world.too_big': 'This zip has {size}, and there is room for {max} right now. An admin can make room on the disk of the panel, or give you a larger quota.',
   'world.remove': 'Start with a new world instead',
 
   'world.nameless': 'World without a name',
@@ -21,7 +21,10 @@ export const world = {
   'world.size': '{size} unpacked',
   'world.hardcore': 'hardcore',
   'world.keeps': 'The server gets Minecraft {version} too. A newer one would convert the world for good; you can still do that later, after a backup.',
-  'world.settings': 'Difficulty and the game mode of new players come from the settings below, not from the world.',
+  'world.settings': 'Difficulty and game mode below are those of the world. You can change them.',
+  'world.settings.field': 'From your world',
+  'world.changed': 'Look again: this is another world',
+  'world.changed.text': 'The zip you looked at before was replaced, maybe in another tab. Nothing was created.',
 
   'world.dimensions': 'Dimensions',
   'world.dimensions.all': 'Overworld, Nether and End',
@@ -31,19 +34,27 @@ export const world = {
 
   'world.players': 'Players',
   'world.players.none': 'The zip holds no saved players, so everybody starts without their things.',
-  'world.players.keep': { one: '{n} saved player gets their inventory and place back.', other: '{n} saved players get their inventory and place back.' },
+  'world.players.keep': {
+    one: '{n} saved player should get their inventory and place back when they join with the same account.',
+    other: '{n} saved players should get their inventory and place back when they join with the same account.',
+  },
+  'world.players.keep.names': {
+    one: '{n} saved player should get their inventory and place back when they join with the same name.',
+    other: '{n} saved players should get their inventory and place back when they join with the same name.',
+  },
   'world.players.lose.on': {
-    one: '{n} saved player does not: they played without a Minecraft account check, and this server will check accounts.',
-    other: '{n} saved players do not: they played without a Minecraft account check, and this server will check accounts.',
+    one: '{n} saved player probably will not: they seem to have played without a Minecraft account check, and this server will check accounts.',
+    other: '{n} saved players probably will not: they seem to have played without a Minecraft account check, and this server will check accounts.',
   },
   'world.players.lose.off': {
-    one: '{n} saved player does not: their things belong to a Minecraft account, and this server will not check accounts.',
-    other: '{n} saved players do not: their things belong to Minecraft accounts, and this server will not check accounts.',
+    one: '{n} saved player probably will not: their things seem to belong to a Minecraft account, and this server will not check accounts.',
+    other: '{n} saved players probably will not: their things seem to belong to Minecraft accounts, and this server will not check accounts.',
   },
   'world.players.owner': 'The things of whoever played alone are in a place where servers do not look. Put them into a chest in the game first and pack the world again, or they stay behind.',
 
   'world.left': 'Stays behind',
   'world.left.text': 'Only the world comes along, without plugins, mods, settings, operators and the list of invited players.',
+  'world.left.mods': 'Gapura does not recognise every world with mods. If you played with mods that add blocks or items, do not bring it: they would be gone for good.',
   'world.left.found': 'In this zip: {names}.',
   'world.left.more': '{names} and {n} more',
 
@@ -54,10 +65,11 @@ export const world = {
   'world.loader.text': 'This world was opened with {loader}. Mods that only change the view or the speed, such as Sodium, are no problem. Whatever other mods added would be gone for good on this server. Your original stays as it is.',
 
   'world.vanilla': 'Take Vanilla',
-  'world.keep': 'Keep your own zip. Gapura deletes its copy when the server has the world, otherwise on {date}.',
+  'world.keep': 'Bring a copy and keep your own world. Gapura deletes this zip when the server has the world, otherwise on {date}.',
 
   'world.run.title': 'Bringing your world',
   'world.run.text': 'This goes on when you leave the page. The server can start when everything is there, not before.',
+  'world.run.waiting': 'Waiting: another world comes first',
   'world.run.checking': 'Checking the zip',
   'world.run.installing': 'Installing Minecraft',
   'world.run.copying': 'Copying the world',

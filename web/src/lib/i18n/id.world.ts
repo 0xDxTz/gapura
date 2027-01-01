@@ -13,7 +13,7 @@ export const world: WorldMessages = {
   'world.sent': '{sent} dari {total}',
   'world.looking': 'Memeriksa dunianya',
   'world.cancel': 'Batalkan unggahan',
-  'world.too_big': 'Zip ini berukuran {size}. Paling besar {max} yang bisa diunggah.',
+  'world.too_big': 'Zip ini berukuran {size}, sedangkan ruang yang ada sekarang {max}. Admin bisa mengosongkan disk panel atau menambah jatahmu.',
   'world.remove': 'Pakai dunia baru saja',
 
   'world.nameless': 'Dunia tanpa nama',
@@ -22,7 +22,10 @@ export const world: WorldMessages = {
   'world.size': '{size} setelah dibuka',
   'world.hardcore': 'hardcore',
   'world.keeps': 'Server juga memakai Minecraft {version}. Versi yang lebih baru akan mengubah dunia ini untuk selamanya; itu masih bisa kamu lakukan nanti, setelah membuat cadangan.',
-  'world.settings': 'Tingkat kesulitan dan mode permainan pemain baru mengikuti pengaturan di bawah, bukan dunianya.',
+  'world.settings': 'Tingkat kesulitan dan mode permainan di bawah berasal dari dunianya. Kamu bisa mengubahnya.',
+  'world.settings.field': 'Dari duniamu',
+  'world.changed': 'Periksa lagi: ini dunia yang lain',
+  'world.changed.text': 'Zip yang kamu lihat tadi sudah diganti, mungkin di tab lain. Belum ada yang dibuat.',
 
   'world.dimensions': 'Dimensi',
   'world.dimensions.all': 'Overworld, Nether, dan End',
@@ -32,19 +35,27 @@ export const world: WorldMessages = {
 
   'world.players': 'Pemain',
   'world.players.none': 'Zip ini tidak berisi pemain tersimpan, jadi semua orang mulai tanpa barang mereka.',
-  'world.players.keep': { one: '{n} pemain tersimpan mendapatkan lagi inventaris dan posisinya.', other: '{n} pemain tersimpan mendapatkan lagi inventaris dan posisinya.' },
+  'world.players.keep': {
+    one: 'Inventaris dan posisi {n} pemain tersimpan seharusnya kembali kalau masuk dengan akun yang sama.',
+    other: 'Inventaris dan posisi {n} pemain tersimpan seharusnya kembali kalau masuk dengan akun yang sama.',
+  },
+  'world.players.keep.names': {
+    one: 'Inventaris dan posisi {n} pemain tersimpan seharusnya kembali kalau masuk dengan nama yang sama.',
+    other: 'Inventaris dan posisi {n} pemain tersimpan seharusnya kembali kalau masuk dengan nama yang sama.',
+  },
   'world.players.lose.on': {
-    one: '{n} pemain tersimpan tidak: dulu bermain tanpa pemeriksaan akun Minecraft, sedangkan server ini memeriksa akun.',
-    other: '{n} pemain tersimpan tidak: dulu bermain tanpa pemeriksaan akun Minecraft, sedangkan server ini memeriksa akun.',
+    one: '{n} pemain tersimpan kemungkinan tidak: sepertinya dulu bermain tanpa pemeriksaan akun Minecraft, sedangkan server ini memeriksa akun.',
+    other: '{n} pemain tersimpan kemungkinan tidak: sepertinya dulu bermain tanpa pemeriksaan akun Minecraft, sedangkan server ini memeriksa akun.',
   },
   'world.players.lose.off': {
-    one: '{n} pemain tersimpan tidak: barangnya terikat pada akun Minecraft, sedangkan server ini tidak memeriksa akun.',
-    other: '{n} pemain tersimpan tidak: barangnya terikat pada akun Minecraft, sedangkan server ini tidak memeriksa akun.',
+    one: '{n} pemain tersimpan kemungkinan tidak: barangnya sepertinya terikat pada akun Minecraft, sedangkan server ini tidak memeriksa akun.',
+    other: '{n} pemain tersimpan kemungkinan tidak: barangnya sepertinya terikat pada akun Minecraft, sedangkan server ini tidak memeriksa akun.',
   },
   'world.players.owner': 'Barang orang yang bermain sendiri tersimpan di tempat yang tidak dibaca server. Masukkan dulu ke peti di dalam game lalu kemas lagi dunianya, atau barang itu tertinggal.',
 
   'world.left': 'Tidak ikut',
   'world.left.text': 'Hanya dunianya yang ikut, tanpa plugin, mod, pengaturan, operator, dan daftar pemain yang diundang.',
+  'world.left.mods': 'Gapura tidak mengenali semua dunia yang memakai mod. Kalau kamu bermain dengan mod yang menambah blok atau barang, jangan bawa dunia ini: semuanya akan hilang selamanya.',
   'world.left.found': 'Di zip ini: {names}.',
   'world.left.more': '{names} dan {n} lainnya',
 
@@ -55,10 +66,11 @@ export const world: WorldMessages = {
   'world.loader.text': 'Dunia ini pernah dibuka dengan {loader}. Mod yang hanya mengubah tampilan atau kecepatan, seperti Sodium, tidak masalah. Apa pun yang ditambahkan mod lain akan hilang selamanya di server ini. Dunia aslimu tetap seperti semula.',
 
   'world.vanilla': 'Pakai Vanilla',
-  'world.keep': 'Simpan zip milikmu. Gapura menghapus salinannya setelah server menerima dunianya, atau pada {date}.',
+  'world.keep': 'Bawa salinannya dan simpan dunia aslimu. Gapura menghapus zip ini setelah server menerima dunianya, atau pada {date}.',
 
   'world.run.title': 'Membawa duniamu',
   'world.run.text': 'Ini tetap berjalan saat kamu meninggalkan halaman. Server baru bisa dimulai setelah semuanya ada.',
+  'world.run.waiting': 'Menunggu: dunia lain didahulukan',
   'world.run.checking': 'Memeriksa zip',
   'world.run.installing': 'Memasang Minecraft',
   'world.run.copying': 'Menyalin dunia',

@@ -11,8 +11,8 @@
   /** In the place of the form while the panel makes the server. */
   let { world }: { world: WorldChoice } = $props()
 
-  const STEPS = ['checking', 'installing', 'copying', 'finishing'] as const
-  const step = $derived(STEPS.find((s) => s === world.is?.step) ?? 'checking')
+  const STEPS = ['waiting', 'checking', 'installing', 'copying', 'finishing'] as const
+  const step = $derived(STEPS.find((s) => s === world.is?.step) ?? 'waiting')
   let stopping = $state(false)
 
   async function cancel() {
@@ -29,7 +29,7 @@
 
 <section>
   <h2>{t('world.run.title')}{#if world.is?.preview?.name}<span>{world.is.preview.name}</span>{/if}</h2>
-  <Progress label={t(`world.run.${step}`)} share={(world.is?.percent ?? -1) / 100} text="{STEPS.indexOf(step) + 1}/{STEPS.length}" />
+  <Progress label={t(`world.run.${step}`)} share={(world.is?.percent ?? -1) / 100} text="{STEPS.indexOf(step)}/{STEPS.length - 1}" />
   <p>{t('world.run.text')}</p>
   {#if world.lost}<Notice icon={CloudOff} tone="warn" title={t('world.run.lost')} />{/if}
   <div><Button busy={stopping} disabled={step === 'finishing'} onclick={cancel}>{t('world.run.cancel')}</Button></div>

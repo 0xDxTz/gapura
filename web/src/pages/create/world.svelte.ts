@@ -16,6 +16,8 @@ export class WorldChoice {
   error = $state('')
   /** Whether the same file again makes sense: the line broke, and nobody found fault with the file. */
   again = $state(false)
+  /** Another tab uploaded something else than what was shown here. */
+  changed = $state(false)
   /** The panel does not answer while it brings the world. */
   lost = $state(false)
   #abort: AbortController | null = null
@@ -46,12 +48,10 @@ export class WorldChoice {
   async upload(file: File) {
     this.file = file
     this.error = ''
-    const max = this.is?.max_bytes ?? 0
-    if (max && file.size > max) {
-      this.error = 'big'
-      this.again = false
-      return
-    }
+    this.changed = false
+    // How much room there is changes with what others upload.
+    await this.#look()
+    if (this.#tooBig()) return
     this.sent = 0
     this.uploading = true
     addEventListener('beforeunload', warn)
@@ -59,13 +59,30 @@ export class WorldChoice {
     try {
       this.is = await api.world.upload(file, { signal: abort.signal, onProgress: (sent) => (this.sent = Math.min(sent, file.size)) })
     } catch (e) {
-      // What was there before the upload is gone too.
-      if (this.is) this.is = { ...this.is, state: 'none', preview: undefined, error: undefined }
+      // What was there before the upload may be gone.
+      await this.#look()
       if (!abort.signal.aborted) this.error = e instanceof ApiError ? e.message : t('error.internal')
       this.again = !(e instanceof ApiError && e.code === 'invalid')
+      // A panel that says no before everything has arrived looks like a broken line.
+      if (e instanceof ApiError && e.code === 'network') this.#tooBig()
     } finally {
       this.uploading = false
       removeEventListener('beforeunload', warn)
+    }
+  }
+
+  #tooBig(): boolean {
+    if (!this.is || !this.file || this.file.size <= this.is.max_bytes) return false
+    this.error = 'big'
+    this.again = true
+    return true
+  }
+
+  async #look() {
+    try {
+      this.is = await api.world.get()
+    } catch {
+      // The next request says what is wrong.
     }
   }
 
@@ -73,8 +90,19 @@ export class WorldChoice {
     this.#abort?.abort()
   }
 
-  async bring(r: BringWorldRequest) {
-    this.is = await api.world.bring(r)
+  async bring(r: Omit<BringWorldRequest, 'revision'>) {
+    const seen = this.is?.revision ?? ''
+    this.changed = false
+    try {
+      this.is = await api.world.bring({ ...r, revision: seen })
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'conflict') {
+        await this.#look()
+        this.changed = this.is?.revision !== seen
+        if (this.changed && !this.running) return
+      }
+      if (!this.running) throw e
+    }
     this.#watch()
   }
 
