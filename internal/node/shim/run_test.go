@@ -228,6 +228,13 @@ func TestStubbornGameIsKilledWithItsChildren(t *testing.T) {
 func TestNothingOutlivesTheShim(t *testing.T) {
 	r := launch(t, "stubborn", shim.Config{Stop: template.Stop{Command: "stop"}})
 	pids := r.pids()
+	t.Cleanup(func() { // without a service manager, what the game started lives on
+		for _, pid := range pids[1:] {
+			if p, err := os.FindProcess(pid); err == nil {
+				p.Kill() //nolint:errcheck // it may be gone
+			}
+		}
+	})
 	p, err := os.FindProcess(shim.PID(r.dir))
 	if err != nil {
 		t.Fatal(err)
