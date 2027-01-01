@@ -39,6 +39,38 @@ func (s *server) ask(command string, want ...string) {
 	s.says(from, 20*time.Second, want...)
 }
 
+// typed is a server with a console, here or on another panel.
+type typed interface {
+	command(line string)
+	console() []string
+	ask(command string, want ...string)
+}
+
+func leaveMarks(t testing.TB, s typed) {
+	t.Helper()
+	for _, m := range marks {
+		xz := strings.Fields(m.at)
+		s.ask(fmt.Sprintf("execute in minecraft:%s run forceload add %s %s", m.dimension, xz[0], xz[2]), "force loaded")
+	}
+	for _, m := range marks {
+		eventually(t, time.Minute, 200*time.Millisecond, "a block in "+m.dimension, func() error {
+			s.command(fmt.Sprintf("execute in minecraft:%s run setblock %s minecraft:%s", m.dimension, m.at, m.block))
+			s.command(fmt.Sprintf("execute in minecraft:%s if block %s minecraft:%s run say placed in %s", m.dimension, m.at, m.block, m.dimension))
+			time.Sleep(time.Second)
+			if !strings.Contains(strings.Join(s.console(), "\n"), "placed in "+m.dimension) {
+				return errors.New("not yet")
+			}
+			return nil
+		})
+	}
+}
+
+func findMarks(s typed) {
+	for _, m := range marks {
+		s.ask(fmt.Sprintf("execute in minecraft:%s if block %s minecraft:%s run say still in %s", m.dimension, m.at, m.block, m.dimension), "still in "+m.dimension)
+	}
+}
+
 // world plays on a new server and returns its worlds as a zip.
 func (p *panel) world(template, version, java string, port int) []byte {
 	p.t.Helper()
@@ -49,21 +81,7 @@ func (p *panel) world(template, version, java string, port int) []byte {
 	s.startUp()
 	s.ask("seed", "Seed: [", seed)
 	s.command("setworldspawn 40 90 56")
-	for _, m := range marks {
-		xz := strings.Fields(m.at)
-		s.ask(fmt.Sprintf("execute in minecraft:%s run forceload add %s %s", m.dimension, xz[0], xz[2]), "force loaded")
-	}
-	for _, m := range marks {
-		p.eventually(time.Minute, "a block in "+m.dimension, func() error {
-			s.command(fmt.Sprintf("execute in minecraft:%s run setblock %s minecraft:%s", m.dimension, m.at, m.block))
-			s.command(fmt.Sprintf("execute in minecraft:%s if block %s minecraft:%s run say placed in %s", m.dimension, m.at, m.block, m.dimension))
-			time.Sleep(time.Second)
-			if !strings.Contains(strings.Join(s.console(), "\n"), "placed in "+m.dimension) {
-				return errors.New("not yet")
-			}
-			return nil
-		})
-	}
+	leaveMarks(p.t, s)
 	ada := enterJava(p, s, "Ada")
 	s.ask("give Ada minecraft:netherite_ingot 7", "Gave 7")
 	ada.Close()
@@ -191,9 +209,7 @@ func TestWorlds(t *testing.T) {
 				}
 				s.startUp()
 				s.ask("seed", "Seed: [", seed)
-				for _, m := range marks {
-					s.ask(fmt.Sprintf("execute in minecraft:%s if block %s minecraft:%s run say still in %s", m.dimension, m.at, m.block, m.dimension), "still in "+m.dimension)
-				}
+				findMarks(s)
 				st, err := players.AskJava(soon(t, 10*time.Second), s.address())
 				if err != nil || st.Release() != from.version {
 					t.Errorf("it runs %+v, %v", st, err)

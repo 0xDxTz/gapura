@@ -17,6 +17,7 @@ stops everything it started. On GitHub the workflow *Verify templates* runs the 
 | `java_test.go` | Also a sleeping server, `gapura relay`, and Velocity. |
 | `worlds_test.go` | A world from before Minecraft 26.1 and one from after, from Vanilla and from Paper, becomes a new server of both: blocks in three dimensions, seed, spawn, things, version. |
 | `bedrock_test.go` | Also a home router, the same Wi-Fi, and that it cannot be published through a relay. Those that need a second network (`BedrockRouter`, `BedrockHome`) only run as root on GitHub's machines. |
+| `movein_test.go` | Three servers that were played on move here from a real Pterodactyl or Pelican with its real Wings. It needs root, Docker and a machine to throw away, so it runs in the workflow *Verify import*: `sudo .github/scripts/old-panel.sh pterodactyl old.json` installs the old panel, and `OLD_PANEL=old.json` names it to the test. |
 | `join/` | `join -template valheim -port game=2456 -port query=2457` tries a server that runs already. |
 
 A step that fails because of a bug that is known is shown as skipped, with `EXPECTED FAILURE`. Any other failure in it still counts.

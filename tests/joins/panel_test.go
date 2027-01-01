@@ -240,13 +240,18 @@ func (p *panel) api(method, path string, body, to any) {
 
 func (p *panel) eventually(patience time.Duration, what string, ok func() error) {
 	p.t.Helper()
-	for begin := time.Now(); ; time.Sleep(200 * time.Millisecond) {
+	eventually(p.t, patience, 200*time.Millisecond, what, ok)
+}
+
+func eventually(t testing.TB, patience, every time.Duration, what string, ok func() error) {
+	t.Helper()
+	for begin := time.Now(); ; time.Sleep(every) {
 		err := ok()
 		if err == nil {
 			return
 		}
 		if time.Since(begin) > patience {
-			p.t.Fatalf("%s: not within %s: %v", what, patience, err)
+			t.Fatalf("%s: not within %s: %v", what, patience, err)
 		}
 	}
 }
