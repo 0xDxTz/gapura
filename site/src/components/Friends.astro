@@ -5,6 +5,7 @@
  * All places are parts of the drawing (cqw, cqh), so it fits any width.
  */
 import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
 import { template } from '../data/templates'
 import Batik from './Batik.svelte'
 import Gate from './Gate.svelte'
@@ -70,10 +71,21 @@ const message = (address: string) => `${hello}\n\nGame: Minecraft: Java Edition\
         ))}
       </div>
     </div>
+    <p class="permission" set:html={rich(t.permission, lang)} />
   </div>
 </section>
 
 <style>
+  .permission {
+    max-width: 78ch;
+    margin-top: 24px;
+    font-size: var(--small);
+    color: var(--ink-2);
+  }
+  .permission :global(strong) {
+    font-weight: 650;
+    color: var(--ink);
+  }
   .all {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

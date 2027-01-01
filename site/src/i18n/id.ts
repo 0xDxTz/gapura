@@ -8,7 +8,7 @@ export const id: Copy = {
   meta: {
     title: 'Gapura: server game untuk teman-temanmu',
     description: (systems) =>
-      `Jalankan server Minecraft, Terraria, Factorio, dan game lain untuk teman-temanmu, di komputer yang sudah kamu punya, lalu urus dari browser. Untuk ${systems}. Gratis, sumber terbuka, versi alfa pertama.`,
+      `Pasang server game dari browser, di komputer yang sudah kamu punya, dan lihat kapan servernya sudah menyala. Undang teman menunjukkan cara masuknya. Minecraft di ${systems}, kebanyakan game lain di Linux. Gratis, sumber terbuka, alfa pertama.`,
     social: ['Server game untuk', 'teman-temanmu,', 'di komputer yang', 'sudah kamu punya.'],
   },
 
@@ -17,7 +17,7 @@ export const id: Copy = {
 
   hero: {
     title: 'Server game untuk teman-temanmu, di komputer yang sudah kamu punya.',
-    lead: 'Pilih gamenya. Gapura memasang server dan menjaganya tetap menyala, kamu mengurusnya dari browser.',
+    lead: 'Pasang server game dari browser, dan lihat kapan servernya sudah menyala. “Undang teman” menunjukkan cara masuk dari Wi-Fi yang sama atau dari tempat lain, dan apa yang masih perlu dicek.',
     demo: 'Coba demonya',
     note: 'Gratis dan sumber terbuka. Alfa pertama.',
     noteSoon: 'Pratinjau: perintahnya berfungsi begitu repositorinya dibuka untuk umum.',
@@ -34,6 +34,7 @@ export const id: Copy = {
       { path: '/servers/survival/files', label: 'Berkas' },
       { path: '/servers/survival/addons', label: 'Plugin' },
       { path: '/servers/new', label: 'Server baru' },
+      { path: '/servers/survival?invite', label: 'Undang teman' },
     ],
   },
 
@@ -41,9 +42,10 @@ export const id: Copy = {
     label: 'Sistemmu',
     copy: 'Salin perintahnya',
     copied: 'Tersalin',
+    phone: { text: 'Gapura berjalan di komputer. Buka halaman ini di sana:', share: 'Bagikan', link: 'Salin tautan' },
     ways: {
       windows: {
-        note: 'Tempel di PowerShell. Untuk Minecraft dan programmu sendiri, tidak terisolasi dari berkasmu. [Apa bedanya](repo:docs/install.md#windows)',
+        note: 'Tempel di PowerShell. Untuk Minecraft, Java dan Bedrock Edition, tidak terisolasi dari berkasmu. [Apa bedanya](repo:docs/install.md#windows)',
         steps: [
           'Buka PowerShell dari menu Start, bukan sebagai administrator.',
           'Tempel perintahnya, lalu tekan Enter.',
@@ -61,13 +63,13 @@ export const id: Copy = {
         after: 'Kalau Mac tidur, gamenya ikut berhenti. [Selengkapnya soal macOS](repo:docs/install.md#macos)',
       },
       linux: {
-        note: 'Untuk semua game, terisolasi dari berkasmu lewat paket `bubblewrap`. [Ubuntu butuh profil untuknya](repo:docs/install.md#normal-user-or-root)',
+        note: 'Pilihan game paling banyak, terutama di x86-64, terisolasi dari berkasmu lewat paket `bubblewrap`. [Ubuntu butuh profil untuknya](repo:docs/install.md#normal-user-or-root)',
         steps: [
           'Pasang paket `bubblewrap`, dan di Ubuntu juga [profilnya](repo:docs/install.md#normal-user-or-root).',
           'Tempel perintahnya. Pakai `sudo sh` di akhir kalau untuk seluruh sistem.',
           'Buka alamat yang muncul, lalu masukkan kode penyiapannya.',
         ],
-        after: 'Butuh systemd, di x86-64 atau arm64. [Selengkapnya soal Linux](repo:docs/install.md#one-machine)',
+        after: 'Butuh systemd. Di ARM64, bisa tidaknya tergantung gamenya. [Selengkapnya soal Linux](repo:docs/install.md#one-machine)',
       },
       docker: {
         note: 'Untuk NAS. Game tidak terisolasi satu sama lain, dan pembaruan menghentikannya. [Baca dulu ini](repo:docs/install.md#docker-nas-unraid-casaos-and-mac)',
@@ -135,23 +137,30 @@ export const id: Copy = {
     lead: '“Undang teman” menuliskan pesannya, dan memberi tahu jalan mana yang cocok dengan koneksimu.',
     label: 'Jalan masuk',
     ways: {
-      home: ['Serumah', 'Cukup pakai alamat di jaringan rumah.'],
+      home: ['Wi-Fi yang sama', 'Cukup pakai alamat di jaringan rumah.'],
       port: ['Port terbuka', 'Gapura bisa meminta routermu meloloskan pemain.'],
-      relay: ['Relay', 'Kena CGNAT pun bisa, lewat server sewaan kecil. Bedrock belum.'],
+      relay: ['Relay milikmu', 'Kamu jalankan sendiri di mesin sewaan dengan alamat publik, yang mungkin berbayar. Tidak untuk Bedrock.'],
     },
+    permission: '**Undangan menunjukkan cara masuk, bukan memberi izin.** Server Minecraft baru menerima siapa pun yang punya alamatnya, kecuali “Hanya pemain yang diundang” dinyalakan. [Teman tidak bisa masuk?](repo:docs/friends-cannot-join.id.md)',
     outside: 'Internet', inside: 'Rumahmu', friend: 'Teman', router: 'Routermu', computer: 'Komputermu', relay: 'Relay',
   },
 
   games: {
-    title: (tried) => `${tried} game sudah dicoba, dan kain untuk tiap server`,
+    title: (games) => `${games} game, dan sejauh mana kami mengujinya`,
     lead: 'Pilih game dan beri nama servermu. Batiknya akan kamu kenali sebelum sempat membaca namanya.',
     pick: 'Game',
     name: 'Nama servermu',
     initial: 'Desa',
-    untested: 'belum dicoba',
+    evidence: {
+      played: '**Dimainkan** orang di luar proyek ini',
+      joined: '**Dimasuki** pemain uji kami, tanpa akun',
+      answers: '**Menjawab** pertanyaan, belum ada yang masuk',
+      starts: '**Menyala** saja',
+      none: '**Belum dicoba**',
+    },
     voice: 'suara',
     other: 'Lainnya',
-    more: 'Gamemu tidak ada? [Impor egg-nya](repo:docs/templates.md#importing-pterodactyl-and-pelican-eggs) dari Pterodactyl atau Pelican, atau [tulis satu berkas YAML](repo:docs/templates.md).',
+    more: 'Gamemu tidak ada? [Impor egg-nya](repo:docs/templates.md#importing-pterodactyl-and-pelican-eggs) dari Pterodactyl atau Pelican, atau [tulis satu berkas YAML](repo:docs/templates.md). [Cara tiap game diuji](repo:docs/status.md#games)',
     motifs: {
       kawung: 'Buah aren yang dibelah, empat bulatan lonjong bertemu di satu titik.',
       parang: 'Deretan lengkung S yang miring, seperti bilah atau ombak.',
@@ -163,8 +172,8 @@ export const id: Copy = {
   },
 
   light: {
-    title: (memory) => `Cukup ${memory}. Sisanya buat gamemu.`,
-    figure: 'Memori panel dan node saat menganggur.',
+    title: (memory) => `${memory} saat menganggur. Sisanya buat gamemu.`,
+    figure: (version) => `Memori panel dan node v${version} saat tidak dipakai.`,
     method: 'Tanpa game yang berjalan, Docker tidak dihitung. [Semua angkanya](compare:#measured)',
     sleep: 'Server yang sepi bisa tidur',
     sleepText: 'Minecraft: Java Edition berhenti saat tidak ada yang main, lalu bangun begitu ada yang masuk.',
@@ -182,9 +191,9 @@ export const id: Copy = {
     instead: 'Untuk pelanggan yang membayar, pilih [panel lain](compare:).',
     head: ['Berjalan di', 'Game', 'Dijauhkan dari berkasmu'],
     rows: [
-      ['Linux', 'semua game', 'ya, dengan bubblewrap'],
-      ['Windows', 'Minecraft, programmu sendiri', 'tidak'],
-      ['macOS', 'Minecraft: Java Edition', 'tidak'],
+      ['Linux', 'pilihan terbanyak di x86-64, lebih sedikit di ARM64', 'ya, dengan bubblewrap'],
+      ['Windows', 'Minecraft: Java dan Bedrock Edition', 'tidak'],
+      ['macOS', 'Minecraft: Java Edition saja', 'tidak'],
     ],
     compare: 'Bandingkan dengan enam lainnya',
     status: 'Yang sudah dicoba sejauh ini',
@@ -209,7 +218,7 @@ export const id: Copy = {
     theirs: (name) => `Pilih ${name} kalau`,
     ours: 'Pilih Gapura kalau',
     aspects: ['Kematangan', 'Game berjalan di', 'Yang dibutuhkan', 'Docker untuk game', 'Tanpa root', 'Isolasi game', 'Lebih dari satu mesin', 'Game siap pakai', 'Plugin dan mod Minecraft', 'Cara masuk', 'Bahasa', 'Lisensi'],
-    gapura: ['alfa pertama', '{systems}', 'systemd; bubblewrap bila tanpa root', 'tidak dipakai', 'ya', 'sandbox systemd atau bubblewrap; jaringannya sama dengan mesin', 'bisa; node yang menghubungi panel', '{games} game, {tried} di antaranya sudah dicoba, dan {voice} server suara; bisa mengimpor egg, dengan batasan', 'bawaan, dari Modrinth dan Hangar', 'kata sandi, dua langkah', 'Inggris, Indonesia', 'MIT'],
+    gapura: ['alfa pertama', 'Linux, pilihan terbanyak di x86-64; Windows: Minecraft, Java dan Bedrock; macOS: Java saja', 'systemd; bubblewrap bila tanpa root', 'tidak dipakai', 'ya', 'sandbox systemd atau bubblewrap; jaringannya sama dengan mesin', 'bisa; node yang menghubungi panel', '{games} game: pemain uji sudah masuk ke {joined}, {answered} lainnya baru menjawab; {voice} server suara; bisa mengimpor egg, dengan batasan', 'bawaan, dari Modrinth dan Hangar', 'kata sandi, dua langkah', 'Inggris, Indonesia', 'MIT'],
     others: {
       mcsmanager: {
         theirs: ['komputermu memakai Windows, tempat Gapura masih baru', 'kamu mau yang sudah dipakai bertahun-tahun', 'kamu butuh mod dari CurseForge atau plugin dari SpigotMC', 'kamu mau menjalankan program atau image Docker lain di samping game'],

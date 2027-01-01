@@ -17,18 +17,22 @@ cd site && npm run preview
 | `src/i18n/en.ts`, `id.ts` | every word. Both files have the same keys, or `npm run check` fails |
 | `src/components/` | one file for each section, in the order of `Landing.astro` and `ComparePage.astro` |
 | `src/lib/` | the only JavaScript: `common.ts` on every page (theme, copy buttons), `page.ts` on the first (motion, steps, the demo inside the page), `console.ts` (the console that answers), `cloth.ts` (the emblem one can type) |
-| `src/data/platforms.ts` | where Gapura runs, for the comparison and the description for search engines. After a change here, look over `install` and `honest` in the copy |
+| `src/data/platforms.ts` | where Gapura runs, for the descriptions that search engines show. After a change here, look over `install`, `honest` and `compare` in the copy |
 | `src/data/compare.ts` | who is in the comparison. The words are in `compare` of the copy, one cell for each aspect; the page shows one panel beside Gapura at a time |
 | `src/data/benchmark.json` | measured numbers; the text around the charts is computed from them |
 | `src/data/shots.json`, `public/shots/` | screenshots `<name>-<dark or light>-<en or id>.avif` and `.webp` |
 | `scripts/` | cuts the fonts, draws the social image, adds the demo, allows only our own scripts, checks links and size |
 
 Colours, the gate and the emblems are not copied: they are imported from `web/src`, and templates are read from `templates/`.
+How far each game was tested comes from there too, from the field `evidence`; [docs/status.md](../docs/status.md#games) explains the levels.
 [docs/design.md](../docs/design.md) applies here too, only with more room.
 
 **Short.** The first page has at most eight sections, 750 words with those in its pictures, and 9,000 px at a width of 1440. Each section makes one
 point and shows it. What needs more words goes to `/compare/` or into `docs/`. There is one width (`.wrap`) and one grid; only the gate at the
 beginning and the one at the end reach the edges of the window.
+
+**Phones.** Nobody hosts on one. A script in `InstallBox.astro` recognises phones and tablets; there the demo comes first, and the box with the command moves below it and begins with a
+way to take the page to a computer. Without JavaScript the order is the same everywhere.
 
 **Motion.** Every scene is drawn in its final state, and begins somewhere else only when JavaScript runs and nobody asked for less motion. Animate
 `transform` and `opacity`, nothing else. A scene has `data-scene`, so it stands still off screen, and also after *Pause*. The gate follows the

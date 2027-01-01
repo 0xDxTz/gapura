@@ -14,6 +14,9 @@ const t = copy(lang).games
 const order = ['minecraft-paper', 'minecraft-vanilla', 'minecraft-fabric', 'minecraft-forge', 'minecraft-neoforge', 'minecraft-purpur', 'minecraft-velocity', 'minecraft-bedrock']
 const rank = (x: Template) => (order.includes(x.id) ? order.indexOf(x.id) : x.category === 'voice' ? 200 : x.id === 'generic' ? 300 : 100)
 const all = templates.toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+/** One's own program is not a game we could test, so it stands last and without a word about that. */
+const group = (x: Template) => (x.category === 'generic' ? 'own' : x.evidence ?? 'none')
+const groups = (['played', 'joined', 'answers', 'starts', 'none', 'own'] as const).map((level) => ({ level, list: all.filter((x) => group(x) === level) })).filter((g) => g.list.length)
 const first = template('valheim')
 const start = [{ id: t.initial, color: first.color }]
 const { motif } = emblemSpec(t.initial)
@@ -25,7 +28,7 @@ const detail = (x: Template) => (x.category === 'voice' ? t.voice : x.id !== 'ge
 <section class="block" id="games">
   <div class="wrap">
     <div class="head">
-      <h2>{t.title(counts.tried)}</h2>
+      <h2>{t.title(counts.games)}</h2>
       <p class="lead">{t.lead}</p>
     </div>
     <div class="all" data-emblem data-motifs={JSON.stringify(t.motifs)}>
@@ -42,14 +45,20 @@ const detail = (x: Template) => (x.category === 'voice' ? t.voice : x.id !== 'ge
       </div>
       <fieldset>
         <legend class="sr">{t.pick}</legend>
-        {all.map((x) => (
-          <label class="game">
-            <input class="needs-js" type="radio" name="game" value={x.color} checked={x.id === first.id} />
-            <Batik items={[x]} size={96} />
-            <b>{name(x)}</b>
-            {detail(x) && <small>{detail(x)}</small>}
-            {!x.verified && <small class="untested">{t.untested}</small>}
-          </label>
+        {groups.map(({ level, list }) => (
+          <div class:list={['group', level]} style={`--n: ${list.length}`} role="group" aria-labelledby={level !== 'own' ? `tested-${level}` : undefined}>
+            <p id={`tested-${level}`}>{level !== 'own' && <><i aria-hidden="true" /><span set:html={rich(t.evidence[level], lang)} /></>}</p>
+            <div class="tiles">
+              {list.map((x) => (
+                <label class="game">
+                  <input class="needs-js" type="radio" name="game" value={x.color} checked={x.id === first.id} />
+                  <Batik items={[x]} size={96} />
+                  <b>{name(x)}</b>
+                  {detail(x) && <small>{detail(x)}</small>}
+                </label>
+              ))}
+            </div>
+          </div>
         ))}
       </fieldset>
     </div>
@@ -132,9 +141,52 @@ const detail = (x: Template) => (x.category === 'voice' ? t.voice : x.id !== 'ge
 
   fieldset {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 18px 10px;
+    --columns: 12;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 28px 10px;
     margin-top: 24px;
+  }
+  /* A group takes as many columns as it has games, so short ones share a line. */
+  .group {
+    display: grid;
+    grid-column: span min(var(--n), var(--columns));
+    grid-template-columns: subgrid;
+    align-content: start;
+    gap: 12px 10px;
+  }
+  .group > p {
+    grid-column: 1 / -1;
+    min-height: 1.5em;
+    font-size: var(--small);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .group > p :global(strong) {
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .tiles {
+    display: contents;
+  }
+  /* A circle that fills up: empty, half, full. */
+  .group i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border: 2px solid;
+    border-radius: 50%;
+    color: var(--ink-2);
+  }
+  .answers i {
+    background: linear-gradient(to top, currentColor 50%, transparent 0);
+  }
+  :is(.joined, .played) i {
+    color: var(--ok);
+    background: currentColor;
+  }
+  .none i {
+    color: var(--warn);
   }
   .game {
     position: relative;
@@ -160,10 +212,6 @@ const detail = (x: Template) => (x.category === 'voice' ? t.voice : x.id !== 'ge
   .game small {
     font-size: 0.75rem;
     color: var(--ink-2);
-  }
-  .game .untested {
-    font-weight: 600;
-    color: var(--warn);
   }
   .game input {
     position: absolute;
@@ -192,10 +240,10 @@ const detail = (x: Template) => (x.category === 'voice' ? t.voice : x.id !== 'ge
 
   @media (max-width: 1039px) {
     fieldset {
-      grid-template-columns: repeat(8, minmax(0, 1fr));
+      --columns: 8;
     }
   }
-  /* A shelf to push along, with three rows. */
+  /* A shelf to push along for each group, so that all of them are in sight. The line below says what one's own program needs. */
   @media (max-width: 759px) {
     .stone {
       width: 86%;
@@ -210,13 +258,25 @@ const detail = (x: Template) => (x.category === 'voice' ? t.voice : x.id !== 'ge
       min-height: 48px;
     }
     fieldset {
-      grid-template-columns: none;
-      grid-template-rows: repeat(2, auto);
+      display: block;
+    }
+    .group {
+      display: block;
+    }
+    .group + .group {
+      margin-top: 20px;
+    }
+    .own {
+      display: none;
+    }
+    .tiles {
+      display: grid;
       grid-auto-flow: column;
       grid-auto-columns: 84px;
-      gap: 16px 12px;
+      justify-content: start;
+      gap: 12px;
       margin-inline: calc(-1 * var(--side));
-      padding: 6px var(--side) 12px;
+      padding: 10px var(--side) 6px;
       overflow-x: auto;
       scroll-padding-inline: var(--side);
       scrollbar-width: none;

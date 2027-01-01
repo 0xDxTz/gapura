@@ -10,7 +10,7 @@ export const en = {
   meta: {
     title: 'Gapura: game servers for your friends',
     description: (systems: string) =>
-      `Run Minecraft, Terraria, Factorio and other game servers for your friends, on the computer you already have, and look after them in your browser. For ${systems}. Free, open source, first alpha.`,
+      `Install a game server from your browser, on the computer you already have, and see when it is up. Invite friends shows how to join. Minecraft on ${systems}, most other games on Linux. Free, open source, first alpha.`,
     social: ['Game servers', 'for your friends,', 'on the computer', 'you already have.'],
   },
 
@@ -19,7 +19,7 @@ export const en = {
 
   hero: {
     title: 'Game servers for your friends, on the computer you already have.',
-    lead: 'Choose a game. Gapura installs the server, keeps it running, and you look after it in your browser.',
+    lead: 'Install a game server from your browser, and see when it is up. “Invite friends” shows how to join from the same Wi-Fi or from elsewhere, and what may still need checking.',
     demo: 'Try the live demo',
     note: 'Free and open source. A first alpha.',
     noteSoon: 'Preview: the commands work once the repository is public.',
@@ -36,6 +36,7 @@ export const en = {
       { path: '/servers/survival/files', label: 'Files' },
       { path: '/servers/survival/addons', label: 'Plugins' },
       { path: '/servers/new', label: 'New server' },
+      { path: '/servers/survival?invite', label: 'Invite friends' },
     ],
   },
 
@@ -43,10 +44,12 @@ export const en = {
     label: 'Your system',
     copy: 'Copy the command',
     copied: 'Copied',
+    /** Only on a phone. The address of the page follows. */
+    phone: { text: 'Gapura runs on a computer. Open this page there:', share: 'Share', link: 'Copy link' },
     /** `steps` stand only in the last box of the page, `note` in the first. */
     ways: {
       windows: {
-        note: 'Paste it into PowerShell. Runs Minecraft and your own programs, not isolated from your files. [What is different](repo:docs/install.md#windows)',
+        note: 'Paste it into PowerShell. Runs Minecraft, Java and Bedrock Edition, not isolated from your files. [What is different](repo:docs/install.md#windows)',
         steps: [
           'Open PowerShell from the start menu, not as administrator.',
           'Paste the command and press Enter.',
@@ -64,13 +67,13 @@ export const en = {
         after: 'A Mac that sleeps takes its games along. [More about macOS](repo:docs/install.md#macos)',
       },
       linux: {
-        note: 'Runs every game, isolated from your files with the package `bubblewrap`. [Ubuntu needs a profile for it](repo:docs/install.md#normal-user-or-root)',
+        note: 'The widest choice of games, above all on x86-64, isolated from your files with the package `bubblewrap`. [Ubuntu needs a profile for it](repo:docs/install.md#normal-user-or-root)',
         steps: [
           'Install the package `bubblewrap`, and on Ubuntu [its profile](repo:docs/install.md#normal-user-or-root).',
           'Paste the command. With `sudo sh` at the end it serves the whole system.',
           'Open the address it prints, and enter the setup code.',
         ],
-        after: 'Needs systemd, on x86-64 or arm64. [More about Linux](repo:docs/install.md#one-machine)',
+        after: 'Needs systemd. On ARM64 it depends on the game whether it runs. [More about Linux](repo:docs/install.md#one-machine)',
       },
       docker: {
         note: 'For a NAS. Games are not isolated from each other, and an update stops them. [What to know first](repo:docs/install.md#docker-nas-unraid-casaos-and-mac)',
@@ -140,23 +143,31 @@ export const en = {
     lead: '“Invite friends” writes the message, and says which way fits your connection.',
     label: 'Way in',
     ways: {
-      home: ['Same house', 'They join with the address at home.'],
+      home: ['Same Wi-Fi', 'They join with the address at home.'],
       port: ['Opened port', 'Gapura can ask your router to let players in.'],
-      relay: ['Relay', 'Behind any router, over a small rented server. Not for Bedrock yet.'],
+      relay: ['Your own relay', 'You run it on a rented machine with a public address, which may cost money. Not for Bedrock.'],
     },
+    permission: '**An invitation tells how to join, but gives no permission.** A new Minecraft server lets in everybody who has the address, unless “Only invited players” is on. [Friends cannot join?](repo:docs/friends-cannot-join.md)',
     outside: 'Internet', inside: 'Your home', friend: 'Friend', router: 'Your router', computer: 'Your computer', relay: 'Relay',
   },
 
   games: {
-    title: (tried: number) => `${tried} games tried and ready, and a cloth for every server`,
+    title: (games: number) => `${games} games, and how far we tested each`,
     lead: 'Choose a game, name your server, and see the batik you will know it by.',
     pick: 'Game',
     name: 'Name of your server',
     initial: 'Friday server',
-    untested: 'not tried yet',
+    /** How far a template was tested: the field `evidence`, explained in docs/status.md. */
+    evidence: {
+      played: '**Played** by people outside the project',
+      joined: '**Joined** by our test players, without accounts',
+      answers: '**Answers** a question, but nobody was in',
+      starts: '**Starts**, nothing more',
+      none: '**Not tried** yet',
+    },
     voice: 'voice',
     other: 'Anything else',
-    more: 'Something else? [Import its egg](repo:docs/templates.md#importing-pterodactyl-and-pelican-eggs) from Pterodactyl or Pelican, or [write one YAML file](repo:docs/templates.md).',
+    more: 'Something else? [Import its egg](repo:docs/templates.md#importing-pterodactyl-and-pelican-eggs) from Pterodactyl or Pelican, or [write one YAML file](repo:docs/templates.md). [How each game was tested](repo:docs/status.md#games)',
     motifs: {
       kawung: 'Sugar palm fruit cut open, four ovals meeting at a point.',
       parang: 'Slanting rows of S-curves, like blades or waves.',
@@ -169,7 +180,7 @@ export const en = {
 
   light: {
     title: (memory: string) => `${memory} at rest. The rest is for your games.`,
-    figure: 'Memory of panel and node, with nobody using them.',
+    figure: (version: string) => `Memory of panel and node of v${version}, with nobody using them.`,
     method: 'No game running, Docker not counted. [Every number](compare:#measured)',
     sleep: 'Empty servers can sleep',
     sleepText: 'Minecraft: Java Edition stops when nobody plays, and wakes when somebody joins.',
@@ -187,9 +198,9 @@ export const en = {
     instead: 'For paying customers, take [another panel](compare:).',
     head: ['Runs on', 'Games', 'Kept away from your files'],
     rows: [
-      ['Linux', 'every game', 'yes, with bubblewrap'],
-      ['Windows', 'Minecraft, your own programs', 'no'],
-      ['macOS', 'Minecraft: Java Edition', 'no'],
+      ['Linux', 'the widest choice on x86-64, less on ARM64', 'yes, with bubblewrap'],
+      ['Windows', 'Minecraft: Java and Bedrock Edition', 'no'],
+      ['macOS', 'Minecraft: Java Edition only', 'no'],
     ],
     compare: 'Compare with six others',
     status: 'What was tried so far',
@@ -214,7 +225,7 @@ export const en = {
     theirs: (name: string) => `Take ${name} if`,
     ours: 'Take Gapura if',
     aspects: ['Maturity', 'Games run on', 'What it needs', 'Docker for the games', 'Without root', 'Isolation of games', 'More than one machine', 'Ready-made games', 'Minecraft plugins and mods', 'Sign-in', 'Languages', 'Licence'],
-    gapura: ['first alpha', '{systems}', 'systemd; bubblewrap without root', 'not used', 'yes', 'systemd sandbox or bubblewrap; the network is shared with the machine', 'yes; the node calls the panel', '{games} games, {tried} of them tried, and {voice} voice servers; imports eggs, with limits', 'built in, from Modrinth and Hangar', 'password, two-factor', 'English, Indonesian', 'MIT'],
+    gapura: ['first alpha', 'Linux, with the widest choice on x86-64; Windows: Minecraft, Java and Bedrock; macOS: Java only', 'systemd; bubblewrap without root', 'not used', 'yes', 'systemd sandbox or bubblewrap; the network is shared with the machine', 'yes; the node calls the panel', '{games} games: test players were in {joined}, {answered} more only answered; {voice} voice servers; imports eggs, with limits', 'built in, from Modrinth and Hangar', 'password, two-factor', 'English, Indonesian', 'MIT'],
     others: {
       mcsmanager: {
         theirs: ['your computer runs Windows, where we are new and they are not', 'you want something that has been in use for years', 'you need mods from CurseForge or plugins from SpigotMC', 'you want to run any program or Docker image beside your games'],

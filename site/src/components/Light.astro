@@ -32,7 +32,7 @@ const [total, busy] = [sum(servers), sum(servers.filter((s) => s.players))]
     <h2>{t.title(cell(lang, memory, own!)).split(/(?<=\.) /).map((x) => <><span>{x}</span>{' '}</>)}</h2>
     <div class="two">
       <figure id="measured" data-scene>
-        <figcaption class="sr">{t.figure}</figcaption>
+        <figcaption class="sr">{t.figure(own!.version)}</figcaption>
         <ul>
           {contenders.map((c, i) => (
             <li class:list={[{ own: i === 0 }]} style={`--n: ${(of(c) / most).toFixed(4)}; --course: ${((5e9 / of(c)) || 0).toFixed(2)}%; --i: ${i}`}>
@@ -41,7 +41,7 @@ const [total, busy] = [sum(servers), sum(servers.filter((s) => s.players))]
             </li>
           ))}
         </ul>
-        <p class="fine"><span aria-hidden="true">{t.figure} </span><Fragment set:html={rich(t.method, lang)} /></p>
+        <p class="fine"><span aria-hidden="true">{t.figure(own!.version)} </span><Fragment set:html={rich(t.method, lang)} /></p>
       </figure>
 
       <div class="card sleep" data-sleep data-scene>

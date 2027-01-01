@@ -3,6 +3,7 @@
  * You stand in the gate, and in it is the one command. On the way down words
  * and picture move as the page does, while the two halves of the gate stay and
  * slide apart. The picture passes in front of them, so nothing cuts it.
+ * On a phone the command stands after all of this, because nobody can use it there.
  */
 import { copy, type Lang } from '../i18n'
 import { shot } from '../data/shots'
@@ -15,14 +16,16 @@ import Shot from './Shot.astro'
 const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang)
 const home = shot('home', lang)
+/** Every other piece has a hyphen inside and stays on one line: "teman-temanmu", "Wi-Fi". */
+const pieces = (text: string) => text.split(/(\S+-\S+)/)
 ---
 
 <section class="hero" data-hero style={`--ratio: ${home ? home.width / home.height : 1.6}`}>
   <div class="stage">
     <div class="cloth" aria-hidden="true"><Gate part="cloth" /></div>
     <div class="words">
-      <h1>{t.hero.title.split(/(\S+-\S+)/).map((x, i) => (i % 2 ? <span class="together">{x}</span> : x))}</h1>
-      <p class="say">{t.hero.lead}</p>
+      <h1>{pieces(t.hero.title).map((x, i) => (i % 2 ? <span class="together">{x}</span> : x))}</h1>
+      <p class="say">{pieces(t.hero.lead).map((x, i) => (i % 2 ? <span class="together">{x}</span> : x))}</p>
       <InstallBox lang={lang} />
       <p class="acts">
         <a class="button" href={demo(lang)} data-demo>{t.hero.demo} <Icon name="right" size={18} /></a>
@@ -48,15 +51,32 @@ const home = shot('home', lang)
     <div class="walls"><Gate part="walls" /></div>
   </div>
 </section>
+<div class="later" data-later></div>
+<script is:inline>
+  if ('phone' in document.documentElement.dataset) document.querySelector('[data-later]').append(document.querySelector('[data-install]'))
+</script>
 
 <style>
+  .later {
+    max-width: calc(640px + 2 * var(--side));
+    margin-inline: auto;
+    padding: 24px var(--side) calc(var(--space) / 2);
+  }
+  .later:empty {
+    display: none;
+  }
+  :global(html[data-phone]) .acts .button {
+    border-color: transparent;
+    background: var(--gold);
+    color: var(--on-gold);
+  }
   h1 {
     font-weight: 700;
     line-height: 1.04;
     letter-spacing: -0.042em;
   }
-  /* "teman-temanmu" is one word. */
-  .together {
+  .together,
+  .plate a {
     white-space: nowrap;
   }
   .say {
@@ -163,9 +183,17 @@ const home = shot('home', lang)
   /* On a phone, and when the page is zoomed: words first, then the gate, with the panel in front of it. */
   @media (max-width: 999px), (max-height: 659px) {
     .hero :global(.wide-shot),
-    .here,
-    .places {
+    .here {
       display: none;
+    }
+    /* Its height is fixed, because the gate stands on it: a title, one or two lines of links, a button. */
+    .stage {
+      --plate: 188px;
+    }
+    .places {
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 17.5em;
     }
     .cloth {
       inset-inline: 0;
@@ -197,17 +225,34 @@ const home = shot('home', lang)
     .plate {
       flex-direction: column;
       text-align: center;
-      height: 100px;
+      gap: 12px;
+      height: var(--plate);
     }
     .plate h2 {
       margin: 0;
+      font-size: 1.0625rem;
     }
     .walls {
       --shot: min(58vw, 300px);
       --open: calc(var(--shot) / 2 + 10px);
-      inset: auto 0 124px;
+      inset: auto 0 calc(var(--plate) + 24px);
       height: calc(var(--shot) * 2.164 + 84px);
       overflow: clip;
+    }
+  }
+
+  /* Here the title takes two lines. */
+  @media (max-width: 374px) {
+    .stage {
+      --plate: 212px;
+    }
+  }
+  @media (min-width: 500px) and (max-width: 999px), (min-width: 500px) and (max-height: 659px) {
+    .stage {
+      --plate: 144px;
+    }
+    .places {
+      max-width: none;
     }
   }
 

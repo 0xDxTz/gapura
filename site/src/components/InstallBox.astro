@@ -4,6 +4,7 @@
  * with the keyboard and without JavaScript; the script below only chooses the
  * visitor's own system, before the box is painted. All commands lie on top of
  * each other, so nothing moves when one is chosen. `guided`: with the steps.
+ * On a phone it begins with a way to take the page to a computer.
  */
 import { RELEASES } from '../data/site'
 import { copy, type Lang } from '../i18n'
@@ -32,6 +33,11 @@ const pieces = (code: string) =>
 ---
 
 <div class:list={['install', { guided }]} data-install>
+  <div class="carry">
+    <p>{t.phone.text} <code data-address /></p>
+    <button type="button" class="button" data-share hidden>{t.phone.share}</button>
+    <button type="button" class="button" data-copy="" data-done={t.copied}><span data-label>{t.phone.link}</span></button>
+  </div>
   <fieldset>
     <legend class="sr">{t.label}</legend>
     {ways.map((w, i) => <label><input type="radio" name={group} value={w.id} checked={i === 0} />{w.name}</label>)}
@@ -50,12 +56,22 @@ const pieces = (code: string) =>
   </div>
 </div>
 <script is:inline>
-  // Android says "Linux" too, and nobody hosts on a phone: there the first one stays.
   (function () {
     var ua = navigator.userAgent
-    var os = /Windows/.test(ua) ? 'windows' : /Macintosh/.test(ua) ? 'mac' : /Linux|X11/.test(ua) && !/Android/.test(ua) ? 'linux' : ''
+    var root = document.documentElement
+    // Nobody hosts on a phone or a tablet. Android says "Linux" too, and an iPad "Macintosh".
+    if (/Android|iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
+      root.dataset.phone = ''
+      var boxes = document.querySelectorAll('[data-install]')
+      var box = boxes[boxes.length - 1]
+      box.querySelector('[data-address]').textContent = location.host + location.pathname.replace(/\/$/, '')
+      box.querySelector('.carry [data-copy]').dataset.copy = location.origin + location.pathname + '#install'
+      box.querySelector('[data-share]').hidden = !navigator.share
+      return
+    }
+    var os = /Windows/.test(ua) ? 'windows' : /Macintosh/.test(ua) ? 'mac' : /Linux|X11/.test(ua) ? 'linux' : ''
     if (!os) return
-    document.documentElement.dataset.os = os
+    root.dataset.os = os
     var all = document.querySelectorAll('[data-install] input[value=' + os + ']')
     all[all.length - 1].checked = true
   })()
@@ -68,6 +84,33 @@ const pieces = (code: string) =>
     border-radius: var(--r-card);
     background: var(--surface);
     text-align: left;
+  }
+  .carry {
+    display: none;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .carry [hidden] {
+    display: none;
+  }
+  :global(html[data-phone]) .carry {
+    display: grid;
+  }
+  .carry p {
+    grid-column: 1 / -1;
+    font-size: 1rem;
+    color: var(--ink);
+  }
+  .carry .button {
+    padding-inline: 12px;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  .carry code {
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
   fieldset {
     display: flex;
@@ -145,7 +188,7 @@ const pieces = (code: string) =>
   pre :global(span:not(.line)) {
     white-space: nowrap;
   }
-  button {
+  .command button {
     display: grid;
     flex: none;
     place-items: center;
@@ -158,21 +201,21 @@ const pieces = (code: string) =>
     color: var(--on-gold);
     cursor: pointer;
   }
-  button:hover {
+  .command button:hover {
     background: var(--gold-hover);
   }
-  button :global(svg) {
+  .command button :global(svg) {
     grid-area: 1 / 1;
     transition:
       opacity var(--calm),
       transform var(--calm) var(--ease);
   }
-  button :global(.done),
-  button:global([data-copied]) :global(.idle) {
+  .command button :global(.done),
+  .command button:global([data-copied]) :global(.idle) {
     opacity: 0;
     transform: scale(0.5);
   }
-  button:global([data-copied]) :global(.done) {
+  .command button:global([data-copied]) :global(.done) {
     opacity: 1;
     transform: none;
   }
@@ -217,6 +260,9 @@ const pieces = (code: string) =>
     .install:has([value='linux']:checked) [data-of='linux'],
     .install:has([value='docker']:checked) [data-of='docker'] {
       display: grid;
+    }
+    .carry {
+      padding-inline: 12px;
     }
     .command {
       padding-left: 12px;

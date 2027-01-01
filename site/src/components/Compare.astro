@@ -5,13 +5,12 @@
  * rest, so it works without JavaScript. All of it is one real table.
  */
 import { groups, others } from '../data/compare'
-import { systems } from '../data/platforms'
 import { counts } from '../data/templates'
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
 const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang).compare
-const facts: Record<string, string | number> = { ...counts, systems: systems(lang) }
+const facts: Record<string, string | number> = { ...counts }
 const own = t.gapura.map((cell) => cell.replace(/\{(\w+)\}/g, (_, k: string) => String(facts[k])))
 for (const o of others) {
   if (t.others[o.id].cells.length !== t.aspects.length || own.length !== t.aspects.length) throw new Error(`compare: ${o.id} does not have one cell for each aspect`)

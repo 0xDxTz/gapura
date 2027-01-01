@@ -1,7 +1,7 @@
 /**
- * Where Gapura runs, for the comparison and the description for search engines.
- * When a port is done, change its state here, and look over `install` and
- * `honest` in src/i18n. 'minecraft': new there,
+ * Where Gapura runs, for the descriptions that search engines show.
+ * When a port is done, change its state here, and look over `install`,
+ * `honest` and `compare` in src/i18n. 'minecraft': new there,
  * and only Minecraft and your own programs have a server for that system.
  */
 export const platforms: { name: string; state: 'works' | 'minecraft' | 'progress' }[] = [

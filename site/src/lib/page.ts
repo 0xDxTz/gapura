@@ -42,6 +42,11 @@ for (const input of systems) {
   })
 }
 
+// On a phone: hand the page over to a computer. Whoever closes the sheet wanted nothing.
+for (const button of document.querySelectorAll('[data-share]')) {
+  button.addEventListener('click', () => void navigator.share({ title: document.title, url: `${location.origin}${location.pathname}#install` }).catch(() => {}))
+}
+
 // --- Steps ----------------------------------------------------------------
 const steps = document.querySelector<HTMLElement>('[data-steps]')!
 const step = [...steps.querySelectorAll<HTMLInputElement>('input')]
