@@ -221,8 +221,7 @@ a NAS, or where everything runs in Docker anyway.
 
 The page of the node says the first two as well. Its advice to install bubblewrap does not help in a container.
 
-**Get the image.** It will be at `ghcr.io/0xdxtz/gapura` from the first release after the repository has become public. Until then, build it on a
-machine with Docker, Go and Node.js:
+**The image** is at `ghcr.io/0xdxtz/gapura`, for x86-64 and ARM64. `compose.yaml` fetches it by itself. To build your own, you need Docker, Go and Node.js:
 
 ```sh
 make release-local
