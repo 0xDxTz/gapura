@@ -218,3 +218,29 @@ func TestCheckID(t *testing.T) {
 		}
 	}
 }
+
+func TestReportKnowsTheWarningsOfLinux(t *testing.T) {
+	if got := known(t, (&Driver{Name: System, systemd: 241}).weaker()...); len(got) != 1 {
+		t.Error(got)
+	}
+	known(t, userManagerWarnings()...)
+	t.Setenv("PATH", t.TempDir()) // no systemctl, no bwrap
+	d, err := Detect(t.Context(), Options{DataDir: t.TempDir(), Runtimes: t.TempDir(), Force: Process})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := known(t, d.Warnings...); !slices.Equal(got, []string{"bubblewrap-missing", "no-systemd"}) {
+		t.Error(got)
+	}
+	fake := t.TempDir()
+	if err := os.WriteFile(fake+"/bwrap", []byte("#!/bin/sh\necho 'bwrap: setting up uid map: Permission denied' >&2; exit 1\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", fake)
+	if d, err = Detect(t.Context(), Options{DataDir: t.TempDir(), Runtimes: t.TempDir(), Force: Process}); err != nil {
+		t.Fatal(err)
+	}
+	if got := known(t, d.Warnings...); len(got) != 2 || !strings.HasPrefix(got[0], "bubblewrap-") || got[0] == "bubblewrap-missing" {
+		t.Error(got)
+	}
+}

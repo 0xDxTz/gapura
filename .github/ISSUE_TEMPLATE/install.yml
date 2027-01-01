@@ -1,0 +1,79 @@
+name: I tried to install Gapura
+description: Tell how it went, also when it just worked. Takes two minutes
+labels: [install]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying it. "It worked" helps as much as "I gave up": only a few systems could be tested so far. Skip whatever you like, and write in English or Indonesian.
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did it end?
+      options:
+        - It worked, I play with friends
+        - It worked, but no friend has tried to join yet
+        - The server runs, but friends cannot join
+        - The panel runs, but I have no running server
+        - The installation failed
+        - I gave up
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Windows 11, Ubuntu 24.04, macOS 15, a NAS with Docker …
+  - type: dropdown
+    id: goal
+    attributes:
+      label: What did you want at first?
+      options:
+        - A new server for friends
+        - Manage a server I already have
+        - A tunnel, so that friends can reach my server
+        - Look around
+        - Something else
+  - type: input
+    id: game
+    attributes:
+      label: Which game did you choose?
+      placeholder: Minecraft Java Edition with Paper, Valheim …
+  - type: dropdown
+    id: network
+    attributes:
+      label: Where are your friends, and what is your connection like?
+      options:
+        - All in the same Wi-Fi
+        - Elsewhere, and I have a public address
+        - Elsewhere, and my provider shares one address among many customers (CGNAT)
+        - Elsewhere, and I do not know
+        - I do not know
+  - type: input
+    id: step
+    attributes:
+      label: What was the last step that worked?
+      placeholder: The installer finished, the account was created, the server said "Running" …
+  - type: dropdown
+    id: friend
+    attributes:
+      label: Did a friend get in?
+      options:
+        - "Yes"
+        - "No"
+        - Nobody has tried
+  - type: input
+    id: minutes
+    attributes:
+      label: After how many minutes, counted from the start of the installation?
+      placeholder: "20"
+  - type: textarea
+    id: confusing
+    attributes:
+      label: What was the most confusing part?
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: |
+        If something did not work. In the panel: *Report a problem*, the lifebuoy above the console of the server, or in the menu on the page of the node. When the panel does not start: run `gapura report`.
+        It holds no names, addresses, paths, values of settings or console lines. Read it once anyway.

@@ -44,6 +44,7 @@ func (n *Node) routes() http.Handler {
 		volume.JSON(w, http.StatusOK, nodeapi.Info{Info: n.info, Stats: m.sample(n.dir)})
 		return nil
 	})
+	handle("GET /v1/report", n.report)
 	handle("GET /v1/events", n.streamEvents)
 	handle("POST /v1/sync", func(w http.ResponseWriter, r *http.Request) error {
 		var req nodeapi.SyncRequest

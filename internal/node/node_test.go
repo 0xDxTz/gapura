@@ -484,6 +484,9 @@ func TestCrashRestart(t *testing.T) {
 	if boots != 3 {
 		t.Errorf("%d boots", boots)
 	}
+	if e := h.ended(id); e == nil || e.Kind != "run" || e.Code != 7 || e.By != "" || !e.Ready || e.Why != "" || time.Since(e.At) > time.Minute {
+		t.Errorf("for a report: %+v", e)
+	}
 
 	// The stop command typed on the console is a stop, not a crash.
 	sp.Start = fakeGame
@@ -726,6 +729,9 @@ func TestInstall(t *testing.T) {
 	h.must("POST", "/v1/servers/"+id+"/install", nodeapi.InstallRequest{StartAfter: true})
 	if st := h.waitState(id, installFailed); st.InstallError != "The install script failed (exit code 1): no input" {
 		t.Errorf("error is %q", st.InstallError)
+	}
+	if e := h.ended(id); e == nil || e.Kind != "install" || e.Code != 1 || e.Why != "script-failed" {
+		t.Errorf("for a report: %+v", e)
 	}
 
 	// It goes on while the node restarts, wipes, and starts afterwards.

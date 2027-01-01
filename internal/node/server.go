@@ -24,6 +24,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/node/volume"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
 	"github.com/0xDxTz/gapura/internal/platform"
+	"github.com/0xDxTz/gapura/internal/report"
 )
 
 const (
@@ -62,6 +63,8 @@ type saved struct {
 	StartSeconds int             `json:"start_seconds,omitempty"` // how long the last start took
 	Doubt        string          `json:"doubt,omitempty"`         // see sleep.Config
 	GameVersion  string          `json:"game_version,omitempty"`  // as it said last
+	// Ended is for problem reports.
+	Ended *nodeapi.Ending `json:"ended,omitempty"`
 	// Written holds, by file, the settings behind the keys that people also
 	// change in the game (template.ConfigFile.Keep) as of the last start. Null
 	// when it is not known: the server is older than this, or its files came
@@ -537,6 +540,7 @@ func (s *server) finish(exit shim.Exit) {
 	if op.Asked != "" {
 		exit.Reason = shim.ByStop
 	}
+	s.saved.Ended = s.ending(op, exit)
 	if op.Kind == shim.KindRun && exit.Clean() {
 		exit.Reason = shim.ByStop // the wish came from inside the game
 	}
@@ -553,6 +557,7 @@ func (s *server) finish(exit shim.Exit) {
 	case op.Kind == shim.KindInstall:
 		s.saved.State = installFailed
 		s.saved.InstallError = s.whyInstallFailed(exit)
+		s.saved.Ended.Why = report.Reason(s.saved.InstallError)
 	case exit.Reason != shim.ByItself:
 		s.saved.State, s.saved.Crashes = offline, 0
 		if op.Again {
