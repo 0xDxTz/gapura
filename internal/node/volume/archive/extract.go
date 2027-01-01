@@ -43,7 +43,9 @@ type extractor struct {
 	fs  *volume.FS
 	// exact restores a backup we made: modes as they were, holes instead of
 	// zeros. Otherwise the archive is from a stranger.
-	exact   bool
+	exact bool
+	// plain refuses links and makes no file executable.
+	plain   bool
 	links   []link
 	dirs    []dirMeta
 	entries int
@@ -294,7 +296,7 @@ func (x *extractor) file(name string, mode fs.FileMode, modified time.Time, r io
 	if !x.exact {
 		// Only whether it is a program matters. Zips made on Windows have no
 		// usable modes and a stranger's umask is not interesting.
-		if perm = 0o644; mode&0o111 != 0 {
+		if perm = 0o644; mode&0o111 != 0 && !x.plain {
 			perm = 0o755
 		}
 	}
@@ -371,7 +373,12 @@ func (x *extractor) dir(name string, mode fs.FileMode, modified time.Time) error
 	return x.keep(len(name))
 }
 
+var errLink = volume.Invalid("The archive contains a link, and links are not allowed here.")
+
 func (x *extractor) symlink(name, target string) error {
+	if x.plain {
+		return errLink
+	}
 	name, err := x.prepare(name)
 	if err != nil {
 		return err
@@ -391,6 +398,9 @@ func (x *extractor) keep(n int) error {
 }
 
 func (x *extractor) hardlink(name, target string) error {
+	if x.plain {
+		return errLink
+	}
 	target, err := clean(target)
 	if err != nil {
 		return err

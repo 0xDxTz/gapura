@@ -13,8 +13,20 @@ import (
 // stage and returns the names of the symlinks it made, which may point
 // anywhere. An archive that ends too early is an error.
 func ExtractStream(ctx context.Context, r io.Reader, stage *volume.FS) ([]string, error) {
+	return extractStream(newExtractor(ctx, stage, false), r)
+}
+
+// ExtractPlain is ExtractStream for archives of nothing but data: a link of any
+// kind is an error, and no file becomes a program.
+func ExtractPlain(ctx context.Context, r io.Reader, stage *volume.FS) error {
 	x := newExtractor(ctx, stage, false)
-	zr, err := gzip.NewReader(volume.Reader(ctx, r))
+	x.plain = true
+	_, err := extractStream(x, r)
+	return err
+}
+
+func extractStream(x *extractor, r io.Reader) ([]string, error) {
+	zr, err := gzip.NewReader(volume.Reader(x.ctx, r))
 	if err != nil {
 		if err == gzip.ErrHeader {
 			err = errFormat

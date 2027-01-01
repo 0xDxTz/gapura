@@ -105,3 +105,42 @@ func TestUnpackRefuses(t *testing.T) {
 		t.Errorf("left: %v", left)
 	}
 }
+
+func TestPutWorld(t *testing.T) {
+	s := newServer(t)
+	s.write("server.jar", "installed here")
+	refused := func(what string, body []byte, status int) {
+		t.Helper()
+		if got, _, out := s.do("POST", "/world", bytes.NewReader(body)); got != status {
+			t.Errorf("%s: %d %s", what, got, out)
+		}
+		if _, err := os.Lstat(s.path("world_nether")); err == nil {
+			t.Errorf("%s: a part of it is there", what)
+		}
+		if left := s.leftovers(); len(left) > 0 {
+			t.Errorf("%s left %v", what, left)
+		}
+	}
+	nether := tarEntry{name: "world_nether/level.dat", content: "nether"}
+	good := tgz(t, nether, tarEntry{name: "world/level.dat", content: "level"})
+	refused("a link", tgz(t, nether, tarEntry{name: "world/region", link: "../server.jar"}), 400)
+	refused("a path out", tgz(t, nether, tarEntry{name: "world/../../x", content: "x"}), 400)
+	refused("cut off", good[:len(good)-6], 400)
+	s.LimitBytes = 8 << 10
+	noise := make([]byte, 64<<10)
+	rand.Read(noise)
+	refused("more than the disk limit", tgz(t, nether, tarEntry{name: "world/noise", content: string(noise)}), 403)
+	s.LimitBytes = 0
+	s.write("world/level.dat", "somebody's")
+	refused("a world in its place", good, 409)
+	if got := s.read("world/level.dat"); got != "somebody's" {
+		t.Errorf("the world that was there is now %q", got)
+	}
+	must(t, os.RemoveAll(s.path("world")))
+	if status, _, out := s.do("POST", "/world", bytes.NewReader(good)); status != 200 {
+		t.Fatalf("%d %s", status, out)
+	}
+	if s.read("world/level.dat") != "level" || s.read("world_nether/level.dat") != "nether" || s.read("server.jar") != "installed here" {
+		t.Error("not what was sent")
+	}
+}
