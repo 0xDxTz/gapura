@@ -9,7 +9,7 @@
   import TextInput from '$ui/TextInput.svelte'
   import { addToList, type GuideId } from './joining'
 
-  /** Who gets in with the address, said before it is sent. `list` is what the game has, see api.Invite. */
+  /** Who the server lets in, said before the address is sent. `list` is what it was last set to, see api.Invite. */
   let { server, guide, list }: { server: OpenServer; guide: GuideId; list: 'on' | 'off' } = $props()
   const live = $derived(server.live!)
 
@@ -46,7 +46,7 @@
   </div>
 {:else}
   <p>
-    <!-- "allowlist on" in the console of Bedrock leaves no trace, so this is only what it started with. -->
+    <!-- The console of Bedrock changes this without a trace, so neither state is a promise for it. -->
     <b>{t(guide === 'bedrock' ? 'invite.list.off.set' : 'invite.list.off')}</b>
     {#if setting && live.can('settings.write')}
       <a href={href('server.settings', { id: server.id }, { variable: setting })}>{t('invite.list.change')}</a>

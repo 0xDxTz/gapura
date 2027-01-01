@@ -93,7 +93,7 @@ type RelayPort struct {
 
 // AllowList answers GET /v1/servers/{id}/allow-list, see api.Invite.
 type AllowList struct {
-	State string `json:"state"` // on|off, "" = not known
+	State string `json:"state"` // on|off as last set, "" = not known
 }
 
 type SyncResponse struct {

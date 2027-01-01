@@ -138,9 +138,10 @@ func (s *server) nextProperties() (forced, fill map[string]string) {
 	return forced, fill
 }
 
-// allowList tells whether only listed players may join. The file is right while
-// the game runs: Java Edition writes "whitelist on" into it at once. Before the
-// next start, so is what that start would write.
+// allowList tells whether the server was last set to let in only listed players.
+// While the game runs that is in its file: Java Edition writes "whitelist on" into
+// it at once. Bedrock Edition does not, so for it this is what it started with.
+// Before the next start, what that start would write counts too.
 func (s *server) allowList() (out nodeapi.AllowList) {
 	s.mu.Lock()
 	key := s.spec.Template.AllowListKey()
