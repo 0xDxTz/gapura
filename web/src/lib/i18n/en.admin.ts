@@ -370,6 +370,7 @@ export const admin = {
   'webhooks.event.server.crash': 'Server crashed',
   'webhooks.event.server.create': 'Server created',
   'webhooks.event.server.delete': 'Server deleted',
+  'webhooks.event.server.world': 'World brought along',
   'webhooks.event.server.install_done': 'Installation finished',
   'webhooks.event.server.install_failed': 'Installation failed',
   'webhooks.event.server.power': 'Started, stopped, restarted',

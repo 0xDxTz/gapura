@@ -6,22 +6,25 @@ import { activity as enActivity } from '$lib/i18n/en.activity'
 import { admin as enAdmin } from '$lib/i18n/en.admin'
 import { report as enReport } from '$lib/i18n/en.report'
 import { tabs as enTabs } from '$lib/i18n/en.tabs'
+import { world as enWorld } from '$lib/i18n/en.world'
 import { id } from '$lib/i18n/id'
 import { activity as idActivity } from '$lib/i18n/id.activity'
 import { admin as idAdmin } from '$lib/i18n/id.admin'
 import { report as idReport } from '$lib/i18n/id.report'
 import { tabs as idTabs } from '$lib/i18n/id.tabs'
+import { world as idWorld } from '$lib/i18n/id.world'
 import { games } from '$lib/i18n/id.games'
 import { server } from '$lib/i18n/id.server'
 import { server as serverAdmin } from '$lib/i18n/id.server.admin'
+import { server as serverWorld } from '$lib/i18n/id.server.world'
 import { translator } from '$lib/i18n/server'
 import catalog from '../src/mock/catalog.json'
 
 const vars = (text: unknown) => [...new Set(JSON.stringify(text).match(/\{\w+\}/g) ?? [])].sort()
 
 test('translations use the same variables', () => {
-  const english = { ...en, ...enAdmin, ...enTabs, ...enActivity, ...enReport }
-  const other = { ...id, ...idAdmin, ...idTabs, ...idActivity, ...idReport }
+  const english = { ...en, ...enAdmin, ...enTabs, ...enActivity, ...enReport, ...enWorld }
+  const other = { ...id, ...idAdmin, ...idTabs, ...idActivity, ...idReport, ...idWorld }
   for (const key of Object.keys(english) as (keyof typeof english)[]) expect(vars(other[key]), key).toEqual(vars(english[key]))
 })
 
@@ -29,6 +32,7 @@ test.each([
   ['the administration', enAdmin, /^(lib\/i18n|mock|pages\/admin)\//],
   ['the report', enReport, /^(lib\/i18n)\/|^lib\/server\/Report/],
   ['the server pages', enTabs, /^(lib\/i18n|mock|pages\/server)\/|^lib\/(live\/server\.|server\/)|^frame\/ServerFrame/],
+  ['bringing a world', enWorld, /^(lib\/i18n|mock|pages\/create)\//],
 ] as const)('text of %s is used nowhere else, where it would not be loaded', (_, texts, own) => {
   const root = new URL('../src/', import.meta.url)
   const code = readdirSync(root, { recursive: true, encoding: 'utf8' })
@@ -62,7 +66,7 @@ test('every translated sentence still stands in the Go code', () => {
     .filter((f) => f.endsWith('.go') && !f.endsWith('_test.go'))
     .map((f) => readFileSync(new URL(f, root), 'utf8'))
     .join('\n')
-  expect(Object.keys({ ...server, ...serverAdmin }).filter((text) => !code.includes(`"${text}"`))).toEqual([])
+  expect(Object.keys({ ...server, ...serverAdmin, ...serverWorld }).filter((text) => !code.includes(`"${text}"`))).toEqual([])
 })
 
 test('what the templates say is translated, for Minecraft completely', () => {

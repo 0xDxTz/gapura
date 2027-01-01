@@ -1,0 +1,62 @@
+<script lang="ts">
+  import CloudOff from '@lucide/svelte/icons/cloud-off'
+  import { ApiError } from '$lib/api'
+  import { t } from '$lib/i18n'
+  import { toasts } from '$lib/toasts.svelte'
+  import Button from '$ui/Button.svelte'
+  import Notice from '$ui/Notice.svelte'
+  import Progress from './Progress.svelte'
+  import type { WorldChoice } from './world.svelte'
+
+  /** In the place of the form while the panel makes the server. */
+  let { world }: { world: WorldChoice } = $props()
+
+  const STEPS = ['checking', 'installing', 'copying', 'finishing'] as const
+  const step = $derived(STEPS.find((s) => s === world.is?.step) ?? 'checking')
+  let stopping = $state(false)
+
+  async function cancel() {
+    stopping = true
+    try {
+      await world.remove()
+    } catch (e) {
+      toasts.error(e instanceof ApiError ? e.message : t('error.internal'))
+    } finally {
+      stopping = false
+    }
+  }
+</script>
+
+<section>
+  <h2>{t('world.run.title')}{#if world.is?.preview?.name}<span>{world.is.preview.name}</span>{/if}</h2>
+  <Progress label={t(`world.run.${step}`)} share={(world.is?.percent ?? -1) / 100} text="{STEPS.indexOf(step) + 1}/{STEPS.length}" />
+  <p>{t('world.run.text')}</p>
+  {#if world.lost}<Notice icon={CloudOff} tone="warn" title={t('world.run.lost')} />{/if}
+  <div><Button busy={stopping} disabled={step === 'finishing'} onclick={cancel}>{t('world.run.cancel')}</Button></div>
+</section>
+
+<style>
+  section {
+    display: grid;
+    gap: 14px;
+    max-width: 640px;
+    padding: 22px 24px 26px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--surface);
+  }
+  h2 {
+    font-size: var(--t-16);
+    font-weight: 650;
+  }
+  h2 span {
+    display: block;
+    font-size: var(--t-14);
+    font-weight: 400;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  p {
+    color: var(--ink-2);
+  }
+</style>

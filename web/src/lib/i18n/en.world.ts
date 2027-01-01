@@ -1,0 +1,68 @@
+/** Starting a new server with a world somebody already has. Loaded with the page that creates servers. */
+export const world = {
+  'world.title': 'Start with a world you already have',
+  'world.text': 'From single player, Aternos or an old server of Java Edition, packed as zip. Without one, the game makes a new world.',
+  'world.choose': 'Choose a zip',
+  'world.choose.other': 'Choose another zip',
+  'world.help': 'How do I get the zip?',
+  'world.help.single': 'Single player: select the world, then Edit, Make Backup, and Open Backups Folder.',
+  'world.help.aternos': 'Aternos: open Worlds, select the world and press Download. With Spigot, or Paper before 26.1, merge the Nether and the End into it first, as their help page says.',
+  'world.help.server': 'An old server: pack its folders world, world_nether and world_the_end together, or the whole folder of the server.',
+  'world.uploading': 'Uploading {name}',
+  'world.sent': '{sent} of {total}',
+  'world.looking': 'Looking at the world',
+  'world.cancel': 'Cancel upload',
+  'world.too_big': 'This zip has {size}. At most {max} can be uploaded.',
+  'world.remove': 'Start with a new world instead',
+
+  'world.nameless': 'World without a name',
+  'world.version': 'Minecraft {version}',
+  'world.played': 'last played {date}',
+  'world.size': '{size} unpacked',
+  'world.hardcore': 'hardcore',
+  'world.keeps': 'The server gets Minecraft {version} too. A newer one would convert the world for good; you can still do that later, after a backup.',
+  'world.settings': 'Difficulty and the game mode of new players come from the settings below, not from the world.',
+
+  'world.dimensions': 'Dimensions',
+  'world.dimensions.all': 'Overworld, Nether and End',
+  'world.dimensions.nether': 'Overworld and Nether. The End is not in the zip, so the game makes a new one.',
+  'world.dimensions.end': 'Overworld and End. The Nether is not in the zip, so the game makes a new one.',
+  'world.dimensions.only': 'Only the Overworld. The Nether and the End are not in the zip, so the game makes new ones.',
+
+  'world.players': 'Players',
+  'world.players.none': 'The zip holds no saved players, so everybody starts without their things.',
+  'world.players.keep': { one: '{n} saved player gets their inventory and place back.', other: '{n} saved players get their inventory and place back.' },
+  'world.players.lose.on': {
+    one: '{n} saved player does not: they played without a Minecraft account check, and this server will check accounts.',
+    other: '{n} saved players do not: they played without a Minecraft account check, and this server will check accounts.',
+  },
+  'world.players.lose.off': {
+    one: '{n} saved player does not: their things belong to a Minecraft account, and this server will not check accounts.',
+    other: '{n} saved players do not: their things belong to Minecraft accounts, and this server will not check accounts.',
+  },
+  'world.players.owner': 'The things of whoever played alone are in a place where servers do not look. Put them into a chest in the game first and pack the world again, or they stay behind.',
+
+  'world.left': 'Stays behind',
+  'world.left.text': 'Only the world comes along, without plugins, mods, settings, operators and the list of invited players.',
+  'world.left.found': 'In this zip: {names}.',
+  'world.left.more': '{names} and {n} more',
+
+  'world.packs': { one: 'Data pack in this world', other: 'Data packs in this world' },
+  'world.packs.accept': 'I trust these data packs',
+  'world.packs.text': 'They come along and can run commands in the game as soon as the server starts.',
+  'world.loader.accept': 'I used no mods that add blocks or items',
+  'world.loader.text': 'This world was opened with {loader}. Mods that only change the view or the speed, such as Sodium, are no problem. Whatever other mods added would be gone for good on this server. Your original stays as it is.',
+
+  'world.vanilla': 'Take Vanilla',
+  'world.keep': 'Keep your own zip. Gapura deletes its copy when the server has the world, otherwise on {date}.',
+
+  'world.run.title': 'Bringing your world',
+  'world.run.text': 'This goes on when you leave the page. The server can start when everything is there, not before.',
+  'world.run.checking': 'Checking the zip',
+  'world.run.installing': 'Installing Minecraft',
+  'world.run.copying': 'Copying the world',
+  'world.run.finishing': 'Finishing',
+  'world.run.cancel': 'Cancel',
+  'world.run.failed': 'Your world was not brought over',
+  'world.run.lost': 'The panel does not answer. This page goes on when it is back.',
+} as const

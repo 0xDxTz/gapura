@@ -142,6 +142,7 @@ export const activity: ActivityMessages = {
   'activity.server.crash': 'Server crash',
   'activity.server.create': '{actor} membuat server',
   'activity.server.delete': '{actor} menghapus server',
+  'activity.server.world': '{actor} membawa dunia {world}, Minecraft {version}',
   'activity.server.install_done': 'Pemasangan selesai',
   'activity.server.install_failed': 'Pemasangan gagal',
   'activity.server.kill': '{actor} mematikan paksa server',

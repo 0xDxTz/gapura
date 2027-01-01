@@ -156,6 +156,9 @@ export const server: Record<string, string> = {
   'Use 3 to 40 lower-case letters, digits and dashes.': 'Pakai 3 sampai 40 huruf kecil, angka, dan tanda hubung.',
   'This address is reserved. Choose another one.': 'Alamat ini dicadangkan. Pilih yang lain.',
 
+  'This server is still getting its world. Wait until that is done, or delete it.':
+    'Server ini masih menerima dunianya. Tunggu sampai selesai, atau hapus servernya.',
+
   // keys and links
   'API keys cannot manage the account. Sign in to the panel for this.':
     'Kunci API tidak bisa mengelola akun. Masuk ke panel untuk ini.',

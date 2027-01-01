@@ -110,6 +110,17 @@ export const api = {
     remove: (id: string) => del(`/api/imports/${id}`),
   },
 
+  /** A world of Minecraft: Java Edition for a new server. Everybody has room for one. */
+  world: {
+    get: () => get<T.World>('/api/world'),
+    upload: async (file: Blob, opts: UploadOptions) =>
+      (await (await settle(transport.upload('/api/world', file, opts), '/api/world')).json()) as T.World,
+    /** Cancels an upload or a run, and otherwise deletes what was uploaded. */
+    remove: () => del('/api/world'),
+    /** Takes minutes: ask with get how far it is. */
+    bring: (r: T.BringWorldRequest) => post<T.World>('/api/world/server', r),
+  },
+
   templates: {
     list: () => get<T.TemplateSummary[]>('/api/templates'),
     get: (id: string) => get<Template>(`/api/templates/${id}`),

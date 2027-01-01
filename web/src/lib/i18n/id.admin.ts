@@ -374,6 +374,7 @@ export const admin: AdminMessages = {
   'webhooks.event.server.crash': 'Server crash',
   'webhooks.event.server.create': 'Server dibuat',
   'webhooks.event.server.delete': 'Server dihapus',
+  'webhooks.event.server.world': 'Dunia dibawa ke server',
   'webhooks.event.server.install_done': 'Pemasangan selesai',
   'webhooks.event.server.install_failed': 'Pemasangan gagal',
   'webhooks.event.server.power': 'Dimulai, dihentikan, diulang',

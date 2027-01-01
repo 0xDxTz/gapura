@@ -2,7 +2,7 @@ import type { EventGroup } from '$lib/activity'
 
 /** Everything of docs/events.md, by group. */
 export const EVENTS = {
-  server: ['create', 'settings', 'power', 'command', 'crash', 'sleep', 'wake', 'install_done', 'install_failed', 'reinstall', 'suspend', 'unsuspend', 'transfer', 'transfer_done', 'transfer_failed', 'transfer_cancel', 'delete'],
+  server: ['create', 'settings', 'power', 'command', 'crash', 'sleep', 'wake', 'world', 'install_done', 'install_failed', 'reinstall', 'suspend', 'unsuspend', 'transfer', 'transfer_done', 'transfer_failed', 'transfer_cancel', 'delete'],
   addon: ['install', 'update', 'enable', 'disable', 'remove'],
   backup: ['create', 'done', 'failed', 'update', 'download', 'restore', 'restored', 'restore_failed', 'delete'],
   schedule: ['create', 'update', 'delete', 'run'],

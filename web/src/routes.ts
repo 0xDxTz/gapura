@@ -3,7 +3,7 @@ import type { Route } from '$lib/router/router.svelte'
 /** Every page of the panel. Link with href('name', params); see web/README.md to add one. */
 export const routes = {
   home: { path: '/', page: () => import('./pages/Home.svelte'), frame: 'app' },
-  'server.create': { path: '/servers/new', page: () => import('./pages/CreateServer.svelte'), frame: 'app', texts: ['games'] },
+  'server.create': { path: '/servers/new', page: () => import('./pages/CreateServer.svelte'), frame: 'app', texts: ['games', 'world'] },
 
   'server.console': { path: '/servers/:id', page: () => import('./pages/server/Console.svelte'), frame: 'server' },
   'server.files': { path: '/servers/:id/files', page: () => import('./pages/server/Files.svelte'), frame: 'server' },

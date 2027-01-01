@@ -85,7 +85,7 @@ export const templates = structuredClone(catalog) as unknown as Template[]
 const IMPORTED = new Set<string>()
 export const summary = (t: Template, count: number): TemplateSummary => ({
   id: t.id, name: t.name, game: t.game, category: t.category, description: t.description, color: t.color ?? '', verified: t.verified,
-  builtin: !IMPORTED.has(t.id), systems: t.systems ?? ['linux'], limits: t.limits, server_count: count,
+  builtin: !IMPORTED.has(t.id), systems: t.systems ?? ['linux'], limits: t.limits, server_count: count, worlds: /^minecraft-(paper|vanilla)$/.test(t.id),
 })
 export const markImported = (id: string) => IMPORTED.add(id)
 export const isBuiltin = (id: string) => templates.some((t) => t.id === id) && !IMPORTED.has(id)

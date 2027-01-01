@@ -141,6 +141,7 @@ export const activity = {
   'activity.server.crash': 'The server crashed',
   'activity.server.create': '{actor} created the server',
   'activity.server.delete': '{actor} deleted the server',
+  'activity.server.world': '{actor} brought the world {world}, Minecraft {version}',
   'activity.server.install_done': 'The installation finished',
   'activity.server.install_failed': 'The installation failed',
   'activity.server.kill': '{actor} killed the server',

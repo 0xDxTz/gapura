@@ -31,8 +31,9 @@ import { nowIso } from './random'
 import { extraRoutes } from './extras'
 import { current, Problem, rights, routes, scene, type Request as MockRequest } from './routes'
 import { opening } from './opening'
+import { worldRoutes } from './world'
 
-const table = Object.entries({ ...routes, ...extraRoutes, ...adminRoutes }).map(([key, handler]) => {
+const table = Object.entries({ ...routes, ...extraRoutes, ...adminRoutes, ...worldRoutes }).map(([key, handler]) => {
   const [method, pattern] = key.split(' ') as [string, string]
   return { method, pattern, handler }
 })

@@ -1,6 +1,6 @@
 <script lang="ts">
   import ScrollText from '@lucide/svelte/icons/scroll-text'
-  import { api, ApiError, type Limits, type Node, type Template, type TemplateSummary, type User } from '$lib/api'
+  import { api, ApiError, type CreateServerRequest, type Limits, type Node, type Template, type TemplateSummary, type User } from '$lib/api'
   import { Form } from '$lib/form.svelte'
   import { fmt, i18n, t } from '$lib/i18n'
   import { events } from '$lib/live/events.svelte'
@@ -24,9 +24,12 @@
   import Select from '$ui/Select.svelte'
   import Skeleton from '$ui/Skeleton.svelte'
   import TextInput from '$ui/TextInput.svelte'
-  import { tick } from 'svelte'
+  import { onDestroy, onMount, tick } from 'svelte'
   import Nameplate from './Nameplate.svelte'
   import NodeChoice from './NodeChoice.svelte'
+  import { WorldChoice } from './world.svelte'
+  import WorldRun from './WorldRun.svelte'
+  import WorldSection from './WorldSection.svelte'
 
   let { template: summary, name = $bindable() }: { template: TemplateSummary; name: string } = $props()
 
@@ -49,6 +52,22 @@
 
   const form = new Form()
   const id = $props.id()
+
+  const world = new WorldChoice((server) => void router.go(href('server.console', { id: server })))
+  onDestroy(() => world.leave())
+  /** What the world decides, so nobody is asked. */
+  const DECIDED = ['VERSION', 'JAVA_VERSION']
+  /** What a server takes on the disk besides its world, as in internal/panel/worlds. */
+  const SERVER_MB = 512
+  let packs = $state(false)
+  let loader = $state(false)
+  const unfitWorld = $derived(!!world.preview?.targets.find((x) => x.template_id === summary.id)?.problem)
+  // A large world needs more than the recommendation, which has to leave room to build as well.
+  $effect(() => {
+    if (!world.preview || !template || !limits.disk_mb) return
+    const wanted = Math.ceil((world.preview.size_bytes / 2 ** 20 + SERVER_MB) * 1.5)
+    if (limits.disk_mb < wanted && limits.disk_mb < room.disk) limits = { ...limits, disk_mb: Math.min(wanted, room.disk) }
+  })
   let element = $state<HTMLFormElement>()
 
   // Admins get the whole record, with disk space and capacity; others only what they need to choose.
@@ -67,6 +86,9 @@
     }
   }
   void load()
+  onMount(() => {
+    if (summary.worlds) void world.load()
+  })
   $effect(() => {
     if (!session.admin) return
     void api.users.list().then((list) => (users = list), () => {}) // without it the server is simply yours
@@ -107,7 +129,7 @@
 
   /** A ticked box the template insists on is an agreement, not a setting: it stands at the top. */
   const consents = $derived(template?.variables.filter((v) => v.type === 'bool' && v.required) ?? [])
-  const settings = $derived(template?.variables.filter((v) => !consents.includes(v) && (session.admin || !v.admin_only)) ?? [])
+  const settings = $derived(template?.variables.filter((v) => !consents.includes(v) && (session.admin || !v.admin_only) && !(world.preview && DECIDED.includes(v.key))) ?? [])
   const asked = $derived(choices(settings))
   // Folded away as long as the recommendation fits; otherwise there is something to decide.
   $effect(() => {
@@ -124,7 +146,7 @@
   async function create() {
     const ok = await form.run(async () => {
       const wishes = Object.entries(ports).filter((p): p is [string, number] => p[1] !== null)
-      const made = await api.servers.create({
+      const request: CreateServerRequest = {
         name,
         emblem,
         description,
@@ -136,7 +158,9 @@
         variables: Object.fromEntries([...consents, ...settings].map((v) => [v.key, values[v.key]!])),
         ports: Object.fromEntries(wishes),
         start_after_install: startAfter,
-      })
+      }
+      if (world.preview) return void (await world.bring({ server: request, accept_data_packs: packs, accept_loader: loader }))
+      const made = await api.servers.create(request)
       await router.go(href('server.console', { id: made.id }))
     })
     if (ok) return
@@ -158,13 +182,18 @@
     </EmblemPicker>
   </Nameplate>
 
-  {#if error}
+  {#if world.running}
+    <WorldRun {world} />
+  {:else if error}
     <ErrorState message={error} retry={load} />
   {:else if !template}
     <Skeleton height={180} count={3} gap={16} />
   {:else}
     <div class="split">
       <div class="sheet">
+        {#if summary.worlds && world.is}
+          <WorldSection {world} template={summary.id} accounts={values.ONLINE_MODE !== 'false'} bind:packs bind:loader errors={form.fields} />
+        {/if}
         {#if template.notices?.length || consents.length}
           <section class="terms">
             <h2><ScrollText size={18} strokeWidth={1.9} />{t('create.notices')}</h2>
@@ -246,7 +275,7 @@
           {#if unfit}<FormError message={t('create.needs', { systems: systemNames(summary.systems) })} />
           {:else if !online.length}<FormError message={t(session.admin ? 'create.no_node.admin' : 'create.no_node')} />{/if}
           <FormError message={form.message || (blocked || Object.keys(form.fields).length ? t('create.check') : '')} />
-          <Button type="submit" variant="primary" wide busy={form.busy} disabled={!online.length || blocked}>{t('home.create')}</Button>
+          <Button type="submit" variant="primary" wide busy={form.busy} disabled={!online.length || blocked || world.uploading || unfitWorld}>{t('home.create')}</Button>
         </div>
       </div>
     </div>
@@ -268,7 +297,7 @@
   section {
     padding: 22px 24px 26px;
   }
-  section + section {
+  .sheet > :global(section + section) {
     border-top: 1px solid var(--line);
   }
   h2 {
