@@ -28,6 +28,19 @@ Update by running the installer again; games keep running. With the Docker image
   why, and what is known about reaching the server. It holds no names, addresses, paths, values of settings, console lines or error messages. You see all of it before you copy it,
   and Gapura sends nothing by itself. People who are not admins get the part about their server only.
 - `gapura report` writes the same when the panel does not start. It only reads: no file in the data directory changes.
+- A guide for the most common question, [friends who cannot join](https://github.com/0xDxTz/gapura/blob/main/docs/friends-cannot-join.md), also
+  [in Indonesian](https://github.com/0xDxTz/gapura/blob/main/docs/friends-cannot-join.id.md).
+
+**Templates**
+
+- Each template says how far it was tested, in the new field `evidence`: it starts, it answers, test players joined, or people played. [Project status](https://github.com/0xDxTz/gapura/blob/main/docs/status.md#games)
+  and the website show it. `verified` goes on working.
+
+**Fixed**
+
+- *Invite friends* no longer offers a message to send while a server is being installed or is suspended, and says why instead.
+
+The [website](https://gapura.dxtz.dev) is new, too.
 
 ## 0.2.1 – 31 December 2026
 
