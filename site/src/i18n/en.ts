@@ -140,7 +140,7 @@ export const en = {
     text: 'Bring your users, servers, eggs and files. Gapura reads the running panel, shows you a plan, and copies the servers you choose.',
     from: 'Pterodactyl or Pelican',
     items: ['Users', 'Servers', 'Most eggs', 'Files'],
-    note: 'Passwords, members, schedules and the contents of databases are set up again. Tried so far with small real panels and a stand-in for Wings.',
+    note: 'Passwords, members, schedules and the contents of databases are set up again. Tested with fresh installations of both panels, their real Wings, and Minecraft servers.',
     link: 'How the import works',
   },
 
@@ -458,7 +458,7 @@ export const en = {
     comesList: ['Users', 'Servers and their files', 'Eggs, mostly; what could not be converted is listed'],
     stays: 'Stays behind',
     staysList: ['Passwords, two-factor codes, SSH and API keys', 'Admin rights', 'Members and schedules', 'Old backups', 'Contents of databases'],
-    limit: 'Tried with real panels, but with a stand-in for Wings and with small installations. [The steps](repo:docs/install.md#coming-from-pterodactyl-or-pelican)',
+    limit: 'Tested with fresh installations of both, with their real Wings and Minecraft servers. Not yet with a panel that was in use for months. [The steps](repo:docs/install.md#coming-from-pterodactyl-or-pelican)',
   },
 
   footer: {

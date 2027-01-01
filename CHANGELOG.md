@@ -3,6 +3,20 @@
 Notable changes for people who run Gapura. Versions follow [Semantic Versioning](https://semver.org); before 1.0 anything may
 change between minor versions. A release needs a section here named like its tag, without the `v`.
 
+## Unreleased
+
+**Coming from Pterodactyl or Pelican**
+
+- Fixed: a Minecraft server whose version was set to *latest*, but which still ran an older one, could not be imported: Gapura tried to install the newest version first, which can need a newer Java.
+  It now keeps the version that is among its files. Reinstalling such a server later still fetches the newest one.
+- Fixed: servers made from the Paper egg of Pterodactyl did not show their number of players.
+- The import is now tested with real installations of both panels and their Wings. [What was tested, and what not](https://github.com/0xDxTz/gapura/blob/main/docs/status.md#import)
+
+**Measured again**
+
+- Memory and processor time of v0.3.0, at rest and with a game running, next to Pterodactyl, Pelican and Calagopus. Gapura needs 34 MB at rest, 3 MB more than v0.1.0 on the same machines.
+  [The numbers](https://github.com/0xDxTz/gapura/blob/main/docs/benchmarks.md)
+
 ## 0.3.0 – 1 January 2027
 
 Update by running the installer again; games keep running. With the Docker image an update stops them: they save their worlds first and start again afterwards. **Make a backup first** with `gapura backup-db FILE`: once updated, 0.2.1 cannot open the database any more.

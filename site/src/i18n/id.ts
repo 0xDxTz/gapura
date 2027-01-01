@@ -133,7 +133,7 @@ export const id: Copy = {
     text: 'Bawa pengguna, server, egg, dan berkasmu. Gapura membaca panel yang sedang berjalan, menampilkan rencananya, lalu menyalin server yang kamu pilih.',
     from: 'Pterodactyl atau Pelican',
     items: ['Pengguna', 'Server', 'Sebagian besar egg', 'Berkas'],
-    note: 'Kata sandi, anggota, jadwal, dan isi basis data perlu diatur lagi. Sejauh ini dicoba pada panel kecil yang asli, dengan Wings tiruan.',
+    note: 'Kata sandi, anggota, jadwal, dan isi basis data perlu diatur lagi. Diuji dengan pemasangan baru kedua panel, Wings aslinya, dan server Minecraft.',
     link: 'Cara kerja impor',
   },
 
@@ -455,7 +455,7 @@ export const id: Copy = {
     comesList: ['Pengguna', 'Server beserta berkasnya', 'Egg, sebagian besar; yang tidak bisa dikonversi disebutkan'],
     stays: 'Tidak ikut',
     staysList: ['Kata sandi, kode dua langkah, kunci SSH dan API', 'Hak admin', 'Anggota dan jadwal', 'Cadangan lama', 'Isi database'],
-    limit: 'Dicoba dengan panel sungguhan, tetapi dengan tiruan Wings dan instalasi kecil. [Langkahnya](repo:docs/install.md#coming-from-pterodactyl-or-pelican) (bahasa Inggris)',
+    limit: 'Diuji dengan pemasangan baru keduanya, dengan Wings aslinya dan server Minecraft. Belum dengan panel yang sudah dipakai berbulan-bulan. [Langkahnya](repo:docs/install.md#coming-from-pterodactyl-or-pelican) (bahasa Inggris)',
   },
 
   footer: {
