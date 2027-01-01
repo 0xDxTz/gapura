@@ -3,7 +3,7 @@
 Notable changes for people who run Gapura. Versions follow [Semantic Versioning](https://semver.org); before 1.0 anything may
 change between minor versions. A release needs a section here named like its tag, without the `v`.
 
-## Unreleased
+## 0.3.0 – 1 January 2027
 
 Update by running the installer again; games keep running. With the Docker image an update stops them: they save their worlds first and start again afterwards. **Make a backup first** with `gapura backup-db FILE`: once updated, 0.2.1 cannot open the database any more.
 
