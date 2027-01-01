@@ -116,7 +116,7 @@ export const api = {
     upload: async (file: Blob, opts: UploadOptions) =>
       (await (await settle(transport.upload('/api/world', file, opts), '/api/world')).json()) as T.World,
     /** Cancels an upload or a run, and otherwise deletes what was uploaded. */
-    remove: () => del('/api/world'),
+    remove: (revision = '') => request<void>('DELETE', '/api/world', { query: { revision: revision || undefined } }),
     /** Takes minutes: ask with get how far it is. */
     bring: (r: T.BringWorldRequest) => post<T.World>('/api/world/server', r),
   },

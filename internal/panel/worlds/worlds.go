@@ -78,7 +78,7 @@ type Service struct {
 
 	mu        sync.Mutex
 	slots     map[string]*slot // by user id
-	unpacking int64            // that a node on this disk has still to write
+	unpacking int64            // reserved for worlds that a node on this disk unpacks
 	wg        sync.WaitGroup
 }
 
@@ -86,7 +86,11 @@ type Service struct {
 type slot struct {
 	dir string
 	// held is the announced size of the zip, reserved before its first byte
-	// arrives, and written what of it is there. Service.mu guards handing them out.
+	// arrives, and written what of it is there. They and Service.unpacking are
+	// compared with the free disk and taken in one step under Service.mu.
+	// written grows after the bytes are on the disk and is taken back before they
+	// are deleted, held only afterwards: whoever looks in between sees too
+	// little room, never too much.
 	held, written atomic.Int64
 	// owns is the import under way, or one that is not settled yet.
 	owns atomic.Value // string
@@ -136,7 +140,7 @@ func New(ctx context.Context, o Options) *Service {
 			err = json.Unmarshal(b, &sl.saved)
 		}
 		if err != nil {
-			sl.clear()
+			s.clear(sl)
 			continue
 		}
 		sl.owns.Store(sl.saved.Import)
@@ -217,7 +221,7 @@ func (s *Service) settle(ctx context.Context) (later bool) {
 			s.settled(sl, end)
 		}
 		if at := sl.saved.World.ExpiresAt; idle && at != nil && sl.saved.ServerID == "" && time.Now().After(*at) {
-			sl.clear()
+			s.clear(sl)
 		}
 		sl.mu.Unlock()
 	}
@@ -236,7 +240,7 @@ func (s *Service) ask(ctx context.Context, was saved) (string, error) {
 func (s *Service) settled(sl *slot, end string) {
 	w := &sl.saved.World
 	if end == servers.WorldReady {
-		sl.finished(sl.saved.ServerID)
+		s.finished(sl, sl.saved.ServerID)
 		return
 	}
 	w.State, w.Step, w.Percent = "ready", "", -1
@@ -286,7 +290,7 @@ func (s *Service) undo(ctx context.Context, sl *slot, why string) {
 		}
 	}
 	if done { // it was stopped after the last step
-		sl.finished(sl.saved.ServerID)
+		s.finished(sl, sl.saved.ServerID)
 		return
 	}
 	sl.saved.ServerID, sl.saved.Import = "", ""
@@ -334,28 +338,44 @@ func replace(name string, b []byte) error {
 	return os.Rename(name+".new", name)
 }
 
-func (sl *slot) clear() {
+// clear empties a slot. It is called with the lock of the slot held.
+func (s *Service) clear(sl *slot) { s.empty(sl, 0) } //nolint:errcheck // it is in the log
+
+// empty clears a slot and leaves it with a reservation for what comes next.
+func (s *Service) empty(sl *slot, next int64) error {
 	sl.saved = saved{}
 	sl.owns.Store("")
-	if err := os.RemoveAll(sl.dir); err != nil {
-		slog.Error("deleting an uploaded world failed", "err", err)
-	}
-	sl.written.Store(0)
-	sl.held.Store(0)
+	return s.giveBack(sl, next, func() error { return os.RemoveAll(sl.dir) })
 }
 
 // finished forgets the zip but not where its world went, for the page that waits for it.
-func (sl *slot) finished(server string) {
+func (s *Service) finished(sl *slot, server string) {
 	expires := time.Now().Add(keepZip).UTC()
 	sl.saved = saved{World: api.World{State: "done", Percent: 100, ServerID: server, ExpiresAt: &expires}}
 	sl.owns.Store("")
 	sl.save()
-	if err := os.Remove(filepath.Join(sl.dir, zipName)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	s.giveBack(sl, 0, func() error { //nolint:errcheck // it is in the log
+		if err := os.Remove(filepath.Join(sl.dir, zipName)); !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return nil
+	})
+}
+
+// giveBack deletes a zip and its reservation, in the order that slot describes.
+// Of what the slot holds, next stays.
+func (s *Service) giveBack(sl *slot, next int64, remove func() error) error {
+	s.mu.Lock()
+	written := sl.written.Swap(0)
+	s.mu.Unlock()
+	if err := remove(); err != nil {
 		slog.Error("deleting an uploaded world failed", "err", err)
-		return // it still takes its room
+		sl.written.Store(written) // it still takes its room
+		sl.held.Add(-next)
+		return err
 	}
-	sl.written.Store(0)
-	sl.held.Store(0)
+	sl.held.Store(next)
+	return nil
 }
 
 func (s *Service) view(ctx context.Context, sl *slot, a core.Actor) (api.World, error) {
@@ -377,16 +397,16 @@ func (s *Service) view(ctx context.Context, sl *slot, a core.Actor) (api.World, 
 // room is how large a zip in this slot may be. The caller holds s.mu. What the
 // uploads have written already is not free any more, but it is theirs.
 func (s *Service) room(mine *slot) (int64, error) {
-	free, err := s.free(s.Dir)
-	if err != nil {
-		return 0, err
-	}
-	var held, written int64
+	var held, written int64 // before asking what is free: see slot
 	for _, sl := range s.slots {
 		written += sl.written.Load()
 		if sl != mine {
 			held += sl.held.Load()
 		}
+	}
+	free, err := s.free(s.Dir)
+	if err != nil {
+		return 0, err
 	}
 	return max(0, min(s.maxZip, (free+written-s.unpacking-s.keepFree)/uploadShare-held)), nil
 }
@@ -514,7 +534,7 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) error {
 		err = ctx.Err()
 	}
 	if err != nil {
-		sl.clear()
+		s.clear(sl)
 		sl.mu.Unlock()
 		if ctx.Err() != nil {
 			return refuse("The upload was interrupted. Nothing was kept of it; try again.")
@@ -532,17 +552,17 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) error {
 // it is when there is none.
 func (s *Service) reserve(sl *slot, size int64) error {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	room, err := s.room(sl)
-	if err != nil {
-		return err
-	}
-	if size > room {
+	if err != nil || size > room {
+		s.mu.Unlock()
+		if err != nil {
+			return err
+		}
 		return httpx.Conflict("This zip has %d MB, and the panel has room for %d MB right now. An admin can make some on its disk; uploads of others are also deleted after a day.", megabytes(size), room>>20)
 	}
-	sl.clear()
-	sl.held.Store(size)
-	return nil
+	sl.held.Add(size) // beside the old one, until that is gone
+	s.mu.Unlock()
+	return s.empty(sl, size)
 }
 
 func (s *Service) receive(ctx context.Context, sl *slot, r *http.Request, rc *http.ResponseController) (*world, error) {
@@ -609,7 +629,8 @@ func (s *Service) receive(ctx context.Context, sl *slot, r *http.Request, rc *ht
 }
 
 // delete cancels whatever goes on, an upload or a run, and forgets the zip,
-// except that a cancelled run keeps it for another try.
+// except that a cancelled run keeps it for another try. ?revision= names the
+// upload that was looked at, so that an old page does not end a newer one.
 func (s *Service) delete(w http.ResponseWriter, r *http.Request) error {
 	sl, _, err := s.mine(r)
 	if err != nil {
@@ -617,12 +638,19 @@ func (s *Service) delete(w http.ResponseWriter, r *http.Request) error {
 	}
 	sl.mu.Lock()
 	stop, done, upload := sl.stop, sl.done, sl.upload
+	if seen, now := r.URL.Query().Get("revision"), sl.saved.World.Revision; seen != now {
+		sl.mu.Unlock()
+		if now == "" && upload == nil { // it is gone already
+			return httpx.NoContent(w)
+		}
+		return httpx.Conflict("Another world was uploaded since, maybe in another tab, so nothing was deleted. Look at it again first.")
+	}
 	if stop == nil && upload == nil {
 		if sl.saved.ServerID != "" || sl.saved.World.State == "running" {
 			sl.mu.Unlock()
 			return errSettling
 		}
-		sl.clear()
+		s.clear(sl)
 	}
 	sl.mu.Unlock()
 	if upload != nil {

@@ -108,8 +108,18 @@ export class WorldChoice {
 
   /** Ends a run, and otherwise forgets the zip. */
   async remove() {
-    await api.world.remove()
+    const seen = this.is?.revision
     this.error = ''
+    this.changed = false
+    try {
+      await api.world.remove(seen)
+    } catch (e) {
+      await this.#look()
+      this.changed = this.is?.revision !== seen
+      if (this.running) this.#watch()
+      if (!this.changed) throw e
+      return
+    }
     this.is = await api.world.get()
   }
 

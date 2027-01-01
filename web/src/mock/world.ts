@@ -59,8 +59,9 @@ export const worldRoutes: Record<string, Handler> = {
     world = { ...none(), revision: newId(), state: 'ready', expires_at: new Date(Date.now() + DAY).toISOString(), preview: preview() }
     return world
   },
-  'DELETE /api/world': () => {
+  'DELETE /api/world': ({ query }) => {
     user()
+    if (world.revision && (query.get('revision') ?? '') !== world.revision) throw conflict('Another world was uploaded since, maybe in another tab, so nothing was deleted. Look at it again first.')
     if (world.state === 'running') {
       run++
       world = { ...world, state: 'ready', step: undefined, percent: -1, error: 'Cancelled. Nothing was left behind.' }

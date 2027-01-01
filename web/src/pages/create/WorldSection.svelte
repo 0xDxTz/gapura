@@ -1,7 +1,7 @@
 <script lang="ts">
   import Globe from '@lucide/svelte/icons/globe'
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
-  import type { WorldPreview } from '$lib/api'
+  import { ApiError, type WorldPreview } from '$lib/api'
   import { fmt, i18n, t } from '$lib/i18n'
   import { href } from '$lib/router/router.svelte'
   import Button from '$ui/Button.svelte'
@@ -57,6 +57,9 @@
     removing = true
     try {
       await world.remove()
+    } catch (e) {
+      world.error = e instanceof ApiError ? e.message : t('error.internal')
+      world.again = false
     } finally {
       removing = false
     }

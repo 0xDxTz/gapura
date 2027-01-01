@@ -153,7 +153,7 @@ POST   /api/servers          CreateServerRequest → ServerDetail    admin, or q
 GET    /api/world            → World             what the caller uploaded to start a server with, and how far that is
 PUT    /api/world            a zip, streamed, with Content-Length → World with a preview; 400 says why it cannot be used, 409 that there is no room. Replaces the last one
 POST   /api/world/server     BringWorldRequest → World, 202; progress with GET; 409 for another revision    as for creating a server
-DELETE /api/world            → 204               cancels an upload or a run, otherwise deletes the zip
+DELETE /api/world?revision=  → 204               cancels an upload or a run, otherwise deletes the zip; 409 when it is another revision by now
 
 one server
 GET    /api/servers/{id}                      → ServerDetail       [any]
@@ -369,7 +369,7 @@ packed anew as a tar of plain files while it is sent, and the node unpacks that 
 without links and programs. So remote nodes need nothing else, and nothing is ever extracted on the panel.
 
 The archive decides one thing, the version of Minecraft, and with it that of Java. Everything else goes through the checks of `POST /api/servers`. Each
-upload has a revision, and creating a server names the one whose preview was seen.
+upload has a revision, and creating a server or deleting the zip names the one whose preview was seen.
 
 An upload says its size first and has it reserved (`worlds.room`): all of them share half of what is free beyond 2 GB, and a person gets no more than their quota for
 disk leaves. Before a world is unpacked on the panel's own machine, its size is reserved there as well; unpacking and the final place are the same files. Worlds

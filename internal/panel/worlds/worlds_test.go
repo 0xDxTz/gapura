@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -543,7 +544,7 @@ func TestInterrupted(t *testing.T) {
 
 				switch how {
 				case "cancelled":
-					e.must(204, "DELETE", "/api/world", nil, nil)
+					e.must(204, "DELETE", "/api/world?revision="+e.world().Revision, nil, nil)
 				case "panel restarted":
 					e.stop()
 					e.node.hold = ""
@@ -608,6 +609,12 @@ func (e *env) past(id, importID string, note *saved) {
 		os.WriteFile(filepath.Join(dir, jsonName), b, 0o600)
 	}
 	e.boot()
+}
+
+func (e *env) invite(id string) (i api.Invite) {
+	e.Helper()
+	e.must(200, "GET", "/api/servers/"+id+"/invite", nil, &i)
+	return i
 }
 
 func (e *env) detail(id string) (d api.ServerDetail) {
@@ -682,6 +689,9 @@ func TestInDoubtTheServerStays(t *testing.T) {
 			}
 			e.past(id, importID, n)
 			e.eventually("locked for an admin", func() bool { return e.detail(id).WorldWait == "lost" })
+			if i := e.invite(id); i.Wait != "world_lost" || i.Address != "" {
+				t.Errorf("friends are invited: %+v", i)
+			}
 			if files {
 				if w := e.world(); w.State != "ready" || !strings.Contains(w.Error, "was kept") {
 					t.Errorf("%+v", w)
@@ -808,6 +818,9 @@ func TestLockedEverywhere(t *testing.T) {
 				t.Errorf("%s for %s: %v", perm, a.Name, err)
 			}
 		}
+	}
+	if i := e.invite(id); i.Wait != "world" || i.Address != "" {
+		t.Errorf("friends are invited: %+v", i)
 	}
 	if _, err := e.srvs.Authorize(t.Context(), e.admin, id, api.PermFilesRead); err != nil {
 		t.Errorf("reading: %v", err)
@@ -967,6 +980,185 @@ func TestUploadsShareTheDisk(t *testing.T) {
 	}
 }
 
+// Somebody uploads while a world is unpacked. Each fits alone, both do not.
+func TestUploadAndUnpackingAtOnce(t *testing.T) {
+	const mb = 1 << 20
+	s := &Service{maxZip: maxZip, keepFree: 100 * mb, slots: map[string]*slot{}}
+	s.free = func(string) (int64, error) { return (100 + 1000) * mb, nil }
+	for _, user := range []string{"a", "b", "c", "d"} {
+		s.slots[user] = &slot{dir: filepath.Join(t.TempDir(), user)}
+	}
+	check := func(what string) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		sum := s.unpacking
+		for _, sl := range s.slots {
+			sum += sl.held.Load()
+		}
+		if sum > 1000*mb {
+			t.Errorf("after %s %d MB are promised of 1000", what, sum/mb)
+		}
+	}
+	var uploads, worlds atomic.Int64
+	var wg sync.WaitGroup
+	for _, sl := range s.slots {
+		wg.Go(func() {
+			for range 5000 {
+				if s.reserve(sl, 400*mb) == nil {
+					uploads.Add(1)
+					check("an upload")
+					s.clear(sl)
+				}
+			}
+		})
+	}
+	for range 2 {
+		wg.Go(func() {
+			for range 5000 {
+				p := &promise{s: s, size: 300 * mb, need: serverRoom(300 * mb)} // 812 MB
+				if p.take() == nil {
+					worlds.Add(1)
+					check("unpacking")
+				}
+				p.release()
+			}
+		})
+	}
+	wg.Wait()
+	if uploads.Load() == 0 || worlds.Load() == 0 {
+		t.Errorf("%d uploads and %d worlds had room", uploads.Load(), worlds.Load())
+	}
+	for _, sl := range s.slots {
+		if s.unpacking != 0 || sl.held.Load() != 0 || sl.written.Load() != 0 {
+			t.Errorf("%d, %d and %d bytes stay reserved", s.unpacking, sl.held.Load(), sl.written.Load())
+		}
+	}
+}
+
+// What one person gives back is never counted twice while another asks.
+func TestRoomWhileAZipIsDeleted(t *testing.T) {
+	const mb = 1 << 20
+	s := &Service{maxZip: maxZip, slots: map[string]*slot{"a": {}, "b": {}}}
+	var used atomic.Int64 // of a disk of 1000 MB
+	s.free = func(string) (int64, error) { return 1000*mb - used.Load(), nil }
+	a, b := s.slots["a"], s.slots["b"]
+	for range 2000 {
+		a.held.Store(400 * mb)
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			for range 4 {
+				used.Add(100 * mb)
+				a.written.Add(100 * mb)
+			}
+			s.giveBack(a, 0, func() error { used.Add(-400 * mb); return nil })
+		})
+		wg.Go(func() {
+			for range 8 {
+				s.mu.Lock()
+				room, _ := s.room(b)
+				fits := s.fits(1001 * mb)
+				s.mu.Unlock()
+				if room > 500*mb || fits == nil {
+					t.Errorf("room for %d MB on a disk of 1000, %v", room/mb, fits)
+				}
+			}
+		})
+		wg.Wait()
+	}
+}
+
+func TestPromiseIsGivenBackSlowly(t *testing.T) {
+	const mb = 1 << 20
+	s := &Service{free: func(string) (int64, error) { return 10000 * mb, nil }}
+	p := &promise{s: s, size: 1000 * mb, need: serverRoom(1000 * mb)}
+	p.progress(5) // on another disk nothing is reserved
+	p.sent = 0
+	if err := p.take(); err != nil || s.unpacking != 1512*mb {
+		t.Fatal(err, s.unpacking/mb)
+	}
+	for _, c := range []struct{ sent, left int64 }{{50, 1512}, {50, 1476}, {900, 576}, {500, 576}} {
+		if p.progress(c.sent * mb); s.unpacking != c.left*mb {
+			t.Errorf("%d MB are reserved, want %d", s.unpacking/mb, c.left)
+		}
+	}
+	p.release()
+	p.release()
+	if s.unpacking != 0 {
+		t.Errorf("%d bytes stay", s.unpacking)
+	}
+}
+
+// However an import ends, it gives back what it had reserved, and its turn.
+func TestReservationsEnd(t *testing.T) {
+	for how, c := range map[string]func(e *env){
+		"installation failed": func(e *env) { e.node.refuse = "no" },
+		"cancelled":           func(e *env) { e.node.hold = "copying" },
+		"deleted by hand":     func(e *env) { e.node.hold = "copying" },
+		"no room any more": func(e *env) {
+			// Enough when asked, and not when it begins.
+			e.s.free = func(string) (int64, error) { return int64(5-5*min(1, e.servers())) << 30, nil }
+		},
+		"done": func(*env) {},
+	} {
+		t.Run(how, func(t *testing.T) {
+			e := start(t)
+			e.s.free = func(string) (int64, error) { return 5 << 30, nil }
+			e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
+			c(e)
+			e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
+			if e.node.hold != "" {
+				id := <-e.node.held
+				e.s.mu.Lock()
+				if e.s.unpacking < serverMB<<20 {
+					t.Errorf("only %d bytes are reserved", e.s.unpacking)
+				}
+				e.s.mu.Unlock()
+				if how == "cancelled" {
+					e.must(204, "DELETE", "/api/world?revision="+e.world().Revision, nil, nil)
+				} else {
+					e.must(204, "DELETE", "/api/servers/"+id, nil, nil)
+				}
+			}
+			var w api.World
+			e.eventually("it ends", func() bool { w = e.world(); return w.State == "done" || w.State == "ready" })
+			if (w.State == "done") != (how == "done") {
+				t.Errorf("%+v", w)
+			}
+			e.s.mu.Lock()
+			defer e.s.mu.Unlock()
+			sl := e.s.slots[e.admin.UserID]
+			size := sl.written.Load()
+			if e.s.unpacking != 0 || len(e.s.turn) != 0 || sl.held.Load() != size || (size == 0) != (how == "done") {
+				t.Errorf("unpacking %d, turns %d, held %d, written %d", e.s.unpacking, len(e.s.turn), sl.held.Load(), size)
+			}
+		})
+	}
+}
+
+// An old page may not delete what it has never shown.
+func TestDeletingNamesTheUpload(t *testing.T) {
+	e := start(t)
+	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
+	old := e.world().Revision
+	e.must(200, "PUT", "/api/world", zipped(t, newWorld()), nil)
+	now := e.world().Revision
+	for _, seen := range []string{old, ""} {
+		if got := e.must(409, "DELETE", "/api/world?revision="+seen, nil, nil); !strings.Contains(got.Message, "nothing was deleted") {
+			t.Errorf("%+v", got)
+		}
+	}
+	if w := e.world(); w.Revision != now {
+		t.Fatalf("%+v", w)
+	}
+	w, done := e.slow("root", 1000)
+	e.eventually("another arrives", func() bool { return e.world().State == "none" })
+	e.must(409, "DELETE", "/api/world?revision="+now, nil, nil)
+	e.must(204, "DELETE", "/api/world", nil, nil) // whose page knows that one arrives
+	w.Close()
+	<-done
+	e.must(204, "DELETE", "/api/world?revision="+now, nil, nil) // gone already
+}
+
 type neverEnding struct{}
 
 func (neverEnding) Read(p []byte) (int, error) { return len(p), nil }
@@ -994,7 +1186,7 @@ func TestOneWorldAtATime(t *testing.T) {
 	e.node.mu.Lock()
 	e.node.hold = ""
 	e.node.mu.Unlock()
-	e.must(204, "DELETE", "/api/world", nil, nil)
+	e.must(204, "DELETE", "/api/world?revision="+e.world().Revision, nil, nil)
 	e.eventually("the second is done", func() bool { e.do("friend", "GET", "/api/world", nil, &w); return w.State == "done" })
 }
 

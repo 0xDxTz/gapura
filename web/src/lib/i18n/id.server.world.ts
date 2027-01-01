@@ -39,6 +39,7 @@ export const server: Record<string, string> = {
   'The disk of the panel became full meanwhile. An admin has to make room first.': 'Sementara itu disk panel penuh. Admin harus mengosongkan ruang dulu.',
   'This world needs %d MB more on the disk of the panel, and there is room for %d MB. An admin has to make some first.': 'Dunia ini butuh {1} MB lagi di disk panel, sedangkan ruangnya {2} MB. Admin harus mengosongkan ruang dulu.',
   'This is not the world you looked at: another one was uploaded since, maybe in another tab. Look at it again before you go on.': 'Ini bukan dunia yang kamu lihat: sejak itu ada yang lain diunggah, mungkin di tab lain. Periksa lagi sebelum melanjutkan.',
+  'Another world was uploaded since, maybe in another tab, so nothing was deleted. Look at it again first.': 'Sejak itu ada dunia lain yang diunggah, mungkin di tab lain, jadi tidak ada yang dihapus. Periksa dulu.',
   'Mojang knows no Minecraft %s.': 'Mojang tidak mengenal Minecraft {1}.',
   'The panel was restarted while the world was brought over. Nothing was left behind; try again.': 'Panel dimulai ulang saat dunia dibawa. Tidak ada yang tertinggal; coba lagi.',
   'Cancelled. Nothing was left behind.': 'Dibatalkan. Tidak ada yang tertinggal.',

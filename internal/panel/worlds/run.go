@@ -92,7 +92,11 @@ func (s *Service) bring(w http.ResponseWriter, r *http.Request) error {
 	if shared, err := s.sharesDisk(r.Context(), req.Server.NodeID); err != nil {
 		return err
 	} else if shared {
-		if err := s.fits(size); err != nil {
+		// Nothing is reserved yet: it may wait for hours until its turn comes.
+		s.mu.Lock()
+		err := s.fits(serverRoom(size))
+		s.mu.Unlock()
+		if err != nil {
 			return err
 		}
 	}
@@ -128,24 +132,79 @@ func (s *Service) sharesDisk(ctx context.Context, nodeID string) (bool, error) {
 	return !slices.ContainsFunc(list, func(n store.Node) bool { return !n.Local && (nodeID == "" || n.ID == nodeID) }), nil
 }
 
-// fits makes sure that the unpacked world still has room beside the zip, and
-// beside what other uploads were promised. The node unpacks it into its final
+// serverRoom is what an unpacked world of that size needs with its server.
+func serverRoom(size int64) int64 { return size + serverMB<<20 }
+
+// fits makes sure that there is room for need more bytes beside what others were
+// promised. The caller holds s.mu. The node unpacks a world into its final
 // place in all but name, so there is no third copy.
-func (s *Service) fits(size int64) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (s *Service) fits(need int64) error {
+	var others int64 // before asking what is free: see slot
+	for _, sl := range s.slots {
+		others += sl.held.Load() - sl.written.Load()
+	}
 	free, err := s.free(s.Dir)
 	if err != nil {
 		return err
 	}
-	room := free - s.unpacking - s.keepFree
-	for _, sl := range s.slots {
-		room -= sl.held.Load() - sl.written.Load()
-	}
-	if need := size + serverMB<<20; need > room {
+	if room := free - s.unpacking - s.keepFree - others; need > room {
 		return httpx.Conflict("This world needs %d MB more on the disk of the panel, and there is room for %d MB. An admin has to make some first.", megabytes(need), max(0, room)>>20)
 	}
 	return nil
+}
+
+// promise is the room that a world was given while it is unpacked.
+type promise struct {
+	s         *Service
+	size      int64 // of the world
+	need      int64 // with its server
+	sent      int64
+	left      int64 // of need; part of s.unpacking. s.mu guards it.
+	nodeLocal bool
+	turn      bool // it is the one import that works; the next waits for release
+}
+
+// inFlight is how much of a world may be sent and not on the disk yet.
+const inFlight = 64 << 20
+
+// take reserves the room or says why not, in one step: whoever asks at the
+// same moment sees either all of it or nothing.
+func (p *promise) take() error {
+	p.s.mu.Lock()
+	defer p.s.mu.Unlock()
+	if err := p.s.fits(p.need); err != nil {
+		return err
+	}
+	p.left, p.nodeLocal = p.need, true
+	p.s.unpacking += p.left
+	return nil
+}
+
+// progress gives back what has become files. The part for the server stays.
+func (p *promise) progress(n int64) {
+	if !p.nodeLocal {
+		return
+	}
+	p.s.mu.Lock()
+	defer p.s.mu.Unlock()
+	p.sent += n
+	p.set(min(p.left, p.need-max(0, min(p.sent, p.size)-inFlight)))
+}
+
+func (p *promise) set(left int64) {
+	p.s.unpacking += left - p.left
+	p.left = left
+}
+
+// release gives back the rest, and then lets the next import begin. It may be
+// called without either.
+func (p *promise) release() {
+	p.s.mu.Lock()
+	p.set(0)
+	p.s.mu.Unlock()
+	if p.turn {
+		<-p.s.turn
+	}
 }
 
 func refuseText(format string, a ...any) string {
@@ -153,14 +212,16 @@ func refuseText(format string, a ...any) string {
 }
 
 func (s *Service) work(ctx context.Context, sl *slot, a core.Actor, req api.CreateServerRequest, importID string) {
-	id, err := s.inTurn(ctx, sl, a, req, importID)
+	p := &promise{s: s}
+	id, err := s.inTurn(ctx, sl, a, req, importID, p)
 	sl.mu.Lock()
 	defer sl.mu.Unlock()
 	defer close(sl.done)
+	defer p.release() // what it wrote is in place by then, or deleted
 	defer sl.stop()
 	defer func() { sl.stop = nil }()
 	if err == nil {
-		sl.finished(id)
+		s.finished(sl, id)
 		return
 	}
 	if s.ctx.Err() != nil {
@@ -173,10 +234,10 @@ func (s *Service) work(ctx context.Context, sl *slot, a core.Actor, req api.Crea
 	s.undo(s.ctx, sl, why)
 }
 
-func (s *Service) inTurn(ctx context.Context, sl *slot, a core.Actor, req api.CreateServerRequest, importID string) (string, error) {
+func (s *Service) inTurn(ctx context.Context, sl *slot, a core.Actor, req api.CreateServerRequest, importID string, p *promise) (string, error) {
 	select {
 	case s.turn <- struct{}{}:
-		defer func() { <-s.turn }()
+		p.turn = true
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
@@ -185,12 +246,12 @@ func (s *Service) inTurn(ctx context.Context, sl *slot, a core.Actor, req api.Cr
 		return "", err
 	}
 	s.step(sl, "checking", 0)
-	return s.carry(ctx, sl, a, req, importID)
+	return s.carry(ctx, sl, a, req, importID, p)
 }
 
 // carry does the steps in an order in which a server that could start is the
 // very last thing that happens.
-func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.CreateServerRequest, importID string) (id string, err error) {
+func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.CreateServerRequest, importID string, p *promise) (id string, err error) {
 	f, err := os.Open(filepath.Join(sl.dir, zipName))
 	if err != nil {
 		return "", err
@@ -227,18 +288,17 @@ func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.Cre
 	if err != nil {
 		return "", err
 	}
-	progress, done, err := s.occupy(ctx, id, total)
-	if err != nil {
+	p.size, p.need = total, serverRoom(total)
+	if err := s.occupy(ctx, id, p); err != nil {
 		return "", err
 	}
-	defer done()
 	if err := s.installed(ctx, id); err != nil {
 		return "", err
 	}
 
 	s.step(sl, "copying", 0)
 	percent := s.meter(sl, total)
-	if err := s.send(ctx, id, importID, items, func(n int64) { percent(n); progress(n) }); err != nil {
+	if err := s.send(ctx, id, importID, items, func(n int64) { percent(n); p.progress(n) }); err != nil {
 		return "", err
 	}
 	s.step(sl, "finishing", -1)
@@ -266,30 +326,16 @@ func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.Cre
 }
 
 // occupy reserves the room of an unpacked world when its node writes to the
-// disk of the panel. progress says how much of it is there.
-func (s *Service) occupy(ctx context.Context, id string, size int64) (progress func(int64), done func(), err error) {
+// disk of the panel.
+func (s *Service) occupy(ctx context.Context, id string, p *promise) error {
 	srv, err := s.Store.GetServer(ctx, id, "")
 	if errors.Is(err, store.ErrNotFound) {
-		return nil, nil, servers.ErrWorldDeleted
+		return servers.ErrWorldDeleted
 	}
-	if err != nil {
-		return nil, nil, err
+	if err != nil || !srv.NodeLocal {
+		return err
 	}
-	if !srv.NodeLocal {
-		return func(int64) {}, func() {}, nil
-	}
-	if err := s.fits(size); err != nil {
-		return nil, nil, err
-	}
-	var left int64
-	add := func(n int64) {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		s.unpacking += n
-		left += n
-	}
-	add(size)
-	return func(n int64) { add(-n) }, func() { add(-left) }, nil
+	return p.take()
 }
 
 // released tells whether the last step was saved, whatever came after it.
