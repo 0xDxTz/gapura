@@ -27,6 +27,9 @@ func (e *QuotaError) Error() string {
 	return fmt.Sprintf("quota exceeded: %s limit %d, needs %d", e.Resource, e.Limit, e.Need)
 }
 
+// ErrAwaitsWorld means that a server cannot be released without its world.
+var ErrAwaitsWorld = errors.New("the server waits for its world")
+
 // PortError is a problem with one requested port.
 type PortError struct{ Name, Message string }
 
@@ -56,6 +59,7 @@ type Server struct {
 	PublicAddress         string // the same
 	NodeRelay             string // address of the node's own relay, "" = none
 	NodeLocal             bool   // it runs inside the panel
+	WorldImport           string // the import whose world it waits for; suspended until then
 	TransferState         string // of api.Transfer, "" = it stays where it is
 	CreatedAt             time.Time
 
@@ -73,7 +77,7 @@ func (s Server) Moving() bool { return s.TransferState != "" && s.TransferState 
 const selectServer = `SELECT s.id, s.name, s.description, s.emblem, s.owner_id, u.username, s.node_id, n.name, n.public_host, n.open_ports, n.relay_address, n.local,
 	s.template_id, s.template, s.start, s.variables, s.memory_mb, s.cpu_percent, s.disk_mb,
 	s.auto_start, s.crash_restart, s.suspended, s.install_error,
-	coalesce(s.status_slug,''), s.status_players, s.sleep_minutes, s.relay, s.public_address,
+	coalesce(s.status_slug,''), s.status_players, s.sleep_minutes, s.relay, s.public_address, s.world_import,
 	coalesce((SELECT state FROM transfers WHERE server_id = s.id),''), s.created_at,
 	(SELECT json_group_array(json_object('name', name, 'protocol', protocol, 'port', port) ORDER BY position)
 	 FROM server_ports WHERE server_id = s.id),
@@ -89,7 +93,7 @@ func scanServer(sc scanner) (Server, error) {
 	if err := sc.Scan(&s.ID, &s.Name, &s.Description, &s.Emblem, &s.OwnerID, &s.OwnerName, &s.NodeID, &s.NodeName, &s.PublicHost, &s.NodeOpensPorts, &s.NodeRelay, &s.NodeLocal,
 		&s.TemplateID, &s.TemplateJSON, &s.Start, &vars, &s.Limits.MemoryMB, &s.Limits.CPUPercent, &s.Limits.DiskMB,
 		&s.AutoStart, &s.CrashRestart, &s.Suspended, &s.InstallError,
-		&s.StatusSlug, &s.StatusPlayers, &s.SleepMinutes, &s.Relay, &s.PublicAddress, &s.TransferState, &created, &ports, &perms); err != nil {
+		&s.StatusSlug, &s.StatusPlayers, &s.SleepMinutes, &s.Relay, &s.PublicAddress, &s.WorldImport, &s.TransferState, &created, &ports, &perms); err != nil {
 		return s, err
 	}
 	s.CreatedAt = FromMillis(created)
@@ -159,6 +163,9 @@ func (s *Store) CreateServer(ctx context.Context, srv Server, wishes []PortWish,
 	if err != nil {
 		return srv, err
 	}
+	if srv.WorldImport != "" {
+		srv.Suspended = true
+	}
 	err = s.Tx(ctx, func(tx *sql.Tx) error {
 		if err := checkQuota(ctx, tx, srv, template.Limits{}, true, p.Admin); err != nil {
 			return err
@@ -169,9 +176,9 @@ func (s *Store) CreateServer(ctx context.Context, srv Server, wishes []PortWish,
 		}
 		srv.NodeID = node.ID
 		if _, err := tx.ExecContext(ctx, `INSERT INTO servers (id, name, description, emblem, owner_id, node_id, template_id, template,
-			variables, memory_mb, cpu_percent, disk_mb, install_error, suspended, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			variables, memory_mb, cpu_percent, disk_mb, install_error, suspended, world_import, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			srv.ID, srv.Name, srv.Description, srv.Emblem, srv.OwnerID, srv.NodeID, srv.TemplateID, string(srv.TemplateJSON),
-			string(vars), srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.InstallError, srv.Suspended, Millis(srv.CreatedAt)); err != nil {
+			string(vars), srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.InstallError, srv.Suspended, srv.WorldImport, Millis(srv.CreatedAt)); err != nil {
 			return err
 		}
 		return setPorts(ctx, tx, srv.ID, node, wishes, p.Admin)
@@ -429,6 +436,9 @@ func (s *Store) UpdateServer(ctx context.Context, id string, ports map[string]in
 		if err := change(&srv); err != nil {
 			return err
 		}
+		if srv.WorldImport != "" && !srv.Suspended {
+			return ErrAwaitsWorld
+		}
 		if srv.OwnerID != old.OwnerID || srv.Limits != old.Limits {
 			moved := srv.OwnerID != old.OwnerID
 			was := old.Limits
@@ -487,10 +497,10 @@ func (s *Store) UpdateServer(ctx context.Context, id string, ports map[string]in
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE servers SET name=?, description=?, emblem=?, owner_id=?, start=?, variables=?,
 			memory_mb=?, cpu_percent=?, disk_mb=?, auto_start=?, crash_restart=?, suspended=?,
-			status_slug=nullif(?,''), status_players=?, sleep_minutes=?, relay=?, public_address=? WHERE id=?`,
+			status_slug=nullif(?,''), status_players=?, sleep_minutes=?, relay=?, public_address=?, world_import=? WHERE id=?`,
 			srv.Name, srv.Description, srv.Emblem, srv.OwnerID, srv.Start, string(vars),
 			srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.AutoStart, srv.CrashRestart, srv.Suspended,
-			srv.StatusSlug, srv.StatusPlayers, srv.SleepMinutes, srv.Relay, srv.PublicAddress, id)
+			srv.StatusSlug, srv.StatusPlayers, srv.SleepMinutes, srv.Relay, srv.PublicAddress, srv.WorldImport, id)
 		return taken(err)
 	})
 	if err != nil {

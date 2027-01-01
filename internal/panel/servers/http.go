@@ -85,7 +85,7 @@ func (s *Service) on(perm string, h func(http.ResponseWriter, call) error) http.
 			return err
 		}
 		// Deleting it is the one change that always makes sense.
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Pattern != "DELETE /api/servers/{id}" && s.awaitsWorld(srv.ID) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Pattern != "DELETE /api/servers/{id}" && awaitsWorld(srv) {
 			return errAwaitsWorld
 		}
 		return h(w, call{r, a, srv, perms})
@@ -372,6 +372,8 @@ func explain(err error, l template.Limits) error {
 		return httpx.Invalid(p.Message, map[string]string{"ports." + p.Name: p.Message})
 	case errors.Is(err, store.ErrMoving):
 		return httpx.Conflict("The server is moving to another node. Its ports can be changed when that is done.")
+	case errors.Is(err, store.ErrAwaitsWorld):
+		return errAwaitsWorld
 	case errors.Is(err, store.ErrNoRoom):
 		return httpx.Conflict("No connected node has %d MB of memory (and the disk space) free for this. Use less, or let an admin choose the node.", l.MemoryMB)
 	case errors.Is(err, store.ErrNotFound):

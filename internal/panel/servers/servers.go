@@ -68,7 +68,6 @@ type Service struct {
 	hub hub
 
 	moves      moves
-	worlds     sync.Map // ids of servers that wait for their world
 	completing sync.Map // ids of backups whose upload is being completed
 
 	mu     sync.Mutex
@@ -158,7 +157,7 @@ func (s *Service) Power(ctx context.Context, a core.Actor, id, action string) er
 		return httpx.Invalid("The action must be start, stop, restart or kill.", map[string]string{"action": "Unknown action."})
 	}
 	if action == "start" || action == "restart" {
-		if s.awaitsWorld(id) {
+		if awaitsWorld(srv) {
 			return errAwaitsWorld
 		}
 		if srv.Suspended {
@@ -357,7 +356,7 @@ func (s *Service) publishState(srv store.Server) {
 
 func (s *Service) stateFrame(srv store.Server) api.Frame {
 	state, _, node := s.view(srv)
-	if s.awaitsWorld(srv.ID) {
+	if awaitsWorld(srv) {
 		state = "installing"
 	}
 	return api.Frame{Type: "state", ServerID: srv.ID, State: state, Busy: node.Busy, ClosedPort: node.ClosedPort}
@@ -511,7 +510,7 @@ func (s *Service) server(srv store.Server, perms []string) (api.Server, error) {
 	out := api.Server{ID: srv.ID, Name: srv.Name, Description: srv.Description, OwnerID: srv.OwnerID, OwnerName: srv.OwnerName,
 		NodeID: srv.NodeID, NodeName: srv.NodeName, TemplateID: srv.TemplateID, TemplateName: t.Name, Game: t.Game, Color: t.Color, Emblem: srv.Emblem,
 		State: state, Busy: node.Busy, ClosedPort: node.ClosedPort, Suspended: srv.Suspended, Ports: srv.Ports, Limits: srv.Limits, Stats: stats, Permissions: perms, CreatedAt: srv.CreatedAt}
-	if s.awaitsWorld(srv.ID) { // nobody suspended it; it is not ready yet
+	if awaitsWorld(srv) { // nobody suspended it; it is not ready yet
 		out.State, out.Suspended = "installing", false
 	}
 	if len(srv.Ports) > 0 {
