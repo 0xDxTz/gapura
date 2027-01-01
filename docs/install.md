@@ -26,7 +26,7 @@
 
 ## One machine
 
-This is about Linux, where Gapura can do most. To host a game for friends on the computer you have, see [Windows](#windows) and
+This is about Linux, where Gapura can do most: a VPS, a dedicated machine, a home server or a PC. For the others, see [Windows](#windows) and
 [macOS](#macos).
 
 You need Linux on x86-64 or arm64 with systemd, `curl`, and for an installation without root the package `bubblewrap`.

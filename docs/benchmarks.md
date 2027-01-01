@@ -19,7 +19,7 @@ Median of three runs, in brackets the lowest and highest where they differ. 1 MB
 
 ## What the numbers do not say
 
-- **Rest is not load.** We did not measure people clicking, many servers, or large file transfers. Calagopus is built for that and publishes
+- **Rest is not load.** We did not measure people clicking, many servers, or large file transfers. Calagopus publishes
   [its own measurements](https://calagopus.com/docs/about/benchmarks), in which it answers many times more requests than Pterodactyl and Pelican. We did not check them, and
   Gapura is not in them.
 - **It is about the panel, not the games.** A Minecraft server takes the same gigabytes under all four. If your machine has 32 GB, 300 MB will not
@@ -30,7 +30,7 @@ Median of three runs, in brackets the lowest and highest where they differ. 1 MB
   before anything was installed.
 - **The others do more with it.** A separate database server has room to grow, Pelican keeps PHP workers and Calagopus ten database
   connections ready for the next click, and containers give each game its
-  own network and file system. [Comparison](comparison.md) lists where they are ahead.
+  own network and file system. The [comparison](comparison.md) has the rest.
 - **Disk space before the first game.** The others then download an image per kind of game; Gapura downloads Java or SteamCMD. Neither is counted.
 - **A runner is not your server.** Memory and disk space barely depend on the processor. Processor time does, and the runs got different ones, so
   read that row as an order of magnitude.

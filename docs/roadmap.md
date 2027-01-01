@@ -37,5 +37,4 @@ We like these but have not decided. Tell us if you need one:
 
 - **A Docker requirement.** There is an [optional image](install.md#docker-nas-unraid-casaos-and-mac). Docker could also become one more way to
   isolate games, if somebody needs it and maintains it.
-- **Features for hosting companies**, such as billing. Gapura is for people who host for friends and small communities. A billing system can live
-  outside: an API key can create users and servers, only not admins.
+- **Billing.** Gapura stays a panel. A billing system can live outside: an API key can create users and servers, only not admins.
