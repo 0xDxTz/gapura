@@ -69,16 +69,20 @@ func call(s *Service, ip, token, path string, body any) *httptest.ResponseRecord
 func TestRefreshNoticesEndedCredentials(t *testing.T) {
 	s, u := service(t, nil)
 	ctx := t.Context()
-	login := func(password string) core.Actor {
-		t.Helper()
+	try := func(password string) (core.Actor, error) {
 		a, err := s.Login(ctx, "root", password, "192.0.2.1")
 		if err != nil {
-			t.Fatal(err)
+			return a, err
 		}
-		if a, err = s.Refresh(ctx, a); err != nil || a.UserID != u.ID || a.IP != "192.0.2.1" {
+		return s.Refresh(ctx, a) // the refreshed one must be good for the next time as well
+	}
+	login := func(password string) core.Actor {
+		t.Helper()
+		a, err := try(password)
+		if err != nil || a.UserID != u.ID || a.IP != "192.0.2.1" {
 			t.Fatalf("%+v %v", a, err)
 		}
-		return a // the refreshed one must be good for the next time as well
+		return a
 	}
 	key := func(name string, expires *time.Time) string {
 		t.Helper()
@@ -89,8 +93,25 @@ func TestRefreshNoticesEndedCredentials(t *testing.T) {
 		}
 		return token
 	}
-	soon := time.Now().Add(300 * time.Millisecond)
-	byPassword, byKey, byShortKey := login(testPassword), login(key("a", nil)), login(key("b", &soon))
+	byPassword, byKey := login(testPassword), login(key("a", nil))
+	// It has to be good at first. A busy machine may need longer for that than the
+	// key lives, and then it gets another one that lives longer.
+	var byShortKey core.Actor
+	var soon time.Time
+	for life := 300 * time.Millisecond; ; life *= 4 {
+		soon = time.Now().Add(life)
+		a, err := try(key("b"+life.String(), &soon))
+		if err == nil {
+			if a.UserID != u.ID || a.IP != "192.0.2.1" {
+				t.Fatalf("%+v", a)
+			}
+			byShortKey = a
+			break
+		}
+		if time.Now().Before(soon) || life > time.Minute {
+			t.Fatalf("a key that is still good: %v", err)
+		}
+	}
 
 	time.Sleep(time.Until(soon) + 10*time.Millisecond)
 	if _, err := s.Refresh(ctx, byShortKey); err == nil {
