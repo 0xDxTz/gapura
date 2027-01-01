@@ -68,7 +68,9 @@ func snapshot(t *testing.T, dir string) map[string]fingerprint {
 		if err != nil {
 			return err
 		}
-		info, err := d.Info()
+		// Not d.Info: Windows updates the times in the list of a directory later than
+		// those of what is in it.
+		info, err := os.Lstat(path)
 		if err != nil {
 			return err
 		}
