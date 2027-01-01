@@ -144,6 +144,10 @@ func TestInviteThroughTheRouter(t *testing.T) {
 	if i := invite(); i.Address != "192.168.1.20:22091" || i.Reach != "unlikely" || i.Problem != "lan" || i.Steps[0] != "open_ports" {
 		t.Errorf("%+v", i)
 	}
+	// The generic template marks the process running before it binds its sockets.
+	eventually("the game answering locally", func() bool {
+		return ask("tcp", "127.0.0.1:22091", "hi") == "echo hi" && ask("udp", "127.0.0.1:22091", "hi") == "echo hi"
+	})
 	outside := igdtest.Outside(22091)
 	if got := ask("tcp", outside, "hi"); got != "" || len(r.Calls()) != 0 {
 		t.Fatalf("open before anybody allowed it: %q, %v", got, r.Calls())
