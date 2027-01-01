@@ -76,7 +76,10 @@ find_game() { # the control group of the one game server, whose id bench/use.py 
 		return
 	fi
 	container=$(docker ps -q --no-trunc --filter "name=$id")
-	[ -n "$container" ] && [ -d "$cg/system.slice/docker-$container.scope" ] || { echo "The game is not running." >&2; return 1; }
+	if [ -z "$container" ] || [ ! -d "$cg/system.slice/docker-$container.scope" ]; then
+		echo "The game is not running." >&2
+		return 1
+	fi
 	echo "$cg/system.slice/docker-$container.scope"
 }
 find_helpers() { # group-of-the-game: the processes that are there because of it and are not the game
