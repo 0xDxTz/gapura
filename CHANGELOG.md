@@ -5,7 +5,7 @@ change between minor versions. A release needs a section here named like its tag
 
 ## Unreleased
 
-Update by running the installer again; games keep running. **Make a backup first** with `gapura backup-db FILE`: once updated, 0.2.1 cannot open the database any more.
+Update by running the installer again; games keep running. With the Docker image an update stops them: they save their worlds first and start again afterwards. **Make a backup first** with `gapura backup-db FILE`: once updated, 0.2.1 cannot open the database any more.
 
 **Bring your world**
 
