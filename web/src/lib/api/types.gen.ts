@@ -412,6 +412,15 @@ export interface Relay {
  * sure it is that they can connect.
  */
 export interface Invite {
+  /**
+   * Wait is why there is nothing to send yet; then the address is empty:
+   * 	world           the server is still getting its world
+   * 	world_lost      it is locked, because nobody knows whether its world arrived
+   * 	installing      it is being installed
+   * 	install_failed  that did not work
+   * 	suspended       an admin turned it off
+   */
+  wait?: string;
   address: string; // host:port to send
   game: string;
   version: string; // "" = not known

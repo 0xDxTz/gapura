@@ -388,6 +388,22 @@ func (s *Service) networkChanged(id string) {
 
 var plainVersion = regexp.MustCompile(`^[0-9]+(\.[0-9A-Za-z_-]+)+$`)
 
+// notYet tells why nobody should be invited to a server; see api.Invite.Wait.
+func (s *Service) notYet(srv store.Server) string {
+	state := s.state(srv)
+	switch {
+	case s.getsWorld(srv):
+		return "world"
+	case awaitsWorld(srv):
+		return "world_lost"
+	case srv.Suspended:
+		return "suspended"
+	case state == "installing" || state == "install_failed":
+		return state
+	}
+	return ""
+}
+
 func (s *Service) invite(w http.ResponseWriter, c call) error {
 	srv := c.srv
 	tpl, err := srv.Template()
@@ -396,6 +412,9 @@ func (s *Service) invite(w http.ResponseWriter, c call) error {
 	}
 	if len(srv.Ports) == 0 {
 		return httpx.Conflict("This server has no port that players could connect to.")
+	}
+	if wait := s.notYet(srv); wait != "" {
+		return httpx.OK(w, api.Invite{Wait: wait, Game: tpl.Game, Way: "local", Reach: "unlikely", Steps: []string{}, Ports: []api.ServerPort{}, NodeID: srv.NodeID, NodeName: srv.NodeName})
 	}
 	state, _, node := s.view(srv)
 	f := s.facts(srv)
@@ -508,6 +527,9 @@ func routeTo(a netip.Addr) netip.Addr {
 }
 
 func (s *Service) checkInvite(w http.ResponseWriter, c call) error {
+	if s.notYet(c.srv) != "" {
+		return s.invite(w, c)
+	}
 	v := judge(s.facts(c.srv))
 	to, ok := s.target(c.srv, v)
 	if state, _, _ := s.view(c.srv); state != "running" && state != "sleeping" {

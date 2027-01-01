@@ -47,6 +47,13 @@ type Relay struct {
 // Invite answers what to send to friends who should play on a server, and how
 // sure it is that they can connect.
 type Invite struct {
+	// Wait is why there is nothing to send yet; then the address is empty:
+	//	world           the server is still getting its world
+	//	world_lost      it is locked, because nobody knows whether its world arrived
+	//	installing      it is being installed
+	//	install_failed  that did not work
+	//	suspended       an admin turned it off
+	Wait    string `json:"wait,omitempty"`
 	Address string `json:"address"` // host:port to send
 	Game    string `json:"game"`
 	Version string `json:"version"` // "" = not known

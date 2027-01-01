@@ -14,6 +14,33 @@ import (
 	"github.com/0xDxTz/gapura/internal/template"
 )
 
+// Nobody is invited to a server that cannot be joined, whoever follows a link
+// to the invitation.
+func TestNobodyIsInvitedYet(t *testing.T) {
+	e := start(t, true)
+	ask := func(id, want string) {
+		t.Helper()
+		var i api.Invite
+		e.admin.must(200, "GET", "/api/servers/"+id+"/invite", nil, &i)
+		if i.Wait != want || (i.Address == "") != (want != "") || want != "" && (i.Up || i.Home != "" || i.Checkable || len(i.Steps)+len(i.Ports) > 0) {
+			t.Errorf("want %q: %+v", want, i)
+		}
+	}
+	d := e.server(e.admin, "s")
+	ask(d.ID, "")
+	for _, on := range []bool{true, false} {
+		e.admin.must(200, "PATCH", "/api/servers/"+d.ID, api.UpdateServerRequest{Suspended: &on}, nil)
+		ask(d.ID, map[bool]string{true: "suspended"}[on])
+	}
+	e.node.set(d.ID, "installing")
+	e.eventually("installing", func() bool { return e.state(d.ID) == "installing" })
+	ask(d.ID, "installing")
+	e.node.refuseInstall.Store(true)
+	var failed api.ServerDetail
+	e.admin.must(201, "POST", "/api/servers", generic("broken"), &failed)
+	ask(failed.ID, "install_failed")
+}
+
 func TestInvite(t *testing.T) {
 	e := start(t, true)
 	d := e.server(e.admin, "s")

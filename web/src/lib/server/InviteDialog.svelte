@@ -1,6 +1,7 @@
 <script lang="ts">
   import CircleCheck from '@lucide/svelte/icons/circle-check'
   import CircleHelp from '@lucide/svelte/icons/circle-help'
+  import Hourglass from '@lucide/svelte/icons/hourglass'
   import Moon from '@lucide/svelte/icons/moon'
   import Share from '@lucide/svelte/icons/share-2'
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
@@ -41,7 +42,7 @@
   const admin = $derived(session.admin)
 
   const guide = $derived(guideFor(invite?.game ?? ''))
-  const known = $derived(invite ? addresses(invite) : {})
+  const known = $derived(invite && !invite.wait ? addresses(invite) : {})
   /** Those at home first while nobody else could join anyway. */
   let chosen = $state<Place | null>(null)
   const place = $derived<Place>(!invite || !known.home ? 'away' : (chosen ?? (known.away ? 'away' : 'home')))
@@ -95,7 +96,7 @@
       })
       const off = [
         events.on((frame) => {
-          if (frame.server_id === server.id && (frame.type === 'network' || frame.type === 'state')) void load()
+          if (frame.server_id === server.id && /^(network|state|server_created)$/.test(frame.type)) void load()
         }),
         events.onResync(() => void load()),
       ]
@@ -125,6 +126,10 @@
     <ErrorState message={error.message} retry={load} />
   {:else if !invite}
     <Skeleton height={96} count={2} gap={14} />
+  {:else if invite.wait}
+    <div class="stack">
+      <Notice icon={Hourglass} title={t('invite.wait')}><p>{t(`invite.wait.${invite.wait}` as 'invite.wait.world')}</p></Notice>
+    </div>
   {:else}
     <div class="stack">
       {#if known.home}
@@ -239,12 +244,16 @@
     </div>
   {/if}
   {#snippet actions()}
-    {#if invite?.checkable && invite.up && place === 'away'}
-      <Button busy={checking.busy} onclick={check}>{t('invite.check')}</Button>
+    {#if invite?.wait}
+      <Button onclick={onclose}>{t('ui.close')}</Button>
+    {:else}
+      {#if invite?.checkable && invite.up && place === 'away'}
+        <Button busy={checking.busy} onclick={check}>{t('invite.check')}</Button>
+      {/if}
+      {#if sharing}<Button icon={Share} disabled={!message} onclick={share}>{t('invite.share')}</Button>{/if}
+      <Button variant="primary" disabled={!message} onclick={take}>{t(copied ? 'invite.copied' : 'invite.copy')}</Button>
+      <span class="sr" aria-live="polite">{copied ? t('invite.copied') : ''}</span>
     {/if}
-    {#if sharing}<Button icon={Share} disabled={!message} onclick={share}>{t('invite.share')}</Button>{/if}
-    <Button variant="primary" disabled={!message} onclick={take}>{t(copied ? 'invite.copied' : 'invite.copy')}</Button>
-    <span class="sr" aria-live="polite">{copied ? t('invite.copied') : ''}</span>
   {/snippet}
 </Dialog>
 

@@ -92,7 +92,7 @@
               {/if}
               <span class="template clip">{t('server.on', { template: info.template_name, node: info.node_name })}</span>
               <Copy value={info.address} />
-              {#if live.phase !== 'installing' && live.phase !== 'install_failed'}
+              {#if live.phase !== 'installing' && live.phase !== 'install_failed' && live.phase !== 'suspended'}
                 <button type="button" class="invite" aria-label={t('invite.open')} onclick={() => router.setQuery({ invite: true })}>
                   <UserPlus size={15} /><span class="long">{t('invite.open')}</span><span class="short">{t('invite.open.short')}</span>
                 </button>

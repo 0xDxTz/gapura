@@ -273,6 +273,9 @@ function inviteOf(r: Runner): T.Invite {
   const bedrock = d.template.query?.type === 'bedrock'
   const ready = !bedrock && (!!node.relay_address || (!node.local && db.relay.is.enabled))
   const listed = /^(?:white|allow)-list=(true|false)$/m.exec(r.files.get('/server.properties')?.content ?? '')?.[1]
+  // As in internal/panel/servers/invite.go: nothing to send yet.
+  const wait = d.suspended ? 'suspended' : d.state === 'installing' || d.state === 'install_failed' ? d.state : ''
+  if (wait) return { wait, address: '', game: d.template.game, version: '', way: 'local', reach: 'unlikely', steps: [], ports: [], relay: false, relay_ready: false, up: false, checkable: false, node_id: node.id, node_name: node.name }
   const base: T.Invite = {
     allow_list: listed && (listed === 'true' ? 'on' : 'off'),
     relay: d.relay, relay_ready: ready,
