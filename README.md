@@ -27,7 +27,7 @@ home server or PC, with no Docker, PHP or database server required. Coming from 
 ## What is different
 
 - **One program.** Panel, web interface, database and node in one, with no PHP, Redis or database server to maintain. At rest, with no game running, panel and node took [34 MB of memory](docs/benchmarks.md);
-  Pterodactyl took 284 MB, without counting Docker. With a Minecraft server running and one person watching its console, everything but the game took 47 MB, and 508 MB with Pterodactyl and Docker (v0.3.0, January 2027).
+  Pterodactyl took 284 MB, without counting Docker. Measured with v0.3.0 in January 2027, also with a game running and a simulated session.
 - **A sandbox for every game, no Docker or root required.** On Linux the installer locks each game in with bubblewrap, or with systemd and a user id per server when installed as root. The optional
   [Docker image](docs/install.md#docker-nas-unraid-casaos-and-mac) does not isolate games from each other.
 - **Nodes without an open port.** Each node calls the panel, so a VPS, a home server and a PC join the same way, also behind carrier-grade NAT. Players connect to the game itself.

@@ -1,7 +1,7 @@
 {
   "sample": false,
   "measured_at": "2027-01-01",
-  "runner": "GitHub Actions, ubuntu-24.04: 4 virtual CPUs, 15 GB of memory",
+  "runner": "GitHub Actions, ubuntu-24.04: 4 virtual CPUs, 16 GB of memory",
   "runs": 3,
   "method_url": "docs/benchmarks.md",
   "contenders": [
@@ -520,8 +520,8 @@
         "id": "Memori saat dipakai: panel dan node"
       },
       "explain": {
-        "en": "While one Minecraft server runs, its console is open and one person looks at its page. The game itself is not included.",
-        "id": "Saat satu server Minecraft berjalan, konsolnya terbuka, dan satu orang melihat halamannya. Gamenya sendiri tidak dihitung."
+        "en": "While one Minecraft server runs and a script keeps its console open and asks for its page. The game itself is not included.",
+        "id": "Saat satu server Minecraft berjalan, dan sebuah skrip membuka konsolnya serta meminta halamannya. Gamenya sendiri tidak dihitung."
       }
     },
     {

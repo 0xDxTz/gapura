@@ -43,7 +43,7 @@ def all_places: .metrics.disk_added += (.product.disk_elsewhere // {} | add // 0
 map(select(.contender | IN("gapura", "pterodactyl", "pelican", "calagopus")) | own_page | all_places | .metrics += (.use.metrics // {})) as $runs | {
 	sample: false,
 	measured_at: ($runs | map(.date[:10]) | max),
-	runner: "\($runner): \($runs[0].machine.cpus) virtual CPUs, \($runs[0].machine.memory / 1073741824 | round) GB of memory",
+	runner: "\($runner): \($runs[0].machine.cpus) virtual CPUs, \($runs[0].machine.memory / 1000000000 | floor) GB of memory",
 	runs: ($runs | group_by(.contender) | map(length) | min),
 	method_url: "docs/benchmarks.md",
 	contenders: [("gapura", "pterodactyl", "pelican", "calagopus") as $c | ($runs | map(select(.contender == $c))) | select(length > 0) | . as $r | {
@@ -77,8 +77,8 @@ map(select(.contender | IN("gapura", "pterodactyl", "pelican", "calagopus")) | o
 			"How often the browser asks the panel for something during that first visit.";
 			"Berapa kali browser meminta sesuatu ke panel pada kunjungan pertama itu."),
 		metric("memory_use"; "bytes"; "Memory in use: panel and node"; "Memori saat dipakai: panel dan node";
-			"While one Minecraft server runs, its console is open and one person looks at its page. The game itself is not included.";
-			"Saat satu server Minecraft berjalan, konsolnya terbuka, dan satu orang melihat halamannya. Gamenya sendiri tidak dihitung."),
+			"While one Minecraft server runs and a script keeps its console open and asks for its page. The game itself is not included.";
+			"Saat satu server Minecraft berjalan, dan sebuah skrip membuka konsolnya serta meminta halamannya. Gamenya sendiri tidak dihitung."),
 		metric("memory_use_helper"; "bytes"; "Memory in use: helpers of this game"; "Memori saat dipakai: proses pendamping game ini";
 			"What runs next to each game: the shim of Gapura, or the shim and port proxies of Docker.";
 			"Yang berjalan di samping tiap game: shim milik Gapura, atau shim dan proxy port milik Docker."),

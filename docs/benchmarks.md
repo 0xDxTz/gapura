@@ -21,8 +21,9 @@ Nobody uses them, and no game runs.
 
 ## In use
 
-One Minecraft server (Paper) runs through the panel, its console is open in one window, and one person who is signed in looks at the server's page every
-five seconds. **The game itself is not counted**, for any of the four: it took about 1 GB everywhere.
+This is a simulation, the same for all four: one Minecraft server (Paper) runs through the panel, and a script keeps its console open and, signed in, asks for the
+server's page and for the API every five seconds. A person who just leaves the console open asks for less. **The game itself is not counted**: it took 976 to 1125 MB in these runs,
+and [its limits were not quite the same](#how-it-was-measured) everywhere.
 
 | | Gapura | Pterodactyl | Pelican | Calagopus |
 |---|---:|---:|---:|---:|
@@ -40,9 +41,17 @@ five seconds. **The game itself is not counted**, for any of the four: it took a
 Median of three runs in both tables, in brackets the lowest and highest where they differ. 1 MB is 1,000,000 bytes. The total is taken sample by sample, so it
 can differ a little from the sum of the rows.
 
+How much of Docker belongs to the panel depends on your machine. The same runs, counted in three ways:
+
+| Memory in use | Gapura | Pterodactyl | Pelican | Calagopus |
+|---|---:|---:|---:|---:|
+| Docker is there anyway: panel, node and the helpers for the game | 46.7 MB | 345 MB | 403 MB | 325 MB |
+| Only what Docker grew by since before the installation is added | 46.7 MB | 396 MB | 441 MB | 380 MB |
+| All of Docker is added, as in the table above | 46.7 MB | 508 MB | 552 MB | 493 MB |
+
 The helpers are the processes that are there because of this one game: for Gapura its own small process that starts the game and holds its console, for the others Docker's
 helper for the container and two proxies for its port, for TCP and UDP. In use, that row is the one where Gapura is not ahead: Docker's helpers for a game took less memory with Pterodactyl and Calagopus. More than half of Gapura's 11 MB is its program file, which
-the helper shares with the panel, so a second game would add about 5 MB (calculated, not measured).
+the helper shares with the panel. What a second game adds was not measured.
 
 ## What changed since the last time
 
@@ -56,13 +65,13 @@ On [29 December 2026](../bench/results/2026-12-29) we measured Gapura 0.1.0, at 
 
 ## What the numbers do not say
 
-- **One person is not load.** The second table is one person, one server and a request every 2.5 seconds on average. We did not measure many people, many servers, or large file transfers. Calagopus publishes
+- **One session is not load.** The second table is one simulated session, one server and a request every 2.5 seconds on average. We did not measure many people, many servers, or large file transfers. Calagopus publishes
   [its own measurements](https://calagopus.com/docs/about/benchmarks), in which it answers many times more requests than Pterodactyl and Pelican. We did not check them, and
   Gapura is not in them.
 - **A script, not a browser.** It asks for the page and for what the API says about the server. A browser would also ask for other things, different ones in each panel. Pelican builds its page on the server, the other
   three send a small shell that the browser fills.
 - **Not all consoles say the same.** Wings sends the use of processor and memory every second, Gapura every two seconds.
-- **It is about the panel, not the games.** A Minecraft server takes the same gigabytes under all four. If your machine has 32 GB, 300 MB will not
+- **It is about the panel, not the games.** A Minecraft server takes gigabytes under all four. If your machine has 32 GB, 300 MB will not
   decide anything. On a small one with 2 GB it can.
 - **On a machine that only runs a node, the gap in memory is small.** Wings alone used 29 MB (Pterodactyl), 38 MB (Pelican) and 36 MB
   (Calagopus) at rest, about as much as all of Gapura, and that of Pterodactyl a little less. The difference is made by the panel, its database and its workers, and by Docker.
@@ -127,7 +136,8 @@ for the page of the server and for what the API says about it; after three minut
 the page and 60 to the API in every run, and none failed.
 
 **The game** was Paper 26.3, build 279, on Java 25 with a limit of 2 GB, and nobody played. Gapura used its own template. The other three got the same egg, the one that comes with Pterodactyl, so their container is the
-same too.
+same too. All four were told 2048 MiB, but they make different things of it: Gapura starts Java with a heap of at most 1587 MiB (`-Xmx1587M`) and lets the whole unit have 2252 MiB, the egg starts
+it with `MaxRAMPercentage=95.0`. So the game does not behave exactly the same, which is one more reason to leave it out.
 
 **What is counted.**
 
@@ -164,7 +174,8 @@ same too.
 
 What we checked before publishing:
 
-- **Did a process escape?** The scripts list every process that is new since the start and belongs to nobody. In all these runs there was none, in either state.
+- **Did a process escape?** The scripts list every process that is new since the start and belongs to nobody. In the twelve runs of the two tables, and in those of Gapura 0.1.0, there was none, in either state. In the one run of Pelican without containers there were 115 MB of others,
+  among them a PHP 8.3 that Pelican, which used 8.5, did not need; they are not in its numbers.
 - **Does another method agree?** The kernel's own accounting of memory that belongs to the processes alone (`anon` and `shmem` of the control groups)
   says 13 MB for Gapura at rest, 153 to 157 MB for Calagopus, and 216 to 217 MB for each of the other two. It leaves out program files mapped into memory, which PSS
   includes. In use, without the helpers, it says 21 MB for Gapura, 181 to 183 MB for Calagopus, 239 MB for Pterodactyl and 263 to 268 MB for Pelican. The free memory of the whole machine fell at rest by 319 to 375 MB

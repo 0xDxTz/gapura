@@ -12,8 +12,8 @@ Something wrong or out of date? Please open an issue.
   not. PufferPanel does something similar with `unshare` and recommends Docker for strong isolation, MCSManager needs Docker for it, and in Crafty we found none.
 - **Less to run and to update.** With nobody using it and no game running, Gapura 0.3.0 used 34 MB of memory in one process,
   Pterodactyl 284 MB in twelve, Pelican 345 MB in ten and Calagopus 288 MB in 23, without counting Docker. On disk it was 23 MB against
-  1044, 755 and 900 MB. With one Minecraft server running and one person watching it, everything but the game took 47 MB against 508, 552 and 493 MB,
-  this time with Docker, and 0.09 % of one processor core against 4.0, 5.6 and 0.93 %. That is one person on one kind of machine, not heavy load. Without containers for the panel, all three take less disk
+  1044, 755 and 900 MB. With one Minecraft server running and a script in the place of one signed-in person, everything but the game took 47 MB against 345, 403 and 325 MB,
+  or 508, 552 and 493 MB with all of Docker, and 0.09 % of one processor core against 4.0, 5.6 and 0.93 %. That is one simulated session on one kind of machine, not heavy load. Without containers for the panel, all three take less disk
   space, and Pelican less memory.
   [How we measured](benchmarks.md), with the scripts and every run. The helper process of that one server took 11 MB with Gapura,
   more than half of it the program file it shares with the panel, and Docker's helpers took 10 to 12 MB with the others.
