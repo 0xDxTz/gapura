@@ -109,7 +109,7 @@ What is different from Linux:
 | Data, settings and log | `%LocalAppData%\Gapura`, `gapura.env` and `gapura.log` in it |
 | Start and stop | `gapura start`, `gapura stop`, with the path of the program in front |
 
-**Friends cannot join?** When a game starts for the first time, Windows asks whether Java may use the network. Say yes for the kind of network you
+**Friends cannot join?** [Go through it step by step](friends-cannot-join.md). Look at the firewall early: when a game starts for the first time, Windows asks whether Java may use the network. Say yes for the kind of network you
 are in. If the question never came or was answered with no, an administrator can allow `java.exe` in the Windows Defender Firewall. From the internet,
 your router also has to pass the port of the game on to your computer; see [Ports and firewall](#ports-and-firewall).
 
@@ -291,6 +291,8 @@ While the panel cannot be reached, a node keeps its games running, restarts cras
 A machine runs either the panel or a node; a [relay](relay.md) can run beside them if their ports differ. Do you want a panel that runs no games itself? Set `GAPURA_NO_LOCAL_NODE=true`.
 
 ## Friends from the internet
+
+> Somebody cannot get in? [My friends cannot join](friends-cannot-join.md) goes through everything in order, also in [Indonesian](friends-cannot-join.id.md).
 
 *Invite friends*, next to the address of a server, shows how to join: the address for people on the same Wi-Fi and the one for everybody else, what to press in the
 game, a message to send, and a list to go through when somebody cannot get in. It says what is known about reaching the server. "Friends can connect" only
@@ -640,7 +642,7 @@ server still uses cannot be used here at the same time, so stop the old server b
 |---|---|
 | The service does not start | `journalctl --user -u gapura -n 50`, or `sudo journalctl -u gapura -n 50` |
 | "belongs to user id …" | You ran an `admin` command as a different user than the panel |
-| Players cannot join, the panel says running | *Invite friends* on the page of the server says what is in the way; [more](#friends-from-the-internet) |
+| Players cannot join, the panel says running | *Invite friends* on the page of the server says what is in the way; [step by step](friends-cannot-join.md) |
 | Sign-in fails behind a proxy | The proxy must pass on `Host` and `X-Forwarded-Proto` as above |
 | "SteamCMD is a 32-bit program" in the console | Run the command it shows, as an administrator |
 | A node says "the panel does not know this token" | Create a new token on the page of the node and put it into `node.env` |
