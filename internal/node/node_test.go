@@ -363,6 +363,8 @@ func TestLifecycle(t *testing.T) {
 			}
 		}
 		want := []string{offline, installing, starting, running, stopping, starting, running, stopping, offline}
+		eventually(t, "the viewer to hear of the end", func() bool { l := v.states(); return len(l) > 0 && l[len(l)-1] == offline && len(l) > 2 },
+			func() string { return fmt.Sprint(v.states()) })
 		got, i := v.states(), 0 // one that lasted an instant may be skipped, the order may not change
 		for _, s := range got {
 			for i < len(want) && want[i] != s {
