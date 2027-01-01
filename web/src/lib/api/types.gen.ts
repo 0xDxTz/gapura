@@ -287,6 +287,70 @@ export interface Report {
    */
   issue_url: string;
 }
+/**
+ * World is the world of Minecraft: Java Edition that somebody uploaded to start
+ * a server with. Everybody has room for one.
+ */
+export interface World {
+  state: string; // none|ready|running|done
+  step?: string; // while running: checking|installing|copying|finishing
+  percent: number /* int */; // of the step, -1 = unknown
+  error?: string; // why the last try failed; nothing was left of it
+  server_id?: string; // when done
+  max_bytes: number /* int64 */; // largest zip that can be uploaded
+  expires_at?: string; // when the upload is deleted
+  preview?: WorldPreview;
+}
+/**
+ * WorldPreview is what the archive says. Names in it were chosen by strangers.
+ */
+export interface WorldPreview {
+  name: string;
+  version: string; // of Minecraft; the server gets the same
+  last_played?: string;
+  size_bytes: number /* int64 */; // unpacked
+  nether: boolean; // false: nobody was there, or it is not in the archive
+  end: boolean;
+  hardcore: boolean;
+  loader?: string; // it was opened with this mod loader, without a trace of mods that it needs
+  players: WorldPlayers;
+  /**
+   * DataPacks run commands in the game. At most 20 names, DataPackCount is all.
+   */
+  data_packs: string[];
+  data_pack_count: number /* int */;
+  left_out: string[]; // in the archive, but not part of the world; at most 20
+  left_out_count: number /* int */;
+  targets: WorldTarget[];
+}
+/**
+ * WorldPlayers counts whose inventory, position and so on is in the world.
+ */
+export interface WorldPlayers {
+  by_account: number /* int */; // found again while Minecraft accounts are checked
+  by_name: number /* int */; // found again only without that check
+  /**
+   * Owner is who played it alone: account|name like the above, lost when the
+   * world has no file of theirs, "" when it was on a server.
+   */
+  owner?: string;
+}
+/**
+ * WorldTarget is a template that can take worlds.
+ */
+export interface WorldTarget {
+  template_id: string;
+  problem?: string; // why it cannot take this one
+}
+/**
+ * BringWorldRequest creates a server with the uploaded world. The world decides
+ * the version of Minecraft and with it that of Java, whatever Server says.
+ */
+export interface BringWorldRequest {
+  server: CreateServerRequest;
+  accept_data_packs: boolean; // needed when there are any
+  accept_loader: boolean; // needed when there is one
+}
 
 //////////
 // source: invite.go
@@ -961,6 +1025,7 @@ export interface TemplateSummary {
   systems: string[]; // a node needs one of these: linux|macos|windows
   limits: Limits;
   server_count: number /* int */;
+  worlds: boolean; // can start with a world somebody already has
 }
 /**
  * ImportTemplateRequest accepts our YAML or a Pterodactyl/Pelican egg (JSON).

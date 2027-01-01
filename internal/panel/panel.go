@@ -31,6 +31,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/panel/store"
 	"github.com/0xDxTz/gapura/internal/panel/templates"
 	"github.com/0xDxTz/gapura/internal/panel/webhooks"
+	"github.com/0xDxTz/gapura/internal/panel/worlds"
 	"github.com/0xDxTz/gapura/web"
 )
 
@@ -64,6 +65,7 @@ type Panel struct {
 	schedules *schedules.Service
 	databases *databases.Service
 	imports   *imports.Service
+	worlds    *worlds.Service
 	sftp      *sftpgw.Server
 	storage   *storage.Service
 	localID   string
@@ -129,6 +131,7 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	p.schedules = schedules.New(p.st, p.servers, p.activity)
 	p.databases = databases.New(p.st, sealer, p.servers, p.activity)
 	p.imports = imports.New(p.ctx, imports.Options{Store: p.st, Sealer: sealer, Recorder: p.activity, Templates: tmpl, Servers: p.servers})
+	p.worlds = worlds.New(p.ctx, worlds.Options{Dir: filepath.Join(Dir(o.DataDir), "worlds"), Store: p.st, Recorder: p.activity, Servers: p.servers})
 	sshKeys := sshkeys.New(p.st, p.activity)
 	if o.SFTPListen != "" {
 		if p.sftp, err = sftpgw.New(p.auth, sshKeys, p.servers, p.activity, filepath.Join(Dir(o.DataDir), "ssh_host_ed25519")); err != nil {
@@ -163,6 +166,7 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	p.schedules.Routes(private)
 	p.databases.Routes(private)
 	p.imports.Routes(private)
+	p.worlds.Routes(private)
 	tmpl.Routes(private)
 	addons.New(addons.Options{Store: p.st, Servers: p.servers, Recorder: p.activity, Templates: tmpl, Publish: p.servers.Publish,
 		Node: func(id, name string) (addons.Node, error) { return p.nodes.Client(id, name) }, Started: p.servers.Started}).Routes(private)
@@ -199,6 +203,7 @@ func (p *Panel) Run(ctx context.Context) error {
 		p.databases.Run,
 		p.servers.Run,
 		p.imports.Run,
+		p.worlds.Run,
 		func(ctx context.Context) error { p.storage.Run(ctx); return nil },
 	}
 	if p.sftp != nil {

@@ -544,6 +544,7 @@ type TemplateSummary struct {
 	Systems     []string        `json:"systems"` // a node needs one of these: linux|macos|windows
 	Limits      template.Limits `json:"limits"`
 	ServerCount int             `json:"server_count"`
+	Worlds      bool            `json:"worlds"` // can start with a world somebody already has
 }
 
 // ImportTemplateRequest accepts our YAML or a Pterodactyl/Pelican egg (JSON).

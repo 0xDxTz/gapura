@@ -309,3 +309,60 @@ type Report struct {
 	// IssueURL opens the form for it. The text is not part of the address.
 	IssueURL string `json:"issue_url"`
 }
+
+// ---------- bring a world ----------
+
+// World is the world of Minecraft: Java Edition that somebody uploaded to start
+// a server with. Everybody has room for one.
+type World struct {
+	State     string        `json:"state"`                // none|ready|running|done
+	Step      string        `json:"step,omitempty"`       // while running: checking|installing|copying|finishing
+	Percent   int           `json:"percent"`              // of the step, -1 = unknown
+	Error     string        `json:"error,omitempty"`      // why the last try failed; nothing was left of it
+	ServerID  string        `json:"server_id,omitempty"`  // when done
+	MaxBytes  int64         `json:"max_bytes"`            // largest zip that can be uploaded
+	ExpiresAt *time.Time    `json:"expires_at,omitempty"` // when the upload is deleted
+	Preview   *WorldPreview `json:"preview,omitempty"`
+}
+
+// WorldPreview is what the archive says. Names in it were chosen by strangers.
+type WorldPreview struct {
+	Name       string       `json:"name"`
+	Version    string       `json:"version"` // of Minecraft; the server gets the same
+	LastPlayed *time.Time   `json:"last_played,omitempty"`
+	SizeBytes  int64        `json:"size_bytes"` // unpacked
+	Nether     bool         `json:"nether"`     // false: nobody was there, or it is not in the archive
+	End        bool         `json:"end"`
+	Hardcore   bool         `json:"hardcore"`
+	Loader     string       `json:"loader,omitempty"` // it was opened with this mod loader, without a trace of mods that it needs
+	Players    WorldPlayers `json:"players"`
+	// DataPacks run commands in the game. At most 20 names, DataPackCount is all.
+	DataPacks     []string      `json:"data_packs"`
+	DataPackCount int           `json:"data_pack_count"`
+	LeftOut       []string      `json:"left_out"` // in the archive, but not part of the world; at most 20
+	LeftOutCount  int           `json:"left_out_count"`
+	Targets       []WorldTarget `json:"targets"`
+}
+
+// WorldPlayers counts whose inventory, position and so on is in the world.
+type WorldPlayers struct {
+	ByAccount int `json:"by_account"` // found again while Minecraft accounts are checked
+	ByName    int `json:"by_name"`    // found again only without that check
+	// Owner is who played it alone: account|name like the above, lost when the
+	// world has no file of theirs, "" when it was on a server.
+	Owner string `json:"owner,omitempty"`
+}
+
+// WorldTarget is a template that can take worlds.
+type WorldTarget struct {
+	TemplateID string `json:"template_id"`
+	Problem    string `json:"problem,omitempty"` // why it cannot take this one
+}
+
+// BringWorldRequest creates a server with the uploaded world. The world decides
+// the version of Minecraft and with it that of Java, whatever Server says.
+type BringWorldRequest struct {
+	Server          CreateServerRequest `json:"server"`
+	AcceptDataPacks bool                `json:"accept_data_packs"` // needed when there are any
+	AcceptLoader    bool                `json:"accept_loader"`     // needed when there is one
+}
