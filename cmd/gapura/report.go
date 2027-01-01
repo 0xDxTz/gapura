@@ -112,7 +112,7 @@ func describe(ctx context.Context, data string, servers int) (*report.Node, erro
 	if err != nil {
 		return nil, err
 	}
-	return &report.Node{Local: true, Version: info.Version, Commit: version.Commit, Servers: servers,
+	return &report.Node{Local: true, Version: info.Version, SameBuild: "yes", Servers: servers,
 		Machine: report.Machine{OS: info.OS, Kernel: info.Kernel, Arch: info.Arch}, Driver: info.Driver, Isolation: info.Isolation, Warnings: info.Warnings,
 		MemoryMB: info.MemoryMB, MemoryUsedMB: stats.MemoryUsedMB, DiskMB: info.DiskMB, DiskUsedMB: stats.DiskUsedMB}, nil
 }
@@ -150,16 +150,11 @@ func serverFromFiles(s node.Seen) *report.Server {
 			known = &all[i]
 		}
 	}
-	out := &report.Server{Template: report.Compare(spec.Template, known), GameVersion: s.GameVersion, State: s.State, Now: time.Now(), Ended: s.Ended,
-		InstallError: s.InstallError, ClosedPort: s.ClosedPort, SleepMinutes: spec.SleepMinutes, Limits: spec.Limits, CrashRestart: spec.CrashRestart,
+	out := &report.Server{Template: report.Compare(spec.Template, known), GameVersion: s.GameVersion, State: s.State, Now: time.Now(), Ended: s.Ended, Started: s.Started,
+		InstallError: s.InstallError, ClosedPort: s.ClosedPort, ClosedProto: s.ClosedProto, SleepMinutes: spec.SleepMinutes, Limits: spec.Limits, CrashRestart: spec.CrashRestart,
 		Settings: report.Changed(spec.Template, known, spec.Variables, spec.Start, true)}
 	if out.GameVersion == "" && known != nil {
 		out.GameVersion = spec.Variables["VERSION"]
-	}
-	for _, p := range spec.Ports {
-		if p.Port == s.ClosedPort {
-			out.ClosedProto = p.Protocol
-		}
 	}
 	if s.Ended != nil && s.State != "running" && s.State != "starting" {
 		out.Since = time.Since(s.Ended.At)

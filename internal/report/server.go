@@ -26,9 +26,26 @@ func Compare(own template.Template, known *template.Template) Template {
 		return Template{}
 	}
 	// How a game treats its ports is always taken from the catalog.
-	a, err := json.Marshal(own.WithPortsOf(*known))
-	b, err2 := json.Marshal(*known)
+	a, err := json.Marshal(working(own.WithPortsOf(*known)))
+	b, err2 := json.Marshal(working(*known))
 	return Template{id: known.ID, version: own.Version, now: known.Version, modified: err != nil || err2 != nil || !bytes.Equal(a, b)}
+}
+
+// working leaves only what installs, runs and watches the game. Named one by one,
+// so that texts, and whatever else a template will say about itself one day, do
+// not make every older server look changed. TestEveryFieldOfATemplateIsSorted
+// fails when a new field is in neither group.
+func working(t template.Template) template.Template {
+	out := template.Template{Systems: t.On(), Runtime: t.Runtime, Install: t.Install, Start: t.Start, TTY: t.TTY, Stop: t.Stop, Ready: t.Ready,
+		Query: t.Query, Addons: t.Addons, Variables: []template.Variable{}, Ports: append([]template.Port{}, t.Ports...), Files: append([]template.ConfigFile{}, t.Files...)}
+	if len(t.Env) > 0 {
+		out.Env = t.Env
+	}
+	for _, v := range t.Variables {
+		v.Name, v.Description, v.Labels = "", "", nil
+		out.Variables = append(out.Variables, v)
+	}
+	return out
 }
 
 func (t Template) String() string {

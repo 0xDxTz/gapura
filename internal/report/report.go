@@ -20,6 +20,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/brand"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
 	"github.com/0xDxTz/gapura/internal/template"
+	"github.com/0xDxTz/gapura/internal/version"
 )
 
 // IssueURL is where a report goes. It carries nothing of it: addresses stay in
@@ -67,7 +68,7 @@ type Node struct {
 	Local        bool
 	Online       string // yes|no|"" = nobody asked
 	Version      string
-	Commit       string
+	SameBuild    string // as the panel: yes|no|"" = not known, see SameBuild
 	Machine      Machine
 	Installation string
 	Driver       string
@@ -89,10 +90,11 @@ type Server struct {
 	Busy         string
 	Since        time.Duration // in this state; 0 = not known
 	Ended        *nodeapi.Ending
+	Started      *nodeapi.Start
 	EndedUnknown bool   // the node did not tell
 	InstallError string // only the reason is printed
 	ClosedPort   int
-	ClosedProto  string
+	ClosedProto  string // tcp|udp, "" = the node is older and did not tell
 	SleepMinutes int
 	Invite       *Invite // nil = not known without the panel
 	Settings     *Settings
@@ -176,7 +178,7 @@ func (n Node) write(w *writer) {
 		kind = "built in"
 	}
 	w.line("Kind", "%s, connected: %s", kind, pick(n.Online, "yes", "no"))
-	w.line("Gapura", "%s (%s)", versionOf(n.Version), commitOf(n.Commit))
+	w.line("Gapura", "%s, same build as the panel: %s", releaseOf(n.Version), pick(n.SameBuild, "yes", "no"))
 	w.line("System", "%s", n.Machine)
 	w.line("Installation", "%s", pick(n.Installation, Installations...))
 	w.line("Isolation", "%s, %s", pick(n.Isolation, "strong", "sandbox", "none"),
@@ -191,10 +193,11 @@ func (n Node) write(w *writer) {
 var (
 	serverStates = []string{"installing", "install_failed", "offline", "starting", "running", "stopping", "crashed", "sleeping", "unknown"}
 	routerStates = []string{"off", "searching", "open", "direct", "none", "offline", "cgnat", "double_nat", "refused", "conflict"}
-	ways         = []string{"local", "router", "direct", "relay"}
+	ways         = []string{"local", "router", "direct", "relay", "custom"}
 	reaches      = []string{"proven", "unverified", "unlikely"}
 	problems     = append([]string{"lan", "no_address", "closed", "relay_connecting", "relay_down", "relay_token", "relay_key", "relay_disabled",
-		"relay_full", "relay_missing", "relay_closed", "relay_lan", "relay_game", "public_ip", "public_ip_changed", "public_ip_restart"}, routerStates...)
+		"relay_full", "relay_missing", "relay_closed", "relay_lan", "relay_game", "public_ip", "public_ip_changed", "public_ip_restart",
+		"custom_game", "custom_private"}, routerStates...)
 	signals = []string{"SIGHUP", "SIGINT", "SIGQUIT", "SIGILL", "SIGTRAP", "SIGABRT", "SIGBUS", "SIGFPE", "SIGKILL", "SIGUSR1", "SIGSEGV",
 		"SIGUSR2", "SIGPIPE", "SIGALRM", "SIGTERM", "SIGXCPU", "SIGXFSZ", "SIGSYS"}
 )
@@ -202,7 +205,7 @@ var (
 func (s Server) write(w *writer) {
 	w.title("Server")
 	w.line("Template", "%s", s.Template)
-	w.line("Game version", "%s", gameVersion(s.GameVersion))
+	w.line("Game version", "%s", gameVersion(s.GameVersion, s.Template.id))
 	state := pick(s.State, serverStates...)
 	if s.Busy != "" {
 		state += ", busy: " + pick(s.Busy, "restore", "transfer")
@@ -222,8 +225,11 @@ func (s Server) write(w *writer) {
 	w.line("Install error", "%s", Reason(s.InstallError))
 	closed := None
 	if s.ClosedPort > 0 {
-		closed = strconv.Itoa(s.ClosedPort) + " " + pick(s.ClosedProto, "tcp", "udp", "both")
+		closed = strconv.Itoa(s.ClosedPort) + ", protocol " + pick(s.ClosedProto, "tcp", "udp")
 	}
+	before, after := s.ports()
+	w.line("Ports before the start", "%s", before)
+	w.line("Ports after the start", "%s", after)
 	w.line("Closed port", "%s", closed)
 	if i := s.Invite; i != nil {
 		problem := None
@@ -287,6 +293,31 @@ func (s Server) ending(e nodeapi.Ending) (end, why string) {
 		why = Other
 	}
 	return end, why
+}
+
+// ports says what the node saw of them. That a start waited says nothing about
+// the reason.
+func (s Server) ports() (before, after string) {
+	switch {
+	case s.Started == nil && s.EndedUnknown:
+		return unknown, unknown
+	case s.Started == nil:
+		return "not recorded", "not recorded"
+	}
+	before = "free"
+	if w := s.Started.Wait; w != "" {
+		code := map[string]string{"waiting": "waiting-for-port", "waited": "waited-for-port"}[w]
+		if code == "" {
+			code = Other
+		}
+		before = code + ", " + roughly(time.Duration(min(max(s.Started.Seconds, 0), 1e6))*time.Second)
+	}
+	after = map[string]string{"": "check-not-begun", "unfinished": "check-not-finished", "passed": "check-finished, no closed port found",
+		"closed": "check-finished, closed port found", "nothing": "nothing-to-check"}[s.Started.Check]
+	if after == "" {
+		after = Other
+	}
+	return before, after
 }
 
 func (m Machine) String() string {
@@ -403,12 +434,16 @@ func roughly(d time.Duration) string {
 
 var (
 	versionText = regexp.MustCompile(`^(dev|[0-9a-f]{7,40}|v\d{1,4}\.\d{1,4}\.\d{1,4}(-(alpha|beta|rc)[.-]?\d{0,3})?(-\d{1,5}-g[0-9a-f]{7,40})?)(-dirty)?$`)
+	// What we publish, and nothing else. Nodes may say anything.
+	releaseText = regexp.MustCompile(`^v\d{1,2}\.\d{1,3}\.\d{1,3}$`)
 	commitText  = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 	// What follows a number must not make it longer: 10.0.0.5 is no kernel.
 	kernelText = regexp.MustCompile(`^(\d{1,3}\.\d{1,3}(?:\.\d{1,6})?)(?:[^.\d]|$)`)
 	systemText = regexp.MustCompile(`^\D{0,12}?(\d{1,5}(?:\.\d{1,3}){0,2})(?:[^.\d]|$)`)
-	gameText   = regexp.MustCompile(`^(\d{1,4}(\.\d{1,5}){0,2}(-(pre|rc)-?\d{1,2})?|1(\.\d{1,3}){3}|\d\dw\d\d[a-z])$`)
+	gameText   = regexp.MustCompile(`^(\d{1,4}(\.\d{1,5}){0,2}(-(pre|rc)-?\d{1,2})?|\d\dw\d\d[a-z])$`)
 )
+
+var fourText = regexp.MustCompile(`^(1\.\d{1,3}\.\d{1,3})\.\d{1,3}$`)
 
 func match(v string, pattern *regexp.Regexp) string {
 	switch found := pattern.FindStringSubmatch(v); {
@@ -431,6 +466,34 @@ func versionOf(v string) string {
 	return Other
 }
 
+// releaseOf is the version of another machine.
+func releaseOf(v string) string {
+	switch {
+	case v == "":
+		return unknown
+	case releaseText.MatchString(v):
+		return v
+	case versionText.MatchString(v):
+		return "development build"
+	}
+	return Other
+}
+
+// SameBuild compares what a node says about itself with this program: yes, no or
+// "" when there is nothing to compare. The commit it names is not printed, since
+// any token could stand there.
+func SameBuild(nodeVersion, nodeCommit string) string {
+	switch {
+	case nodeVersion != "" && nodeVersion != version.Version:
+		return "no"
+	case nodeCommit == "" || nodeCommit == "unknown" || version.Commit == "unknown":
+		return ""
+	case nodeCommit == version.Commit:
+		return "yes"
+	}
+	return "no"
+}
+
 func commitOf(v string) string {
 	if v == "" || v == "unknown" {
 		return "commit not known"
@@ -443,10 +506,20 @@ func commitOf(v string) string {
 
 func kernel(v string) string { return match(v, kernelText) }
 
-// gameVersion lets through what versions look like. Four numbers look like an
-// address, too: only games whose version starts with 1, as Bedrock's does, have
-// them.
-func gameVersion(v string) string { return match(v, gameText) }
+// fourNumbers are the built-in templates of games whose versions have four.
+// Elsewhere that is rather an address.
+var fourNumbers = []string{"minecraft-bedrock", "terraria", "terraria-tshock"}
+
+// gameVersion lets through what versions look like, and never more than three
+// numbers.
+func gameVersion(v, templateID string) string {
+	if slices.Contains(fourNumbers, templateID) {
+		if found := fourText.FindStringSubmatch(v); found != nil {
+			v = found[1]
+		}
+	}
+	return match(v, gameText)
+}
 
 // Names of distributions, the longer ones first. Somebody may have called their
 // system after themselves.

@@ -37,16 +37,11 @@ func (s *Service) serverReport(w http.ResponseWriter, c call) error {
 	from, answered := s.askNode(c.Context(), c.srv.NodeID, c.srv.NodeName, c.srv.ID)
 
 	one := report.Server{Template: report.Compare(own, known), GameVersion: node.GameVersion, State: state, Busy: node.Busy, Now: time.Now(),
-		Ended: from.Ended, EndedUnknown: !answered, InstallError: node.InstallError, ClosedPort: node.ClosedPort, SleepMinutes: c.srv.SleepMinutes,
+		Ended: from.Ended, Started: from.Started, EndedUnknown: !answered, InstallError: node.InstallError, ClosedPort: node.ClosedPort, ClosedProto: node.ClosedProtocol, SleepMinutes: c.srv.SleepMinutes,
 		Invite: &report.Invite{Way: v.way, Reach: v.reach, Problem: v.problem, Port: f.net.Router.Port},
 		Limits: c.srv.Limits, CrashRestart: c.srv.CrashRestart, NeedsRestart: node.RestartNeeded}
 	if one.GameVersion == "" && known != nil && plainVersion.MatchString(c.srv.Variables["VERSION"]) { // as in invite
 		one.GameVersion = c.srv.Variables["VERSION"]
-	}
-	for _, p := range c.srv.Ports {
-		if p.Port == node.ClosedPort {
-			one.ClosedProto = p.Protocol
-		}
 	}
 	if since := s.Started(c.srv.ID); !since.IsZero() {
 		one.Since = time.Since(since)
@@ -117,7 +112,7 @@ func (s *Service) askNode(ctx context.Context, id, name, server string) (out nod
 
 func (s *Service) nodeReport(n store.Node, from nodeapi.Report) *report.Node {
 	v := s.Nodes.View(n)
-	out := &report.Node{Local: v.Local, Online: "no", Commit: from.Commit, Installation: from.Installation, Servers: v.ServerCount}
+	out := &report.Node{Local: v.Local, Online: "no", Installation: from.Installation, Servers: v.ServerCount}
 	if v.Online {
 		out.Online = "yes"
 	}
@@ -125,6 +120,9 @@ func (s *Service) nodeReport(n store.Node, from nodeapi.Report) *report.Node {
 		out.Version, out.Driver, out.Isolation, out.Warnings = i.Version, i.Driver, i.Isolation, i.Warnings
 		out.Machine = report.Machine{OS: i.OS, Kernel: i.Kernel, Arch: i.Arch}
 		out.MemoryMB, out.DiskMB = i.MemoryMB, i.DiskMB
+		if out.SameBuild = report.SameBuild(i.Version, from.Commit); v.Local { // the same program
+			out.SameBuild = "yes"
+		}
 	}
 	if v.Stats != nil {
 		out.MemoryUsedMB, out.DiskUsedMB = v.Stats.MemoryUsedMB, v.Stats.DiskUsedMB

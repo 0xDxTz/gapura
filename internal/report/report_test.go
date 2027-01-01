@@ -14,6 +14,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
 	"github.com/0xDxTz/gapura/internal/template"
+	"github.com/0xDxTz/gapura/internal/version"
 )
 
 const canary = "cAnArY"
@@ -38,7 +39,9 @@ func fill(v reflect.Value, text string) {
 		fill(v.Index(0), text)
 	case reflect.Map:
 		v.Set(reflect.MakeMap(v.Type()))
-		v.SetMapIndex(reflect.ValueOf(text), reflect.ValueOf(7))
+		value := reflect.New(v.Type().Elem()).Elem()
+		fill(value, text)
+		v.SetMapIndex(reflect.ValueOf(text), value)
 	case reflect.String:
 		v.SetString(text)
 	case reflect.Int, reflect.Int64:
@@ -61,7 +64,7 @@ func TestCanarySecretsNeverAppear(t *testing.T) {
 		"gapura: --public-url " + canary,
 		"Ubuntu " + canary, "Ubuntu 24.04 " + canary, "Debian GNU/Linux 13 (" + canary + ")", "Windows 11 " + canary,
 		"6.8.0-" + canary, "v0.2.1-" + canary, "v0.2.1 " + canary, "1.21.4-" + canary, "running " + canary, "disk-full " + canary, "SIG" + canary,
-		"1234567" + canary,
+		"1234567" + canary, "3f2a9c17" + canary,
 		canary + "@example.com", "gpn_" + canary, "https://discord.com/api/webhooks/1/" + canary,
 		"`" + canary + "`\n- State: running\n[x](https://" + canary + ")",
 	} {
@@ -85,11 +88,18 @@ func TestCanarySecretsNeverAppear(t *testing.T) {
 // No address gets in as a version, which is the only text with dots.
 func TestNumbersWithDots(t *testing.T) {
 	for v, want := range map[string]string{
-		"1.21.4": "1.21.4", "1.21.51.02": "1.21.51.02", "1.20-pre1": "1.20-pre1", "25w14a": "25w14a", "26.1": "26.1", "": unknown,
+		"1.21.4": "1.21.4", "1.21.51.02": Other, "1.2.3.4": Other, "1.1.1.1": Other, "3f2a9c1": Other, "20271231": Other, "1.20-pre1": "1.20-pre1", "25w14a": "25w14a", "26.1": "26.1", "": unknown,
 		"192.168.1.20": Other, "10.0.0.5": Other, "203.0.113.9": Other, "1.21.4 ": Other, "2001:db8::1": Other, "latest": Other, "1.2.3.4.5": Other, "1.21.4\n- x": Other,
 	} {
-		if got := gameVersion(v); got != want {
+		if got := gameVersion(v, "minecraft-paper"); got != want {
 			t.Errorf("game %q: %q, want %q", v, got, want)
+		}
+	}
+	for v, want := range map[string]string{
+		"1.26.71.1": "1.26.71", "1.4.4.9": "1.4.4", "1.21.51.02": "1.21.51", "1.2.3.4": "1.2.3", "10.0.0.5": Other, "192.168.1.20": Other, "1.2.3.4.5": Other, "1.26.71.1:19132": Other,
+	} {
+		if got := gameVersion(v, "minecraft-bedrock"); got != want {
+			t.Errorf("Bedrock %q: %q, want %q", v, got, want)
 		}
 	}
 	for v, want := range map[string]string{
@@ -114,6 +124,87 @@ func TestNumbersWithDots(t *testing.T) {
 		if got := versionOf(v); got != want {
 			t.Errorf("version %q: %q, want %q", v, got, want)
 		}
+	}
+	// Another machine may say anything, also what looks like one of our builds.
+	for v, want := range map[string]string{
+		"v0.2.1": "v0.2.1", "v12.34.56": "v12.34.56", "": unknown, "dev": "development build", "v0.2.1-3-gabc1234-dirty": "development build", "v0.3.0-rc.1": "development build",
+		"3f2a9c17d0e84b6f5a1c2d3e4f5a6b7c8d9e0f1a": "development build", "c0a80114": "development build", "v192.168.1": "development build", "v10.0.0.5": Other, "v1.2.3.4": Other, "0.2.1": Other, "v0.2.1 ": Other,
+		"gpn_3f2a9c17": Other, "v0.2.1\n- x": Other,
+	} {
+		if got := releaseOf(v); got != want {
+			t.Errorf("release %q: %q, want %q", v, got, want)
+		}
+	}
+}
+
+// A token can look just like a commit, so a remote node cannot have one printed.
+func TestOnlyOurOwnCommitIsPrinted(t *testing.T) {
+	version.Version, version.Commit = "v0.2.1", "e4976f2"
+	defer func() { version.Version, version.Commit = "dev", "unknown" }()
+	const token = "3f2a9c17d0e84b6f5a1c2d3e4f5a6b7c8d9e0f1a"
+	for _, c := range []struct{ version, commit, want string }{
+		{"v0.2.1", "e4976f2", "yes"}, {"v0.2.1", token, "no"}, {"v0.2.0", "", "no"}, {"v0.2.1", "", ""}, {"", "", ""}, {token, token, "no"}, {"v0.2.1", "unknown", ""},
+	} {
+		if got := SameBuild(c.version, c.commit); got != c.want {
+			t.Errorf("%+v: %q", c, got)
+		}
+		text := Report{Version: version.Version, Program: &Program{Commit: version.Commit}, Node: &Node{Version: c.version, SameBuild: SameBuild(c.version, c.commit)}}.Text()
+		if strings.Contains(text, token) || !strings.Contains(text, "- Gapura: v0.2.1 (e4976f2)\n") {
+			t.Error(text)
+		}
+	}
+}
+
+func TestPorts(t *testing.T) {
+	for _, c := range []struct {
+		s             Server
+		before, after string
+	}{
+		{Server{}, "not recorded", "not recorded"},
+		{Server{EndedUnknown: true}, unknown, unknown},
+		{Server{Started: &nodeapi.Start{}}, "free", "check-not-begun"},
+		{Server{Started: &nodeapi.Start{Wait: "waiting", Seconds: 7}}, "waiting-for-port, less than a minute", "check-not-begun"},
+		{Server{Started: &nodeapi.Start{Wait: "waited", Seconds: 64, Check: "closed"}}, "waited-for-port, about 1 minute", "check-finished, closed port found"},
+		{Server{Started: &nodeapi.Start{Check: "unfinished"}}, "free", "check-not-finished"},
+		{Server{Started: &nodeapi.Start{Check: "passed"}}, "free", "check-finished, no closed port found"},
+		{Server{Started: &nodeapi.Start{Check: "nothing"}}, "free", "nothing-to-check"},
+		{Server{Started: &nodeapi.Start{Wait: canary, Seconds: -5, Check: canary}}, "other, less than a minute", Other},
+	} {
+		if before, after := c.s.ports(); before != c.before || after != c.after {
+			t.Errorf("%+v: %q, %q", c.s.Started, before, after)
+		}
+	}
+	for proto, want := range map[string]string{"tcp": "19132, protocol tcp", "udp": "19132, protocol udp", "": "19132, protocol not known"} {
+		text := Report{Server: &Server{ClosedPort: 19132, ClosedProto: proto}}.Text()
+		if !strings.Contains(text, "- Closed port: "+want+"\n") {
+			t.Errorf("%q: %s", proto, text)
+		}
+	}
+}
+
+// Every field of a template is either part of what runs, or one that may differ
+// without a word. Evidence arrives with the site.
+func TestEveryFieldOfATemplateIsSorted(t *testing.T) {
+	words := []string{"ID", "Name", "Game", "Category", "Description", "Author", "Website", "Version", "Color", "Verified", "Evidence", "Limits", "Notices"}
+	known := template.Template{ID: "x"}
+	for i := range reflect.TypeFor[template.Template]().NumField() {
+		own := template.Template{}
+		field := reflect.ValueOf(&own).Elem().Field(i)
+		fill(field, "windows")
+		name := reflect.TypeFor[template.Template]().Field(i).Name
+		if changed := Compare(own, &known).modified; changed == slices.Contains(words, name) {
+			t.Errorf("%s: changed is %v; sort the field in working or in this test", name, changed)
+		}
+	}
+	// Texts of a setting change with every translation.
+	a := template.Template{Variables: []template.Variable{{Key: "A", Name: "a", Description: "a", Labels: map[string]string{"1": "a"}, Default: "1"}}}
+	b := template.Template{ID: "x", Variables: []template.Variable{{Key: "A", Name: "b", Default: "1"}}}
+	if Compare(a, &b).modified {
+		t.Error("another text makes it look changed")
+	}
+	b.Variables[0].Default = "2"
+	if !Compare(a, &b).modified {
+		t.Error("another default does not count")
 	}
 }
 

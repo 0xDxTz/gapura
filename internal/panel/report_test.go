@@ -49,7 +49,7 @@ func TestCanarySecretsNeverAppearInAReport(t *testing.T) {
 	node.info.Store(&nodeapi.Info{Info: api.NodeInfo{Version: "v0.2.1-" + canary, Hostname: canary, System: "linux", OS: "Ubuntu 24.04 " + canary, Kernel: "6.8.0-" + canary,
 		Arch: canary, CPUModel: canary, MemoryMB: 8192, DiskMB: 100_000, Driver: canary, Isolation: canary, Warnings: []string{
 			"Servers stop when " + canary + " logs out and do not start at boot. To fix it run: sudo loginctl enable-linger " + canary, canary}}})
-	node.report.Store(&nodeapi.Report{Commit: canary, Installation: canary,
+	node.report.Store(&nodeapi.Report{Commit: canary, Installation: canary, Started: &nodeapi.Start{Wait: canary, Seconds: 9, Check: canary},
 		Ended: &nodeapi.Ending{Kind: canary, Code: 3, Signal: canary, By: canary, Why: canary, At: time.Now()}})
 	var join api.NodeJoin
 	e.admin.must(201, "POST", "/api/nodes", api.CreateNodeRequest{Name: canary, PublicHost: canary + ".example.com"}, &join)
@@ -94,10 +94,10 @@ func TestCanarySecretsNeverAppearInAReport(t *testing.T) {
 	}
 	say(nodeapi.ServerStatus{State: "crashed", Busy: canary, GameVersion: "1-" + canary, WokenBy: canary})
 	all("crashed")
-	say(nodeapi.ServerStatus{State: "running", ClosedPort: 2456, GameVersion: "10.0.0.5", WokenBy: canary,
+	say(nodeapi.ServerStatus{State: "running", ClosedPort: 2456, ClosedProtocol: canary, GameVersion: "10.0.0.5", WokenBy: canary,
 		Stats: &api.ServerStats{UptimeSeconds: 100, Players: &api.Players{Names: []string{canary}, Online: 1}}})
 	all("running")
-	if got := line(t, e.admin.report(path+"/report"), "Closed port"); !strings.HasPrefix(got, "2456 ") {
+	if got := line(t, e.admin.report(path+"/report"), "Closed port"); got != "2456, protocol not known" {
 		t.Error(got)
 	}
 	for text, want := range map[string]string{
@@ -145,7 +145,8 @@ stop: {signal: SIGTERM}
 // A member gets what the panel shows them about this one server, and nothing else.
 func TestALimitedMemberLearnsNothingBeyondWhatThePanelShows(t *testing.T) {
 	e := start(t, true)
-	e.node.report.Store(&nodeapi.Report{Commit: "abcdef1", Installation: "root service", Ended: &nodeapi.Ending{Kind: "run", Code: 1, Why: "port-in-use", At: time.Now()}})
+	const token = "3f2a9c17d0e84b6f5a1c2d3e4f5a6b7c8d9e0f1a" // looks like a commit
+	e.node.report.Store(&nodeapi.Report{Commit: token, Installation: "root service", Ended: &nodeapi.Ending{Kind: "run", Code: 1, Why: "port-in-use", At: time.Now()}})
 	var d api.ServerDetail
 	e.admin.must(201, "POST", "/api/servers", valheim("s"), &d)
 	path := "/api/servers/" + d.ID
@@ -170,7 +171,7 @@ func TestALimitedMemberLearnsNothingBeyondWhatThePanelShows(t *testing.T) {
 			t.Errorf("a member reads %s:\n%s", key, text)
 		}
 	}
-	if strings.Contains(text, "abcdef1") || strings.Contains(text, "WORLD_NAME") || strings.Contains(text, "SERVER_PASSWORD") || strings.Contains(text, "root") {
+	if strings.Contains(text, token) || strings.Contains(text, "WORLD_NAME") || strings.Contains(text, "SERVER_PASSWORD") || strings.Contains(text, "root") {
 		t.Error(text)
 	}
 	if got := line(t, text, "Changed settings"); !strings.HasPrefix(got, "not shown") {
@@ -189,7 +190,7 @@ func TestALimitedMemberLearnsNothingBeyondWhatThePanelShows(t *testing.T) {
 	if got := line(t, can("console.read", "settings.write"), "Changed settings"); got != "SERVER_PASSWORD, WORLD_NAME" {
 		t.Error(got)
 	}
-	if text := e.admin.report(path + "/report"); !strings.Contains(text, "- Installation: root service\n") || !strings.Contains(text, "(abcdef1)") || line(t, text, "Changed settings") != "SERVER_PASSWORD, WORLD_NAME" {
+	if text := e.admin.report(path + "/report"); !strings.Contains(text, "- Installation: root service\n") || strings.Contains(text, token) || !strings.Contains(text, "same build as the panel: yes") || line(t, text, "Changed settings") != "SERVER_PASSWORD, WORLD_NAME" {
 		t.Error(text)
 	}
 	e.admin.must(404, "GET", "/api/report?node=nope", nil, nil)
@@ -204,8 +205,17 @@ func TestReportWithAnOlderNode(t *testing.T) {
 		!strings.Contains(text, "connected: yes") {
 		t.Error(text)
 	}
-	e.node.report.Store(&nodeapi.Report{})
-	if text = e.admin.report("/api/servers/" + d.ID + "/report"); line(t, text, "Last end") != "not recorded" {
+	if line(t, text, "Ports before the start") != "not known" {
 		t.Error(text)
+	}
+	e.node.report.Store(&nodeapi.Report{})
+	if text = e.admin.report("/api/servers/" + d.ID + "/report"); line(t, text, "Last end") != "not recorded" || line(t, text, "Ports after the start") != "not recorded" {
+		t.Error(text)
+	}
+
+	// It knows that a port is closed, but not which half of it. Later ones do.
+	for protocol, want := range map[string]string{"": "27015, protocol not known", "tcp": "27015, protocol tcp", "udp": "27015, protocol udp"} {
+		e.node.emit(nodeapi.Event{Type: "state", ServerID: d.ID, Status: &nodeapi.ServerStatus{State: "running", ClosedPort: 27015, ClosedProtocol: protocol}})
+		e.eventually(want, func() bool { return line(t, e.admin.report("/api/servers/"+d.ID+"/report"), "Closed port") == want })
 	}
 }
