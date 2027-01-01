@@ -252,9 +252,9 @@ func TestPortThatDoesNotBecomeFree(t *testing.T) {
 
 	sp.CrashRestart = true // nobody may be there to start it again
 	h.must("PUT", "/v1/servers/"+id, sp)
-	h.n.crash.delays = slices.Repeat([]time.Duration{50 * time.Millisecond}, 100)
+	h.n.crash.delays = slices.Repeat([]time.Duration{50 * time.Millisecond}, 1000) // enough for the slow way of expire
 	h.power(id, "start")
-	h.waitLog(id, "sys: Restarting in 50ms (attempt 2 of 100).")
+	h.waitLog(id, "sys: Restarting in 50ms (attempt 2 of 1000).")
 	old.expire()
 	h.waitState(id, running)
 	h.waitLog(id, accepting)
