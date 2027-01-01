@@ -164,6 +164,7 @@ DELETE /api/servers/{id}                      → 204                owner or ad
 POST   /api/servers/{id}/power     PowerRequest     → 202          [power]
 POST   /api/servers/{id}/command   CommandRequest   → 202          [console.write]
 POST   /api/servers/{id}/reinstall ReinstallRequest → 202          [settings.write]
+          409 version_unknown while ServerDetail has an unknown_version and the files stay, unless it says the version or accepts an update
 GET    /api/servers/{id}/ws        WebSocket of Frame              [console.read; console.write to send]
 GET    /api/servers/{id}/activity  Page[Activity]                  [activity.read]
 GET    /api/servers/{id}/invite    → Invite: the address for friends, and what is known about reaching it   [any]
@@ -360,6 +361,14 @@ the wrong hands. A test fills every field with a secret and looks for it in the 
 The node notes in `state.json` how each run ended (`ended`), with the word for what the console said, and what the ports were like around the last start (`started`), so no
 console line has to travel for it. That a start waited for a port is a fact; the reason is not known and not claimed. The commit of a remote node is compared and never printed: a token could look just like it. `gapura report` reads the same files
 without `node.New` or `store.Open`, which lock, migrate and write. It takes the version of the database from the bytes of its first page, newest copy in the write-ahead log first.
+
+### Importing from another panel
+
+A newer Minecraft converts a world for good when it opens it, so `internal/panel/imports` never lets a version in that nobody chose. When the program of a template is in the list
+of the old panel, its install script does not run. After the files are unpacked the panel makes sure that the program arrived, and reads its version from the jar
+(`imports.gameVersion`): `version.json`, or `patch.properties` of older Paper. It asks the node for a few parts of the file, at most 6 MB, and runs nothing. That version goes into the
+settings and into the template's `version_file`. Otherwise `servers.unknown_version` keeps the name of the setting, from before the first file arrives until somebody gives it a fixed version or reinstalls.
+When the program is not there and the old settings name no version, no server is made.
 
 ### Bringing a world
 

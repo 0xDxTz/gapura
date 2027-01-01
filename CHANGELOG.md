@@ -8,9 +8,19 @@ change between minor versions. A release needs a section here named like its tag
 **Coming from Pterodactyl or Pelican**
 
 - Fixed: a Minecraft server whose version was set to *latest*, but which still ran an older one, could not be imported: Gapura tried to install the newest version first, which can need a newer Java.
-  It now keeps the version that is among its files. Reinstalling such a server later still fetches the newest one.
+  It now comes with the version that is among its files, and its settings name that one instead of *latest*, so reinstalling it does not change the version.
+- If nobody can tell which version the files of an imported Minecraft server are of, a reinstall that keeps them asks first: enter the version, or accept another one. Through the API it is refused with
+  `version_unknown` until `version` or `accept_update` is given. Nothing changes for servers whose version is known.
+- Fixed: a server could count as imported although its program had not come along, for example because it was a link to another folder. It now stays suspended, with the reason.
 - Fixed: servers made from the Paper egg of Pterodactyl did not show their number of players.
 - The import is now tested with real installations of both panels and their Wings. [What was tested, and what not](https://github.com/0xDxTz/gapura/blob/main/docs/status.md#import)
+
+**Reinstalling**
+
+- For a server that is set to *latest*, the dialog says that the newest version is fetched, that a world is converted for good when a newer version opens it, and to make a backup first.
+- When the panel does not know the version of a server, the add-on page asks for it in the settings. It used to advise a reinstall, which could have fetched a newer version.
+
+The database gets a new column, so v0.3.0 cannot open it any more: make a backup with `gapura backup-db FILE` before you update.
 
 **Measured again**
 

@@ -612,8 +612,12 @@ suspended stays suspended. (Pterodactyl hands out no files of a suspended server
 has to accept it here.
 
 Three things are different afterwards. Empty folders do not come along from Pterodactyl, because its Wings does not pack them. Of the permissions of a file only
-stays whether it is a program. And a Paper, Purpur, Vanilla or Velocity server whose version was set to *latest* keeps the version it had, which may be an older one: reinstalling it here
-fetches the newest, which converts the world for good. Write the real version into its settings before you reinstall it or add plugins from the panel.
+stays whether it is a program. And a Minecraft server is set to the version that it really has, even if the old panel says *latest*: a world is converted for good when a newer version
+opens it, so reinstalling gets the same version again until you choose another one.
+
+That version is read from the server's own jar, which says it for Paper, Purpur and most of their relatives, and for Vanilla since 1.14. When it cannot be read, the import says so, and the first
+reinstall that keeps the files asks you: enter the version it has, or accept the one in the settings. If the jar did not come along at all, the server stays suspended with the reason, and no other version
+is fetched in its place.
 
 What you have to do again:
 

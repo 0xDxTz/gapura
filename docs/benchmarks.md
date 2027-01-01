@@ -135,7 +135,7 @@ alone for two minutes; then look every five seconds for three minutes.
 for the page of the server and for what the API says about it; after three minutes, look every three seconds for five minutes. In those five minutes there were 60 requests for
 the page and 60 to the API in every run, and none failed.
 
-**The game** was Paper 26.3, build 279, on Java 25 with a limit of 2 GB, and nobody played. Gapura used its own template. The other three got the same egg, the one that comes with Pterodactyl, so their container is the
+**The game** was Paper 26.3, build 279, on Java 25, and nobody played. Gapura used its own template. The other three got the same egg, the one that comes with Pterodactyl, so their container is the
 same too. All four were told 2048 MiB, but they make different things of it: Gapura starts Java with a heap of at most 1587 MiB (`-Xmx1587M`) and lets the whole unit have 2252 MiB, the egg starts
 it with `MaxRAMPercentage=95.0`. So the game does not behave exactly the same, which is one more reason to leave it out.
 

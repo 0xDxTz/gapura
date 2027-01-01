@@ -30,7 +30,7 @@ Reports about anything in the right column help most: [open an issue](https://gi
 | Databases | MariaDB 10.11 and 11.8, MySQL 8.0 and 8.4 | |
 | Moving a server | between two nodes on one machine, interrupted at every step; between a laptop and a rented server, x86-64 and arm64 | servers of many gigabytes over a slow line |
 | [Bringing a world](bring-a-world.md) | Minecraft 1.21.11 and 26.3, each from Vanilla and from Paper into both, with blocks in all three dimensions, seed, spawn and the things of a player; broken, hostile and interrupted uploads, full disks | worlds of a real single player or of Aternos, worlds of many gigabytes, other versions |
-| [Import](#import) | Pterodactyl 1.15.3 and 2.0.0, Pelican 1.0.1, each with its real Wings and three Minecraft servers that were played on | an installation that has been in use for long, other games than Minecraft with Paper |
+| [Import](#import) | Pterodactyl 1.15.3 and 2.0.0, Pelican 1.0.1, each with its real Wings and three Minecraft servers that test clients had played on | an installation that has been in use for long, other games than Minecraft with Paper |
 | Telegram messages | an imitation of its interface | the real service |
 
 ### Import
@@ -42,9 +42,10 @@ with a start command of its own. Two test clients play there first. Then Gapura,
 What it checks:
 
 - Every file has the same content as before (SHA-256, about 200 files and 240 to 290 MB for each server) and the same time to the second, and links lead to the same place. Nothing changed on the old side.
-- Two accounts, owners, memory, disk and processor limits, main ports, versions, Java, and the settings in `server.properties` are the same. One owner gets in with a password link and sees her servers.
-- The plan names the schedule, the second person and the additional port that do not come along.
+- Two accounts, owners, memory, disk and processor limits, main ports, Java and the settings in `server.properties` are the same; the first start may only change `server-ip` and `query.port` there. One owner gets in with a password link and sees her servers.
+- The plan says how many schedules and other people a server has, and names the additional port; they do not come along.
 - All three servers start, and both clients get in and talk. Blocks in three dimensions, the things a player carried, the seed and the whitelist are there.
+- The one that was set to *latest* is set to 1.21.11 now, as its `server.jar` says. Installed again with its files kept, it is still on 1.21.11, and the clients find the same world.
 - For one of them, a backup is made here, the world is damaged and partly deleted, and the backup restored: all files are as they were when it was made, and the clients get in again.
 
 What it does not show: servers of many gigabytes, hundreds of servers or users, a node on another machine, HTTPS and proxies in front of the old panel, a server that runs while it is copied, files that an egg keeps
