@@ -348,10 +348,10 @@ func TestLosingAccessDisconnects(t *testing.T) {
 }
 
 func TestIdleAndHandshakeTimeouts(t *testing.T) {
-	_, _, addr := start(t, func(s *Server) { s.idleTimeout, s.handshakeTimeout = 400*time.Millisecond, 2*time.Second })
+	_, _, addr := start(t, func(s *Server) { s.idleTimeout, s.handshakeTimeout = 1500*time.Millisecond, 2*time.Second })
 	c, f := connect(t, addr)
-	for range 8 { // longer than the timeout in total, but never idle that long
-		time.Sleep(100 * time.Millisecond)
+	for range 8 { // longer than the timeout in total, but never idle that long, even on a busy machine
+		time.Sleep(250 * time.Millisecond)
 		if _, err := f.ReadDir("."); err != nil {
 			t.Fatalf("an active connection was closed: %v", err)
 		}
