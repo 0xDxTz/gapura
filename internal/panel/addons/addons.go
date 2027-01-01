@@ -83,7 +83,6 @@ type target struct {
 	srv  store.Server
 	fit  fit
 	node Node
-	old  bool // made before add-ons existed, so its install script does not note the game version
 
 	rows  []store.Addon
 	files map[string]api.FileEntry // .jar and .jar.disabled in the folder, by name
@@ -113,7 +112,7 @@ func (s *Service) open(ctx context.Context, serverID, perm string) (*target, err
 		// Servers keep the template they were made from; one from before
 		// add-ons existed gets by with what the template says today.
 		if now, err := s.Templates.Get(ctx, t.srv.TemplateID); err == nil {
-			tpl.Addons, t.old = now.Addons, true
+			tpl.Addons = now.Addons
 		}
 	}
 	if tpl.Addons == nil {
@@ -182,12 +181,9 @@ func (t *target) gameVersion(ctx context.Context) (string, error) {
 }
 
 func (t *target) unknownGame() error {
-	if t.old {
-		return httpx.Conflict("The panel does not know which version of the game this server has, so it cannot tell what fits. " +
-			"Write the version it has into its settings instead of \"latest\", or choose a version of the add-on yourself.")
-	}
-	return httpx.Conflict("The panel does not know which version of the game this server has, so it cannot tell what fits. " +
-		"Reinstall the server without deleting its files, or choose a version of the add-on yourself.")
+	// Not by reinstalling: that could fetch a newer version, which converts the world.
+	return httpx.Conflict("The panel does not know which version of the game this server has, so it cannot tell what fits." + " " +
+		"Write the version it has into its settings, or choose a version of the add-on yourself.")
 }
 
 func (s *Service) sources(t *target) []source {
