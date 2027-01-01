@@ -5,6 +5,8 @@ package importtest
 
 import (
 	"archive/tar"
+	"archive/zip"
+	"bytes"
 	"compress/gzip"
 	"embed"
 	"encoding/json"
@@ -62,6 +64,7 @@ type Panel struct {
 	requests           int
 	links              map[string]string                                 // token -> path
 	Fault              func(w http.ResponseWriter, r *http.Request) bool // true = it has answered
+	Denied             map[string]bool                                   // files that its eggs keep out of archives; the list still has them
 	Download           func(w http.ResponseWriter, r *http.Request, file string) bool
 }
 
@@ -119,6 +122,50 @@ func (p *Panel) Remove(uuid, name string) {
 	if err := os.Remove(filepath.Join(p.dir, uuid, name)); err != nil {
 		p.t.Fatal(err)
 	}
+}
+
+// Clear deletes a file or folder there, if it is there.
+func (p *Panel) Clear(uuid, name string) {
+	if err := os.RemoveAll(filepath.Join(p.dir, uuid, name)); err != nil {
+		p.t.Fatal(err)
+	}
+}
+
+// Set gives a server another value for a setting.
+func (p *Panel) Set(uuid, key, value string) {
+	for _, s := range p.srvs {
+		if s["uuid"] == uuid {
+			s["container"].(object)["environment"].(object)[key] = value
+		}
+	}
+}
+
+// Start gives a server a start command of its own.
+func (p *Panel) Start(uuid, command string) {
+	for _, s := range p.srvs {
+		if s["uuid"] == uuid {
+			s["container"].(object)["startup_command"] = command
+		}
+	}
+}
+
+// Jar is as much of a server jar as it takes to tell its version.
+func Jar(name, content string) string {
+	var b bytes.Buffer
+	zw := zip.NewWriter(&b)
+	for _, f := range [][2]string{{"META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n"}, {name, content}, {"net/minecraft/server/Main.class", "\xca\xfe\xba\xbe"}} {
+		w, err := zw.Create(f[0])
+		if err == nil {
+			_, err = io.WriteString(w, f[1])
+		}
+		if err != nil {
+			panic(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		panic(err)
+	}
+	return b.String()
 }
 
 // Link makes a symbolic link there.
@@ -452,7 +499,7 @@ func (p *Panel) client(w http.ResponseWriter, r *http.Request, body []byte, path
 		if p.flavour == Pelican && req.Name != "" {
 			name = req.Name
 		}
-		if err := pack(root, name+".tar.gz", req.Files, p.flavour == Pelican); err != nil {
+		if err := pack(root, name+".tar.gz", req.Files, p.flavour == Pelican, p.Denied); err != nil {
 			p.t.Error(err)
 		}
 		info, err := os.Stat(filepath.Join(root, name+".tar.gz"))
@@ -500,7 +547,7 @@ func (p *Panel) file(e fs.DirEntry) object {
 
 // pack writes the archive as Wings does. That of Pterodactyl leaves out
 // folders, so empty ones get lost.
-func pack(root, name string, files []string, folders bool) error {
+func pack(root, name string, files []string, folders bool, denied map[string]bool) error {
 	out, err := os.OpenFile(filepath.Join(root, name), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
@@ -510,7 +557,7 @@ func pack(root, name string, files []string, folders bool) error {
 	tw := tar.NewWriter(zw)
 	for _, f := range files {
 		err := filepath.WalkDir(filepath.Join(root, f), func(path string, d fs.DirEntry, err error) error {
-			if err != nil || (d.IsDir() && !folders) {
+			if err != nil || (d.IsDir() && !folders) || denied[d.Name()] {
 				return err
 			}
 			info, err := d.Info()

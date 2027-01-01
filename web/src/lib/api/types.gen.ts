@@ -794,6 +794,12 @@ export interface ServerDetail extends Server {
   sftp: SFTPInfo;
   install_error?: string;
   /**
+   * UnknownVersion names the variable for the version of the game while nobody
+   * knows which one its files are of, after an import. Giving it a fixed
+   * version ends that, and so does a reinstall.
+   */
+  unknown_version?: string;
+  /**
    * RestartNeeded is true when saved settings differ from the running process.
    */
   restart_needed: boolean;
@@ -889,6 +895,13 @@ export interface CommandRequest {
 }
 export interface ReinstallRequest {
   wipe: boolean; // delete all files first
+  /**
+   * For a server with an unknown_version whose files stay one of these is
+   * needed: the version that it really has, or a yes to whatever its settings
+   * fetch now, which may be newer and then converts its world for good.
+   */
+  version?: string;
+  accept_update?: boolean;
 }
 export const PermConsoleRead = "console.read";
 export const PermConsoleWrite = "console.write";

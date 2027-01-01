@@ -92,7 +92,9 @@ func newNode(dir string) *node {
 			st.State, st.InstallError = "install_failed", n.script
 		}
 		n.mu.Unlock()
-		os.WriteFile(filepath.Join(dir, id, "server.jar"), []byte("fresh from the installer"), 0o644)
+		if n.scripts[id] != "" { // an empty one makes nothing
+			os.WriteFile(filepath.Join(dir, id, "server.jar"), []byte("fresh from the installer"), 0o644)
+		}
 		w.WriteHeader(202)
 		n.events <- nodeapi.Event{Type: "state", ServerID: id, Status: &st}
 	})
@@ -107,12 +109,22 @@ func newNode(dir string) *node {
 		write(w, 200, nodeapi.UnpackResult{DroppedLinks: []string{}})
 	})
 	n.HandleFunc("GET /v1/servers/{id}/files/content", func(w http.ResponseWriter, r *http.Request) {
-		b, err := os.ReadFile(filepath.Join(dir, r.PathValue("id"), r.URL.Query().Get("path")))
+		path := filepath.Join(dir, r.PathValue("id"), r.URL.Query().Get("path"))
+		b, err := os.ReadFile(path)
+		if info, serr := os.Stat(path); serr == nil && info.IsDir() {
+			w.Write([]byte("\x1f\x8b an archive of the folder"))
+			return
+		}
 		if err != nil {
 			write(w, 404, api.Error{Code: "not_found", Message: "It does not exist."})
 			return
 		}
-		w.Write(b)
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
+	})
+	n.HandleFunc("PUT /v1/servers/{id}/files/content", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		os.WriteFile(filepath.Join(dir, r.PathValue("id"), r.URL.Query().Get("path")), b, 0o644)
+		write(w, 200, api.FileEntry{})
 	})
 	return n
 }
@@ -137,11 +149,18 @@ func untar(dir string, r io.Reader) error {
 			os.MkdirAll(path, 0o755)
 			continue
 		}
+		if h.Typeflag == tar.TypeSymlink {
+			if filepath.IsLocal(h.Linkname) { // else it is dropped
+				os.Symlink(h.Linkname, path)
+			}
+			continue
+		}
 		b, err := io.ReadAll(tr)
 		if err != nil {
 			return err
 		}
 		os.MkdirAll(filepath.Dir(path), 0o755)
+		os.RemoveAll(path) // a folder or a link of an earlier try
 		os.WriteFile(path, b, 0o644)
 	}
 }
@@ -799,6 +818,122 @@ func TestNoProgramThere(t *testing.T) {
 	s := srv(imp, "Survival")
 	if s.State != "done" || e.node.scripts[s.ServerID] == "" || e.file(s.ServerID, "server.jar") != "fresh from the installer" {
 		t.Errorf("%+v", s)
+	}
+}
+
+// With "latest" nobody knows which one its world needs then.
+func TestNoProgramAndNoVersion(t *testing.T) {
+	e := start(t, importtest.Pterodactyl2)
+	e.old.Remove(e.old.Survival, "server.jar")
+	e.old.Set(e.old.Survival, "MINECRAFT_VERSION", "latest")
+	imp := e.plan()
+	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+	imp = e.ended(imp.ID)
+	if s := srv(imp, "Survival"); s.State != "failed" || s.ServerID != "" || !strings.Contains(s.Error, "which version its world needs") {
+		t.Errorf("%+v", s)
+	}
+}
+
+// Its name and size in the list of the old panel do not bring a file along.
+func TestProgramDoesNotArrive(t *testing.T) {
+	for name, spoil := range map[string]func(*env){
+		"kept out of archives": func(e *env) { e.old.Denied = map[string]bool{"server.jar": true} },
+		"a link that leads out": func(e *env) {
+			e.old.Remove(e.old.Survival, "server.jar")
+			e.old.Link(e.old.Survival, "server.jar", "/srv/shared/paper.jar")
+		},
+		"a link to nothing": func(e *env) {
+			e.old.Remove(e.old.Survival, "server.jar")
+			e.old.Link(e.old.Survival, "server.jar", "paper.jar")
+		},
+		"a folder": func(e *env) {
+			e.old.Remove(e.old.Survival, "server.jar")
+			e.old.Write(e.old.Survival, "server.jar/inside.txt", "x")
+		},
+		"emptied meanwhile": func(e *env) {
+			e.old.Fault = func(_ http.ResponseWriter, r *http.Request) bool {
+				if strings.HasSuffix(r.URL.Path, "/files/compress") {
+					e.old.Write(e.old.Survival, "server.jar", "")
+				}
+				return false
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := start(t, importtest.Pelican)
+			e.old.Set(e.old.Survival, "MINECRAFT_VERSION", "latest")
+			spoil(e)
+			imp := e.plan()
+			e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+			imp = e.ended(imp.ID)
+			s := srv(imp, "Survival")
+			if s.State != "failed" || !strings.Contains(s.Error, "server.jar did not come along") {
+				t.Fatalf("%s %q", s.State, s.Error)
+			}
+			have := e.server(s.ServerID)
+			if !have.Suspended || have.UnknownVersion != "VERSION" {
+				t.Errorf("suspended %v, version unknown %q", have.Suspended, have.UnknownVersion)
+			}
+			if e.node.scripts[s.ServerID] != "" {
+				t.Error("a new one was fetched")
+			}
+
+			e.old.Denied, e.old.Fault = nil, nil
+			e.old.Clear(e.old.Survival, "server.jar")
+			e.old.Write(e.old.Survival, "server.jar", importtest.Jar("version.json", `{"id": "1.20.4"}`))
+			e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+			imp = e.ended(imp.ID)
+			if again := srv(imp, "Survival"); again.State != "done" || again.ServerID != s.ServerID || e.server(s.ServerID).Variables["VERSION"] != "1.20.4" {
+				t.Errorf("%+v", again)
+			}
+		})
+	}
+}
+
+// The server stays with the version that its files have.
+func TestVersionOfTheFiles(t *testing.T) {
+	for _, c := range []struct {
+		name, was, file, content string
+		want                     string // "" = nobody knows
+	}{
+		{"installed as latest", "latest", "version.json", `{"id": "1.21.11", "name": "1.21.11", "world_version": 4671}`, "1.21.11"},
+		{"set to another one later", "1.21.4", "version.json", `{"id": "1.20.4"}`, "1.20.4"},
+		{"an old one", "latest", "patch.properties", "#Default Paperclip launch values.\n#Sat Dec 18 08:25:37 UTC 2021\npatch=paperMC.patch\nversion=1.16.5\n", "1.16.5"},
+		{"somebody's own", "latest", "other.json", `{"id": "1.21.11"}`, ""},
+		{"a snapshot", "latest", "version.json", `{"id": "26.4-snapshot-3"}`, ""},
+		{"not even sure of a fixed one", "1.21.4", "other.json", "", ""},
+	} {
+		for _, key := range []string{"VERSION", "MINECRAFT_VERSION"} {
+			t.Run(c.name+", "+key, func(t *testing.T) {
+				e := start(t, importtest.Pterodactyl2)
+				if key == "MINECRAFT_VERSION" { // then it keeps its own egg
+					e.old.Start(e.old.Survival, "java -Xms512M -Down=yes -jar {{SERVER_JARFILE}}")
+				}
+				e.old.Set(e.old.Survival, "MINECRAFT_VERSION", c.was)
+				e.old.Write(e.old.Survival, "server.jar", importtest.Jar(c.file, c.content))
+				imp := e.plan()
+				e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+				imp = e.ended(imp.ID)
+				if imp.State != "done" {
+					t.Fatalf("%s %+v", imp.State, imp.Servers)
+				}
+				o := srv(imp, "Survival")
+				s := e.server(o.ServerID)
+				noted := e.file(s.ID, ".game-version")
+				if c.want == "" {
+					if s.UnknownVersion != key || s.Variables[key] != c.was || noted != "" || !has(o.Warnings, "Nobody can tell") {
+						t.Errorf("unknown %q, set to %q, noted %q, %q", s.UnknownVersion, s.Variables[key], noted, o.Warnings)
+					}
+					return
+				}
+				if s.UnknownVersion != "" || s.Variables[key] != c.want || !has(o.Warnings, "It has Minecraft "+c.want) {
+					t.Errorf("unknown %q, set to %q, %q", s.UnknownVersion, s.Variables[key], o.Warnings)
+				}
+				if key == "VERSION" && noted != c.want+"\n" {
+					t.Errorf(".game-version says %q", noted)
+				}
+			})
+		}
 	}
 }
 

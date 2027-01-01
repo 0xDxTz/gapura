@@ -37,6 +37,7 @@ const ownArchive = brand.Slug + "-import-"
 type remoteFile struct {
 	Name string `json:"name"`
 	Size int64  `json:"size"`
+	Link bool   `json:"is_symlink"`
 }
 
 func listRoot(ctx context.Context, r *remote, uuid string) ([]remoteFile, error) {

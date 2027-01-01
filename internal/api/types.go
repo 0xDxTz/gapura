@@ -271,6 +271,10 @@ type ServerDetail struct {
 	CrashRestart bool              `json:"crash_restart"` // restart after a crash
 	SFTP         SFTPInfo          `json:"sftp"`
 	InstallError string            `json:"install_error,omitempty"`
+	// UnknownVersion names the variable for the version of the game while nobody
+	// knows which one its files are of, after an import. Giving it a fixed
+	// version ends that, and so does a reinstall.
+	UnknownVersion string `json:"unknown_version,omitempty"`
 	// RestartNeeded is true when saved settings differ from the running process.
 	RestartNeeded bool `json:"restart_needed"`
 	// RestartAt is when a crashed server starts again by itself; missing: it does not.
@@ -367,6 +371,11 @@ type CommandRequest struct {
 
 type ReinstallRequest struct {
 	Wipe bool `json:"wipe"` // delete all files first
+	// For a server with an unknown_version whose files stay one of these is
+	// needed: the version that it really has, or a yes to whatever its settings
+	// fetch now, which may be newer and then converts its world for good.
+	Version      string `json:"version,omitempty"`
+	AcceptUpdate bool   `json:"accept_update,omitempty"`
 }
 
 // Permissions a member can be given. Owners and admins have all of them.

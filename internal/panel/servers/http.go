@@ -581,6 +581,9 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 					keys = append(keys, k)
 				}
 			}
+			if v := vars[srv.UnknownVersion]; v != srv.Variables[srv.UnknownVersion] && plainVersion.MatchString(v) {
+				srv.UnknownVersion = "" // somebody does know
+			}
 			srv.Variables = vars
 		}
 		assign(&changed, "name", &srv.Name, req.Name)
@@ -685,12 +688,67 @@ func (s *Service) reinstall(w http.ResponseWriter, c call) error {
 	if c.srv.Suspended && !c.actor.Admin {
 		return httpx.Conflict("This server is suspended. Only an admin can lift that.")
 	}
+	unknown := c.srv.UnknownVersion
+	switch {
+	case req.Version != "":
+		if err := s.fixVersion(c, req); err != nil {
+			return err
+		}
+	case unknown != "" && !req.Wipe && !req.AcceptUpdate:
+		return &httpx.Error{Status: http.StatusConflict, Body: api.Error{Code: "version_unknown",
+			Message: "Nobody knows which version of the game this server has, and a newer one would convert its world for good." + " " +
+				"Say which version it has, or accept the update."}}
+	}
 	if err := s.install(c.Context(), c.srv, nodeapi.InstallRequest{Wipe: req.Wipe}); err != nil {
 		return err
+	}
+	if unknown != "" && req.Version == "" {
+		if _, err := s.Store.UpdateServer(c.Context(), c.srv.ID, nil, store.Place{Admin: true, Overcommit: true}, func(srv *store.Server) error {
+			srv.UnknownVersion = ""
+			return nil
+		}); err != nil {
+			return err
+		}
 	}
 	s.refreshState(c.srv.ID)
 	s.record1(c, "server.reinstall", map[string]any{"wipe": req.Wipe})
 	return accepted(w)
+}
+
+// fixVersion saves which version a server has that nobody knew it of, before
+// exactly that one is installed.
+func (s *Service) fixVersion(c call, req api.ReinstallRequest) error {
+	bad := func(message string) error {
+		return httpx.Invalid(message, map[string]string{"version": message})
+	}
+	switch {
+	case c.srv.UnknownVersion == "":
+		return bad("The version of this server is known. Change it in its settings.")
+	case req.Wipe || req.AcceptUpdate:
+		return bad("Either say which version it has, or let it be replaced.")
+	case !plainVersion.MatchString(req.Version):
+		return bad("Enter a version such as 1.21.11.")
+	}
+	srv, err := s.Store.UpdateServer(c.Context(), c.srv.ID, nil, store.Place{Admin: true, Overcommit: true}, func(srv *store.Server) error {
+		t, err := srv.Template()
+		if err != nil {
+			return err
+		}
+		key := c.srv.UnknownVersion
+		// Only this one counts: another value may be from the old panel and not fit.
+		vars, problems := t.CheckVariables(map[string]string{key: req.Version}, true)
+		if msg := problems[key]; msg != "" {
+			return bad(msg)
+		}
+		srv.Variables[key], srv.UnknownVersion = vars[key], ""
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	s.record1(c, "server.settings", map[string]any{"changed": []string{"variables"}, "variables": []string{c.srv.UnknownVersion}})
+	c.srv = srv
+	return nil
 }
 
 func (s *Service) delete(w http.ResponseWriter, c call) error {

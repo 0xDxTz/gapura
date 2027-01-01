@@ -39,6 +39,18 @@ export const server: Record<string, string> = {
     'Server ini punya perintah mulai sendiri di sana yang tidak bisa diubah. Bandingkan perintah mulainya di sini sebelum menyalakannya.',
   'It has no memory limit there. Here every server has one; it gets %d MB, which you can change.':
     'Di sana memorinya tanpa batas. Di sini tiap server punya batas; ia mendapat {1} MB, dan bisa kamu ubah.',
+  'It has Minecraft %s, as its own files say. That is in its settings now instead of %q, so reinstalling it does not change the version.':
+    'Versinya Minecraft {1}, menurut berkasnya sendiri. Sekarang itu yang tercatat di pengaturannya, bukan {2}, jadi pasang ulang tidak mengubah versinya.',
+  'Nobody can tell from its files which version of Minecraft it has. Fill it in when you reinstall the server; until then nothing newer is fetched without asking you.':
+    'Versi Minecraft-nya tidak bisa dikenali dari berkasnya. Isi versinya saat kamu memasang ulang server ini; sebelum itu, tidak ada versi lain yang diunduh tanpa bertanya dulu.',
+  'Nobody knows which version its world needs: its settings name none, and the program of this template is not among its files.':
+    'Versi yang dibutuhkan dunianya tidak diketahui: pengaturannya tidak menyebut versi, dan program untuk templat ini tidak ada di antara berkasnya.',
+  'The newest version would convert the world for good.': 'Versi terbaru akan mengubah dunianya untuk selamanya.',
+  'Set the real version on the old panel and make a new plan.': 'Isi versi yang sebenarnya di panel lama, lalu mulai impor baru.',
+  '%s did not come along, or not as it is there.': '{1} tidak ikut pindah, atau isinya berbeda dengan yang di sana.',
+  'Without it the server would need a new one, and a newer version converts its world for good.':
+    'Tanpa itu server perlu yang baru, dan versi yang lebih baru mengubah dunianya untuk selamanya.',
+  'Look at the file on the old panel and run it again.': 'Periksa berkas itu di panel lama, lalu jalankan lagi.',
   'It is running there. Files may change while they are packed, so stop it first for a clean copy.':
     'Server sedang berjalan di sana. Berkas bisa berubah saat dikemas, jadi hentikan dulu agar salinannya bersih.',
   'It is suspended there and will be suspended here.': 'Ditangguhkan di sana dan akan ditangguhkan di sini.',

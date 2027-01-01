@@ -1,6 +1,7 @@
 package imports
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -422,7 +423,9 @@ func (x *run) move(c api.ImportServerChoice) error {
 		return httpx.Conflict("The chosen template does not exist any more.")
 	}
 	converted, complete := names != nil, false
-	if c.Files { // before anything is made here
+	m, key := matchFor(t.ID), ""
+	var program remoteFile // as it is there
+	if c.Files {           // before anything is made here
 		there, err := listRoot(x.ctx, x.remote, src.UUID)
 		if status(err) == http.StatusConflict && src.Suspended {
 			return httpx.Conflict("The old panel hands out no files of a suspended server. Lift the suspension there and run it again; it will still be suspended here.")
@@ -432,13 +435,22 @@ func (x *run) move(c api.ImportServerChoice) error {
 		// A template that only fetches the game would fetch one that the files
 		// replace. With "latest" that is a newer one, which may not even install:
 		// it can need a newer Java than the server had so far.
-		jar := matchFor(t.ID).jar
-		complete = jar != "" && slices.ContainsFunc(there, func(f remoteFile) bool { return f.Name == jar && f.Size > 0 })
+		if name := cmp.Or(m.jar, m.program); name != "" && !converted {
+			if i := slices.IndexFunc(there, func(f remoteFile) bool { return f.Name == name && (f.Size > 0 || f.Link) }); i >= 0 {
+				program = there[i]
+			}
+		}
+		complete = m.jar != "" && program.Name != ""
+		key = worldVersion(t, names)
+		if key != "" && !converted && program.Name == "" && !fixed(settle(t, names, &src).variables[key]) {
+			return httpx.Conflict("Nobody knows which version its world needs: its settings name none, and the program of this template is not among its files." + " " +
+				"The newest version would convert the world for good." + " " + "Set the real version on the old panel and make a new plan.")
+		}
 	}
 	// The image of an egg holds programs that are not in its files, but the
 	// server itself is complete.
 	prepared := c.Files && (converted || complete)
-	id, err := x.create(c, plan, src, t, names, prepared)
+	id, err := x.create(c, plan, src, t, names, prepared, key)
 	if err != nil {
 		return err
 	}
@@ -450,17 +462,90 @@ func (x *run) move(c api.ImportServerChoice) error {
 		if err := x.files(c.SourceID, id); err != nil {
 			return err
 		}
+		if program.Name != "" {
+			if err := x.arrived(id, program, prepared); err != nil {
+				return err
+			}
+		}
 		if !converted {
 			if variables, err = x.settings(c.SourceID, id, t); err != nil {
 				return err
 			}
 		}
+		if key != "" {
+			jar := m.jar
+			if converted {
+				jar = src.Env["SERVER_JARFILE"]
+			}
+			if key, err = x.version(c.SourceID, id, key, jar, t, prepared, variables); err != nil {
+				return err
+			}
+		}
 	}
-	return x.s.Servers.MoveInDone(x.ctx, id, variables, src.Suspended)
+	return x.s.Servers.MoveInDone(x.ctx, id, variables, src.Suspended, key)
+}
+
+// arrived makes sure that the program of a server came along. Being in the list
+// of the old panel is not enough: its egg may keep a file out of archives, and
+// a link may lead out of the server's directory. alone says that nothing else
+// can have put it there.
+func (x *run) arrived(id string, program remoteFile, alone bool) error {
+	_, size, err := x.s.Servers.OpenFile(x.ctx, id, "/"+program.Name)
+	if err != nil {
+		return err
+	}
+	if size == 0 || !alone && !program.Link && size != program.Size {
+		return httpx.Conflict("%s did not come along, or not as it is there."+" "+
+			"Without it the server would need a new one, and a newer version converts its world for good."+" "+
+			"Look at the file on the old panel and run it again.", program.Name)
+	}
+	return nil
+}
+
+// version finds out which Minecraft the files are of, and has the server stay
+// with that. It returns key as long as nobody knows, see api.ServerDetail.
+func (x *run) version(sourceID, id, key, jar string, t template.Template, prepared bool, variables map[string]string) (unknown string, err error) {
+	srv, err := x.s.Store.GetServer(x.ctx, id, "")
+	if err != nil {
+		return "", err
+	}
+	version := ""
+	if jar != "" {
+		r, size, err := x.s.Servers.OpenFile(x.ctx, id, "/"+jar)
+		if err != nil {
+			return "", err
+		}
+		if size > 0 {
+			version = gameVersion(r, size)
+		}
+		if err := x.ctx.Err(); err != nil {
+			return "", err
+		}
+	}
+	say := func(w string) {
+		x.change(sourceID, func(o *api.ImportServer, _ *source) { addWarnings(&o.Warnings, w) })
+	}
+	had := srv.Variables[key]
+	if _, bad := t.CheckVariables(map[string]string{key: version}, true); version == "" || bad[key] != "" {
+		if !prepared && fixed(had) {
+			return "", nil // that one was installed here just now
+		}
+		say("Nobody can tell from its files which version of Minecraft it has. Fill it in when you reinstall the server; until then nothing newer is fetched without asking you.")
+		return key, nil
+	}
+	if t.Addons != nil && t.Addons.VersionFile != "" {
+		if err := x.s.Servers.WriteFile(x.ctx, id, "/"+t.Addons.VersionFile, version+"\n"); err != nil {
+			return "", err
+		}
+	}
+	if variables[key] = version; had != version {
+		say(fmt.Sprintf("It has Minecraft %s, as its own files say. That is in its settings now instead of %q, so reinstalling it does not change the version.", version, had))
+	}
+	return "", nil
 }
 
 // create makes the server, or takes the one that an earlier try left.
-func (x *run) create(c api.ImportServerChoice, plan api.ImportServer, src source, t template.Template, names map[string]string, prepared bool) (string, error) {
+func (x *run) create(c api.ImportServerChoice, plan api.ImportServer, src source, t template.Template, names map[string]string, prepared bool, version string) (string, error) {
 	x.change(c.SourceID, func(o *api.ImportServer, _ *source) { o.State = "creating" })
 	if plan.ServerID != "" {
 		have, err := x.s.Store.GetServer(x.ctx, plan.ServerID, "")
@@ -493,7 +578,7 @@ func (x *run) create(c api.ImportServerChoice, plan api.ImportServer, src source
 	if problem != "" {
 		name = "Server " + plan.SourceID
 	}
-	m := servers.MoveIn{Template: t, Prepared: prepared, CreateServerRequest: api.CreateServerRequest{
+	m := servers.MoveIn{Template: t, Prepared: prepared, Version: version, CreateServerRequest: api.CreateServerRequest{
 		Name: name, Description: src.Description, NodeID: c.NodeID, OwnerID: owner, Limits: src.Limits, Variables: set.variables, Ports: set.ports}}
 	if names != nil {
 		m.Start = src.OwnStart

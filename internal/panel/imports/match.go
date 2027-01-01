@@ -18,6 +18,7 @@ type match struct {
 	eggs     []string          // names, letters and digits only
 	rename   map[string]string // setting there -> variable here
 	jar      string            // JAR the template starts; the egg must use the same name
+	program  string            // the same for a template whose installation makes more than that
 	// pinned: only when a version is chosen there. With "latest" the template
 	// would install a newer game than the one whose files come along.
 	pinned string
@@ -32,11 +33,40 @@ var catalog = []match{
 	{template: "minecraft-vanilla", eggs: []string{"vanillaminecraft"}, jar: "server.jar", rename: map[string]string{"VANILLA_VERSION": "VERSION"}},
 	{template: "minecraft-velocity", eggs: []string{"velocity"}, jar: "velocity.jar", rename: map[string]string{"VELOCITY_VERSION": "VERSION"}},
 	{template: "minecraft-fabric", eggs: []string{"fabric"}, pinned: "MC_VERSION", rename: map[string]string{"MC_VERSION": "VERSION"}},
-	{template: "minecraft-bedrock", eggs: []string{"vanillabedrock"}, rename: map[string]string{
+	{template: "minecraft-bedrock", eggs: []string{"vanillabedrock"}, program: "bedrock_server", rename: map[string]string{
 		"BEDROCK_VERSION": "VERSION", "WORLDNAME": "LEVEL_NAME", "CHEATS": "ALLOW_CHEATS"}},
 	{template: "terraria", eggs: []string{"terrariavanilla"}, pinned: "TERRARIA_VERSION", moves: [][2]string{{"/saves/Worlds", "/worlds"}},
 		rename: map[string]string{"TERRARIA_VERSION": "VERSION", "SERVER_MOTD": "MOTD", "PASSWORD": "SERVER_PASSWORD"}},
 }
+
+// worldVersion returns the variable of a Minecraft server that decides which
+// version is installed, or "" when there is none or no world: a newer version
+// converts a world as soon as it opens it. names is nil for templates that are
+// not the converted egg.
+func worldVersion(t template.Template, names map[string]string) string {
+	if t.Category != "minecraft" || t.ID == "minecraft-velocity" && names == nil {
+		return ""
+	}
+	keys := []string{"VERSION"}
+	if names != nil {
+		keys = nil
+		for _, old := range []string{"MINECRAFT_VERSION", "VANILLA_VERSION", "MC_VERSION", "BEDROCK_VERSION"} {
+			keys = append(keys, names[old])
+		}
+	}
+	for _, key := range keys {
+		if _, ok := variable(t, key); ok {
+			return key
+		}
+	}
+	return ""
+}
+
+// fixed tells a version from "latest" and its like, which are another one every
+// few weeks.
+func fixed(version string) bool { return fixedVersion.MatchString(version) }
+
+var fixedVersion = regexp.MustCompile(`^[0-9]+(\.[0-9]+)+`)
 
 const maxValue = 4096 // bytes, as for every variable, see docs/templates.md
 

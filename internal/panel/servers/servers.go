@@ -533,7 +533,8 @@ func (s *Service) detail(r *http.Request, a core.Actor, srv store.Server, perms 
 	_, _, node := s.view(srv)
 	d := api.ServerDetail{Server: base, StartDefault: t.Start, Variables: map[string]string{}, Template: t,
 		AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart,
-		InstallError: node.InstallError, RestartNeeded: node.RestartNeeded, RestartAt: node.RestartAt,
+		UnknownVersion: srv.UnknownVersion,
+		InstallError:   node.InstallError, RestartNeeded: node.RestartNeeded, RestartAt: node.RestartAt,
 		SleepMinutes: srv.SleepMinutes, SleepSupported: t.CanSleep(), Relay: srv.Relay, PublicAddress: srv.PublicAddress,
 		PublicStatus: api.PublicStatusSettings{Slug: srv.StatusSlug, ShowPlayers: srv.StatusPlayers}}
 	if srv.StatusSlug != "" {

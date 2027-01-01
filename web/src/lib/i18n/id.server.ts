@@ -110,7 +110,19 @@ export const server: Record<string, string> = {
   'This path is too long.': 'Path ini terlalu panjang.',
   'The archive is damaged: %v.': 'Arsipnya rusak: {1}.',
 
+  // a server whose version nobody knows
+  'Nobody knows which version of the game this server has, and a newer one would convert its world for good.':
+    'Versi game di server ini tidak diketahui, dan versi yang lebih baru akan mengubah dunianya untuk selamanya.',
+  'Say which version it has, or accept the update.': 'Isi versi yang dipakai, atau terima pembaruannya.',
+  'Enter a version such as 1.21.11.': 'Isi versi seperti 1.21.11.',
+  'The version of this server is known. Change it in its settings.': 'Versi server ini sudah diketahui. Ubah di pengaturannya.',
+  'Either say which version it has, or let it be replaced.': 'Pilih salah satu: isi versi yang dipakai, atau biarkan diganti.',
+
   // add-ons
+  'The panel does not know which version of the game this server has, so it cannot tell what fits.':
+    'Panel tidak tahu versi game di server ini, jadi tidak bisa menentukan mana yang cocok.',
+  'Write the version it has into its settings, or choose a version of the add-on yourself.':
+    'Isi versi yang dipakai di pengaturannya, atau pilih sendiri versi add-on-nya.',
   '%s is already installed.': '{1} sudah terpasang.',
   '%s is already installed from the other source. Remove that one first.':
     '{1} sudah terpasang dari sumber lain. Hapus dulu yang itu.',

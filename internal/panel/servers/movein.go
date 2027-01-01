@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/0xDxTz/gapura/internal/api"
@@ -32,6 +33,9 @@ type MoveIn struct {
 	// Prepared leaves out the install script: everything it would make comes
 	// along with the files.
 	Prepared bool
+	// Version is the setting for the version of the game, when a world comes
+	// along that a newer one would convert. Until MoveInDone nobody knows it.
+	Version string
 }
 
 // CreateMoveIn saves the server and starts its installation. Ports that cannot
@@ -81,7 +85,7 @@ func (s *Service) CreateMoveIn(ctx context.Context, a core.Actor, m MoveIn) (id 
 		return "", nil, explain(err, m.Limits)
 	}
 	if srv, err = s.Store.UpdateServer(ctx, id, nil, place, func(srv *store.Server) error {
-		srv.Suspended, srv.Start = true, m.Start
+		srv.Suspended, srv.Start, srv.UnknownVersion = true, m.Start, m.Version
 		return nil
 	}); err != nil {
 		return id, lost, err
@@ -167,6 +171,45 @@ func (s *Service) ReadFile(ctx context.Context, id, path string, limit int64) ([
 	return c.Read(ctx, nodePath(id)+"/files/content?"+url.Values{"path": {path}}.Encode(), limit)
 }
 
+// OpenFile opens a regular file of the server for reading parts of it. size is
+// 0 when there is nothing to read: it is missing or empty, a folder, or a link
+// that leads out of the server's directory.
+func (s *Service) OpenFile(ctx context.Context, id, path string) (r io.ReaderAt, size int64, err error) {
+	c, err := s.nodeOf(ctx, id)
+	if err != nil {
+		return nil, 0, err
+	}
+	p := partsOf{ctx, c, nodePath(id) + "/files/content?" + url.Values{"path": {path}}.Encode()}
+	size, err = c.Part(ctx, p.path, make([]byte, 1), 0)
+	var e *httpx.Error
+	if errors.Is(err, nodes.ErrNoParts) || errors.As(err, &e) && e.Status < 500 {
+		return nil, 0, nil
+	}
+	return p, size, err
+}
+
+type partsOf struct {
+	ctx  context.Context
+	c    *nodes.Client
+	path string
+}
+
+func (p partsOf) ReadAt(b []byte, off int64) (int, error) {
+	if _, err := p.c.Part(p.ctx, p.path, b, off); err != nil {
+		return 0, err
+	}
+	return len(b), nil
+}
+
+// WriteFile puts a small file into the server's directory.
+func (s *Service) WriteFile(ctx context.Context, id, path, content string) error {
+	c, err := s.nodeOf(ctx, id)
+	if err != nil {
+		return err
+	}
+	return c.Send(ctx, "PUT", nodePath(id)+"/files/content?"+url.Values{"path": {path}}.Encode(), strings.NewReader(content), &api.FileEntry{})
+}
+
 // FileOp runs one file operation without recording it.
 func (s *Service) FileOp(ctx context.Context, id string, op api.FileOp) error {
 	c, err := s.nodeOf(ctx, id)
@@ -188,13 +231,14 @@ func (s *Service) nodeOf(ctx context.Context, id string) (*nodes.Client, error) 
 }
 
 // MoveInDone gives the server its final settings and lets it be started, unless
-// it was suspended on the old panel too.
-func (s *Service) MoveInDone(ctx context.Context, id string, variables map[string]string, suspended bool) error {
+// it was suspended on the old panel too. unknown is the setting for a version
+// that could not be found out, or "".
+func (s *Service) MoveInDone(ctx context.Context, id string, variables map[string]string, suspended bool, unknown string) error {
 	srv, err := s.Store.UpdateServer(ctx, id, nil, store.Place{Admin: true, Overcommit: true}, func(srv *store.Server) error {
 		for k, v := range variables {
 			srv.Variables[k] = v
 		}
-		srv.Suspended = suspended
+		srv.Suspended, srv.UnknownVersion = suspended, unknown
 		return nil
 	})
 	if errors.Is(err, store.ErrNotFound) {

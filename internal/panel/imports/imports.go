@@ -45,7 +45,9 @@ type Servers interface {
 	CreateMoveIn(ctx context.Context, a core.Actor, m servers.MoveIn) (id string, lostPorts []string, err error)
 	InstallMoveIn(ctx context.Context, id string, prepared bool) error
 	MoveInState(ctx context.Context, id string) (state api.ServerState, installError string, err error)
-	MoveInDone(ctx context.Context, id string, variables map[string]string, suspended bool) error
+	MoveInDone(ctx context.Context, id string, variables map[string]string, suspended bool, unknown string) error
+	OpenFile(ctx context.Context, id, path string) (r io.ReaderAt, size int64, err error)
+	WriteFile(ctx context.Context, id, path, content string) error
 	Unpack(ctx context.Context, id string, archive io.Reader) (nodeapi.UnpackResult, error)
 	ReadFile(ctx context.Context, id, path string, limit int64) ([]byte, error)
 	FileOp(ctx context.Context, id string, op api.FileOp) error
