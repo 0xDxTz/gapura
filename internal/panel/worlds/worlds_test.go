@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -22,6 +23,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/nodeapi"
 	"github.com/0xDxTz/gapura/internal/panel/auth"
 	"github.com/0xDxTz/gapura/internal/panel/core"
+	"github.com/0xDxTz/gapura/internal/panel/httpx"
 	"github.com/0xDxTz/gapura/internal/panel/nodes"
 	"github.com/0xDxTz/gapura/internal/panel/servers"
 	"github.com/0xDxTz/gapura/internal/panel/storage"
@@ -45,18 +47,22 @@ type node struct {
 	refuse  string // what it says to an installation or a world
 	hold    string // the step that never ends: installing|copying
 	held    chan string
+	pause   chan struct{} // set: a copy is complete and waits with its answer
 	started []string
+	placed  map[string]string    // import by server
+	heard   map[string]time.Time // of a server, first
+	old     bool                 // it knows nothing of worlds
 	events  chan nodeapi.Event
 }
 
 func newNode() *node {
-	n := &node{ServeMux: http.NewServeMux(), specs: map[string]nodeapi.ServerSpec{}, worlds: map[string]map[string]string{}, held: make(chan string, 10), events: make(chan nodeapi.Event, 100)}
+	n := &node{ServeMux: http.NewServeMux(), specs: map[string]nodeapi.ServerSpec{}, worlds: map[string]map[string]string{}, placed: map[string]string{}, heard: map[string]time.Time{}, held: make(chan string, 10), events: make(chan nodeapi.Event, 100)}
 	write := func(w http.ResponseWriter, status int, v any) {
 		w.WriteHeader(status)
 		json.NewEncoder(w).Encode(v)
 	}
 	n.HandleFunc("GET /v1/info", func(w http.ResponseWriter, r *http.Request) {
-		write(w, 200, nodeapi.Info{Info: api.NodeInfo{Version: "dev", MemoryMB: 16384, Isolation: "none"}})
+		write(w, 200, nodeapi.Info{Info: api.NodeInfo{Version: "dev", MemoryMB: 16384, Isolation: "none", Worlds: !n.old}})
 	})
 	n.HandleFunc("POST /v1/sync", func(w http.ResponseWriter, r *http.Request) {
 		var req nodeapi.SyncRequest
@@ -66,7 +72,8 @@ func newNode() *node {
 		want := map[string]bool{}
 		var res nodeapi.SyncResponse
 		for _, s := range req.Servers {
-			n.specs[s.ID], want[s.ID] = s, true
+			n.know(s)
+			want[s.ID] = true
 			res.Servers = append(res.Servers, nodeapi.ServerStatus{ID: s.ID, State: "offline"})
 		}
 		for id := range n.specs {
@@ -92,7 +99,7 @@ func newNode() *node {
 		var s nodeapi.ServerSpec
 		json.NewDecoder(r.Body).Decode(&s)
 		n.mu.Lock()
-		n.specs[s.ID] = s
+		n.know(s)
 		n.mu.Unlock()
 		write(w, 200, nodeapi.ServerStatus{ID: s.ID, State: "offline"})
 	})
@@ -124,14 +131,32 @@ func newNode() *node {
 		n.mu.Unlock()
 		w.WriteHeader(202)
 	})
-	n.HandleFunc("POST /v1/servers/{id}/files/world", func(w http.ResponseWriter, r *http.Request) {
+	n.HandleFunc("GET /v1/servers/{id}/world", func(w http.ResponseWriter, r *http.Request) {
+		n.mu.Lock()
+		defer n.mu.Unlock()
+		id := r.PathValue("id")
+		write(w, 200, nodeapi.WorldState{Import: n.placed[id], Started: slices.Contains(n.started, id), KnownMS: time.Since(n.heard[id]).Milliseconds()})
+	})
+	n.HandleFunc("POST /v1/servers/{id}/world", func(w http.ResponseWriter, r *http.Request) {
 		n.mu.Lock()
 		hold := n.hold
 		n.mu.Unlock()
 		if hold == "copying" {
 			n.held <- r.PathValue("id")
-			<-r.Context().Done()
-			return
+			for { // until the server is deleted or the panel hangs up
+				select {
+				case <-r.Context().Done():
+					return
+				case <-time.After(5 * time.Millisecond):
+				}
+				n.mu.Lock()
+				_, there := n.specs[r.PathValue("id")]
+				n.mu.Unlock()
+				if !there {
+					write(w, 404, api.Error{Code: "not_found", Message: "Server not found."})
+					return
+				}
+			}
 		}
 		got, err := untar(r.Body)
 		if err != nil {
@@ -139,11 +164,22 @@ func newNode() *node {
 			return
 		}
 		n.mu.Lock()
-		n.worlds[r.PathValue("id")] = got
+		n.worlds[r.PathValue("id")], n.placed[r.PathValue("id")] = got, r.FormValue("import")
 		n.mu.Unlock()
+		if n.pause != nil {
+			n.held <- r.PathValue("id")
+			<-n.pause
+		}
 		write(w, 200, struct{}{})
 	})
 	return n
+}
+
+func (n *node) know(s nodeapi.ServerSpec) {
+	if n.heard[s.ID].IsZero() {
+		n.heard[s.ID] = time.Now()
+	}
+	n.specs[s.ID] = s
 }
 
 func untar(r io.Reader) (map[string]string, error) {
@@ -179,6 +215,18 @@ func (v versions) targets(context.Context, string) []api.WorldTarget {
 	return []api.WorldTarget{{TemplateID: paper, Problem: v.problem}, {TemplateID: vanilla}}
 }
 
+type accounts struct{ *store.Store }
+
+// Refresh is as in internal/panel/auth.
+func (s accounts) Refresh(ctx context.Context, a core.Actor) (core.Actor, error) {
+	u, err := s.GetUser(ctx, a.UserID)
+	if err != nil || u.Suspended {
+		return core.Actor{}, httpx.Unauthorized()
+	}
+	a.Admin = u.Admin()
+	return a, nil
+}
+
 type recorder struct{}
 
 func (recorder) Record(context.Context, core.Actor, string, *core.ServerRef, map[string]any) {}
@@ -205,6 +253,7 @@ type env struct {
 	node          *node
 	st            *store.Store
 	s             *Service
+	srvs          *servers.Service
 	http          *httptest.Server
 	admin, friend core.Actor
 	stop          func()
@@ -214,6 +263,12 @@ func start(t *testing.T) *env {
 	e := &env{T: t, dir: t.TempDir(), node: newNode()}
 	e.boot()
 	t.Cleanup(func() { e.stop() })
+	e.people()
+	return e
+}
+
+func (e *env) people() {
+	t := e.T
 	for name, role := range map[string]string{"root": "admin", "friend": "user"} {
 		u, err := auth.CreateUser(t.Context(), e.st, api.CreateUserRequest{Username: name, Email: name + "@example.com", Password: "only for this test", Role: role})
 		if err != nil {
@@ -226,7 +281,6 @@ func start(t *testing.T) *env {
 			e.friend = a
 		}
 	}
-	return e
 }
 
 func (e *env) boot() {
@@ -243,8 +297,9 @@ func (e *env) boot() {
 	if err != nil {
 		e.Fatal(err)
 	}
-	e.s = New(ctx, Options{Dir: filepath.Join(e.dir, "worlds"), Store: st, Recorder: recorder{}, Servers: srvs})
-	e.s.catalog, e.s.poll, e.s.keepFree = versions{}, time.Millisecond, 0
+	e.s = New(ctx, Options{Dir: filepath.Join(e.dir, "worlds"), Store: st, Recorder: recorder{}, Servers: srvs, Accounts: accounts{st}})
+	e.s.catalog, e.s.poll, e.s.retry, e.s.keepFree = versions{}, time.Millisecond, 20*time.Millisecond, 0
+	e.srvs = srvs
 	mux := http.NewServeMux()
 	e.s.Routes(router{mux, e})
 	srvs.Routes(router{mux, e})
@@ -501,55 +556,230 @@ func TestInterrupted(t *testing.T) {
 	}
 }
 
+// complete brings a world and returns the server and the id of the import.
+func (e *env) complete(start bool) (id, importID string) {
+	e.Helper()
+	e.must(200, "PUT", "/api/world", zipped(e.T, oldWorld()), nil)
+	r := e.wish(vanilla)
+	r.Server.StartAfterInstall = start
+	e.must(202, "POST", "/api/world/server", r, nil)
+	e.eventually("done", func() bool { return e.world().State == "done" })
+	id = e.world().ServerID
+	return id, e.node.placed[id]
+}
+
+// past puts the panel back to where it was during the import: always the
+// database, and with a note the files of the panel as well.
+func (e *env) past(id, importID string, note *saved) {
+	e.Helper()
+	e.stop()
+	st, err := store.Open(context.Background(), filepath.Join(e.dir, "gapura.db"))
+	if err != nil {
+		e.Fatal(err)
+	}
+	if _, err := st.W.Exec("UPDATE servers SET world_import = ?, suspended = 1 WHERE id = ?", importID, id); err != nil {
+		e.Fatal(err)
+	}
+	st.Close()
+	dir := filepath.Join(e.dir, "worlds", e.admin.UserID)
+	os.RemoveAll(dir)
+	if note != nil {
+		os.MkdirAll(dir, 0o700)
+		b, _ := json.Marshal(note)
+		os.WriteFile(filepath.Join(dir, jsonName), b, 0o600)
+	}
+	e.boot()
+}
+
+func (e *env) detail(id string) (d api.ServerDetail) {
+	e.Helper()
+	e.must(200, "GET", "/api/servers/"+id, nil, &d)
+	return d
+}
+
+func (e *env) note(id, importID string, age time.Duration) *saved {
+	return &saved{World: api.World{State: "running", Step: "copying"}, Import: importID, Began: time.Now().Add(-age), ServerID: id, Actor: e.admin}
+}
+
 // The panel dies after the last step was saved and before it wrote that down,
-// and an admin suspended the server since. Only the mark on a server makes it
-// one that may be cleaned up.
+// and an admin suspended the server since.
 func TestCompleteServerSurvives(t *testing.T) {
 	e := start(t)
-	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
-	e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
-	e.eventually("done", func() bool { return e.world().State == "done" })
-	id, importID := e.world().ServerID, "abcdefghijkm"
+	id, importID := e.complete(true)
 	e.must(200, "PATCH", "/api/servers/"+id, map[string]any{"suspended": true}, nil)
-	restart := func() {
-		e.stop()
-		b, _ := json.Marshal(saved{World: api.World{State: "running", Step: "finishing"}, Import: importID, ServerID: id, Actor: e.admin})
-		dir := filepath.Join(e.dir, "worlds", e.admin.UserID)
-		os.MkdirAll(dir, 0o700)
-		os.WriteFile(filepath.Join(dir, jsonName), b, 0o600)
-		e.boot()
-	}
-	restart()
+	e.past(id, "", e.note(id, importID, time.Minute))
 	e.eventually("done", func() bool { w := e.world(); return w.State == "done" && w.ServerID == id })
-	var d api.ServerDetail
-	if e.must(200, "GET", "/api/servers/"+id, nil, &d); !d.Suspended || d.State == "installing" {
+	if d := e.detail(id); !d.Suspended || d.State == "installing" || d.WorldWait != "" {
 		t.Errorf("%+v", d.Server)
 	}
-	e.must(200, "PATCH", "/api/servers/"+id, map[string]any{"suspended": false}, nil)
+}
 
-	// One that waits for the world of another import is none of its business either.
-	if _, err := e.st.W.Exec("UPDATE servers SET world_import = 'of-another', suspended = 1 WHERE id = ?", id); err != nil {
-		t.Fatal(err)
+// A backup of the panel was made during an import, and is restored when people
+// have long been playing.
+func TestRestoredPanelKeepsServers(t *testing.T) {
+	for name, c := range map[string]struct {
+		started, files bool
+		age            time.Duration
+	}{
+		"database, played on": {true, false, 0}, "database, never started": {false, false, 0},
+		"all files, played on": {true, true, time.Minute}, "all files, never started": {false, true, time.Minute}, "all files, old": {true, true, 1000 * time.Hour},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := start(t)
+			id, importID := e.complete(c.started)
+			var n *saved
+			if c.files {
+				n = e.note(id, importID, c.age)
+			}
+			e.past(id, importID, n)
+			e.eventually("released", func() bool { d := e.detail(id); return d.WorldWait == "" && !d.Suspended })
+			e.eventually("the node has heard of it", func() bool { // right after the database
+				e.node.mu.Lock()
+				defer e.node.mu.Unlock()
+				return !e.node.specs[id].Suspended && e.node.worlds[id] != nil
+			})
+		})
 	}
-	restart()
-	e.eventually("settled", func() bool { return e.world().State != "running" })
-	if e.servers() != 1 {
-		t.Fatal("the server of another import was deleted")
+}
+
+// The node cannot tell either: it moved there since, or the node is new. Then
+// nothing is deleted, and an admin decides.
+func TestInDoubtTheServerStays(t *testing.T) {
+	for _, files := range []bool{false, true} {
+		for _, old := range []bool{false, true} {
+			e := start(t)
+			id, importID := e.complete(true)
+			e.node.mu.Lock()
+			e.node.started, e.node.placed = nil, map[string]string{}
+			if !old {
+				e.node.heard = map[string]time.Time{} // it hears of it with the next sync
+			}
+			e.node.mu.Unlock()
+			var n *saved
+			if files {
+				n = e.note(id, importID, map[bool]time.Duration{false: time.Minute, true: 25 * time.Hour}[old])
+			} else if old {
+				continue // without a note the age means nothing
+			}
+			e.past(id, importID, n)
+			e.eventually("locked for an admin", func() bool { return e.detail(id).WorldWait == "lost" })
+			if files {
+				if w := e.world(); w.State != "ready" || !strings.Contains(w.Error, "was kept") {
+					t.Errorf("%+v", w)
+				}
+			}
+			for _, r := range []struct {
+				method, path string
+				body         any
+			}{{"POST", "/power", api.PowerRequest{Action: "start"}}, {"POST", "/reinstall", api.ReinstallRequest{}}} {
+				if got := e.must(409, r.method, "/api/servers/"+id+r.path, r.body, nil); !strings.Contains(got.Message, "release it") || strings.Contains(got.Message, "delete") {
+					t.Errorf("%s: %+v", r.path, got)
+				}
+			}
+			if _, err := e.st.UpdateUser(t.Context(), e.friend.UserID, func(u *store.User) error { u.Quota.Servers = 1; return nil }); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := e.st.W.Exec("UPDATE servers SET owner_id = ? WHERE id = ?", e.friend.UserID, id); err != nil {
+				t.Fatal(err)
+			}
+			if status, got := e.do("friend", "PATCH", "/api/servers/"+id, map[string]any{"name": "x"}, nil); status != 409 {
+				t.Errorf("its owner changes it: %d %+v", status, got)
+			}
+			e.must(200, "PATCH", "/api/servers/"+id, map[string]any{"suspended": false}, nil)
+			if d := e.detail(id); d.WorldWait != "" || d.Suspended {
+				t.Errorf("%+v", d.Server)
+			}
+			e.must(202, "POST", "/api/servers/"+id+"/power", api.PowerRequest{Action: "start"}, nil)
+		}
 	}
-	// Nobody gets around the mark, whichever way they try, but it can be deleted by hand.
-	e.must(409, "PATCH", "/api/servers/"+id, map[string]any{"suspended": false}, nil)
+}
+
+// While an import is at work nobody gets around the lock, whichever part of the
+// panel they ask.
+func TestLockedEverywhere(t *testing.T) {
+	e := start(t)
+	e.node.hold = "installing"
+	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
+	e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
+	id := <-e.node.held
+	for _, perm := range []string{api.PermConsoleWrite, api.PermPower, api.PermFilesWrite, api.PermBackupsWrite, api.PermSchedulesWrite, api.PermDatabasesWrite, api.PermSettingsWrite} {
+		for _, a := range []core.Actor{e.admin, {Name: "schedule: Nightly"}} {
+			if _, err := e.srvs.Authorize(t.Context(), a, id, perm); err == nil || !strings.Contains(err.Error(), "still getting its world") {
+				t.Errorf("%s for %s: %v", perm, a.Name, err)
+			}
+		}
+	}
+	if _, err := e.srvs.Authorize(t.Context(), e.admin, id, api.PermFilesRead); err != nil {
+		t.Errorf("reading: %v", err)
+	}
 	if _, err := e.st.UpdateServer(t.Context(), id, nil, store.Place{Admin: true}, func(s *store.Server) error { s.Suspended = false; return nil }); err != store.ErrAwaitsWorld {
 		t.Errorf("released without its world: %v", err)
 	}
 	e.must(204, "DELETE", "/api/servers/"+id, nil, nil)
-	if e.servers() != 0 {
-		t.Error("it is still there")
+}
+
+// Rights count when the work begins and when the server is released, not only
+// when somebody asked.
+func TestRightsAreAskedAgain(t *testing.T) {
+	quota := func(e *env, q api.Quota) {
+		if _, err := e.st.UpdateUser(e.Context(), e.friend.UserID, func(u *store.User) error { u.Quota = q; return nil }); err != nil {
+			e.Fatal(err)
+		}
+	}
+	for _, step := range []string{"waiting", "copying"} {
+		t.Run(step, func(t *testing.T) {
+			e := start(t)
+			quota(e, api.Quota{Servers: 1})
+			var w api.World
+			e.do("friend", "PUT", "/api/world", zipped(t, oldWorld()), &w)
+			r := e.wish(vanilla)
+			r.Revision = w.Revision
+			if step == "waiting" {
+				e.s.turn <- struct{}{}
+			} else {
+				e.node.pause = make(chan struct{})
+			}
+			if status, got := e.do("friend", "POST", "/api/world/server", r, nil); status != 202 {
+				t.Fatalf("%d %+v", status, got)
+			}
+			if step == "copying" {
+				<-e.node.held
+			}
+			quota(e, api.Quota{})
+			if step == "waiting" {
+				<-e.s.turn
+			} else {
+				close(e.node.pause)
+			}
+			e.eventually("refused", func() bool { e.do("friend", "GET", "/api/world", nil, &w); return w.State == "ready" && w.Error != "" })
+			if !strings.Contains(w.Error, "may not create servers any more") || e.servers() != 0 {
+				t.Errorf("%+v, %d servers", w, e.servers())
+			}
+		})
+	}
+}
+
+func TestOldNodeIsToldFirst(t *testing.T) {
+	e := &env{T: t, dir: t.TempDir(), node: newNode()}
+	e.node.old = true
+	e.boot()
+	t.Cleanup(func() { e.stop() })
+	e.people()
+	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
+	if got := e.must(409, "POST", "/api/world/server", e.wish(vanilla), nil); !strings.Contains(got.Message, "too old") || e.servers() != 0 {
+		t.Errorf("%+v", got)
 	}
 }
 
 func TestDeletedByHandMeanwhile(t *testing.T) {
+	for _, step := range []string{"installing", "copying"} {
+		t.Run(step, func(t *testing.T) { deletedByHand(t, step) })
+	}
+}
+
+func deletedByHand(t *testing.T, step string) {
 	e := start(t)
-	e.node.hold = "installing"
+	e.node.hold = step
 	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
 	e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
 	e.must(204, "DELETE", "/api/servers/"+<-e.node.held, nil, nil)

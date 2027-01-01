@@ -22,6 +22,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/panel/core"
 	"github.com/0xDxTz/gapura/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/panel/servers"
 	"github.com/0xDxTz/gapura/internal/panel/store"
 	"github.com/0xDxTz/gapura/internal/platform"
 )
@@ -42,16 +43,22 @@ type Options struct {
 	Store    *store.Store
 	Recorder core.Recorder
 	Servers  Servers
+	Accounts interface {
+		Refresh(ctx context.Context, a core.Actor) (core.Actor, error)
+	}
 }
 
 // Servers is implemented by internal/panel/servers.
 type Servers interface {
-	CheckNew(ctx context.Context, a core.Actor, req api.CreateServerRequest) error
+	OwnWorlds(owned func(importID string) bool)
+	CheckForWorld(ctx context.Context, a core.Actor, req api.CreateServerRequest) error
 	CreateForWorld(ctx context.Context, a core.Actor, req api.CreateServerRequest, importID string, note func(id string) error) error
 	MoveInState(ctx context.Context, id string) (state api.ServerState, installError string, err error)
-	PutWorld(ctx context.Context, id string, archive io.Reader) error
+	PutWorld(ctx context.Context, id, importID string, archive io.Reader) error
 	WorldDone(ctx context.Context, id, importID string) error
 	DropWithoutWorld(ctx context.Context, a core.Actor, id, importID string) (done bool, err error)
+	SettleWorld(ctx context.Context, a core.Actor, id, importID string, began time.Time, may bool) (string, error)
+	SettleStrays(ctx context.Context) (later bool)
 	Power(ctx context.Context, a core.Actor, id, action string) error
 }
 
@@ -65,6 +72,7 @@ type Service struct {
 	keepFree int64
 	free     func(dir string) (int64, error)
 	poll     time.Duration
+	retry    time.Duration // of what a node has to answer first
 	looking  chan struct{} // how many archives are read at once
 	turn     chan struct{} // one world is brought at a time
 
@@ -80,12 +88,15 @@ type slot struct {
 	// held is the announced size of the zip, reserved before its first byte
 	// arrives, and written what of it is there. Service.mu guards handing them out.
 	held, written atomic.Int64
+	// owns is the import under way, or one that is not settled yet.
+	owns atomic.Value // string
 
 	mu     sync.Mutex // guards what follows
 	saved  saved
 	upload func()             // ends the one that is arriving
 	stop   context.CancelFunc // ends the run
 	done   chan struct{}      // closed when the run is over
+	ours   bool               // this panel, not an earlier run of it, made saved.ServerID
 }
 
 // saved is kept beside the zip, so that a panel that was killed knows what it
@@ -94,6 +105,7 @@ type slot struct {
 type saved struct {
 	World    api.World  `json:"world"`
 	Import   string     `json:"import,omitempty"`
+	Began    time.Time  `json:"began,omitzero"`
 	ServerID string     `json:"server_id,omitempty"`
 	Actor    core.Actor `json:"actor"`
 }
@@ -106,7 +118,7 @@ const (
 
 // New reads what the last run of the panel left behind; Run cleans it up.
 func New(ctx context.Context, o Options) *Service {
-	s := &Service{Options: o, ctx: ctx, catalog: newCatalog(), maxZip: maxZip, keepFree: keepFree, free: platform.FreeDisk, poll: 500 * time.Millisecond,
+	s := &Service{Options: o, ctx: ctx, catalog: newCatalog(), maxZip: maxZip, keepFree: keepFree, free: platform.FreeDisk, poll: 500 * time.Millisecond, retry: 10 * time.Second,
 		looking: make(chan struct{}, 2), turn: make(chan struct{}, 1), slots: map[string]*slot{}}
 	err := os.MkdirAll(o.Dir, 0o700)
 	list, rerr := os.ReadDir(o.Dir)
@@ -127,12 +139,25 @@ func New(ctx context.Context, o Options) *Service {
 			sl.clear()
 			continue
 		}
+		sl.owns.Store(sl.saved.Import)
 		if info, err := os.Stat(filepath.Join(sl.dir, zipName)); err == nil {
 			sl.held.Store(info.Size())
 			sl.written.Store(info.Size())
 		}
 	}
+	o.Servers.OwnWorlds(s.owned)
 	return s
+}
+
+func (s *Service) owned(importID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, sl := range s.slots {
+		if id, _ := sl.owns.Load().(string); id != "" && id == importID {
+			return true
+		}
+	}
+	return false
 }
 
 var userID = regexp.MustCompile(`^[a-z0-9]{1,64}$`)
@@ -144,14 +169,16 @@ func (s *Service) Routes(r core.Router) {
 	r.Handle("POST /api/world/server", httpx.Handle(s.bring))
 }
 
-// Run settles what was interrupted, then deletes old uploads from time to time.
+// Run settles what was interrupted, sooner again while a node is away, and
+// deletes old uploads.
 func (s *Service) Run(ctx context.Context) error {
-	tick := time.NewTicker(10 * time.Minute)
-	defer tick.Stop()
 	for {
-		s.settle(ctx)
+		next := 10 * time.Minute
+		if s.settle(ctx) {
+			next = s.retry
+		}
 		select {
-		case <-tick.C:
+		case <-time.After(next):
 		case <-ctx.Done():
 			s.wg.Wait() // the database closes next
 			return nil
@@ -159,7 +186,9 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 }
 
-func (s *Service) settle(ctx context.Context) {
+// settle finds out how interrupted imports ended, and says whether something
+// has to wait for a node.
+func (s *Service) settle(ctx context.Context) (later bool) {
 	s.mu.Lock()
 	list := make([]*slot, 0, len(s.slots))
 	for _, sl := range s.slots {
@@ -168,24 +197,73 @@ func (s *Service) settle(ctx context.Context) {
 	s.mu.Unlock()
 	for _, sl := range list {
 		sl.mu.Lock()
-		if sl.stop == nil && sl.upload == nil {
-			if sl.saved.ServerID != "" || sl.saved.World.State == "running" {
-				why := sl.saved.World.Error // of a try whose server could not be deleted yet
-				if why == "" {
-					why = "The panel was restarted while the world was brought over. Nothing was left behind; try again."
-				}
-				s.undo(ctx, sl, why)
+		idle := sl.stop == nil && sl.upload == nil
+		switch {
+		case !idle:
+		case sl.ours && sl.saved.ServerID != "":
+			s.undo(ctx, sl, sl.saved.World.Error) // its server could not be deleted then
+			later = later || sl.saved.ServerID != ""
+		case sl.saved.ServerID != "" || sl.saved.World.State == "running":
+			sl.saved.World.State, sl.saved.World.Step, sl.saved.World.Percent = "running", "settling", -1
+			was := sl.saved
+			sl.mu.Unlock() // everybody else leaves it alone in this state
+			end, err := s.ask(ctx, was)
+			sl.mu.Lock()
+			if err != nil {
+				later = true
+				break
 			}
-			if at := sl.saved.World.ExpiresAt; at != nil && sl.saved.ServerID == "" && time.Now().After(*at) {
-				sl.clear()
-			}
+			s.settled(sl, end)
+		}
+		if at := sl.saved.World.ExpiresAt; idle && at != nil && sl.saved.ServerID == "" && time.Now().After(*at) {
+			sl.clear()
 		}
 		sl.mu.Unlock()
 	}
+	return s.Servers.SettleStrays(ctx) || later
 }
 
-// undo deletes the server of a try that failed. The caller holds sl.mu. When it
-// does not work, the server stays locked and settle tries again.
+// ask finds out what an earlier run of the panel left. Its note may also come
+// from a backup of the panel, so it decides nothing.
+func (s *Service) ask(ctx context.Context, was saved) (string, error) {
+	if was.ServerID == "" {
+		return servers.WorldGone, nil
+	}
+	_, denied := s.may(ctx, was.Actor)
+	return s.Servers.SettleWorld(ctx, was.Actor, was.ServerID, was.Import, was.Began, denied == nil)
+}
+
+func (s *Service) settled(sl *slot, end string) {
+	w := &sl.saved.World
+	if end == servers.WorldReady {
+		sl.finished(sl.saved.ServerID)
+		return
+	}
+	w.State, w.Step, w.Percent = "ready", "", -1
+	w.Error = "The panel was restarted while the world was brought over. Nothing was left behind; try again."
+	if end == servers.WorldKept {
+		w.Error = "The panel was restarted while the world was brought over, and it cannot tell whether the server got it. The server was kept and is locked; an admin can look at its files and release it."
+	}
+	sl.saved.ServerID, sl.saved.Import = "", ""
+	sl.owns.Store("")
+	sl.save()
+}
+
+// may makes sure that somebody can still create servers: an import may have
+// waited for hours. It returns them with the rights they have now.
+func (s *Service) may(ctx context.Context, a core.Actor) (core.Actor, error) {
+	now, err := s.Accounts.Refresh(ctx, a)
+	if err == nil {
+		_, err = s.quotaLeft(ctx, now)
+	}
+	if e := (*httpx.Error)(nil); errors.As(err, &e) {
+		return now, httpx.Forbidden("This account may not create servers any more, so the world was not brought over.")
+	}
+	return now, err
+}
+
+// undo deletes the server of a try of this panel that failed. The caller holds
+// sl.mu. When it does not work, the server stays locked and settle tries again.
 func (s *Service) undo(ctx context.Context, sl *slot, why string) {
 	w := &sl.saved.World
 	done := false
@@ -203,6 +281,7 @@ func (s *Service) undo(ctx context.Context, sl *slot, why string) {
 		return
 	}
 	sl.saved.ServerID, sl.saved.Import = "", ""
+	sl.owns.Store("")
 	w.State, w.Step, w.Percent, w.Error = "ready", "", -1, why
 	sl.save()
 }
@@ -248,6 +327,7 @@ func replace(name string, b []byte) error {
 
 func (sl *slot) clear() {
 	sl.saved = saved{}
+	sl.owns.Store("")
 	if err := os.RemoveAll(sl.dir); err != nil {
 		slog.Error("deleting an uploaded world failed", "err", err)
 	}
@@ -259,6 +339,7 @@ func (sl *slot) clear() {
 func (sl *slot) finished(server string) {
 	expires := time.Now().Add(keepZip).UTC()
 	sl.saved = saved{World: api.World{State: "done", Percent: 100, ServerID: server, ExpiresAt: &expires}}
+	sl.owns.Store("")
 	sl.save()
 	if err := os.Remove(filepath.Join(sl.dir, zipName)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		slog.Error("deleting an uploaded world failed", "err", err)
@@ -389,7 +470,7 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) error {
 	}
 	for {
 		sl.mu.Lock()
-		if sl.stop != nil || sl.saved.ServerID != "" {
+		if sl.stop != nil || sl.saved.ServerID != "" || sl.saved.World.State == "running" {
 			sl.mu.Unlock()
 			return errRunning
 		}
@@ -490,7 +571,7 @@ func (s *Service) receive(ctx context.Context, sl *slot, r *http.Request, rc *ht
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	world, err := read(f, size)
+	world, err := read(ctx, f, size)
 	if err != nil {
 		return nil, err
 	}
@@ -517,9 +598,9 @@ func (s *Service) delete(w http.ResponseWriter, r *http.Request) error {
 	sl.mu.Lock()
 	stop, done, upload := sl.stop, sl.done, sl.upload
 	if stop == nil && upload == nil {
-		if sl.saved.ServerID != "" {
+		if sl.saved.ServerID != "" || sl.saved.World.State == "running" {
 			sl.mu.Unlock()
-			return httpx.Conflict("The server of the last try is still being deleted. Try again in a few minutes.")
+			return httpx.Conflict("What became of your last try is not settled yet, because its node has to answer first. Try again in a few minutes.")
 		}
 		sl.clear()
 	}

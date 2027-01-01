@@ -40,6 +40,12 @@ func (s *Service) serverReport(w http.ResponseWriter, c call) error {
 		Ended: from.Ended, Started: from.Started, EndedUnknown: !answered, InstallError: node.InstallError, ClosedPort: node.ClosedPort, ClosedProto: node.ClosedProtocol, SleepMinutes: c.srv.SleepMinutes,
 		Invite: &report.Invite{Way: v.way, Reach: v.reach, Problem: v.problem, Port: f.net.Router.Port},
 		Limits: c.srv.Limits, CrashRestart: c.srv.CrashRestart, NeedsRestart: node.RestartNeeded}
+	switch {
+	case awaitsWorld(c.srv): // also when the panel is wrong about it
+		one.Held = "waiting-for-world"
+	case c.srv.Suspended:
+		one.Held = "suspended"
+	}
 	if one.GameVersion == "" && known != nil && plainVersion.MatchString(c.srv.Variables["VERSION"]) { // as in invite
 		one.GameVersion = c.srv.Variables["VERSION"]
 	}

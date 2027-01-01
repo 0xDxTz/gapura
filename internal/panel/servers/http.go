@@ -84,9 +84,11 @@ func (s *Service) on(perm string, h func(http.ResponseWriter, call) error) http.
 		if err != nil {
 			return err
 		}
-		// Deleting it is the one change that always makes sense.
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Pattern != "DELETE /api/servers/{id}" && awaitsWorld(srv) {
-			return errAwaitsWorld
+		// Some changes need no permission of their own. Deleting it always works,
+		// and with the settings an admin releases one that no import owns.
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && awaitsWorld(srv) &&
+			r.Pattern != "DELETE /api/servers/{id}" && (r.Pattern != "PATCH /api/servers/{id}" || s.getsWorld(srv)) {
+			return s.whyLocked(srv)
 		}
 		return h(w, call{r, a, srv, perms})
 	})
@@ -373,7 +375,7 @@ func explain(err error, l template.Limits) error {
 	case errors.Is(err, store.ErrMoving):
 		return httpx.Conflict("The server is moving to another node. Its ports can be changed when that is done.")
 	case errors.Is(err, store.ErrAwaitsWorld):
-		return errAwaitsWorld
+		return errGetsWorld
 	case errors.Is(err, store.ErrNoRoom):
 		return httpx.Conflict("No connected node has %d MB of memory (and the disk space) free for this. Use less, or let an admin choose the node.", l.MemoryMB)
 	case errors.Is(err, store.ErrNotFound):
@@ -585,6 +587,9 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 		assign(&changed, "description", &srv.Description, req.Description)
 		assign(&changed, "emblem", &srv.Emblem, req.Emblem)
 		assign(&changed, "owner_id", &srv.OwnerID, req.OwnerID)
+		if req.Suspended != nil && !*req.Suspended && !s.getsWorld(*srv) {
+			srv.WorldImport = "" // an admin decides what no import can tell any more
+		}
 		assign(&changed, "suspended", &srv.Suspended, req.Suspended)
 		assign(&changed, "limits", &srv.Limits, req.Limits)
 		assign(&changed, "start", &srv.Start, req.Start)

@@ -131,7 +131,7 @@ func New(ctx context.Context, o Options) (_ *Panel, err error) {
 	p.schedules = schedules.New(p.st, p.servers, p.activity)
 	p.databases = databases.New(p.st, sealer, p.servers, p.activity)
 	p.imports = imports.New(p.ctx, imports.Options{Store: p.st, Sealer: sealer, Recorder: p.activity, Templates: tmpl, Servers: p.servers})
-	p.worlds = worlds.New(p.ctx, worlds.Options{Dir: filepath.Join(Dir(o.DataDir), "worlds"), Store: p.st, Recorder: p.activity, Servers: p.servers})
+	p.worlds = worlds.New(p.ctx, worlds.Options{Dir: filepath.Join(Dir(o.DataDir), "worlds"), Store: p.st, Recorder: p.activity, Servers: p.servers, Accounts: p.auth})
 	sshKeys := sshkeys.New(p.st, p.activity)
 	if o.SFTPListen != "" {
 		if p.sftp, err = sftpgw.New(p.auth, sshKeys, p.servers, p.activity, filepath.Join(Dir(o.DataDir), "ssh_host_ed25519")); err != nil {

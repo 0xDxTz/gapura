@@ -2,8 +2,10 @@ package worlds
 
 import (
 	"archive/zip"
+	"bytes"
 	"cmp"
 	"context"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"io"
@@ -30,6 +32,7 @@ const (
 	maxLevelDat = 16 << 20
 	maxName     = 1024
 	maxLevels   = 500
+	readTime    = time.Minute
 	maxShown    = 20 // names in one list
 )
 
@@ -105,9 +108,67 @@ func (c *indexReader) ReadAt(p []byte, off int64) (int, error) {
 	return c.r.ReadAt(p, off)
 }
 
+// trailer checks what the end of a zip claims about its index, the way
+// archive/zip finds it. That one makes room for the claimed number of files
+// before it has seen a single one.
+func trailer(src io.ReaderAt, size int64) (index int64, files int, err error) {
+	const endLen, locatorLen, end64Len = 22, 20, 56
+	var tail []byte
+	at := -1
+	for _, n := range []int64{1 << 10, 65 << 10} {
+		tail = make([]byte, min(n, size))
+		if _, err := src.ReadAt(tail, size-int64(len(tail))); err != nil && err != io.EOF {
+			return 0, 0, err
+		}
+		if at = bytes.LastIndex(tail[:max(0, len(tail)-endLen+4)], []byte("PK\x05\x06")); at >= 0 {
+			break
+		}
+	}
+	if at < 0 {
+		return 0, 0, errNoZip
+	}
+	le := binary.LittleEndian
+	end := tail[at:]
+	where := size - int64(len(tail)) + int64(at) // of the record after the index
+	records, length, offset := uint64(le.Uint16(end[10:])), uint64(le.Uint32(end[12:])), uint64(le.Uint32(end[16:]))
+	if records == 0xffff || length == 0xffff || length == 0xffffffff || offset == 0xffffffff {
+		locator, end64 := make([]byte, locatorLen), make([]byte, end64Len)
+		if where >= locatorLen {
+			if _, err := src.ReadAt(locator, where-locatorLen); err != nil {
+				return 0, 0, err
+			}
+		}
+		if string(locator[:4]) == "PK\x06\x07" {
+			p := le.Uint64(locator[8:])
+			if p > uint64(where) {
+				return 0, 0, errNoZip
+			}
+			if _, err := src.ReadAt(end64, int64(p)); err != nil || string(end64[:4]) != "PK\x06\x06" {
+				return 0, 0, errNoZip
+			}
+			where = int64(p)
+			records, length, offset = le.Uint64(end64[32:]), le.Uint64(end64[40:]), le.Uint64(end64[48:])
+		}
+	}
+	const header = 46 // the least that the index holds about one file
+	switch {
+	case records > maxEntries || length > maxIndex:
+		return 0, 0, refuse("This zip holds too many files.")
+	case length > uint64(where) || offset > uint64(where)-length || records*header > length:
+		return 0, 0, errNoZip
+	}
+	return int64(length), int(records), nil
+}
+
 // read looks at the archive without unpacking more of it than level.dat.
-func read(src io.ReaderAt, size int64) (*world, error) {
-	index := &indexReader{src, maxIndex}
+func read(ctx context.Context, src io.ReaderAt, size int64) (*world, error) {
+	ctx, cancel := context.WithTimeout(ctx, readTime)
+	defer cancel()
+	length, files, err := trailer(src, size)
+	if err != nil {
+		return nil, err
+	}
+	index := &indexReader{src, length + 1<<20} // and what is read to find and to end it
 	zr, err := zip.NewReader(index, size)
 	if err != nil && !errors.Is(err, zip.ErrInsecurePath) { // names are checked below
 		if e := (*httpx.Error)(nil); errors.As(err, &e) {
@@ -115,9 +176,12 @@ func read(src io.ReaderAt, size int64) (*world, error) {
 		}
 		return nil, errNoZip
 	}
+	if len(zr.File) != files {
+		return nil, errNoZip
+	}
 	index.left = -1
 	w := &world{}
-	if err := w.list(zr); err != nil {
+	if err := w.list(ctx, zr); err != nil {
 		return nil, err
 	}
 	level, err := w.find()
@@ -128,16 +192,20 @@ func read(src io.ReaderAt, size int64) (*world, error) {
 	if err != nil {
 		return nil, err
 	}
-	return w, w.describe(data)
+	err = w.describe(ctx, data)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	return w, err
 }
 
-func (w *world) list(zr *zip.Reader) error {
-	if len(zr.File) > maxEntries {
-		return refuse("This zip holds too many files.")
-	}
+func (w *world) list(ctx context.Context, zr *zip.Reader) error {
 	var total uint64
 	seen := map[string]bool{}
-	for _, f := range zr.File {
+	for i, f := range zr.File {
+		if i%1024 == 0 && ctx.Err() != nil {
+			return ctx.Err()
+		}
 		name := strings.ReplaceAll(f.Name, `\`, "/") // some Windows tools do that
 		if len(name) > maxName || strings.IndexByte(name, 0) >= 0 || strings.HasPrefix(name, "/") || slices.Contains(strings.Split(name, "/"), "..") {
 			return refuse("The zip contains an unsafe path: %s", show(name))
@@ -256,7 +324,7 @@ func compare(a, b string) int {
 	return slices.Compare(number(a), number(b))
 }
 
-func (w *world) describe(level compound) error {
+func (w *world) describe(ctx context.Context, level compound) error {
 	data := level.at("Data")
 	version := data.at("Version")
 	w.Name = show(data.text("LevelName"))
@@ -287,6 +355,9 @@ func (w *world) describe(level compound) error {
 	w.plans, w.sizes = map[string][]item{}, map[string]int64{}
 	for i, template := range []string{vanilla, paper} {
 		plan := w.plan(template == paper)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		c := contents(plan)
 		if i == 0 {
 			w.Nether, w.End = c.nether, c.end
@@ -414,8 +485,13 @@ var oldModDimension = regexp.MustCompile(`^DIM-?[0-9]+/`)
 // block and item it does not know, for good.
 func (w *world) mods(level compound) error {
 	data := level.at("Data")
+	// A few names say enough; an archive can hold hundreds of thousands.
+	const enough = 5
 	var names []string
 	add := func(name string) {
+		if len(names) > enough {
+			return
+		}
 		if name = show(name); name != "" && !slices.Contains(names, name) {
 			names = append(names, name)
 		}
@@ -447,6 +523,9 @@ func (w *world) mods(level compound) error {
 	beside := path.Dir(strings.TrimSuffix(w.base, "/")) + "/"
 	if beside = strings.TrimPrefix(beside, "./"); w.base != "" {
 		for _, e := range w.entries {
+			if len(names) > enough {
+				break
+			}
 			if rest, ok := under(e.name, beside+"mods/"); ok && strings.HasSuffix(rest, ".jar") {
 				add(path.Base(rest))
 			}
@@ -457,6 +536,9 @@ func (w *world) mods(level compound) error {
 		rest, ok := under(e.name, w.base)
 		if !ok {
 			continue
+		}
+		if len(names) > enough {
+			break
 		}
 		if dim := oldModDimension.FindString(rest); dim != "" && dim != "DIM-1/" && dim != "DIM1/" {
 			add(strings.TrimSuffix(dim, "/"))
@@ -469,11 +551,11 @@ func (w *world) mods(level compound) error {
 	}
 	if len(names) > 0 {
 		more := ""
-		if len(names) > 5 {
+		if len(names) > enough {
 			more = " …"
 		}
 		return refuse("This world needs mods, and they cannot be brought over: %s. Without them, every block and item of theirs would be gone for good.",
-			strings.Join(names[:min(len(names), 5)], ", ")+more)
+			strings.Join(names[:min(len(names), enough)], ", ")+more)
 	}
 	w.Loader = loader
 	return nil

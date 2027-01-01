@@ -68,7 +68,9 @@ type Service struct {
 	hub hub
 
 	moves      moves
-	completing sync.Map // ids of backups whose upload is being completed
+	began      time.Time
+	worldOwned func(importID string) bool // see OwnWorlds
+	completing sync.Map                   // ids of backups whose upload is being completed
 
 	mu     sync.Mutex
 	status map[string]*status // by server id; nodes are the truth, this is the last they said
@@ -92,7 +94,7 @@ var (
 )
 
 func New(ctx context.Context, o Options) *Service {
-	s := &Service{Options: o, ctx: ctx, status: map[string]*status{}}
+	s := &Service{Options: o, ctx: ctx, began: time.Now(), status: map[string]*status{}}
 	s.hub.init()
 	s.moves.list = map[string]*move{}
 	s.stopTransfers()
@@ -125,7 +127,7 @@ func (s *Service) access(ctx context.Context, a core.Actor, id, perm string) (st
 	if perm != "" && !slices.Contains(perms, perm) {
 		return srv, nil, httpx.Forbidden("You need the %q permission on this server.", perm)
 	}
-	return srv, perms, nil
+	return srv, perms, s.locked(a, srv, perm)
 }
 
 func (s *Service) ref(srv store.Server) core.ServerRef {
@@ -157,9 +159,6 @@ func (s *Service) Power(ctx context.Context, a core.Actor, id, action string) er
 		return httpx.Invalid("The action must be start, stop, restart or kill.", map[string]string{"action": "Unknown action."})
 	}
 	if action == "start" || action == "restart" {
-		if awaitsWorld(srv) {
-			return errAwaitsWorld
-		}
 		if srv.Suspended {
 			return httpx.Conflict("This server is suspended. Only an admin can lift that.")
 		}
@@ -269,7 +268,7 @@ func (s *Service) spec(srv store.Server) (nodeapi.ServerSpec, error) {
 	}
 	return nodeapi.ServerSpec{ID: srv.ID, Name: srv.Name, Template: t, Start: start, Variables: srv.Variables, Ports: srv.Ports,
 		Limits: srv.Limits, AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart, Suspended: srv.Suspended, SleepMinutes: srv.SleepMinutes,
-		Moving: srv.Moving(), Relay: srv.Relay}, nil
+		WorldImport: srv.WorldImport, Moving: srv.Moving(), Relay: srv.Relay}, nil
 }
 
 // CleanUp implements nodes.Hooks. Only ids that this panel noted as deleted
@@ -356,7 +355,7 @@ func (s *Service) publishState(srv store.Server) {
 
 func (s *Service) stateFrame(srv store.Server) api.Frame {
 	state, _, node := s.view(srv)
-	if awaitsWorld(srv) {
+	if s.getsWorld(srv) {
 		state = "installing"
 	}
 	return api.Frame{Type: "state", ServerID: srv.ID, State: state, Busy: node.Busy, ClosedPort: node.ClosedPort}
@@ -510,8 +509,11 @@ func (s *Service) server(srv store.Server, perms []string) (api.Server, error) {
 	out := api.Server{ID: srv.ID, Name: srv.Name, Description: srv.Description, OwnerID: srv.OwnerID, OwnerName: srv.OwnerName,
 		NodeID: srv.NodeID, NodeName: srv.NodeName, TemplateID: srv.TemplateID, TemplateName: t.Name, Game: t.Game, Color: t.Color, Emblem: srv.Emblem,
 		State: state, Busy: node.Busy, ClosedPort: node.ClosedPort, Suspended: srv.Suspended, Ports: srv.Ports, Limits: srv.Limits, Stats: stats, Permissions: perms, CreatedAt: srv.CreatedAt}
-	if awaitsWorld(srv) { // nobody suspended it; it is not ready yet
-		out.State, out.Suspended = "installing", false
+	switch {
+	case s.getsWorld(srv): // nobody suspended it; it is not ready yet
+		out.State, out.Suspended, out.WorldWait = "installing", false, "import"
+	case awaitsWorld(srv):
+		out.WorldWait = "lost"
 	}
 	if len(srv.Ports) > 0 {
 		out.Address = s.address(srv)

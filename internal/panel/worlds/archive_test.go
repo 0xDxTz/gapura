@@ -4,11 +4,16 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/binary"
+	"fmt"
+	"io"
 	"io/fs"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The smallest writer of NBT that makes a level.dat.
@@ -128,7 +133,7 @@ func zipped(t testing.TB, list ...[]file) []byte {
 
 func open(t testing.TB, b []byte) *world {
 	t.Helper()
-	w, err := read(bytes.NewReader(b), int64(len(b)))
+	w, err := read(t.Context(), bytes.NewReader(b), int64(len(b)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +142,7 @@ func open(t testing.TB, b []byte) *world {
 
 func refused(t testing.TB, b []byte, want string) {
 	t.Helper()
-	_, err := read(bytes.NewReader(b), int64(len(b)))
+	_, err := read(t.Context(), bytes.NewReader(b), int64(len(b)))
 	if err == nil || !strings.Contains(explain(err), want) {
 		t.Errorf("got %v, want something with %q", err, want)
 	}
@@ -426,7 +431,7 @@ func FuzzNBT(f *testing.F) {
 			return
 		}
 		w := &world{}
-		w.describe(c) //nolint:errcheck // must not panic
+		w.describe(t.Context(), c) //nolint:errcheck // must not panic
 	})
 }
 
@@ -434,7 +439,7 @@ func FuzzArchive(f *testing.F) {
 	f.Add(zipped(f, oldWorld()))
 	f.Add(zipped(f, paperWorld()))
 	f.Fuzz(func(t *testing.T, b []byte) {
-		w, err := read(bytes.NewReader(b), int64(len(b)))
+		w, err := read(t.Context(), bytes.NewReader(b), int64(len(b)))
 		if err != nil {
 			return
 		}
@@ -446,4 +451,123 @@ func FuzzArchive(f *testing.F) {
 			}
 		}
 	})
+}
+
+// empty is a zip with a world and n more files of no content.
+func empty(t testing.TB, n int, name func(int) string) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	zw := zip.NewWriter(&b)
+	for _, f := range oldWorld() {
+		w, _ := zw.Create(f.name)
+		w.Write([]byte(f.content))
+	}
+	for i := range n {
+		if _, err := zw.CreateRaw(&zip.FileHeader{Name: name(i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+func TestManyFilesAreReadQuickly(t *testing.T) {
+	for what, c := range map[string]struct {
+		name func(int) string
+		want string
+	}{
+		"regions":    {func(i int) string { return fmt.Sprintf("Home/region/r.%d.9.mca", i) }, ""},
+		"dimensions": {func(i int) string { return fmt.Sprintf("Home/dimensions/a%06d/x", i) }, "needs mods"},
+		"mods":       {func(i int) string { return fmt.Sprintf("mods/m%06d.jar", i) }, "needs mods"},
+		"data packs": {func(i int) string { return fmt.Sprintf("Home/datapacks/p%06d/x", i) }, ""},
+		"left out":   {func(i int) string { return fmt.Sprintf("Home/other%06d/x", i) }, ""},
+	} {
+		b := empty(t, maxEntries-20, c.name)
+		begin := time.Now()
+		_, err := read(t.Context(), bytes.NewReader(b), int64(len(b)))
+		took := time.Since(begin)
+		if (err == nil) != (c.want == "") || err != nil && !strings.Contains(explain(err), c.want) {
+			t.Errorf("%s: %v", what, err)
+		}
+		if t.Logf("%s: %s", what, took); took > 15*time.Second { // generous, for the race detector
+			t.Errorf("%s took %s", what, took)
+		}
+	}
+	b := empty(t, maxEntries, func(i int) string { return fmt.Sprintf("Home/x%d", i) })
+	refused(t, b, "too many files")
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	b = zipped(t, oldWorld())
+	if _, err := read(ctx, bytes.NewReader(b), int64(len(b))); err != context.Canceled {
+		t.Errorf("it goes on after the end: %v", err)
+	}
+}
+
+// padded is a large file of zeros with something at its end.
+type padded struct {
+	size int64
+	end  []byte
+}
+
+func (p padded) ReadAt(b []byte, off int64) (int, error) {
+	clear(b)
+	from := p.size - int64(len(p.end))
+	if off+int64(len(b)) > from {
+		if off >= from {
+			copy(b, p.end[off-from:])
+		} else {
+			copy(b[from-off:], p.end)
+		}
+	}
+	if off+int64(len(b)) > p.size {
+		return int(p.size - off), io.EOF
+	}
+	return len(b), nil
+}
+
+func TestForgedTrailers(t *testing.T) {
+	le := binary.LittleEndian
+	const size = 16 << 30
+	trailer64 := func(records, length, offset uint64) padded {
+		var b []byte
+		b = append(b, "PK\x06\x06"...)
+		b = append(b, make([]byte, 52)...)
+		le.PutUint64(b[32:], records)
+		le.PutUint64(b[40:], length)
+		le.PutUint64(b[48:], offset)
+		b = append(b, "PK\x06\x07"...)
+		b = append(b, make([]byte, 16)...)
+		le.PutUint64(b[56+8:], size-56-20-22)
+		le.PutUint32(b[56+16:], 1)
+		b = append(b, "PK\x05\x06"...)
+		b = append(b, make([]byte, 18)...)
+		for i := 76 + 8; i < 76+20; i++ {
+			b[i] = 0xff
+		}
+		return padded{size, b}
+	}
+	for name, p := range map[string]padded{
+		"half a billion files":         trailer64(500_000_000, 1000, 0),
+		"more files than bytes":        trailer64(200_000, 1000, 0),
+		"an index of gigabytes":        trailer64(1000, 10<<30, 0),
+		"an index behind the end":      trailer64(1000, 1<<20, size),
+		"numbers beyond all":           trailer64(1<<63, 1<<63, 1<<63),
+		"a sum that turns over":        trailer64(1000, 1<<20, 1<<64-1<<19),
+		"many files without any there": trailer64(200_000, 20<<20, 0),
+	} {
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		_, err := read(t.Context(), p, p.size)
+		runtime.ReadMemStats(&after)
+		if used := (after.TotalAlloc - before.TotalAlloc) >> 20; err == nil || used > 64 {
+			t.Errorf("%s: %v, with %d MB", name, err, used)
+		}
+	}
+	// The old form can lie as well: here about a file that is not there.
+	b := zipped(t, oldWorld())
+	at := bytes.LastIndex(b, []byte("PK\x05\x06"))
+	le.PutUint16(b[at+10:], le.Uint16(b[at+10:])+1)
+	refused(t, b, "not a zip file")
 }

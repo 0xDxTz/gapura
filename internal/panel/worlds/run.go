@@ -20,6 +20,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/api"
 	"github.com/0xDxTz/gapura/internal/panel/core"
 	"github.com/0xDxTz/gapura/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/panel/servers"
 	"github.com/0xDxTz/gapura/internal/panel/store"
 )
 
@@ -78,7 +79,7 @@ func (s *Service) bring(w http.ResponseWriter, r *http.Request) error {
 		req.Server.Variables = map[string]string{}
 	}
 	req.Server.Variables["VERSION"], req.Server.Variables["JAVA_VERSION"] = p.Version, java(p.Version)
-	if err := s.Servers.CheckNew(r.Context(), a, req.Server); err != nil {
+	if err := s.Servers.CheckForWorld(r.Context(), a, req.Server); err != nil {
 		var e *httpx.Error
 		if !errors.As(err, &e) || e.Body.Fields == nil {
 			return err
@@ -97,7 +98,7 @@ func (s *Service) bring(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	before := sl.saved
-	sl.saved.Actor, sl.saved.Import = a, store.NewID()
+	sl.saved.Actor, sl.saved.Import, sl.saved.Began = a, store.NewID(), time.Now().UTC()
 	world := &sl.saved.World
 	world.State, world.Step, world.Percent, world.Error = "running", "waiting", -1, ""
 	if err := sl.note(); err != nil { // without it nobody could clean up after a crash
@@ -107,6 +108,8 @@ func (s *Service) bring(w http.ResponseWriter, r *http.Request) error {
 	ctx, stop := context.WithCancel(s.ctx)
 	sl.stop, sl.done = stop, make(chan struct{})
 	importID := sl.saved.Import
+	sl.owns.Store(importID)
+	sl.ours = true
 	s.wg.Go(func() { s.work(ctx, sl, a, req.Server, importID) })
 	out, err := s.view(r.Context(), sl, a)
 	if err != nil {
@@ -177,6 +180,10 @@ func (s *Service) inTurn(ctx context.Context, sl *slot, a core.Actor, req api.Cr
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
+	a, err := s.may(ctx, a)
+	if err != nil {
+		return "", err
+	}
 	s.step(sl, "checking", 0)
 	return s.carry(ctx, sl, a, req, importID)
 }
@@ -193,7 +200,7 @@ func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.Cre
 	if err != nil {
 		return "", err
 	}
-	world, err := read(f, info.Size()) // again, rather than trusting notes about it
+	world, err := read(ctx, f, info.Size()) // again, rather than trusting notes about it
 	if err != nil {
 		return "", err
 	}
@@ -231,12 +238,15 @@ func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.Cre
 
 	s.step(sl, "copying", 0)
 	percent := s.meter(sl, total)
-	if err := s.send(ctx, id, items, func(n int64) { percent(n); progress(n) }); err != nil {
+	if err := s.send(ctx, id, importID, items, func(n int64) { percent(n); progress(n) }); err != nil {
 		return "", err
 	}
 	s.step(sl, "finishing", -1)
 	if ctx.Err() != nil {
 		return "", ctx.Err()
+	}
+	if a, err = s.may(ctx, a); err != nil {
+		return "", err
 	}
 	// From here on it is a server like any other, so an error is not about the world.
 	if err := s.Servers.WorldDone(ctx, id, importID); err != nil {
@@ -260,7 +270,7 @@ func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.Cre
 func (s *Service) occupy(ctx context.Context, id string, size int64) (progress func(int64), done func(), err error) {
 	srv, err := s.Store.GetServer(ctx, id, "")
 	if errors.Is(err, store.ErrNotFound) {
-		return nil, nil, errDeleted
+		return nil, nil, servers.ErrWorldDeleted
 	}
 	if err != nil {
 		return nil, nil, err
@@ -281,8 +291,6 @@ func (s *Service) occupy(ctx context.Context, id string, size int64) (progress f
 	add(size)
 	return func(n int64) { add(-n) }, func() { add(-left) }, nil
 }
-
-var errDeleted = httpx.Conflict("The new server was deleted meanwhile.")
 
 // released tells whether the last step was saved, whatever came after it.
 func (s *Service) released(id string) (bool, error) {
@@ -319,7 +327,7 @@ func (s *Service) installed(ctx context.Context, id string) error {
 	for {
 		state, problem, err := s.Servers.MoveInState(ctx, id)
 		if errors.Is(err, store.ErrNotFound) {
-			return errDeleted
+			return servers.ErrWorldDeleted
 		}
 		if err != nil {
 			return err
@@ -347,7 +355,7 @@ func (s *Service) installed(ctx context.Context, id string) error {
 }
 
 // send packs the files anew while the node unpacks them.
-func (s *Service) send(ctx context.Context, id string, items []item, progress func(int64)) error {
+func (s *Service) send(ctx context.Context, id, importID string, items []item, progress func(int64)) error {
 	ctx, cancel := context.WithTimeout(ctx, copyTime)
 	defer cancel()
 	r, w := io.Pipe()
@@ -357,7 +365,7 @@ func (s *Service) send(ctx context.Context, id string, items []item, progress fu
 		w.CloseWithError(err)
 		packed <- err
 	}()
-	err := s.Servers.PutWorld(ctx, id, r)
+	err := s.Servers.PutWorld(ctx, id, importID, r)
 	r.Close() // ends pack when the node gave up
 	if perr := <-packed; perr != nil && !errors.Is(perr, io.ErrClosedPipe) {
 		return perr // why the node saw a broken archive
