@@ -23,7 +23,8 @@ const textsOf = ({ frame, admin, texts = [] }: Route): Part[] => [
 ]
 
 type ParamsOf<N extends RouteName> = Params<(typeof routes)[N]['path']>
-type Query = Record<string, string | undefined>
+/** `true` is a parameter without a value, as in ?invite. */
+type Query = Record<string, string | true | undefined>
 type HrefArgs<N extends RouteName> =
   unknown extends ParamsOf<N> ? [params?: undefined, query?: Query] : [params: ParamsOf<N>, query?: Query]
 
@@ -35,12 +36,14 @@ interface View {
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 
+/** With the question mark, when there is anything to ask for. */
+const written = (query: URLSearchParams) => (query.size ? `?${query}`.replace(/=(?=&|$)/g, '') : '')
+
 /** Builds a link: href('server.files', { id }, { path: '/plugins' }). */
 export function href<N extends RouteName>(name: N, ...[params, query]: HrefArgs<N>): string {
   const search = new URLSearchParams()
-  for (const [key, value] of Object.entries(query ?? {})) if (value) search.set(key, value)
-  const path = base + fill(routes[name].path, (params ?? {}) as Record<string, string>)
-  return search.size ? `${path}?${search}` : path
+  for (const [key, value] of Object.entries(query ?? {})) if (value) search.set(key, value === true ? '' : value)
+  return base + fill(routes[name].path, (params ?? {}) as Record<string, string>) + written(search)
 }
 
 const reachable = () => fetch(`${base}/healthz`, { cache: 'no-store' }).then((res) => res.ok, () => false)
@@ -85,11 +88,11 @@ class Router {
   setQuery(change: Query) {
     const next = new URLSearchParams(this.query)
     for (const [key, value] of Object.entries(change)) {
-      if (value) next.set(key, value)
+      if (value) next.set(key, value === true ? '' : value)
       else next.delete(key)
     }
     this.query = next
-    history.replaceState(history.state, '', location.pathname + (next.size ? `?${next}` : ''))
+    history.replaceState(history.state, '', location.pathname + written(next))
   }
 
   /**
@@ -159,7 +162,7 @@ class Router {
         // Without the panel a reload would end on the browser's error page. Stay on this one.
         if (this.started && !(await reachable())) {
           if (turn === this.#turn) {
-            history.replaceState(history.state, '', this.#path + (this.query.size ? `?${this.query}` : ''))
+            history.replaceState(history.state, '', this.#path + written(this.query))
             toasts.error(t('error.network'))
           }
           return

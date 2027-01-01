@@ -93,7 +93,7 @@
               <span class="template clip">{t('server.on', { template: info.template_name, node: info.node_name })}</span>
               <Copy value={info.address} />
               {#if live.phase !== 'installing' && live.phase !== 'install_failed'}
-                <button type="button" class="invite" aria-label={t('invite.open')} onclick={() => (server.inviting = true)}>
+                <button type="button" class="invite" aria-label={t('invite.open')} onclick={() => router.setQuery({ invite: true })}>
                   <UserPlus size={15} /><span class="long">{t('invite.open')}</span><span class="short">{t('invite.open.short')}</span>
                 </button>
               {/if}
@@ -104,9 +104,10 @@
       {/if}
     </header>
     {#if server.detail?.transfer}<TransferBand {server} transfer={server.detail.transfer} />{/if}
-    {#if server.inviting && live}
+    <!-- The address says whether it is open: others can link to it, and a link inside of it leads away from it. -->
+    {#if router.query.has('invite') && live}
       {#await import('$lib/server/InviteDialog.svelte') then { default: InviteDialog }}
-        <InviteDialog {server} onclose={() => (server.inviting = false)} />
+        <InviteDialog {server} onclose={() => router.setQuery({ invite: undefined })} />
       {/await}
     {/if}
     <div class="tabs"><Tabs label={t('server.tabs')} {tabs} /></div>

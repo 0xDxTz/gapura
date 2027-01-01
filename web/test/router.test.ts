@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { fill, find, match } from '$lib/router/match'
+import { href } from '$lib/router/router.svelte'
 
 const routes = {
   home: { path: '/' },
@@ -29,4 +30,8 @@ test('fill is the inverse of match', () => {
   const path = fill('/servers/:id/files', { id: 'a/b c' })
   expect(path).toBe('/servers/a%2Fb%20c/files')
   expect(match('/servers/:id/files', path)).toEqual({ id: 'a/b c' })
+})
+test('a parameter without a value looks like one, and the others keep theirs', () => {
+  expect(href('server.console', { id: 'a1' }, { invite: true })).toBe('/servers/a1?invite')
+  expect(href('server.settings', { id: 'a1' }, { invite: true, variable: 'a=b', q: undefined })).toBe('/servers/a1/settings?invite&variable=a%3Db')
 })

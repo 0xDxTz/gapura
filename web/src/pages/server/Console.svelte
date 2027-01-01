@@ -12,7 +12,7 @@
   import { fmt, t } from '$lib/i18n'
   import { Form } from '$lib/form.svelte'
   import { useServer } from '$lib/live/server.svelte'
-  import { href } from '$lib/router/router.svelte'
+  import { href, router } from '$lib/router/router.svelte'
   import { power } from '$lib/server/power'
   import { load, save } from '$lib/storage'
   import Button from '$ui/Button.svelte'
@@ -145,7 +145,7 @@
       <p>{t('notice.ready.body')}</p>
       {#snippet actions()}
         <Button onclick={() => (known = true)}>{t('notice.dismiss')}</Button>
-        <Button variant="primary" onclick={() => (server.inviting = true)}>{t('notice.ready.do')}</Button>
+        <Button variant="primary" onclick={() => router.setQuery({ invite: true })}>{t('notice.ready.do')}</Button>
       {/snippet}
     </Notice>
   {/if}
