@@ -24,11 +24,6 @@ const rooms = ['minecraft-paper', 'valheim', 'terraria'].map(template)
 
 <section class="block" id="why">
   <div class="wrap">
-    <div class="head">
-      <h2>{t.title}</h2>
-      <p class="lead">{t.lead}</p>
-    </div>
-
     <div class="memory">
       <div class="say">
         <h3 class="huge">{t.memory.title(cell(lang, memory, own), cell(lang, memory, pterodactyl)).map((x) => <><span>{x}</span>{' '}</>)}</h3>
@@ -43,6 +38,11 @@ const rooms = ['minecraft-paper', 'valheim', 'terraria'].map(template)
           </li>
         ))}
       </ul>
+    </div>
+
+    <div class="head">
+      <h2>{t.title}</h2>
+      <p class="lead">{t.lead}</p>
     </div>
 
     <div class="pair">
@@ -102,7 +102,7 @@ const rooms = ['minecraft-paper', 'valheim', 'terraria'].map(template)
     grid-template-columns: minmax(0, 1fr);
     gap: 40px clamp(32px, 5vw, 72px);
     align-items: end;
-    margin-bottom: clamp(40px, 4.5vw, 64px);
+    margin-bottom: var(--space);
   }
   .say {
     display: grid;

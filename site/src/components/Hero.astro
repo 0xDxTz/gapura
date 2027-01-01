@@ -1,445 +1,164 @@
 ---
-/**
- * You stand in the gate, and in it is the one command. On the way down words
- * and picture move as the page does, while the two halves of the gate stay and
- * slide apart. The picture passes in front of them, so nothing cuts it.
- * On a phone the command stands after all of this, because nobody can use it there.
- */
+/** The first screen: words and panel stand in the opening of the gate, in the light. */
 import { copy, type Lang } from '../i18n'
-import { shot } from '../data/shots'
-import { PUBLIC, at, demo } from '../data/site'
-import Gate from './Gate.svelte'
+import { demo } from '../data/site'
 import Icon from './Icon.astro'
-import InstallBox from './InstallBox.astro'
-import Shot from './Shot.astro'
-
+import Night from './Night.astro'
+import Product from './Product.astro'
 const { lang } = Astro.props as { lang: Lang }
-const t = copy(lang)
-const home = shot('home', lang)
-/** Every other piece has a hyphen inside and stays on one line, such as "PC-mu". */
-const pieces = (text: string) => text.split(/(\S+-\S+)/)
+const t = copy(lang).hero
 ---
 
-<section class="hero" data-hero style={`--ratio: ${home ? home.width / home.height : 1.6}`}>
-  <div class="stage">
-    <div class="cloth" aria-hidden="true"><Gate part="cloth" /></div>
-    <div class="words">
-      <h1>{t.hero.title.split(/(?<=,) /).map((x) => <><span>{x}</span>{' '}</>)}</h1>
-      <p class="say">{pieces(t.hero.lead).map((x, i) => (i % 2 ? <span class="together">{x}</span> : x))}</p>
-      <InstallBox lang={lang} />
-      <p class="acts">
-        <a class="button" href={demo(lang)} data-demo>{t.hero.demo} <Icon name="right" size={18} /></a>
-        <button type="button" class="button send" data-send={t.hero.send.share} data-done={t.install.copied}><span data-label>{t.hero.send.link}</span></button>
-        <span>{PUBLIC ? t.hero.note : t.hero.noteSoon}</span>
-      </p>
+<section>
+  <Night />
+  <div class="words">
+    <h1>{t.title.map((x) => <><span>{x}</span>{' '}</>)}</h1>
+    <p class="say">{t.lead}</p>
+    <div class="actions">
+      <a class="button gold" href="#install">{t.install}<Icon name="right" size={18} /></a>
+      <a class="button" href={demo(lang)}>{t.demo}</a>
     </div>
-    <div class="view" data-view data-title={t.demo.frame} data-src={at('/demo/')}>
-      <div class="frame">
-        <Shot name="home" lang={lang} class="wide-shot" />
-        <Shot name="phone-home" lang={lang} class="phone-shot" />
-      </div>
-      <div class="plate" data-plate>
-        <h2>{t.demo.title}</h2>
-        <p class="places">
-          <span class="sr">{t.demo.straight}</span>
-          {t.demo.places.map((p) => <a href={demo(lang, p.path)} data-demo={p.path}>{p.label}</a>)}
-        </p>
-        <a class="button here" href={demo(lang)} data-demo>{t.demo.use}</a>
-        <a class="button full" href={demo(lang)}>{t.demo.full}</a>
-      </div>
-    </div>
-    {/* Last, though it stands behind: on a phone it hangs from the lower edge, which is only known here. Earlier, it would jump while the page arrives. */}
-    <div class="walls"><Gate part="walls" /></div>
+    <small>{t.note}</small>
   </div>
+  <div class="view"><Product lang={lang} /></div>
 </section>
-<div class="later" data-later></div>
-<script is:inline>
-  if ('phone' in document.documentElement.dataset) {
-    document.querySelector('[data-later]').append(document.querySelector('[data-install]'))
-    // The sheet of the phone where there is one, else the clipboard.
-    var send = document.querySelector('[data-send]')
-    if (navigator.share) {
-      send.dataset.share = ''
-      send.textContent = send.dataset.send
-    } else send.dataset.copy = document.querySelector('.carry [data-copy]').dataset.copy
-  }
-</script>
 
 <style>
-  .later {
-    max-width: calc(640px + 2 * var(--side));
+  /* Dark in both themes: it is night. */
+  section {
+    --open: clamp(330px, 26.5vw, 500px);
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding-bottom: clamp(56px, 6vw, 96px);
+    background: #060a08;
+    color-scheme: dark;
+    color: var(--ink);
+  }
+  .words {
+    display: grid;
+    justify-items: center;
+    gap: clamp(14px, 2.2svh, 24px);
+    width: min(100% - 2 * var(--side), 2 * var(--open) - 40px);
     margin-inline: auto;
-    padding: 24px var(--side) calc(var(--space) / 2);
-  }
-  .later:empty {
-    display: none;
-  }
-  .acts .send {
-    display: none;
-    min-width: 17em;
-    font-size: 1rem;
-  }
-  :global(html[data-phone]) .acts .send {
-    display: inline-flex;
-  }
-  :global(html[data-phone]) .acts .button:not(.send) {
-    border-color: transparent;
-    background: var(--gold);
-    color: var(--on-gold);
+    padding-block: calc(var(--beam) + clamp(22px, 4svh, 56px)) clamp(24px, 3.6svh, 44px);
+    text-align: center;
   }
   h1 {
+    font-size: clamp(2.125rem, 3.75vw, 4.5rem);
     font-weight: 700;
-    line-height: 1.04;
-    letter-spacing: -0.042em;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
   }
-  .together,
-  .plate a {
+  h1 span {
+    display: block;
     white-space: nowrap;
   }
   .say {
-    color: var(--ink-2);
+    font-size: clamp(1rem, 0.94rem + 0.28vw, 1.1875rem);
+    line-height: 1.5;
     text-wrap: balance;
+    color: #c5cfc7;
   }
-  .acts {
+  .actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 20px;
-    font-size: var(--small);
-    color: var(--ink-3);
+    justify-content: center;
+    gap: 12px;
   }
-  .acts .button {
+  .button {
     gap: 10px;
-    min-height: 48px;
+    min-height: 50px;
+    border-color: rgb(234 240 234 / 0.28);
+    background: rgb(234 240 234 / 0.06);
   }
-  .stage {
-    position: relative;
+  .button:hover {
+    background: rgb(234 240 234 / 0.12);
   }
-  .frame :global(.waiting) {
-    opacity: 0;
+  .gold {
+    border-color: transparent;
+    background: var(--gold);
   }
-  .frame {
-    position: relative;
-    overflow: clip;
-    border-radius: var(--r-card);
-    background: var(--bg);
-    box-shadow:
-      0 0 0 1px var(--cut),
-      0 24px 60px -24px rgb(0 0 0 / 0.45);
+  .gold:hover {
+    background: var(--gold-hover);
   }
-  .frame :global(iframe) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-  }
-  .plate {
-    display: flex;
-    align-items: center;
-    gap: 12px 24px;
-  }
-  .plate h2 {
-    margin-right: auto;
-    font-size: 1.125rem;
-    line-height: 1.3;
-    letter-spacing: -0.015em;
-  }
-  .places {
-    display: flex;
-    gap: 4px 20px;
-    font-size: var(--small);
-  }
-  .places a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-
-  .walls {
-    position: absolute;
-    pointer-events: none;
-  }
-  .walls :global(svg) {
-    top: auto;
-    bottom: 0;
-    height: 100%;
-    max-width: none;
-  }
-  .walls :global(svg.right) {
-    left: calc(50% + var(--open));
-  }
-  .walls :global(svg.left) {
-    right: calc(50% + var(--open));
-  }
-  .walls :global(path) {
-    stroke: var(--cut);
-    vector-effect: non-scaling-stroke;
-  }
-  .walls :global(.wall) {
-    fill: var(--stone);
-  }
-  /* The panels that are cut into the lower tiers. */
-  .walls :global(.course) {
-    fill: var(--carved);
+  /* It stands where the light is strongest, so it brings a little shade along. */
+  small {
+    margin: clamp(-14px, -1.4svh, -6px) 0 -10px;
+    padding: 2px 44px 10px;
+    background: radial-gradient(closest-side, rgb(6 10 8 / 0.62), rgb(6 10 8 / 0.5) 45%, transparent);
+    font-size: 0.875rem;
+    color: #eef2ea;
   }
   .view {
-    position: relative;
-    z-index: 3;
-  }
-  .words {
-    position: relative;
-    z-index: 2;
-  }
-  .cloth {
-    position: absolute;
-    z-index: 2;
-    top: var(--beam);
+    width: min(100% - 2 * 20px, clamp(700px, 81vw, 1540px));
+    margin-inline: auto;
   }
 
-  /* On a phone, and when the page is zoomed: words first, then the gate, with the panel in front of it. */
-  @media (max-width: 999px), (max-height: 659px) {
-    .hero :global(.wide-shot),
-    .here {
-      display: none;
-    }
-    /* Its height is fixed, because the gate stands on it: a title, one or two lines of links, a button. */
-    .stage {
-      --plate: 188px;
-    }
-    .places {
-      flex-wrap: wrap;
-      justify-content: center;
-      max-width: 17.5em;
-    }
-    .cloth {
-      inset-inline: 0;
-      height: 52px;
-      clip-path: polygon(0 0, 100% 0, 100% 34%, 84% 34%, 84% 67%, 68% 67%, 68% 100%, 32% 100%, 32% 67%, 16% 67%, 16% 34%, 0 34%);
+  /* A low window: closer together, and wide enough for the lead on two lines. */
+  @media (min-width: 760px) and (max-height: 719px) {
+    section {
+      --open: clamp(350px, 36vw, 500px);
     }
     .words {
-      display: grid;
-      gap: 20px;
-      max-width: calc(640px + 2 * var(--side));
-      margin-inline: auto;
-      padding: calc(var(--beam) + 80px) var(--side) 0;
-    }
-    h1 {
-      font-size: clamp(2rem, 10.2vw, 4.5rem);
-    }
-    .view {
-      --shot: min(58vw, 300px);
-      display: grid;
-      justify-items: center;
-      gap: 24px;
-      margin-top: 132px;
-      padding-inline: var(--side);
-    }
-    .frame {
-      width: var(--shot);
-      border-radius: 24px;
-    }
-    .plate {
-      flex-direction: column;
-      text-align: center;
-      gap: 12px;
-      height: var(--plate);
-    }
-    .plate h2 {
-      margin: 0;
-      font-size: 1.0625rem;
-    }
-    .walls {
-      --shot: min(58vw, 300px);
-      --open: calc(var(--shot) / 2 + 10px);
-      inset: auto 0 calc(var(--plate) + 24px);
-      height: calc(var(--shot) * 2.164 + 84px);
-      overflow: clip;
-    }
-  }
-
-  /* Here the title takes two lines. */
-  @media (max-width: 374px) {
-    .stage {
-      --plate: 212px;
-    }
-  }
-  @media (min-width: 500px) and (max-width: 999px), (min-width: 500px) and (max-height: 659px) {
-    .stage {
-      --plate: 144px;
-    }
-    .places {
-      max-width: none;
-    }
-  }
-
-  @media (min-width: 1000px) and (min-height: 660px) {
-    .full,
-    .hero :global(.phone-shot) {
-      display: none;
-    }
-    .hero {
-      --ajar: clamp(410px, 31vw, 720px);
-      --bar: 84px;
-      --shot: min(100vw - 2 * var(--side), (100svh - 32px - var(--bar)) * var(--ratio), var(--wide));
-      --high: calc(var(--shot) / var(--ratio) + var(--bar));
-      --above: calc((100svh - var(--high)) / 2 + 6px);
-      --open: var(--ajar);
-      --cloth: 12.5svh;
-    }
-    .stage {
-      overflow: clip;
-      border-bottom: 1px solid var(--line);
-    }
-    .walls {
-      inset: var(--beam) 0 auto;
-      height: calc(100svh - var(--beam));
-    }
-    .cloth {
-      left: calc(50% - var(--ajar));
-      width: calc(2 * var(--ajar));
-      height: var(--cloth);
-      clip-path: polygon(0 0, 100% 0, 100% 52%, 87.5% 52%, 87.5% 76%, 75% 76%, 75% 100%, 25% 100%, 25% 76%, 12.5% 76%, 12.5% 52%, 0 52%);
-    }
-    .words {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: clamp(14px, 2.4svh, 28px);
-      width: calc(2 * var(--ajar) - 48px);
-      height: 100svh;
-      margin-inline: auto;
-      padding-block: calc(var(--beam) + var(--cloth)) 12px;
-      text-align: center;
-    }
-    h1 {
-      font-size: min(4.6vw, 8svh, 6rem);
-      text-wrap: balance;
-    }
-    h1 span {
-      display: inline-block;
-    }
-    .words > :global(.install) {
-      max-width: 860px;
+      gap: 11px;
+      padding-block: calc(var(--beam) + 14px) 30px;
     }
     .say {
-      max-width: 36em;
-      font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
-      line-height: 1.5;
+      font-size: 1rem;
     }
-    .acts {
-      justify-content: center;
+    small {
+      margin-block: -4px -12px;
+    }
+  }
+  @media (max-width: 759px) {
+    section {
+      --open: 41vw;
+    }
+    .words {
+      gap: 12px;
+      width: calc(100% - 2 * var(--side) - 16px);
+      padding-block: calc(var(--beam) + 18px) 34px;
+    }
+    h1 {
+      font-size: min(8.9vw, 3rem);
     }
     .view {
-      width: var(--shot);
-      margin: 40px auto 0;
-    }
-    .frame {
-      height: calc(var(--high) - var(--bar));
-    }
-    .plate {
-      height: var(--bar);
-      padding-top: 8px;
+      width: min(100% - 2 * 20px, 420px);
     }
   }
-
-  /* Without scroll-driven animations, or without motion, the picture simply stands below the foot of the gate. */
-  @media (prefers-reduced-motion: no-preference) {
-    .cloth {
-      animation: unroll 900ms var(--ease) both;
+  @media (max-width: 480px) {
+    .button {
+      min-height: 48px;
+      padding-inline: 16px;
+      font-size: 1rem;
     }
-    @supports (animation-timeline: view()) {
-      @media (min-width: 1000px) and (min-height: 660px) {
-        .hero {
-          /* Past the picture, and always further than at the beginning, or they would close on the words. */
-          --open: max(var(--shot) / 2 + 28px, var(--ajar) + 6vw);
-          --part: calc(var(--open) - var(--ajar));
-          --hold: 14svh;
-          height: calc(200svh - var(--above) + var(--hold));
-          view-timeline: --gate;
-        }
-        .stage {
-          position: sticky;
-          top: 0;
-          height: 100svh;
-        }
-        .view {
-          position: absolute;
-          top: var(--above);
-          left: calc(50% - var(--shot) / 2);
-          margin: 0;
-        }
-        /* Words and picture cover the same distance, so they keep the one between them. */
-        .words,
-        .cloth,
-        .view,
-        .walls :global(svg) {
-          animation: leave linear both;
-          animation-timeline: --gate;
-          animation-range: contain 0% contain calc(100% - var(--hold));
-        }
-        .cloth {
-          animation:
-            leave linear both,
-            unroll 900ms var(--ease) both;
-          animation-timeline: --gate, auto;
-          /* Again, because the line above the last one took it back. */
-          animation-range: contain 0% contain calc(100% - var(--hold)), normal;
-        }
-        .view {
-          animation-name: rise;
-        }
-        .walls :global(svg.right) {
-          animation-name: part-right;
-        }
-        .walls :global(svg.left) {
-          animation-name: part-left;
-        }
-      }
-      @media (max-width: 999px), (max-height: 659px) {
-        .view {
-          view-timeline: --gate;
-        }
-        .stage {
-          timeline-scope: --gate;
-        }
-        .walls :global(svg) {
-          --part: calc(var(--open) - 10px);
-          animation: part-right linear both;
-          animation-timeline: --gate;
-          animation-range: entry 15% cover 48%;
-        }
-        .walls :global(svg.left) {
-          animation-name: part-left;
-        }
-      }
+    .button :global(svg) {
+      display: none;
+    }
+    .actions {
+      gap: 10px;
     }
   }
-  /* From behind the beam. */
-  @keyframes unroll {
-    from {
-      transform: translateY(-100%);
+  @media (max-width: 359px) {
+    .words {
+      gap: 10px;
+      width: calc(100% - 2 * var(--side));
+      padding-top: calc(var(--beam) + 12px);
     }
-  }
-  @keyframes leave {
-    to {
-      translate: 0 calc(var(--above) - 100svh);
+    .say {
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      max-width: calc(82vw - 10px); /* clear of the stone */
     }
-  }
-  @keyframes rise {
-    from {
-      translate: 0 calc(100svh - var(--above));
+    .button {
+      padding-inline: 13px;
     }
-  }
-  @keyframes part-right {
-    from {
-      translate: calc(-1 * var(--part));
+    .actions {
+      flex-wrap: nowrap;
     }
-  }
-  @keyframes part-left {
-    from {
-      translate: var(--part);
+    small {
+      padding-inline: 20px;
     }
   }
 </style>

@@ -3,4 +3,4 @@
 /.astro/
 # made by scripts/fonts.mjs and scripts/social.mjs
 /src/generated/
-/public/social-*.png
+/public/social-*.jpg

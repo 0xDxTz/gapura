@@ -16,9 +16,10 @@ const t = copy(lang).footer
         <p>{t.meaning}</p>
       </div>
       <nav aria-label={t.label}>
-        <a href={REPO}>{copy(lang).nav.source}</a>
-        <a href={repo('README.md#documentation')}>{t.docs}</a>
-        <a href={compare(lang)}>{copy(lang).nav.compare}</a>
+        <a href={REPO}>{t.source}</a>
+        <a href={repo(lang === 'id' ? 'README.id.md#dokumentasi' : 'README.md#documentation')}>{t.docs}</a>
+        <a href={compare(lang)}>{t.compare}</a>
+        <a href={`${compare(lang)}#moving`}>{t.migrate}</a>
         <a href={repo('CONTRIBUTING.md')}>{t.contributing}</a>
         <a href={repo('CHANGELOG.md')}>{t.changelog}</a>
         <a href={repo('SECURITY.md')}>{t.security}</a>
@@ -31,7 +32,7 @@ const t = copy(lang).footer
         <fieldset class="needs-js" data-themes>
           <legend>{t.theme}</legend>
           {(['system', 'light', 'dark'] as const).map((x) => (
-            <label><input type="radio" name="theme" value={x} checked={x === 'system'} />{t.themes[x]}</label>
+            <label><input type="radio" name="theme" value={x} checked={x === 'dark'} />{t.themes[x]}</label>
           ))}
         </fieldset>
       </div>

@@ -1,0 +1,153 @@
+---
+/** The menu on top of every page, dark in both themes. On a phone it folds away, also without JavaScript. */
+import { copy, other, type Lang } from '../i18n'
+import { REPO, demo, page, repo } from '../data/site'
+import Logo from './Logo.astro'
+/** `path`: the page inside a language, so that the other language leads to the same one. `lost`: on a page without an address of its own. */
+interface Props { lang: Lang; path?: string; lost?: boolean }
+const { lang, path = '', lost = false } = Astro.props
+const t = copy(lang).nav
+const start = path || lost ? page(lang) : ''
+const links = [[t.features, `${start}#why`], [t.docs, repo(lang === 'id' ? 'README.id.md#dokumentasi' : 'README.md#documentation')], [t.demo, demo(lang)], ['GitHub', REPO]] as const
+---
+
+<header>
+  <div class="bar">
+    <a class="home" href={page(lang)} aria-label="Gapura"><Logo /></a>
+    <nav aria-label={t.label}>{links.map(([name, to]) => <a href={to}>{name}</a>)}</nav>
+    <div class="end">
+      <a class="lang" href={page(other(lang), path)} hreflang={other(lang)} lang={other(lang)} aria-label={copy(other(lang)).name}>{other(lang).toUpperCase()}</a>
+      <a class="go" href={`${start}#install`}>{t.install}</a>
+      <details>
+        <summary aria-label={t.open}><i /><i /></summary>
+        <div>{links.map(([name, to]) => <a href={to}>{name}</a>)}</div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<style>
+  :global(html) {
+    scroll-padding-top: calc(var(--beam) + 8px);
+  }
+  header {
+    position: fixed;
+    z-index: 20;
+    inset: 0 0 auto;
+    height: var(--beam);
+    border-bottom: 1px solid rgb(234 240 234 / 0.09);
+    background: rgb(9 14 12 / 0.95);
+    backdrop-filter: blur(16px);
+    color-scheme: dark;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    width: min(100% - 2 * var(--side), 1560px);
+    height: 100%;
+    margin-inline: auto;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  nav {
+    display: flex;
+    gap: clamp(20px, 2.2vw, 34px);
+  }
+  nav a,
+  .lang {
+    font-size: var(--small);
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  nav a:hover,
+  .lang:hover {
+    color: var(--ink);
+  }
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-left: auto;
+  }
+  .go {
+    min-height: 40px;
+    padding-inline: 18px;
+    border-radius: var(--r-control);
+    background: var(--gold);
+    font-size: var(--small);
+    font-weight: 650;
+    color: var(--on-gold);
+  }
+  .go:hover {
+    background: var(--gold-hover);
+  }
+  details {
+    display: none;
+  }
+  summary {
+    display: grid;
+    place-content: center;
+    gap: 7px;
+    width: 44px;
+    height: 44px;
+    margin-right: -11px;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary i {
+    width: 22px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--ink);
+    transition: transform var(--calm) var(--ease);
+  }
+  [open] summary i:first-child {
+    transform: translateY(4.5px) rotate(45deg);
+  }
+  [open] summary i:last-child {
+    transform: translateY(-4.5px) rotate(-45deg);
+  }
+  details div {
+    position: absolute;
+    inset: 100% 0 auto;
+    display: grid;
+    padding: 8px var(--side) 20px;
+    border-bottom: 1px solid var(--line);
+    background: #090e0c;
+  }
+  details a {
+    min-height: 52px;
+    border-bottom: 1px solid var(--line);
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  details a:last-child {
+    border: 0;
+  }
+  @media (max-width: 759px) {
+    nav {
+      display: none;
+    }
+    details {
+      display: block;
+    }
+    .end {
+      gap: 14px;
+    }
+  }
+  /* The footer has the languages too. */
+  @media (max-width: 359px) {
+    .lang {
+      display: none;
+    }
+  }
+</style>

@@ -1,12 +1,11 @@
-import { chosen } from './common'
+import './common'
 import './cloth'
 import './console'
 
-/** The front page: what moves and when, and the demo in place. */
+/** The front page: what moves and when, and the panel that one can use in place. */
 
 const root = document.documentElement
-const lang = root.lang
-const roomy = matchMedia('(min-width: 1000px) and (min-height: 660px)')
+const roomy = matchMedia('(min-width: 1000px) and (min-height: 600px)')
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 
 // --- Motion ---------------------------------------------------------------
@@ -65,49 +64,27 @@ if (!calm.matches) {
   ).observe(sleep)
 }
 
-// --- Demo -----------------------------------------------------------------
-const view = document.querySelector<HTMLElement>('[data-view]')!
-const hero = document.querySelector<HTMLElement>('[data-hero]')!
-let frame: HTMLIFrameElement | undefined
-
-function run(open = '/') {
-  const src = `${view.dataset.src}?${new URLSearchParams({ lang, theme: chosen(), open })}`
-  if (frame) frame.src = src
-  else {
-    frame = document.createElement('iframe')
-    frame.src = src
-    frame.title = view.dataset.title!
-    frame.className = 'waiting'
-    // The picture stays until the demo has something to show, or for a while if it never says so.
-    const stand = view.querySelector('.frame')!
-    const show = () => {
-      for (const child of [...stand.children]) if (child !== frame) child.remove()
-      frame!.className = ''
-    }
-    addEventListener('message', (event) => {
-      if (event.origin === location.origin && (event.data as { gapura?: string } | null)?.gapura === 'ready') show()
-    })
-    setTimeout(show, 6000)
-    stand.append(frame)
-    view.querySelector('.here')!.remove()
-  }
-  // Where the gate stands open: the end of the hero, or the frame itself when nothing moves.
-  const moves = getComputedStyle(hero.firstElementChild!).position === 'sticky'
-  const top = moves ? hero.offsetTop + hero.offsetHeight - innerHeight : view.getBoundingClientRect().top + scrollY - 24
-  scrollTo({ top, behavior: calm.matches ? 'instant' : 'smooth' })
-  frame.focus({ preventScroll: true })
-}
-
-for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-demo]')) {
-  link.addEventListener('click', (event) => {
-    // On a small screen, or for a new tab, the link does what links do.
-    if (!roomy.matches || event.ctrlKey || event.metaKey || event.shiftKey) {
-      const to = new URL(link.href)
-      to.searchParams.set('theme', chosen())
-      link.href = to.href
-      return
-    }
-    event.preventDefault()
-    run(link.dataset.demo || '/')
+// --- The panel on the first screen ------------------------------------------
+// Where there is room, a click makes the picture the real demo, in place.
+const box = document.querySelector<HTMLElement>('[data-product]')!
+box.querySelector('a')!.addEventListener('click', (event) => {
+  // On a small screen, or for a new tab, the link does what links do.
+  if (!roomy.matches || event.ctrlKey || event.metaKey || event.shiftKey) return
+  event.preventDefault()
+  const frame = document.createElement('iframe')
+  frame.src = `${box.dataset.src}?${new URLSearchParams({ lang: root.lang, theme: 'dark', open: box.dataset.product! })}`
+  frame.title = box.dataset.title!
+  // The picture stays until the demo has something to show.
+  addEventListener('message', (message) => {
+    if (message.source === frame.contentWindow && (message.data as { gapura?: string } | null)?.gapura === 'ready') box.dataset.ready = ''
   })
-}
+  // As wide as in the picture, and made to fit: otherwise everything would jump when the two change places.
+  new ResizeObserver(() => {
+    const scale = box.clientWidth / Number(box.dataset.size)
+    Object.assign(frame.style, { width: `${box.dataset.size}px`, height: `${box.clientHeight / scale}px`, transform: `scale(${scale})` })
+  }).observe(box)
+  box.append(frame)
+  box.dataset.mine = ''
+  scrollTo({ top: box.getBoundingClientRect().top + scrollY - 92, behavior: calm.matches ? 'instant' : 'smooth' })
+  frame.focus({ preventScroll: true })
+})

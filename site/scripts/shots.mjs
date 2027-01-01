@@ -2,13 +2,12 @@
  * Takes the pictures of the panel, from the demo of web/, with a clock and dice
  * that are the same on every run:
  *
- *   node scripts/shots.mjs                 everything
- *   node scripts/shots.mjs home status     only these
+ *   node scripts/shots.mjs
  *
- * Writes public/shots/<name>-<dark|light>-<en|id>.{avif,webp} at twice the size
- * they are shown at, src/data/shots.json with their sizes and descriptions, and
- * the PNGs of docs/images. Needs Chrome (CHROME says where, if not
- * /usr/bin/google-chrome) and the packages of web/ and site/.
+ * Writes public/shots/<name>-<en|id>.{avif,webp} at twice the size they are
+ * shown at, src/data/shots.json with their sizes and descriptions, and the
+ * pictures of the README, docs/images/panel-<en|id>.webp. Needs Chrome (CHROME
+ * says where, if not /usr/bin/google-chrome) and the packages of web/ and site/.
  */
 import { execFileSync, spawn } from 'node:child_process'
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -17,6 +16,7 @@ import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { withPanel } from './night.mjs'
 
 // ---------- a browser ----------
 
@@ -117,22 +117,8 @@ export async function launch({ touch = false, binary = process.env.CHROME ?? '/u
       for (const end = Date.now() + ms; Date.now() < end; await sleep(60)) if (await run(expression).catch(() => false)) return
       throw new Error(`Waited in vain for ${expression} on ${await run('location.href')}`)
     }
-    const press = async (x, y) => {
-      for (const type of ['mousePressed', 'mouseReleased']) await page('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
-    }
     return {
-      run, until, sleep, trouble, press, send: page,
-      type: (text) => page('Input.insertText', { text }),
-      key: async (key, code = key) => {
-        for (const type of ['keyDown', 'keyUp']) await page('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: { Enter: 13, Escape: 27, Tab: 9 }[key], text: key === 'Enter' && type === 'keyDown' ? '\r' : undefined })
-      },
-      /** Clicks the first visible thing with this text, among links, buttons, options and the like. */
-      click: async (text, among = 'a,button,[role=menuitem],[role=menuitemradio],[role=tab],[role=switch],[role=option],label,summary') => {
-        const find = `[...document.querySelectorAll(${JSON.stringify(among)})].filter((e) => e.checkVisibility() && ((e.getAttribute('aria-label') || '').trim() === ${JSON.stringify(text)} || e.textContent.replace(/\\s+/g, ' ').trim().includes(${JSON.stringify(text)}))).sort((a, b) => a.textContent.length - b.textContent.length)[0]`
-        await until(`!!(${find})`)
-        const { x, y } = await run(`(() => { const e = ${find}; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
-        await press(x, y)
-      },
+      run, until, sleep, trouble, send: page,
       /** A PNG of what is on screen, or of `clip`. */
       shot: async (clip) => Buffer.from((await page('Page.captureScreenshot', { format: 'png', ...(clip && { clip: { ...clip, scale: 1 } }) })).data, 'base64'),
       close: () => send('Target.disposeBrowserContext', { browserContextId }),
@@ -154,76 +140,30 @@ export async function launch({ touch = false, binary = process.env.CHROME ?? '/u
 
 // ---------- the pictures ----------
 
-const say = (lang, en, id) => (lang === 'id' ? id : en)
-
-/** Lets a line of the console begin exactly at the upper edge. */
-const alignLog = `(() => {
-  const box = document.querySelector('[role=log]'), body = box.firstElementChild, top = box.getBoundingClientRect().top
-  const cut = [...box.querySelectorAll('.line')].map((l) => l.getBoundingClientRect()).find((r) => r.top < top && r.bottom > top + 0.5)
-  body.style.transition = 'none'
-  if (cut) body.style.marginBottom = cut.bottom - top + 'px'
-  box.scrollTop = box.scrollHeight
-})()`
-
-async function talkToConsole(p, lang) {
-  for (const command of ['list', say(lang, 'say Build night at nine, meet at /warp hub', 'say Malam membangun jam sembilan, kumpul di /warp hub')]) {
-    await p.run(`document.querySelector('[role=log]').closest('section, div:has(form)').querySelector('form input').focus()`)
-    await p.type(command)
-    await p.key('Enter')
-    await p.sleep(350)
-  }
-  await p.run(alignLog)
+/** The page of a server, always in the dark theme. The heights let the console begin with a whole line. */
+const PAGE = '/servers/survival'
+const alt = {
+  en: 'The page of a Minecraft server in Gapura: console, processor, memory, disk and the players who are on.',
+  id: 'Halaman server Minecraft di Gapura: konsol, prosesor, memori, disk, dan pemain yang sedang online.',
 }
-
 const SHOTS = {
-  home: {
-    page: '/', height: 940,
-    alt: {
-      en: 'The server list of Gapura: nine servers on two machines with their state, players, processor and memory use.',
-      id: 'Daftar server di Gapura: sembilan server di dua mesin, lengkap dengan status, pemain, serta pemakaian prosesor dan memori.',
-    },
-  },
-  console: {
-    page: '/servers/survival', prepare: talkToConsole,
-  },
-  plugins: {
-    page: '/servers/survival/addons', wait: `document.body.innerText.includes('5.5.21')`,
-  },
-  status: {
-    page: '/status/survival',
-  },
-  'phone-home': {
-    page: '/', phone: true,
-    alt: {
-      en: 'The server list on a phone.',
-      id: 'Daftar server di ponsel.',
-    },
-  },
+  server: { width: 1340, height: 867, alt },
+  'phone-server': { width: 390, height: 840, alt },
 }
-/** The pictures of the README. Those without `alt` above are only there. */
-const DOCS = { home: 'home-dark', console: 'console-dark', plugins: 'plugins-dark', status: 'status-dark' }
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url))
-const sizeOf = ({ phone, width = phone ? 390 : 1440, height = phone ? 844 : 900 }) => ({ width, height })
 
-async function main(names) {
-  const unknown = names.filter((n) => !(n in SHOTS))
-  if (unknown.length) throw new Error(`There is no ${unknown.join(', ')}. Known: ${Object.keys(SHOTS).join(', ')}.`)
-  const wanted = Object.entries(SHOTS).filter(([name]) => !names.length || names.includes(name))
-
+async function main() {
   const demo = mkdtempSync(join(tmpdir(), 'gapura-demo-'))
-  const out = at('../public/shots/')
-  mkdirSync(out, { recursive: true })
+  mkdirSync(at('../public/shots/'), { recursive: true })
   let host
   try {
     execFileSync('npx', ['vite', 'build', '--mode', 'demo', '--outDir', demo, '--emptyOutDir', '--logLevel', 'error'], { cwd: at('../../web/'), env: { ...process.env, DEMO_BASE: '/demo/' }, stdio: 'inherit' })
     host = await serve(demo)
-    for (const phone of [false, true]) {
-      const group = wanted.filter(([, shot]) => !!shot.phone === phone)
-      if (!group.length) continue
-      const chrome = await launch({ touch: phone })
+    for (const [name, size] of Object.entries(SHOTS)) {
+      const chrome = await launch({ touch: name.startsWith('phone') })
       try {
-        for (const [name, shot] of group) for (const theme of shot.alt ? ['dark', 'light'] : ['dark']) for (const lang of shot.alt ? ['en', 'id'] : ['en']) await take(chrome, host.url, out, name, shot, theme, lang)
+        for (const lang of ['en', 'id']) await take(chrome, host.url, name, size, lang)
       } finally {
         await chrome.close()
       }
@@ -232,29 +172,21 @@ async function main(names) {
     host?.close()
     rmSync(demo, { recursive: true, force: true })
   }
-
-  const file = at('../src/data/shots.json')
-  mkdirSync(at('../src/data/'), { recursive: true })
-  writeFileSync(file, `${JSON.stringify(Object.fromEntries(Object.entries(SHOTS).filter(([, shot]) => shot.alt).map(([name, shot]) => [name, { ...sizeOf(shot), alt: shot.alt }])), null, 2)}\n`)
+  writeFileSync(at('../src/data/shots.json'), `${JSON.stringify(SHOTS, null, 2)}\n`)
 }
 
-async function take(chrome, url, out, name, shot, theme, lang) {
-  const { width, height } = sizeOf(shot)
-  const p = await chrome.open(`${url}?lang=${lang}&theme=${theme}&open=${encodeURIComponent(shot.page)}`, { width, height, dark: theme === 'dark', locale: say(lang, 'en-GB', 'id-ID') })
+async function take(chrome, url, name, { width, height }, lang) {
+  const p = await chrome.open(`${url}?lang=${lang}&theme=dark&open=${encodeURIComponent(PAGE)}`, { width, height, locale: lang === 'id' ? 'id-ID' : 'en-GB' })
   await p.until(`document.querySelector('h1') && !document.querySelector('[aria-busy=true]')`)
-  if (shot.wait) await p.until(shot.wait)
   await p.run('document.fonts.ready.then(() => 0)')
   await p.sleep(900)
-  await shot.prepare?.(p, lang)
   await p.run('document.activeElement?.blur()')
   await p.sleep(250)
   const png = await p.shot()
   if (p.trouble.length) throw new Error(`${name}: ${p.trouble.join('; ')}`)
   await p.close()
 
-  if (DOCS[name] && theme === 'dark' && lang === 'en') await sharp(png).png({ palette: true, quality: 92, effort: 10 }).toFile(at(`../../docs/images/${DOCS[name]}.png`))
-  if (!shot.alt) return console.log(`${name}, for the README`)
-  const base = join(out, `${name}-${theme}-${lang}`)
+  const base = at(`../public/shots/${name}-${lang}`)
   const webp = await sharp(png).webp({ quality: 72, effort: 6, smartSubsample: true }).toFile(`${base}.webp`)
   // A screen full of text weighs more; it may be packed tighter, which on flat colours nobody sees.
   // Without 4:4:4 the edges of coloured text blur.
@@ -263,7 +195,12 @@ async function take(chrome, url, out, name, shot, theme, lang) {
     avif = await sharp(png).avif({ quality, effort: 4, chromaSubsampling: '4:4:4' }).toFile(`${base}.avif`)
     if (avif.size <= 90_000) break
   }
-  console.log(`${name}-${theme}-${lang}`.padEnd(28), `avif ${Math.round(avif.size / 1000)} kB`.padEnd(14), `webp ${Math.round(webp.size / 1000)} kB`)
+  console.log(`${name}-${lang}`.padEnd(20), `avif ${Math.round(avif.size / 1000)} kB`.padEnd(14), `webp ${Math.round(webp.size / 1000)} kB`)
+
+  if (name === 'server') {
+    const picture = await withPanel(png, { width: 1600, height: 1000, open: 455, sun: 190, panel: { width: 1290, top: 130 } })
+    await sharp(picture).webp({ quality: 86, effort: 6, smartSubsample: true }).toFile(at(`../../docs/images/panel-${lang}.webp`))
+  }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2))
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main()

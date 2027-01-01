@@ -1,18 +1,18 @@
 {
-  "home": {
-    "width": 1440,
-    "height": 940,
+  "server": {
+    "width": 1340,
+    "height": 867,
     "alt": {
-      "en": "The server list of Gapura: nine servers on two machines with their state, players, processor and memory use.",
-      "id": "Daftar server di Gapura: sembilan server di dua mesin, lengkap dengan status, pemain, serta pemakaian prosesor dan memori."
+      "en": "The page of a Minecraft server in Gapura: console, processor, memory, disk and the players who are on.",
+      "id": "Halaman server Minecraft di Gapura: konsol, prosesor, memori, disk, dan pemain yang sedang online."
     }
   },
-  "phone-home": {
+  "phone-server": {
     "width": 390,
-    "height": 844,
+    "height": 840,
     "alt": {
-      "en": "The server list on a phone.",
-      "id": "Daftar server di ponsel."
+      "en": "The page of a Minecraft server in Gapura: console, processor, memory, disk and the players who are on.",
+      "id": "Halaman server Minecraft di Gapura: konsol, prosesor, memori, disk, dan pemain yang sedang online."
     }
   }
 }

@@ -6,36 +6,21 @@ export const id: Copy = {
   name: 'Bahasa Indonesia',
 
   meta: {
-    title: 'Gapura: panel server game, dibangun ulang',
-    description: 'Panel server game lengkap dalam satu program, tanpa Docker, PHP, atau server database: konsol, berkas, cadangan, jadwal, izin tim, dan node. Untuk Linux, dan untuk Minecraft juga di Windows dan macOS. Bisa mengimpor dari Pterodactyl dan Pelican. Gratis, sumber terbuka, alfa.',
-    social: ['Panel server game,', 'dibangun ulang.', 'Satu program. Tanpa Docker, tanpa PHP.'],
+    title: 'Gapura: gerbang ke semua server game-mu',
+    description: 'Panel server game lengkap dalam satu program: konsol, berkas, cadangan, jadwal, izin tim, dan node. Tanpa memerlukan Docker, PHP, atau server database. Untuk Linux, dan untuk Minecraft juga di Windows dan macOS. Bisa mengimpor dari Pterodactyl dan Pelican. Gratis, sumber terbuka, alfa.',
   },
 
   skip: 'Langsung ke isi',
-  nav: { label: 'Utama', compare: 'Bandingkan', install: 'Pasang', source: 'Kode sumber', other: 'English' },
+  nav: { label: 'Utama', open: 'Menu', features: 'Fitur', docs: 'Dokumentasi', demo: 'Demo', install: 'Pasang' },
 
   hero: {
-    title: 'Panel server game, dibangun ulang.',
-    lead: 'Satu program, bukan tumpukan Docker, PHP, dan database. Jalankan Minecraft, Valheim, Terraria, dan game lain di VPS, server rumah, atau PC-mu, dengan konsol, berkas, cadangan, jadwal, dan izin tim di satu tempat.',
-    demo: 'Coba demonya',
-    send: { share: 'Kirim halaman ini ke komputermu', link: 'Salin tautan untuk komputermu' },
-    note: 'Gratis dan sumber terbuka. Alfa.',
-    noteSoon: 'Pratinjau: perintahnya berfungsi begitu repositorinya dibuka untuk umum.',
-  },
-
-  demo: {
-    title: 'Antarmuka aslinya, dengan server rekaan',
-    use: 'Pakai di sini',
-    full: 'Buka demonya',
+    title: ['Gerbang ke semua', 'server game-mu.'],
+    lead: 'Panel untuk Minecraft, Valheim, Terraria, dan game lain. Konsol, berkas, cadangan, dan izin tim untuk semua mesinmu, dalam satu program.',
+    install: 'Pasang Gapura',
+    demo: 'Coba demo',
+    note: 'Open source, lisensi MIT. Alfa.',
+    example: 'Data contoh',
     frame: 'Demo Gapura dengan data rekaan',
-    straight: 'Langsung lihat',
-    places: [
-      { path: '/servers/survival', label: 'Konsol' },
-      { path: '/servers/survival/files', label: 'Berkas' },
-      { path: '/servers/survival/addons', label: 'Plugin' },
-      { path: '/servers/new', label: 'Server baru' },
-      { path: '/servers/survival?invite', label: 'Undang teman' },
-    ],
   },
 
   install: {
@@ -86,7 +71,7 @@ export const id: Copy = {
   motion: { pause: 'Jeda animasi', play: 'Lanjutkan animasi' },
 
   ui: {
-    running: 'Berjalan', sleeping: 'Tidur', online: 'Online', players: (n, max) => `${n} dari ${max} pemain`, sendThis: 'Kirim ini',
+    running: 'Berjalan', sleeping: 'Tidur', online: 'Online', players: (n, max) => `${n} dari ${max} pemain`,
     saved: 'Tersimpan', unsaved: 'Belum disimpan', update: 'Perbarui ke', nightly: 'Cadangan malam', command: 'Ketik perintah',
     now: 'baru saja', yesterday: 'kemarin',
   },
@@ -98,10 +83,10 @@ export const id: Copy = {
       title: (own, other) => [`${own}.`, `Pterodactyl ${other}.`],
       text: 'Panel, antarmuka web, database, dan node adalah satu program. Tidak ada PHP, Redis, atau server database yang harus dirawat.',
       figure: (version) => `Memori panel dan node saat menganggur, tanpa game yang berjalan, diukur dengan Gapura ${version}.`,
-      method: 'Docker, yang juga dibutuhkan tiga panel lainnya, tidak dihitung. [Cara mengukurnya](compare:#measured)',
+      method: 'Docker, yang juga dibutuhkan tiga panel lainnya, tidak dihitung. [Cara mengukurnya](compare:#measured) · [Bandingkan panel](compare:)',
     },
     sandbox: {
-      title: 'Setiap game di sandbox sendiri. Tanpa Docker, tanpa root.',
+      title: 'Setiap game di sandbox sendiri. Tanpa memerlukan Docker atau root.',
       text: 'Gapura berjalan sebagai pengguna biasa dan mengurung setiap game dengan `bubblewrap`. Jika dipasang sebagai root, Gapura memakai systemd dan user id tersendiri untuk tiap server.',
       note: 'Di Linux, dengan pemasangnya dan paket `bubblewrap`. Image Docker yang opsional tidak memisahkan game.',
       own: 'berkasnya sendiri',
@@ -475,7 +460,10 @@ export const id: Copy = {
     label: 'Kaki halaman',
     meaning: 'Gapura adalah gerbang di pintu masuk pekarangan Jawa atau Bali.',
     licence: '[Lisensi MIT](repo:LICENSE)',
+    source: 'Kode sumber',
     docs: 'Dokumentasi',
+    compare: 'Bandingkan',
+    migrate: 'Pindah dari Pterodactyl atau Pelican',
     contributing: 'Ikut berkontribusi',
     changelog: 'Catatan perubahan',
     security: 'Laporkan celah keamanan',

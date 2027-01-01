@@ -1,18 +1,9 @@
 /** What every page does by itself: the theme, and copying. */
-export type Mock = { prefer(choice: { lang?: string; theme?: string }): void }
 const root = document.documentElement
-export const chosen = () => root.dataset.theme ?? 'system'
+const chosen = () => root.dataset.theme ?? 'system'
 
 // --- Theme ----------------------------------------------------------------
 const themes = document.querySelector<HTMLElement>('[data-themes]')
-
-/** <picture> only knows the theme of the system, so a choice is written into its sources. */
-function pictures() {
-  for (const source of document.querySelectorAll<HTMLSourceElement>('[data-scheme]')) {
-    source.media = { system: '(prefers-color-scheme: dark)', dark: 'all', light: 'not all' }[chosen()]!
-  }
-}
-if (chosen() !== 'system') pictures()
 
 if (themes) {
   const input = themes.querySelector<HTMLInputElement>(`[value=${chosen()}]`)
@@ -26,9 +17,6 @@ if (themes) {
     } catch {
       // Applies to this visit only.
     }
-    pictures()
-    const demo = document.querySelector<HTMLIFrameElement>('[data-view] iframe')?.contentWindow as { gapuraMock?: Mock } | null | undefined
-    demo?.gapuraMock?.prefer({ theme })
   })
 }
 

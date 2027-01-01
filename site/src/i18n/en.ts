@@ -8,38 +8,22 @@ export const en = {
   name: 'English',
 
   meta: {
-    title: 'Gapura: the game server panel, rebuilt',
-    description: 'A complete game server panel in one program, without Docker, PHP or a database server: console, files, backups, schedules, team permissions and nodes. For Linux, and for Minecraft on Windows and macOS too. Imports from Pterodactyl and Pelican. Free, open source, alpha.',
-    /** Two lines for the picture that chats show, and a small one below. */
-    social: ['The game server', 'panel, rebuilt.', 'One program. No Docker, no PHP.'],
+    title: 'Gapura: the gateway to your game servers',
+    description: 'A complete game server panel in one program: console, files, backups, schedules, team permissions and nodes. No Docker, PHP or database server required. For Linux, and for Minecraft on Windows and macOS too. Imports from Pterodactyl and Pelican. Free, open source, alpha.',
   },
 
   skip: 'Skip to the content',
-  nav: { label: 'Main', compare: 'Compare', install: 'Install', source: 'Source code', other: 'Bahasa Indonesia' },
+  nav: { label: 'Main', open: 'Menu', features: 'Features', docs: 'Documentation', demo: 'Demo', install: 'Install' },
 
   hero: {
-    title: 'The game server panel, rebuilt.',
-    lead: 'One program instead of Docker, PHP and a database server. Run Minecraft, Valheim, Terraria and more on your VPS, home server or PC, with console, files, backups, schedules and team permissions in one place.',
-    demo: 'Try the live demo',
-    /** Only on a phone, which has one of the two. */
-    send: { share: 'Send this page to your computer', link: 'Copy the link for your computer' },
-    note: 'Free and open source. Alpha.',
-    noteSoon: 'Preview: the commands work once the repository is public.',
-  },
-
-  demo: {
-    title: 'The real interface, with made-up servers',
-    use: 'Use it here',
-    full: 'Open the demo',
+    title: ['The gateway to', 'your game servers.'],
+    lead: 'A panel for Minecraft, Valheim, Terraria and more. Console, files, backups and team permissions for all your machines, in one program.',
+    install: 'Install Gapura',
+    demo: 'Try the demo',
+    note: 'Open source, MIT licence. Alpha.',
+    /** On the frame of the panel, whose servers are made up. */
+    example: 'Example data',
     frame: 'Gapura demo with made-up data',
-    straight: 'Go straight to',
-    places: [
-      { path: '/servers/survival', label: 'Console' },
-      { path: '/servers/survival/files', label: 'Files' },
-      { path: '/servers/survival/addons', label: 'Plugins' },
-      { path: '/servers/new', label: 'New server' },
-      { path: '/servers/survival?invite', label: 'Invite friends' },
-    ],
   },
 
   install: {
@@ -94,7 +78,7 @@ export const en = {
   /** Words of the panel itself, for the pieces of it that the page shows. The same as in web/src/lib/i18n. */
 
   ui: {
-    running: 'Running', sleeping: 'Sleeping', online: 'Online', players: (n: number, max: number) => `${n} of ${max} players`, sendThis: 'Send this',
+    running: 'Running', sleeping: 'Sleeping', online: 'Online', players: (n: number, max: number) => `${n} of ${max} players`,
     saved: 'Saved', unsaved: 'Not saved', update: 'Update to', nightly: 'Nightly backup', command: 'Type a command',
     now: 'just now', yesterday: 'yesterday',
   },
@@ -106,10 +90,10 @@ export const en = {
       title: (own: string, other: string) => [`${own}.`, `Pterodactyl takes ${other}.`],
       text: 'Panel, web interface, database and node are one program. There is no PHP, no Redis and no database server to maintain.',
       figure: (version: string) => `Memory of panel and node at rest, with no game running, measured with Gapura ${version}.`,
-      method: 'Docker, which the other three need as well, is not counted. [How it was measured](compare:#measured)',
+      method: 'Docker, which the other three need as well, is not counted. [How it was measured](compare:#measured) · [Compare panels](compare:)',
     },
     sandbox: {
-      title: 'Every game in its own sandbox. No Docker, no root.',
+      title: 'Every game in its own sandbox. No Docker or root required.',
       text: 'Gapura runs as a normal user and locks each game in with `bubblewrap`. Installed as root, it uses systemd and a user id for each server.',
       note: 'On Linux, with the installer and the package `bubblewrap`. The optional Docker image does not separate games.',
       own: 'its own files',
@@ -479,7 +463,10 @@ export const en = {
     label: 'Footer',
     meaning: 'A gapura is the gate at the entrance of a Javanese or Balinese compound.',
     licence: '[MIT licence](repo:LICENSE)',
+    source: 'Source code',
     docs: 'Documentation',
+    compare: 'Compare',
+    migrate: 'Coming from Pterodactyl or Pelican',
     contributing: 'Contributing',
     changelog: 'Changelog',
     security: 'Report a security problem',

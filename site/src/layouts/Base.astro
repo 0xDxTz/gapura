@@ -13,7 +13,7 @@ const t = copy(lang)
 const absolute = (to: string) => (Astro.site ? new URL(to, Astro.site).href : null)
 const description = Astro.props.description ?? t.meta.description
 const canonical = plain ? null : absolute(page(lang, path))
-const social = absolute(at(`social-${lang}.png`))
+const social = absolute(at(`social-${lang}.jpg`))
 const app = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
@@ -31,15 +31,14 @@ const app = {
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title ?? t.meta.title}</title>
     <meta name="description" content={description} />
     {(!PUBLIC || plain) && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content="#edf0ec" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0e1412" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0a0f0d" />
     <link rel="icon" href={favicon} type="image/svg+xml" />
     <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
     {canonical && <link rel="canonical" href={canonical} />}
@@ -55,22 +54,26 @@ const app = {
         <meta property="og:image" content={social} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content={t.meta.social.join(' ')} />
+        <meta property="og:image:alt" content={t.hero.title.join(' ')} />
         <meta name="twitter:card" content="summary_large_image" />
       </Fragment>
     )}
     {!plain && !path && (
       <script is:inline define:vars={{ to: compare(lang) }}>
-        // Sections that have moved to a page of their own.
-        if (/^#(compare|parts|home-node|moving)$/.test(location.hash)) location.replace(to + location.hash)
+        // Links to sections that have moved: to a page of their own, or into another section.
+        var hash = location.hash.slice(1)
+        if (/^(compare|parts|home-node|moving)$/.test(hash)) location.replace(to + location.hash)
+        var now = { steps: 'install', friends: 'built-in', light: 'why', measured: 'why' }[hash]
+        if (now) location.replace('#' + now)
       </script>
     )}
     <script is:inline>
-      // Before the first paint, so a chosen theme never flashes.
+      // Dark unless a visitor chose otherwise; before the first paint, so that nothing flashes.
       document.documentElement.classList.add('js')
       try {
         var t = localStorage.getItem('site.theme')
-        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+        if (t === 'light') document.documentElement.dataset.theme = t
+        else if (t === 'system') delete document.documentElement.dataset.theme
       } catch (e) {}
     </script>
     {!plain && <script is:inline type="application/ld+json" set:html={JSON.stringify(app).replace(/</g, '\\u003c')} />}

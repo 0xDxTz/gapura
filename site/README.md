@@ -15,13 +15,13 @@ cd site && npm run preview
 | | |
 |---|---|
 | `src/i18n/en.ts`, `id.ts` | every word. Both files have the same keys, or `npm run check` fails |
-| `src/components/` | one file for each section, in the order of `Landing.astro` and `ComparePage.astro` |
-| `src/lib/` | the only JavaScript: `common.ts` on every page (theme, copy buttons), `page.ts` on the first (motion, the demo inside the page), `console.ts` (the console that answers), `cloth.ts` (the emblem one can type) |
+| `src/components/` | one file for each section, in the order of `Landing.astro` and `ComparePage.astro`. `Hero.astro` is the first screen: `Night.astro` behind it, `Product.astro` in it |
+| `src/lib/` | the only JavaScript: `common.ts` on every page (theme, copy buttons), `page.ts` on the first (motion, the panel one can use in place), `console.ts` (the console that answers), `cloth.ts` (the emblem one can type) |
 | `src/data/platforms.ts` | where Gapura runs, for the data that search engines read. After a change here, look over `install`, `why` and `compare` in the copy |
 | `src/data/compare.ts` | who is in the comparison, and the order of its rows. The words are in `compare` of the copy, one cell for each aspect |
 | `src/data/benchmark.json` | measured numbers; the text around the charts is computed from them |
-| `src/data/shots.json`, `public/shots/` | screenshots `<name>-<dark or light>-<en or id>.avif` and `.webp` |
-| `scripts/` | cuts the fonts, draws the social image, adds the demo, allows only our own scripts, checks links and size |
+| `src/data/shots.json`, `public/shots/` | screenshots `<name>-<en or id>.avif` and `.webp` |
+| `scripts/` | cuts the fonts, takes the screenshots, draws the gate at night for the social image and the README, adds the demo, allows only our own scripts, checks links and size |
 
 Colours, the gate and the emblems are not copied: they are imported from `web/src`, and templates are read from `templates/`.
 How far each game was tested comes from there too, from the field `evidence`; [docs/status.md](../docs/status.md#games) explains the levels.
@@ -34,19 +34,23 @@ sources, never as advice to take one or the other; what Gapura lacks stands in o
 point and shows it. What needs more words goes to `/compare/` or into `docs/`. There is one width (`.wrap`) and one grid; only the gate at the
 beginning and the one at the end reach the edges of the window.
 
-**Phones.** Nobody hosts on one. A script in `InstallBox.astro` recognises phones and tablets; there the demo comes first, and the box with the command moves below it and begins with a
-way to take the page to a computer. Without JavaScript the order is the same everywhere.
+**The first screen.** The gate at night, and our panel in its light. The panel is a real screenshot of the demo and has to be in sight before anybody scrolls: at least 40 % of the space below the menu at
+1366x768, and from y=450 at the latest on a phone. The commands to install stand in a section of their own. Small text on the light needs a contrast of 4.5:1 at its brightest spot.
+
+**Dark.** The site is dark unless a visitor chooses something else at the bottom of the page. Menu and first screen are dark in every case.
+
+**Phones.** Nobody hosts on one. A script in `InstallBox.astro` recognises phones and tablets; there the box begins with a way to take the page to a computer.
 
 **Motion.** Every scene is drawn in its final state, and begins somewhere else only when JavaScript runs and nobody asked for less motion. Animate
-`transform` and `opacity`, nothing else. A scene has `data-scene`, so it stands still off screen, and also after *Pause*. The gate follows the
-scrolling with a view timeline in CSS; a browser without it shows the picture below the gate.
+`transform` and `opacity`, nothing else. A scene has `data-scene`, so it stands still off screen, and also after *Pause*. The gate opens with the
+scrolling, by a timeline in CSS; in a browser without it, it stays as it is.
 
 **Rules.** Every claim needs a source in `README.md` or `docs/`, with the same limits. Numbers about resources come only from
 `benchmark.json`; the one exception stands in `benchmark.ts` with its source. Facts about other projects carry a link and the date they were checked, first in `docs/comparison.md`, then here.
 
 **New numbers.** Run the benchmark (`docs/benchmarks.md`) and replace `benchmark.json`.
 
-**New screenshots.** `node scripts/shots.mjs [names]` takes them from the demo, with Chrome, and those of the README too. Sizes and alternative texts are in the script.
+**New screenshots.** `node scripts/shots.mjs` takes them from the demo, with Chrome, and makes the pictures of the README from them. Sizes and alternative texts are in the script.
 
 ## Settings of a build
 
@@ -54,7 +58,7 @@ scrolling with a view timeline in CSS; a browser without it shows the picture be
 |---|---|
 | `SITE_URL` | origin, such as `https://gapura.example`. Without it there is no canonical address, social image or sitemap |
 | `SITE_BASE` | path, if the site is not at the root of the host, such as `/gapura` |
-| `SITE_PUBLIC=1` | the launch: lets search engines in, and drops the notice that the repository is not public yet. Fails while numbers are a sample, or a screenshot or `docs/benchmarks.md` is missing |
+| `SITE_PUBLIC=1` | the launch: lets search engines in. Fails while numbers are a sample |
 
 ## Hosting
 
@@ -84,7 +88,7 @@ SITE_URL=https://0xdxtz.github.io SITE_BASE=/gapura SITE_PUBLIC=1 make site
 - [ ] All screenshots exist and show the current interface.
 - [ ] `docs/comparison.md` was checked again, and the dates on the page (`29 December 2026` and `31 December 2026`) were updated.
 - [ ] After the first release from the public repository: the package `gapura` on ghcr.io is public, and `docs/install.md` no longer says to build the image.
-- [ ] `honest` in the copy says the same as `docs/status.md`, and the exception for that file in `scripts/verify.mjs` is gone.
+- [ ] `why` and `state` in the copy say the same as `docs/status.md`, and the exception for that file in `scripts/verify.mjs` is gone.
 - [ ] The command for Docker works: `compose.yaml` can be fetched and starts the image.
 - [ ] Private vulnerability reporting is switched on, as `SECURITY.md` promises.
 - [ ] `SITE_URL=… SITE_PUBLIC=1 make site` succeeds, and the social image shows up when the address is pasted into a chat.

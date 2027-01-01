@@ -33,11 +33,17 @@
   --gap: clamp(12px, 1.4vw, 20px);
   --space: clamp(72px, 7.4vw, 112px);
   --r-card: 14px;
-  --beam: 72px;
+  --beam: 68px;
   /* What the gate is made of. */
   --stone: light-dark(#f7faf6, #18211d);
   --carved: light-dark(#e7ece6, #121a17);
   --cut: light-dark(#c6cfc8, #33413b);
+}
+
+@media (max-width: 759px) {
+  :root {
+    --beam: 60px;
+  }
 }
 
 *,

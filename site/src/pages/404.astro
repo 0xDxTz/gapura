@@ -1,5 +1,5 @@
 ---
-import Logo from '../components/Logo.astro'
+import Nav from '../components/Nav.astro'
 import { at, page } from '../data/site'
 import { LANGS, copy } from '../i18n'
 import Base from '../layouts/Base.astro'
@@ -10,8 +10,8 @@ import Base from '../layouts/Base.astro'
     // Hosts with one 404 page for everything, such as GitHub Pages: hand deep links of the demo to the demo.
     if (location.pathname.startsWith(demo)) location.replace(demo + '?open=' + encodeURIComponent(location.pathname.slice(demo.length - 1) + location.search))
   </script>
+  <Nav lang="en" lost />
   <main id="content" class="wrap">
-    <Logo />
     {LANGS.map((lang) => {
       const t = copy(lang).notFound
       return (
@@ -28,7 +28,7 @@ import Base from '../layouts/Base.astro'
   main {
     display: grid;
     gap: 48px;
-    padding-block: 96px;
+    padding-block: calc(var(--beam) + 96px) 96px;
   }
   h1,
   h2 {
