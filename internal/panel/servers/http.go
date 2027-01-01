@@ -84,6 +84,10 @@ func (s *Service) on(perm string, h func(http.ResponseWriter, call) error) http.
 		if err != nil {
 			return err
 		}
+		// Deleting it is the one change that always makes sense.
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Pattern != "DELETE /api/servers/{id}" && s.awaitsWorld(srv.ID) {
+			return errAwaitsWorld
+		}
 		return h(w, call{r, a, srv, perms})
 	})
 }
@@ -144,24 +148,28 @@ func (s *Service) reply(w http.ResponseWriter, r *http.Request, status int, a co
 // handing it to the node. It is replaced or cleared moments after creation.
 const interrupted = "The panel stopped before the install could start. Reinstall to try again."
 
-func (s *Service) create(w http.ResponseWriter, r *http.Request) error {
-	a, _ := core.ActorFrom(r.Context())
-	var req api.CreateServerRequest
-	if err := httpx.Decode(r, &req); err != nil {
-		return err
-	}
+// draft is a server that may be created: everything about the request was checked.
+type draft struct {
+	store.Server
+	wishes []store.PortWish
+	place  store.Place
+}
+
+// draft checks a request to create a server against everything but the quota
+// and the free ports, which only count at the moment of saving.
+func (s *Service) draft(ctx context.Context, a core.Actor, req api.CreateServerRequest) (d draft, err error) {
 	if req.OwnerID == "" {
 		req.OwnerID = a.UserID
 	}
 	if req.OwnerID != a.UserID && !a.Admin {
-		return httpx.Forbidden("Only an admin can create a server for someone else.")
+		return d, httpx.Forbidden("Only an admin can create a server for someone else.")
 	}
-	t, err := s.Templates.Get(r.Context(), req.TemplateID)
+	t, err := s.Templates.Get(ctx, req.TemplateID)
 	if errors.Is(err, store.ErrNotFound) || isNotFound(err) {
-		return httpx.Invalid("This template does not exist.", map[string]string{"template_id": "Unknown template."})
+		return d, httpx.Invalid("This template does not exist.", map[string]string{"template_id": "Unknown template."})
 	}
 	if err != nil {
-		return err
+		return d, err
 	}
 	fields := map[string]string{}
 	name, msg := httpx.CleanName(req.Name)
@@ -175,53 +183,73 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request) error {
 	for k, msg := range bad {
 		fields["variables."+k] = msg
 	}
-	wishes := make([]store.PortWish, len(t.Ports))
+	d.wishes = make([]store.PortWish, len(t.Ports))
 	unknown := maps.Clone(req.Ports)
 	for i, p := range t.Ports {
-		wishes[i] = store.PortWish{Name: p.Name, Protocol: p.Protocol, Default: p.Default, Want: req.Ports[p.Name], Offset: p.Offset}
+		d.wishes[i] = store.PortWish{Name: p.Name, Protocol: p.Protocol, Default: p.Default, Want: req.Ports[p.Name], Offset: p.Offset}
 		delete(unknown, p.Name)
 	}
 	for k := range unknown {
 		fields["ports."+k] = "This template has no such port."
 	}
 	if len(fields) > 0 {
-		return httpx.Invalid("Check the highlighted fields.", fields)
+		return d, httpx.Invalid("Check the highlighted fields.", fields)
 	}
-	place, err := s.place(r.Context(), a, t, req.NodeID)
-	if err != nil {
-		return err
+	if d.place, err = s.place(ctx, a, t, req.NodeID); err != nil {
+		return d, err
 	}
 	body, err := json.Marshal(t)
 	if err != nil {
-		return err
+		return d, err
 	}
-	id := store.NewID()
 	if req.Emblem == "" {
 		req.Emblem = store.NewID() // not the id: the public status page shows it
 	}
-	s.setInstalling(id, true)
-	defer s.setInstalling(id, false)
-	srv, err := s.Store.CreateServer(r.Context(), store.Server{ID: id, Name: name, Description: req.Description, Emblem: req.Emblem,
+	d.Server = store.Server{ID: store.NewID(), Name: name, Description: req.Description, Emblem: req.Emblem,
 		OwnerID: req.OwnerID, TemplateID: t.ID, TemplateJSON: body, Variables: vars, Limits: req.Limits, InstallError: interrupted,
-		CreatedAt: time.Now().UTC().Truncate(time.Millisecond)}, wishes, place)
+		CreatedAt: time.Now().UTC().Truncate(time.Millisecond)}
+	return d, nil
+}
+
+func (s *Service) create(w http.ResponseWriter, r *http.Request) error {
+	a, _ := core.ActorFrom(r.Context())
+	var req api.CreateServerRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		return err
+	}
+	d, err := s.draft(r.Context(), a, req)
 	if err != nil {
-		s.forget(id)
-		return explain(err, req.Limits)
+		return err
+	}
+	if err := s.build(r.Context(), a, d, req.StartAfterInstall); err != nil {
+		return err
+	}
+	return s.reply(w, r, http.StatusCreated, a, d.ID)
+}
+
+// build saves a drafted server and starts its installation.
+func (s *Service) build(ctx context.Context, a core.Actor, d draft, startAfter bool) error {
+	s.setInstalling(d.ID, true)
+	defer s.setInstalling(d.ID, false)
+	srv, err := s.Store.CreateServer(ctx, d.Server, d.wishes, d.place)
+	if err != nil {
+		s.forget(d.ID)
+		return explain(err, d.Limits)
 	}
 	s.hub.created(s, srv.ID)
-	s.record(r.Context(), a, "server.create", srv, map[string]any{"template_id": srv.TemplateID, "node_id": srv.NodeID, "owner_id": srv.OwnerID})
+	s.record(ctx, a, "server.create", srv, map[string]any{"template_id": srv.TemplateID, "node_id": srv.NodeID, "owner_id": srv.OwnerID})
 
 	// From here on the server exists. If the node cannot be reached, it stays
 	// as "install failed" with the reason, and reinstalling tries again.
-	if err := s.install(r.Context(), srv, nodeapi.InstallRequest{StartAfter: req.StartAfterInstall}); err != nil {
+	if err := s.install(ctx, srv, nodeapi.InstallRequest{StartAfter: startAfter}); err != nil {
 		slog.Warn("install did not start", "server", srv.ID, "node", srv.NodeName, "err", err)
-		if err := s.Store.SetInstallError(context.WithoutCancel(r.Context()), srv.ID, reason(err)); err != nil {
+		if err := s.Store.SetInstallError(context.WithoutCancel(ctx), srv.ID, reason(err)); err != nil {
 			return err
 		}
 	}
-	s.setInstalling(id, false)
+	s.setInstalling(srv.ID, false)
 	s.refreshState(srv.ID)
-	return s.reply(w, r, http.StatusCreated, a, srv.ID)
+	return nil
 }
 
 func isNotFound(err error) bool {
@@ -663,35 +691,42 @@ func (s *Service) delete(w http.ResponseWriter, c call) error {
 	if c.srv.Moving() {
 		return httpx.Conflict("The server is moving to another node. Cancel that first.")
 	}
-	members, err := s.Store.ListMembers(c.Context(), c.srv.ID)
+	if err := s.erase(c.Context(), c.actor, c.srv); err != nil {
+		return err
+	}
+	return httpx.NoContent(w)
+}
+
+func (s *Service) erase(ctx context.Context, a core.Actor, srv store.Server) error {
+	members, err := s.Store.ListMembers(ctx, srv.ID)
 	if err != nil {
 		return err
 	}
-	data := map[string]any{"node_id": c.srv.NodeID}
-	err = s.Nodes.Push(c.Context(), c.srv.NodeID, c.srv.NodeName, deleteTimeout, func(ctx context.Context, n *nodes.Client) error {
-		if err := s.remove(ctx, n, c.srv.ID); err != nil {
+	data := map[string]any{"node_id": srv.NodeID}
+	err = s.Nodes.Push(ctx, srv.NodeID, srv.NodeName, deleteTimeout, func(ctx context.Context, n *nodes.Client) error {
+		if err := s.remove(ctx, n, srv.ID); err != nil {
 			return err
 		}
-		return s.Store.DeleteServer(ctx, c.srv.ID, false)
+		return s.Store.DeleteServer(ctx, srv.ID, false)
 	})
 	if nodes.IsOffline(err) {
 		data["files"] = "deleted when the node is back"
-		err = s.Store.DeleteServer(c.Context(), c.srv.ID, true)
+		err = s.Store.DeleteServer(ctx, srv.ID, true)
 	}
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
-	s.forget(c.srv.ID)
+	s.forget(srv.ID)
 	s.Nodes.RecheckRelay()
-	s.hub.deleted(c.srv.ID)
+	s.hub.deleted(srv.ID)
 	for _, m := range members {
 		s.Recheck(m.UserID)
 	}
-	s.record1(c, "server.delete", data)
+	s.record(ctx, a, "server.delete", srv, data)
 	if s.Deleted != nil {
-		s.Deleted(c.srv.ID)
+		s.Deleted(srv.ID)
 	}
-	return httpx.NoContent(w)
+	return nil
 }
 
 func (s *Service) power(w http.ResponseWriter, c call) error {

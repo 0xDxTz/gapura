@@ -169,9 +169,9 @@ func (s *Store) CreateServer(ctx context.Context, srv Server, wishes []PortWish,
 		}
 		srv.NodeID = node.ID
 		if _, err := tx.ExecContext(ctx, `INSERT INTO servers (id, name, description, emblem, owner_id, node_id, template_id, template,
-			variables, memory_mb, cpu_percent, disk_mb, install_error, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			variables, memory_mb, cpu_percent, disk_mb, install_error, suspended, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			srv.ID, srv.Name, srv.Description, srv.Emblem, srv.OwnerID, srv.NodeID, srv.TemplateID, string(srv.TemplateJSON),
-			string(vars), srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.InstallError, Millis(srv.CreatedAt)); err != nil {
+			string(vars), srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.InstallError, srv.Suspended, Millis(srv.CreatedAt)); err != nil {
 			return err
 		}
 		return setPorts(ctx, tx, srv.ID, node, wishes, p.Admin)
