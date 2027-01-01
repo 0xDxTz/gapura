@@ -10,7 +10,8 @@ ditekan di dalam game, serta apa yang menghalangi.
 Minta seseorang di rumahmu mencoba dulu, dengan alamat di *Wi-Fi yang sama*. Perangkatnya harus di jaringan yang sama: bukan data seluler, bukan Wi-Fi tamu, dan tanpa VPN.
 
 - **Di rumah pun tidak ada yang bisa masuk:** masalahnya ada di langkah 2 sampai 5, atau di firewall (langkah 6). Router belum perlu disentuh.
-- **Di rumah bisa, dari tempat lain tidak:** mulai dari langkah 3, lalu lanjut ke langkah 6.
+- **Di rumah bisa, tetapi temanmu di tempat lain tidak:** servernya beres, dan baru itu yang pasti. Alamat temanmu mungkin salah, edisi atau versinya berbeda, atau ia belum diizinkan. Periksa dulu
+  langkah 3, 4, dan 5 bersamanya, baru setelah itu firewall dan router (langkah 6 sampai 8).
 
 Jangan mencoba alamat untuk teman di tempat lain dari Wi-Fi rumahmu sendiri. Sebagian router menolaknya, padahal dari luar bisa. Untuk game yang ada di ponsel, pakai ponsel dengan
 data seluler. Selain itu, minta satu teman mencoba.
@@ -43,6 +44,9 @@ Undangan menunjukkan cara masuk, bukan memberi izin.
 - **Akun:** kalau *Periksa akun Minecraft* atau *Periksa akun Xbox* menyala, mereka harus login dengan akunnya sendiri.
 - **Game lain** mungkin meminta kata sandi yang ada di pengaturan server.
 - Mungkin juga semua tempat sudah terisi, atau pemainnya diblokir.
+
+**Apa pesan game di tempat temanmu?** Kalau pesannya menyebut versi, daftar pemain yang diundang, akun, atau kata sandi, berarti ia sudah sampai ke server: jawabannya ada di langkah 4 atau 5, dan
+firewall serta router tidak bermasalah. Kalau pesannya hanya bilang server tidak menjawab, dan langkah 3 sampai 5 sudah benar, lanjutkan.
 
 ## 6. Firewall
 

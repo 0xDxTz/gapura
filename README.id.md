@@ -27,16 +27,16 @@ dari tempat lain, dan apa yang masih perlu dicek. Temanmu juga bisa ikut menguru
 ## Fitur
 
 - **Ringan.** Panel, antarmuka web, dan databasenya jadi satu program. Tanpa Docker dan tanpa server database. Panel dan node v0.1.0 memakai [memori 30 MB](docs/benchmarks.md) saat menganggur, tanpa game yang berjalan; gamenya butuh memori sendiri.
-- **Berjalan sebagai pengguna biasa.** Di Linux, tiap game dikurung di sandbox sendiri. Kalau dipasang sebagai root, isolasinya lebih kuat.
+- **Berjalan sebagai pengguna biasa.** Di Linux, pemasangnya mengurung tiap game di sandbox sendiri, dan lebih kuat kalau dipasang sebagai root. [Image Docker](docs/install.md#docker-nas-unraid-casaos-and-mac) tidak memisahkan game satu sama lain.
 - **Undang teman.** Gapura menulis undangannya dan bisa meminta routermu membuka port. Undangan menunjukkan cara masuk, bukan memberi izin: server Minecraft baru menerima siapa pun yang
   punya alamatnya, kecuali *Hanya pemain yang diundang* dinyalakan.
 - **Relay milikmu sendiri**, untuk rumah yang tidak bisa dijangkau dari internet, misalnya karena CGNAT. Kamu menjalankan sendiri [`gapura relay`](docs/relay.md) di mesin sewaan dengan alamat publik, yang mungkin
   berbayar. Tidak untuk Minecraft: Bedrock Edition.
 - **Perlengkapan harian.** Konsol langsung, pengelola berkas dengan editor, SFTP, jadwal, cadangan di disk atau penyimpanan S3, serta database MySQL dan MariaDB.
 - **Plugin dan mod** Minecraft: cari, pasang, dan perbarui dari Modrinth dan Hangar.
-- **Server bisa tidur.** Server Minecraft: Java Edition berhenti saat sepi dan bangun begitu ada yang masuk.
+- **Server bisa tidur.** Kalau fitur tidur dinyalakan, server Minecraft: Java Edition berhenti saat sepi. Pemain pertama membangunkannya, dan mungkin perlu mencoba masuk sekali lagi.
 - **Beberapa mesin.** Sambungkan komputer lain sebagai node. Node yang menghubungi panel, jadi tidak perlu domain atau port terbuka.
-- **Pembaruan tanpa gangguan.** Game tetap berjalan saat panel dimulai ulang atau diperbarui.
+- **Pembaruan tanpa gangguan.** Game tetap berjalan saat panel dimulai ulang atau diperbarui. Dengan image Docker, game berhenti lalu menyala lagi.
 - **Bisa dikelola bersama.** Anggota dengan izin satuan, kuota, login dua langkah, kunci API, catatan aktivitas, halaman status publik, dan webhook.
 
 Pindah dari Pterodactyl atau Pelican? [Impor](docs/install.md#coming-from-pterodactyl-or-pelican) pengguna, server, berkas, dan sebagian besar egg.
@@ -101,7 +101,7 @@ Pilihan terbanyak ada di Linux x86-64. Di ARM64 tergantung gamenya. Windows menj
 | Minecraft: Bedrock Edition | x86-64 | ya | tidak |
 | Valheim, Terraria, Palworld, Factorio, Rust, dan [lainnya](templates) | ya, kebanyakan hanya x86-64 | tidak | tidak |
 | Programmu sendiri, dengan templat *Custom command* | ya | ya | ya |
-| Game terisolasi dari berkasmu | ya | **tidak** | **tidak** |
+| Tiap game di sandbox sendiri | ya, kecuali di Docker | **tidak** | **tidak** |
 | Batas memori tiap server | ya | ya | tidak |
 
 Tidak semua game diuji sejauh yang sama. Di Minecraft, Terraria, dan Luanti, klien uji kami sudah ada di dalam dunianya; kebanyakan yang lain baru menjawab, dan beberapa belum pernah dicoba.

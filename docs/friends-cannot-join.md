@@ -10,7 +10,8 @@ the address, what to press in the game, and what is in the way.
 Let somebody in your home join first, with the address under *Same Wi-Fi*. Their device has to be on the same network: no mobile data, no guest Wi-Fi, no VPN.
 
 - **Nobody gets in at home either:** the trouble is in steps 2 to 5, or the firewall (step 6). Leave the router alone.
-- **It works at home, but not from elsewhere:** start at step 3, then go to step 6.
+- **It works at home, but not for a friend elsewhere:** the server is fine, and that is all you know. Your friend may still have the wrong address, another edition or version, or no permission. Go through
+  steps 3, 4 and 5 with them, and only then to the firewall and the router (steps 6 to 8).
 
 Do not test the address for friends elsewhere from your own Wi-Fi. Some routers refuse that, although it works from outside. Use a phone on mobile data
 for a game that runs on phones, or ask one friend.
@@ -43,6 +44,9 @@ An invitation tells how to join. It does not give permission.
 - **Account:** with *Check Minecraft accounts* or *Check Xbox accounts* on, they have to be signed in with their own account.
 - **Other games** may ask for the password in the settings of the server.
 - Perhaps all places are taken, or the player was banned.
+
+**What does the game say to your friend?** When it names the version, the list of invited players, the account or a password, they have reached the server: the answer is in step 4 or 5, and
+firewall and router are fine. When it only says that the server does not answer, and steps 3 to 5 are right, go on.
 
 ## 6. Firewall
 

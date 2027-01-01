@@ -27,16 +27,16 @@ somewhere else, and what may still need checking. Friends can also help to run t
 ## Features
 
 - **Light.** One program with panel, web interface and database in it. No Docker, no database server. Panel and node of v0.1.0 took [30 MB of memory](docs/benchmarks.md) while idle, with no game running; games need their own on top.
-- **Runs as a normal user.** On Linux each game is locked into its own sandbox. Installed as root, the isolation is stronger.
+- **Runs as a normal user.** On Linux the installer locks each game into its own sandbox, more strongly when installed as root. The [Docker image](docs/install.md#docker-nas-unraid-casaos-and-mac) does not isolate games from each other.
 - **Invite friends.** Gapura writes the invitation and can ask your router to open the port. It tells how to join, but gives no permission by itself: a new Minecraft server lets in everybody who
   has the address, unless *Only invited players* is on.
 - **A relay of your own**, for homes that cannot be reached from the internet. You run [`gapura relay`](docs/relay.md) yourself on a rented machine with a public address, which may cost money. Not for
   Minecraft: Bedrock Edition.
 - **Daily tools.** Live console, file manager with editor, SFTP, schedules, backups on disk or in S3 storage, MySQL and MariaDB databases.
 - **Plugins and mods** for Minecraft, found, installed and updated from Modrinth and Hangar.
-- **Sleeping servers.** A Minecraft: Java Edition server stops when nobody plays and wakes when somebody joins.
+- **Sleeping servers.** If sleeping is turned on, a Minecraft: Java Edition server stops when nobody plays. The first player wakes it, and may have to try again.
 - **Several machines.** Connect computers as nodes. They call the panel, so they need no domain and no open port.
-- **Updates without interruption.** Games keep running while the panel restarts or updates.
+- **Updates without interruption.** Games keep running while the panel restarts or updates. With the Docker image they stop and start again.
 - **Made for sharing.** Members with single permissions, quotas, two-factor sign-in, API keys, activity log, public status pages, webhooks.
 
 Moving from Pterodactyl or Pelican? [Import](docs/install.md#coming-from-pterodactyl-or-pelican) users, servers, files and most eggs.
@@ -100,7 +100,7 @@ Linux on x86-64 has the widest choice. On ARM64 it differs per game. Windows run
 | Minecraft: Bedrock Edition | x86-64 | yes | no |
 | Valheim, Terraria, Palworld, Factorio, Rust and [more](templates) | yes, most on x86-64 only | no | no |
 | Your own program, with the template *Custom command* | yes | yes | yes |
-| Games isolated from your files | yes | **no** | **no** |
+| Each game in a sandbox of its own | yes, except in Docker | **no** | **no** |
 | Memory limit for each server | yes | yes | no |
 
 Not every game is tested equally far. In Minecraft, Terraria and Luanti our test clients were in the world; most others only answered, and some nobody has tried.
