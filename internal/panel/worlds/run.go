@@ -48,7 +48,7 @@ func (s *Service) bring(w http.ResponseWriter, r *http.Request) error {
 	defer sl.mu.Unlock()
 	switch {
 	case sl.stop != nil || sl.saved.ServerID != "":
-		return errRunning
+		return sl.occupied()
 	case sl.upload != nil || sl.saved.World.State != "ready":
 		return httpx.Conflict("Upload the zip with your world first.")
 	case req.Revision != sl.saved.World.Revision:

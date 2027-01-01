@@ -298,10 +298,10 @@ export interface World {
    */
   revision?: string;
   state: string; // none|ready|running|done
-  step?: string; // while running: waiting (for the worlds of others)|checking|installing|copying|finishing
+  step?: string; // while running: settling (after a restart of the panel)|waiting (for the worlds of others)|checking|installing|copying|finishing
   percent: number /* int */; // of the step, -1 = unknown
   error?: string; // why the last try failed; nothing was left of it
-  server_id?: string; // when done
+  server_id?: string; // when done, or while settling
   max_bytes: number /* int64 */; // largest zip there is room for right now
   expires_at?: string; // when the upload is deleted
   preview?: WorldPreview;

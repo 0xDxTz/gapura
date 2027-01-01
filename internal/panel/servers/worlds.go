@@ -13,6 +13,7 @@ import (
 	"github.com/0xDxTz/gapura/internal/nodeapi"
 	"github.com/0xDxTz/gapura/internal/panel/core"
 	"github.com/0xDxTz/gapura/internal/panel/httpx"
+	"github.com/0xDxTz/gapura/internal/panel/nodes"
 	"github.com/0xDxTz/gapura/internal/panel/store"
 )
 
@@ -189,8 +190,8 @@ const freshWorld = 24 * time.Hour
 // SettleWorld finds out what became of an import that an earlier run of the
 // panel began at that time. Its note and the mark on the server may come from a
 // backup, so only the node is believed. An error means that it cannot be asked
-// yet. may says whether the person may still create servers.
-func (s *Service) SettleWorld(ctx context.Context, a core.Actor, id, importID string, began time.Time, may bool) (string, error) {
+// yet.
+func (s *Service) SettleWorld(ctx context.Context, a core.Actor, id, importID string, began time.Time, may MayCreate) (string, error) {
 	srv, err := s.Store.GetServer(ctx, id, "")
 	switch {
 	case errors.Is(err, store.ErrNotFound):
@@ -206,7 +207,13 @@ func (s *Service) SettleWorld(ctx context.Context, a core.Actor, id, importID st
 	if err != nil {
 		return "", err
 	}
-	if know.Started || know.Import == importID && may {
+	// Whom the server belongs to counts as well as who asked for it: it is all
+	// that SettleStrays knows, and the two must not contradict each other.
+	release, err := releasable(ctx, srv, know, may, a, core.Actor{UserID: srv.OwnerID})
+	if err != nil {
+		return "", err
+	}
+	if release {
 		return WorldReady, s.releaseWorld(ctx, srv)
 	}
 	// The node must have had the server before this panel came and told it: one
@@ -225,7 +232,7 @@ func (s *Service) SettleWorld(ctx context.Context, a core.Actor, id, importID st
 // SettleStrays releases servers with the mark of an import that this panel does
 // not know, when their node knows that the world arrived. It never deletes one.
 // later says that a node could not be asked yet.
-func (s *Service) SettleStrays(ctx context.Context) (later bool) {
+func (s *Service) SettleStrays(ctx context.Context, may MayCreate) (later bool) {
 	list, err := s.Store.ListServers(ctx, "", true)
 	if err != nil {
 		if ctx.Err() == nil {
@@ -237,22 +244,43 @@ func (s *Service) SettleStrays(ctx context.Context) (later bool) {
 		if !awaitsWorld(srv) || s.getsWorld(srv) {
 			continue
 		}
+		release := false
 		know, err := s.askWorld(ctx, srv)
+		if err == nil {
+			release, err = releasable(ctx, srv, know, may, core.Actor{UserID: srv.OwnerID})
+		}
 		if err != nil {
 			later = true
 			continue
 		}
-		if !know.Started && know.Import == srv.WorldImport {
-			u, err := s.Store.GetUser(ctx, srv.OwnerID)
-			know.Started = err == nil && !u.Suspended
-		}
-		if know.Started {
+		if release {
 			if err := s.releaseWorld(ctx, srv); err != nil {
 				slog.Error("releasing a server that has its world failed", "server", srv.ID, "err", err)
 			}
 		}
 	}
 	return later
+}
+
+// MayCreate tells whether somebody may create servers at this moment.
+type MayCreate func(ctx context.Context, a core.Actor) (bool, error)
+
+// releasable tells whether a server that waits for its world needs nobody's
+// decision. One that ran was released before. One that has its world but never
+// ran goes to people who may still have a new server.
+func releasable(ctx context.Context, srv store.Server, know nodeapi.WorldState, may MayCreate, people ...core.Actor) (bool, error) {
+	if know.Started {
+		return true, nil
+	}
+	if know.Import != srv.WorldImport {
+		return false, nil
+	}
+	for _, a := range people {
+		if ok, err := may(ctx, a); ok || err != nil {
+			return ok, err
+		}
+	}
+	return false, nil
 }
 
 func (s *Service) releaseWorld(ctx context.Context, srv store.Server) error {
@@ -270,9 +298,13 @@ func (s *Service) askWorld(ctx context.Context, srv store.Server) (know nodeapi.
 	if err != nil {
 		return know, err
 	}
+	return worldOn(ctx, c, srv.ID)
+}
+
+func worldOn(ctx context.Context, c *nodes.Client, id string) (know nodeapi.WorldState, err error) {
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
-	if err = c.Do(ctx, "GET", nodePath(srv.ID)+"/world", nil, &know); isNotFound(err) {
+	if err = c.Do(ctx, "GET", nodePath(id)+"/world", nil, &know); isNotFound(err) {
 		return nodeapi.WorldState{}, nil // an older node, or it has no such server: it knows nothing
 	}
 	return know, err

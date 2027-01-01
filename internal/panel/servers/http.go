@@ -587,8 +587,10 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 		assign(&changed, "description", &srv.Description, req.Description)
 		assign(&changed, "emblem", &srv.Emblem, req.Emblem)
 		assign(&changed, "owner_id", &srv.OwnerID, req.OwnerID)
-		if req.Suspended != nil && !*req.Suspended && !s.getsWorld(*srv) {
-			srv.WorldImport = "" // an admin decides what no import can tell any more
+		if req.Suspended != nil && awaitsWorld(*srv) && !s.getsWorld(*srv) {
+			// An admin decides what no import can tell any more. Until now the mark
+			// suspended it; when a person does, nothing releases it by itself.
+			srv.WorldImport, srv.Suspended = "", !*req.Suspended
 		}
 		assign(&changed, "suspended", &srv.Suspended, req.Suspended)
 		assign(&changed, "limits", &srv.Limits, req.Limits)

@@ -227,6 +227,18 @@ func (s accounts) Refresh(ctx context.Context, a core.Actor) (core.Actor, error)
 	return a, nil
 }
 
+// events remembers what was recorded about servers.
+type events struct {
+	mu   sync.Mutex
+	list []string
+}
+
+func (e *events) Record(_ context.Context, a core.Actor, event string, _ *core.ServerRef, _ map[string]any) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.list = append(e.list, a.Name+" "+event)
+}
+
 type recorder struct{}
 
 func (recorder) Record(context.Context, core.Actor, string, *core.ServerRef, map[string]any) {}
@@ -251,9 +263,11 @@ type env struct {
 	*testing.T
 	dir           string
 	node          *node
+	offline       bool // the next boot finds the node away
 	st            *store.Store
 	s             *Service
 	srvs          *servers.Service
+	events        *events
 	http          *httptest.Server
 	admin, friend core.Actor
 	stop          func()
@@ -292,7 +306,8 @@ func (e *env) boot() {
 	}
 	e.st = st
 	ns := nodes.New(ctx, st, nil, recorder{}, "")
-	srvs := servers.New(ctx, servers.Options{Store: st, Nodes: ns, Recorder: recorder{}, Templates: templates.New(st, recorder{}), Storage: storage.New(st, nil, recorder{})})
+	e.events = &events{}
+	srvs := servers.New(ctx, servers.Options{Store: st, Nodes: ns, Recorder: e.events, Templates: templates.New(st, recorder{}), Storage: storage.New(st, nil, recorder{})})
 	n, err := ns.EnsureLocal(ctx, "192.0.2.1", "")
 	if err != nil {
 		e.Fatal(err)
@@ -305,7 +320,9 @@ func (e *env) boot() {
 	srvs.Routes(router{mux, e})
 	e.http = httptest.NewServer(mux)
 	var wg sync.WaitGroup
-	wg.Go(func() { ns.RunLocal(ctx, n.ID, e.node) })
+	if !e.offline {
+		wg.Go(func() { ns.RunLocal(ctx, n.ID, e.node) })
+	}
 	wg.Go(func() { e.s.Run(ctx) })
 	e.stop = sync.OnceFunc(func() {
 		cancel()
@@ -314,7 +331,9 @@ func (e *env) boot() {
 		e.http.Close()
 		st.Close()
 	})
-	e.eventually("the node is online", func() bool { return ns.Online(n.ID) })
+	if !e.offline {
+		e.eventually("the node is online", func() bool { return ns.Online(n.ID) })
+	}
 }
 
 func (e *env) eventually(what string, ok func() bool) {
@@ -692,6 +711,87 @@ func TestInDoubtTheServerStays(t *testing.T) {
 			e.must(202, "POST", "/api/servers/"+id+"/power", api.PowerRequest{Action: "start"}, nil)
 		}
 	}
+}
+
+// The world is there and the server never ran. Whether it is released by itself
+// depends on the same rights, with a note of the import and without one.
+func TestReleaseNeedsTheSameRights(t *testing.T) {
+	for _, files := range []bool{false, true} {
+		for what, c := range map[string]struct {
+			change  func(*store.User)
+			release bool
+		}{
+			"may create":     {func(u *store.User) { u.Quota = api.Quota{Servers: 1} }, true},
+			"may not create": {func(u *store.User) { u.Quota = api.Quota{} }, false},
+			"suspended":      {func(u *store.User) { u.Quota, u.Suspended = api.Quota{Servers: 1}, true }, false},
+		} {
+			t.Run(fmt.Sprintf("%s, note %v", what, files), func(t *testing.T) {
+				e := start(t)
+				id, importID := e.complete(false)
+				if _, err := e.st.UpdateUser(t.Context(), e.friend.UserID, func(u *store.User) error { c.change(u); return nil }); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := e.st.W.Exec("UPDATE servers SET owner_id = ? WHERE id = ?", e.friend.UserID, id); err != nil {
+					t.Fatal(err)
+				}
+				var n *saved
+				if files {
+					n = e.note(id, importID, time.Minute)
+					n.Actor = e.friend
+				}
+				e.past(id, importID, n)
+				for e.s.settle(t.Context()) {
+					time.Sleep(5 * time.Millisecond)
+				}
+				if d := e.detail(id); (d.WorldWait == "") != c.release || d.Suspended == c.release {
+					t.Errorf("%+v", d.Server)
+				}
+			})
+		}
+	}
+}
+
+// Suspending a locked server is a decision of its own, which outlives the lock.
+func TestAdminSuspendsALostServer(t *testing.T) {
+	e := start(t)
+	id, importID := e.complete(false)
+	e.node.mu.Lock()
+	e.node.placed = map[string]string{}
+	e.node.mu.Unlock()
+	e.past(id, importID, nil)
+	e.eventually("locked for an admin", func() bool { return e.detail(id).WorldWait == "lost" })
+	e.must(200, "PATCH", "/api/servers/"+id, map[string]any{"suspended": true}, nil)
+	if !slices.Contains(e.events.list, "root server.suspend") {
+		t.Errorf("recorded: %v", e.events.list)
+	}
+	e.node.mu.Lock()
+	e.node.placed[id] = importID // even if the node knew by now
+	e.node.mu.Unlock()
+	e.s.settle(t.Context())
+	if d := e.detail(id); !d.Suspended || d.WorldWait != "" {
+		t.Errorf("%+v", d.Server)
+	}
+	e.must(200, "PATCH", "/api/servers/"+id, map[string]any{"suspended": false}, nil)
+	if d := e.detail(id); d.Suspended {
+		t.Errorf("%+v", d.Server)
+	}
+}
+
+// Nobody has to wait for a node that is away: without the server the upload is free.
+func TestDeletingTheServerFreesTheUpload(t *testing.T) {
+	e := start(t)
+	id, importID := e.complete(false)
+	e.offline = true
+	e.past(id, importID, e.note(id, importID, time.Minute))
+	e.eventually("waiting for the node", func() bool { w := e.world(); return w.Step == "settling" && w.ServerID == id })
+	for method, body := range map[string]any{"PUT": zipped(t, oldWorld()), "DELETE": nil} {
+		if got := e.must(409, method, "/api/world", body, nil); !strings.Contains(got.Message, "delete it, and you can upload again") {
+			t.Errorf("%s: %+v", method, got)
+		}
+	}
+	e.must(204, "DELETE", "/api/servers/"+id, nil, nil)
+	e.eventually("free", func() bool { w := e.world(); return w.State == "ready" && w.ServerID == "" })
+	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
 }
 
 // While an import is at work nobody gets around the lock, whichever part of the
