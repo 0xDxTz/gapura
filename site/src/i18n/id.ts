@@ -6,21 +6,20 @@ export const id: Copy = {
   name: 'Bahasa Indonesia',
 
   meta: {
-    title: 'Gapura: server game untuk teman-temanmu',
-    description: (systems) =>
-      `Pasang server game dari browser, di komputer yang sudah kamu punya, dan lihat kapan servernya sudah menyala. Undang teman menunjukkan cara masuknya. Minecraft di ${systems}, kebanyakan game lain di Linux. Gratis, sumber terbuka, alfa pertama.`,
-    social: ['Server game untuk', 'teman-temanmu,', 'di komputer yang', 'sudah kamu punya.'],
+    title: 'Gapura: panel server game, dibangun ulang',
+    description: 'Panel server game lengkap dalam satu program, tanpa Docker, PHP, atau server database: konsol, berkas, cadangan, jadwal, izin tim, dan node. Untuk Linux, dan untuk Minecraft juga di Windows dan macOS. Bisa mengimpor dari Pterodactyl dan Pelican. Gratis, sumber terbuka, alfa.',
+    social: ['Panel server game,', 'dibangun ulang.', 'Satu program. Tanpa Docker, tanpa PHP.'],
   },
 
   skip: 'Langsung ke isi',
   nav: { label: 'Utama', compare: 'Bandingkan', install: 'Pasang', source: 'Kode sumber', other: 'English' },
 
   hero: {
-    title: 'Server game untuk teman-temanmu, di komputer yang sudah kamu punya.',
-    lead: 'Pasang server game dari browser, dan lihat kapan servernya sudah menyala. “Undang teman” menunjukkan cara masuk dari Wi-Fi yang sama atau dari tempat lain, dan apa yang masih perlu dicek.',
+    title: 'Panel server game, dibangun ulang.',
+    lead: 'Satu program, bukan tumpukan Docker, PHP, dan database. Jalankan Minecraft, Valheim, Terraria, dan game lain di VPS, server rumah, atau PC-mu, dengan konsol, berkas, cadangan, jadwal, dan izin tim di satu tempat.',
     demo: 'Coba demonya',
     send: { share: 'Kirim halaman ini ke komputermu', link: 'Salin tautan untuk komputermu' },
-    note: 'Gratis dan sumber terbuka. Alfa pertama.',
+    note: 'Gratis dan sumber terbuka. Alfa.',
     noteSoon: 'Pratinjau: perintahnya berfungsi begitu repositorinya dibuka untuk umum.',
   },
 
@@ -43,7 +42,7 @@ export const id: Copy = {
     label: 'Sistemmu',
     copy: 'Salin perintahnya',
     copied: 'Tersalin',
-    phone: { text: 'Gapura berjalan di komputer. Buka halaman ini di sana:', share: 'Bagikan', link: 'Salin tautan' },
+    phone: { text: 'Gapura berjalan di server atau PC. Buka halaman ini di sana:', share: 'Bagikan', link: 'Salin tautan' },
     ways: {
       windows: {
         note: 'Tempel di PowerShell. Untuk Minecraft, Java dan Bedrock Edition, tidak terisolasi dari berkasmu. [Apa bedanya](repo:docs/install.md#windows)',
@@ -64,10 +63,10 @@ export const id: Copy = {
         after: 'Kalau Mac tidur, gamenya ikut berhenti. [Selengkapnya soal macOS](repo:docs/install.md#macos)',
       },
       linux: {
-        note: 'Pilihan game paling banyak, terutama di x86-64, terisolasi dari berkasmu lewat paket `bubblewrap`. [Ubuntu butuh profil untuknya](repo:docs/install.md#normal-user-or-root)',
+        note: 'Semua templat di x86-64, tiap game di sandbox sendiri lewat paket `bubblewrap`. [Ubuntu butuh profil untuknya](repo:docs/install.md#normal-user-or-root)',
         steps: [
           'Pasang paket `bubblewrap`, dan di Ubuntu juga [profilnya](repo:docs/install.md#normal-user-or-root).',
-          'Tempel perintahnya. Pakai `sudo sh` di akhir kalau untuk seluruh sistem.',
+          'Tempel perintahnya. Pakai `sudo sh` di akhir jika untuk seluruh sistem.',
           'Buka alamat yang muncul, lalu masukkan kode penyiapannya.',
         ],
         after: 'Butuh systemd. Di ARM64, bisa tidaknya tergantung gamenya. [Selengkapnya soal Linux](repo:docs/install.md#one-machine)',
@@ -87,71 +86,105 @@ export const id: Copy = {
   motion: { pause: 'Jeda animasi', play: 'Lanjutkan animasi' },
 
   ui: {
-    running: 'Berjalan', installing: 'Memasang', sleeping: 'Tidur', online: 'Online',
-    setup: 'Siapkan Gapura', code: 'Kode penyiapan', filled: 'sudah terisi', user: 'Nama pengguna', create: 'Buat akun admin',
-    choose: 'Pilih game', players: (n, max) => `${n} dari ${max} pemain`, sendThis: 'Kirim ini', copyMessage: 'Salin pesan',
+    running: 'Berjalan', sleeping: 'Tidur', online: 'Online', players: (n, max) => `${n} dari ${max} pemain`, sendThis: 'Kirim ini',
     saved: 'Tersimpan', unsaved: 'Belum disimpan', update: 'Perbarui ke', nightly: 'Cadangan malam', command: 'Ketik perintah',
-    now: 'baru saja', yesterday: 'kemarin', address: 'Alamat',
+    now: 'baru saja', yesterday: 'kemarin',
   },
 
-  steps: {
-    title: 'Tiga langkah, dan hanya yang pertama lewat terminal',
-    list: [
-      ['Pasang', 'Tempel satu perintah, lalu buka panelnya di browser.'],
-      ['Pilih game', 'Beri nama servernya. Gapura mengunduh gamenya dan menyalakannya.'],
-      ['Undang teman', 'Kirim pesan yang sudah ditulis Gapura.'],
-    ],
-    server: 'Mabar Jumat',
-    reply: 'otw',
-    joined: 'joined the game',
+  why: {
+    title: 'Fondasi yang baru',
+    lead: 'Panel lengkap dengan kebutuhan yang jauh lebih ringan di mesinmu.',
+    memory: {
+      title: (own, other) => [`${own}.`, `Pterodactyl ${other}.`],
+      text: 'Panel, antarmuka web, database, dan node adalah satu program. Tidak ada PHP, Redis, atau server database yang harus dirawat.',
+      figure: (version) => `Memori panel dan node saat menganggur, tanpa game yang berjalan, diukur dengan Gapura ${version}.`,
+      method: 'Docker, yang juga dibutuhkan tiga panel lainnya, tidak dihitung. [Cara mengukurnya](compare:#measured)',
+    },
+    sandbox: {
+      title: 'Setiap game di sandbox sendiri. Tanpa Docker, tanpa root.',
+      text: 'Gapura berjalan sebagai pengguna biasa dan mengurung setiap game dengan `bubblewrap`. Jika dipasang sebagai root, Gapura memakai systemd dan user id tersendiri untuk tiap server.',
+      note: 'Di Linux, dengan pemasangnya dan paket `bubblewrap`. Image Docker yang opsional tidak memisahkan game.',
+      own: 'berkasnya sendiri',
+      base: 'berjalan sebagai pengguna biasa',
+    },
+    nodes: {
+      title: 'Node di balik router mana pun, tanpa port terbuka untuk pengelolaan',
+      text: 'Setiap node menghubungi panel. VPS, server rumah, dan PC bergabung dengan cara yang sama, tanpa domain atau sertifikat sendiri.',
+      note: 'Pemain terhubung langsung ke gamenya, lewat port yang terbuka atau [relay](repo:docs/relay.md) yang kamu jalankan.',
+      alt: 'Tiga node menghubungi panel: sebuah VPS, serta server rumah dan PC di balik router.',
+      panel: 'Panel', list: ['VPS', 'Server rumah', 'PC'], router: 'router',
+    },
+    systems: {
+      title: 'Linux, Windows, dan macOS',
+      text: 'Satu panel untuk ketiganya. Wings, node milik Pterodactyl, membutuhkan Linux.',
+      head: ['Berjalan di', 'Game', 'Sandbox untuk tiap game'],
+      rows: [
+        ['Linux', 'semua templat di x86-64, lebih sedikit di ARM64', 'ya, kecuali di Docker'],
+        ['Windows', 'Minecraft: Java dan Bedrock Edition', 'belum'],
+        ['macOS', 'Minecraft: Java Edition', 'belum'],
+      ],
+    },
+  },
+
+  built: {
+    title: 'Sudah tersedia, tanpa tambahan',
+    lead: 'Hal-hal yang sering diserahkan ke ekstensi, alat terpisah, atau dirimu sendiri.',
+    plugins: ['Plugin dan mod', 'Cari, pasang, dan perbarui dari Modrinth dan Hangar.'],
+    sleep: ['Server yang bisa tidur', 'Jika fitur tidur dinyalakan, server Minecraft: Java Edition berhenti saat tidak ada pemain. Pemain pertama membangunkannya, dan mungkin perlu mencoba lagi.'],
+    invite: ['Undangan', 'Pesan berisi alamat dan cara masuk, serta apa yang masih menghalangi.'],
+    page: ['Halaman status publik', 'Siapa yang bermain dan cara masuknya, untuk tiap server.'],
+    permission: 'Server Minecraft baru menerima siapa pun yang punya alamatnya, sampai “Hanya pemain yang diundang” dinyalakan. [Jika ada yang tidak bisa masuk](repo:docs/friends-cannot-join.id.md)',
+    server: 'Survival',
+    toggle: 'Tidur saat tidak ada pemain',
+    total: 'Memori terpakai',
+    playing: (n) => `${n} pemain`,
+    empty: 'kosong',
+    servers: ['Survival', 'Creative', 'Events'],
+    example: 'Angka contoh.',
+  },
+
+  move: {
+    title: 'Pindah dari Pterodactyl atau Pelican?',
+    text: 'Bawa pengguna, server, egg, dan berkasmu. Gapura membaca panel yang sedang berjalan, menampilkan rencananya, lalu menyalin server yang kamu pilih.',
+    from: 'Pterodactyl atau Pelican',
+    items: ['Pengguna', 'Server', 'Sebagian besar egg', 'Berkas'],
+    note: 'Kata sandi, anggota, jadwal, dan isi basis data perlu diatur lagi. Sejauh ini dicoba pada instalasi kecil.',
+    link: 'Cara kerja impor',
   },
 
   tools: {
-    title: 'Urusan harian, di satu tempat',
-    console: ['Konsol', 'Langsung. Coba ketik `list`.'],
-    files: ['Berkas', 'Dari browser, atau lewat SFTP.'],
-    plugins: ['Plugin dan mod', 'Dari Modrinth dan Hangar.'],
-    backups: ['Cadangan', 'Di mesinmu atau di penyimpanan S3.'],
-    page: ['Halaman untuk pemainmu', 'Siapa yang main, dan cara masuknya.'],
-    schedules: ['Jadwal', 'Beres selagi kamu tidur.'],
-    update: ['Perbarui selagi orang bermain', 'Panelnya mulai ulang, gamenya jalan terus. Kecuali di Docker.'],
-    more: 'Ada juga: anggota dengan izin masing-masing, database, kuota, login dua langkah, webhook, dan API.',
+    title: 'Kelola semua server dari satu tempat',
+    console: ['Konsol', 'Langsung dan bisa dicari. Coba `list`.'],
+    files: ['Berkas', 'Ubah di browser, atau lewat SFTP.'],
+    team: ['Anggota dan izin', 'Setiap orang mendapat izin yang ia perlukan saja.'],
+    rights: ['Konsol', 'Berkas', 'Cadangan', 'Pengaturan'],
+    backups: ['Cadangan', 'Di node atau di penyimpanan S3.'],
+    schedules: ['Jadwal', 'Cadangan, mulai ulang, dan perintah tepat waktu.'],
+    update: ['Pembaruan', 'Panel dimulai ulang, game tetap berjalan. Kecuali di Docker.'],
+    more: 'Juga tersedia: banyak node, pemindahan antar-node, basis data, kuota, catatan aktivitas, login dua langkah, webhook, dan API.',
     log: [
-      'Bayu_ joined the game', '<Ujang> mercusuarnya siapa yang pindahin?', '<Anouk> ngalangin jalan soalnya', 'cendol joined the game',
-      '<Bayu_> tembaganya kurang nih', 'Ujang was blown up by Creeper', '<Ujang> salahku, maaf', '<Anouk> jembatannya jadi, sini lihat',
-      'Anouk has made the advancement [Eye Spy]', '<Bayu_> otw', 'Ujang fell from a high place', '<Anouk> bukan lewat situ',
+      'Bayu_ joined the game', '<Ujang> mercusuarnya siapa yang pindahkan?', '<Anouk> tadi menghalangi jalan', 'cendol joined the game',
+      '<Bayu_> tembaganya masih kurang', 'Ujang was blown up by Creeper', '<Ujang> itu salahku, maaf', '<Anouk> jembatannya sudah jadi',
+      'Anouk has made the advancement [Eye Spy]', '<Bayu_> aku ke sana', 'Ujang fell from a high place', '<Anouk> bukan lewat situ',
     ],
     answers: {
       list: 'There are 4 of a max of 20 players online: Ujang, Anouk, cendol, Bayu_',
       time: 'Set the time to 1000',
-      stop: 'Jangan yang ini, lagi ada yang main. Di demo boleh.',
+      stop: 'Masih ada pemain di sini. Menghentikan server bisa dicoba di demo.',
       unknown: 'Unknown or incomplete command. Coba list, say halo, atau time set day',
     },
     hello: 'say halo',
-    jobs: [['04:00', 'Cadangan'], ['06:00', 'Mulai ulang'], ['19:45', 'say Mabar 15 menit lagi']],
+    jobs: [['04:00', 'Cadangan'], ['06:00', 'Mulai ulang'], ['19:45', 'say Acara 15 menit lagi']],
     restart: 'mulai ulang',
     lanes: ['Panel', 'Game'],
   },
 
-  friends: {
-    title: 'Tiga jalan masuk untuk temanmu',
-    lead: '“Undang teman” menuliskan pesannya, dan memberi tahu jalan mana yang cocok dengan koneksimu.',
-    label: 'Jalan masuk',
-    ways: {
-      home: ['Wi-Fi yang sama', 'Cukup pakai alamat di jaringan rumah.'],
-      port: ['Port terbuka', 'Gapura bisa meminta routermu meloloskan pemain.'],
-      relay: ['Relay milikmu', 'Kamu jalankan sendiri di mesin sewaan dengan alamat publik, yang mungkin berbayar. Tidak untuk Bedrock.'],
-    },
-    permission: '**Undangan menunjukkan cara masuk, bukan memberi izin.** Server Minecraft baru menerima siapa pun yang punya alamatnya, kecuali “Hanya pemain yang diundang” dinyalakan. [Teman tidak bisa masuk?](repo:docs/friends-cannot-join.id.md)',
-    outside: 'Internet', inside: 'Rumahmu', friend: 'Teman', router: 'Routermu', computer: 'Komputermu', relay: 'Relay',
-  },
-
   games: {
-    title: (games) => `${games} game, dan sejauh mana kami mengujinya`,
-    lead: 'Pilih game dan beri nama servermu. Batiknya akan kamu kenali sebelum sempat membaca namanya.',
+    title: (templates) => `${templates} templat, lengkap dengan hasil ujinya`,
+    lead: 'Sebagian besar egg Pterodactyl dan Pelican bisa diimpor, dan satu templat cukup satu berkas YAML. Setiap server punya batiknya sendiri: ketik sebuah nama.',
     pick: 'Game',
     name: 'Nama servermu',
-    initial: 'Desa',
+    initial: 'Survival',
     evidence: {
       played: '**Dimainkan** orang di luar proyek ini',
       joined: '**Dua pemain simulasi berhasil masuk**',
@@ -161,7 +194,7 @@ export const id: Copy = {
     },
     voice: 'suara',
     other: 'Lainnya',
-    more: 'Diuji di Linux, tanpa pemeriksaan akun: [rinciannya](repo:docs/status.md#games). Gamemu tidak ada? [Impor egg-nya](repo:docs/templates.md#importing-pterodactyl-and-pelican-eggs) dari Pterodactyl atau Pelican, atau [tulis satu berkas YAML](repo:docs/templates.md).',
+    more: 'Diuji di Linux, tanpa pemeriksaan akun: [rinciannya](repo:docs/status.md#games). Selengkapnya: [mengimpor egg](repo:docs/templates.md#importing-pterodactyl-and-pelican-eggs), [menulis templat](repo:docs/templates.md).',
     motifs: {
       kawung: 'Buah aren yang dibelah, empat bulatan lonjong bertemu di satu titik.',
       parang: 'Deretan lengkung S yang miring, seperti bilah atau ombak.',
@@ -172,58 +205,31 @@ export const id: Copy = {
     },
   },
 
-  light: {
-    title: (memory) => `${memory} saat menganggur. Sisanya buat gamemu.`,
-    figure: (version) => `Memori panel dan node v${version} saat tidak dipakai.`,
-    method: 'Tanpa game yang berjalan, Docker tidak dihitung. [Semua angkanya](compare:#measured)',
-    sleep: 'Server yang sepi bisa tidur',
-    sleepText: 'Kalau fitur tidur dinyalakan, Minecraft: Java Edition berhenti saat sepi. Pemain pertama membangunkannya, dan mungkin perlu mencoba lagi.',
-    toggle: 'Tidur saat tidak ada yang main',
-    total: 'Memori terpakai',
-    playing: (n) => `${n} pemain`,
-    empty: 'kosong',
-    servers: ['Survival', 'Petak kreatif', 'Dunia akhir pekan'],
-    example: 'Angka contoh saja.',
+  state: {
+    title: 'Status proyek',
+    text: 'Gapura masih **alfa**. Kodenya belum diaudit pihak luar, jadi simpan cadangan untuk data yang penting.',
+    links: [['repo:docs/status.md', 'Yang sudah diuji'], ['compare:#missing', 'Yang belum ada di Gapura'], ['repo:docs/roadmap.md', 'Rencana']],
   },
 
-  honest: {
-    title: 'Yang perlu kamu tahu dulu',
-    lead: 'Gapura masih alfa pertama, dan **kodenya belum pernah diaudit.** Pakai untuk server yang tidak masalah kalau hilang, dan simpan cadanganmu sendiri.',
-    instead: 'Untuk pelanggan yang membayar, pilih [panel lain](compare:).',
-    head: ['Berjalan di', 'Game', 'Tiap game di sandbox sendiri'],
-    rows: [
-      ['Linux', 'pilihan terbanyak di x86-64, lebih sedikit di ARM64', 'ya, kecuali di Docker'],
-      ['Windows', 'Minecraft: Java dan Bedrock Edition', 'tidak'],
-      ['macOS', 'Minecraft: Java Edition saja', 'tidak'],
-    ],
-    compare: 'Bandingkan dengan enam lainnya',
-    status: 'Yang sudah dicoba sejauh ini',
-  },
-
-  closing: { title: 'Buka gerbangmu', guide: 'Panduan pemasangan' },
+  closing: { title: 'Terpasang dengan satu perintah', guide: 'Panduan pemasangan' },
 
   comparePage: {
-    title: 'Gapura dibandingkan dengan panel lain',
-    description: 'Gapura di samping MCSManager, Crafty Controller, PufferPanel, Pterodactyl, Pelican, dan Calagopus: kapan memilih yang mana, apa yang dibutuhkan, dan beban empat di antaranya di mesinmu saat menganggur.',
-    lead: 'Keenamnya lebih dulu ada daripada Gapura, yang masih alfa pertama. Tanpa Docker pun bukan hal istimewa: MCSManager, Crafty Controller, dan PufferPanel juga bisa.',
+    title: 'Perbandingan Gapura dengan Pterodactyl, Pelican, dan panel lain',
+    description: 'Gapura, Pterodactyl, Pelican, Calagopus, PufferPanel, MCSManager, dan Crafty Controller dalam satu tabel: kebutuhan, isolasi, node, sistem, dan game, lengkap dengan sumber dan hasil ukur memori.',
+    lead: 'Tujuh panel server game dalam satu tabel, dengan tautan ke sumbernya. Di bawahnya: cara pindah, hasil ukur memori, dan apa saja yang harus berjalan.',
     contents: 'Di halaman ini',
-    links: [['compare', 'Satu per satu'], ['measured', 'Hasil ukur'], ['parts', 'Yang harus berjalan'], ['home-node', 'Mesin di rumah'], ['moving', 'Pindah ke Gapura']],
+    links: [['compare', 'Perbandingan'], ['moving', 'Pindah dari Pterodactyl atau Pelican'], ['measured', 'Hasil ukur'], ['parts', 'Yang harus berjalan'], ['home-node', 'Node'], ['missing', 'Belum ada di Gapura']],
   },
 
   compare: {
-    title: 'Pilihan lain, dan kapan lebih baik memilihnya',
-    pick: 'Bandingkan Gapura dengan',
-    groups: { few: 'Untuk beberapa teman', many: 'Untuk banyak server' },
-    caption: (name) => `Perbandingan Gapura dan ${name}`,
+    title: 'Gapura dan panel lain, berdasarkan fakta',
+    caption: 'Perbandingan tujuh panel server game',
+    scroll: 'Tabel bisa digeser ke samping.',
     aspect: 'Hal',
-    theirs: (name) => `Pilih ${name} kalau`,
-    ours: 'Pilih Gapura kalau',
-    aspects: ['Kematangan', 'Game berjalan di', 'Yang dibutuhkan', 'Docker untuk game', 'Tanpa root', 'Isolasi game', 'Lebih dari satu mesin', 'Game siap pakai', 'Plugin dan mod Minecraft', 'Cara masuk', 'Bahasa', 'Lisensi'],
-    gapura: ['alfa pertama', 'Linux, pilihan terbanyak di x86-64; Windows: Minecraft, Java dan Bedrock; macOS: Java saja', 'systemd; bubblewrap bila tanpa root', 'tidak dipakai', 'ya', 'sandbox systemd atau bubblewrap; jaringannya sama dengan mesin; di image Docker, game tidak terpisah satu sama lain', 'bisa; node yang menghubungi panel', '{games} game: pemain uji sudah masuk ke {joined}, {answered} lainnya baru menjawab; {voice} server suara; bisa mengimpor egg, dengan batasan', 'bawaan, dari Modrinth dan Hangar', 'kata sandi, dua langkah', 'Inggris, Indonesia', 'MIT'],
+    aspects: ['Kematangan', 'Game berjalan di', 'Yang dibutuhkan', 'Docker untuk game', 'Tanpa root', 'Isolasi game', 'Lebih dari satu mesin', 'Game siap pakai', 'Plugin dan mod Minecraft', 'Login', 'Bahasa', 'Lisensi', 'Cadangan', 'Ekstensi'],
+    gapura: ['alfa, sejak Desember 2026', 'Linux, pilihan terbanyak di x86-64; Windows: Minecraft, Java dan Bedrock; macOS: Java saja', 'systemd; bubblewrap bila tanpa root', 'tidak dipakai', 'ya', 'sandbox untuk tiap game di Linux, dengan systemd atau bubblewrap; jaringannya sama dengan mesin; di image Docker game tidak terpisah; belum ada di Windows dan macOS', 'bisa; node menghubungi panel, tanpa port terbuka', '{templates} templat untuk {games} game dan {voice} server suara; pemain uji sudah masuk ke {joined} game, {answered} lainnya merespons; bisa mengimpor egg, dengan batasan', 'bawaan, dari Modrinth dan Hangar', 'kata sandi, dua langkah', 'Inggris, Indonesia', 'MIT', 'di node atau di S3, teruji dengan MinIO', 'tidak ada'],
     others: {
       mcsmanager: {
-        theirs: ['komputermu memakai Windows, tempat Gapura masih baru', 'kamu mau yang sudah dipakai bertahun-tahun', 'kamu butuh mod dari CurseForge atau plugin dari SpigotMC', 'kamu mau menjalankan program atau image Docker lain di samping game'],
-        ours: ['kamu mau gamenya terkurung tanpa menyiapkan Docker', 'kamu tidak mau memasang atau menjalankan panel sebagai root', 'kamu butuh SFTP atau cadangan, yang tidak kami temukan di MCSManager'],
         cells: [
           '[rilis sejak 2017](https://github.com/MCSManager/MCSManager/releases), 10.22 stabil',
           '[Windows dan Linux; ada langkah untuk macOS](https://github.com/MCSManager/MCSManager/blob/v10.22.3/README.md#installation)',
@@ -237,11 +243,11 @@ export const id: Copy = {
           'kata sandi, [dua langkah](https://github.com/MCSManager/MCSManager/blob/v10.22.3/panel/src/app/service/passport_service.ts), [single sign-on](https://docs.mcsmanager.com/ops/sso.html)',
           '[12](https://github.com/MCSManager/MCSManager/tree/v10.22.3/languages)',
           '[Apache-2.0](https://github.com/MCSManager/MCSManager/blob/v10.22.3/LICENSE)',
+          'tidak ditemukan',
+          'tidak diperiksa',
         ],
       },
       crafty: {
-        theirs: ['komputermu memakai Windows atau macOS, tempat Gapura masih baru', 'kamu hanya butuh Minecraft, atau Hytale', 'kamu mau yang sudah dipakai bertahun-tahun', 'kamu memakai Unraid atau CasaOS, karena ada di toko aplikasinya', 'kamu mau masuk dengan passkey'],
-        ours: ['kamu mau bermain selain Minecraft dan Hytale', 'kamu mau tiap game terkurung sendiri', 'gamemu perlu berjalan di lebih dari satu mesin', 'kamu mau memasang plugin dari panel, yang tidak kami temukan di Crafty'],
         cells: [
           '[versi 4 sejak 2022](https://gitlab.com/crafty-controller/crafty-4/-/blob/v4.11.2/CHANGELOG.md), 4.11 stabil',
           '[Windows, macOS, Linux](https://docs.craftycontrol.com/pages/getting-started/compatibility/)',
@@ -255,11 +261,11 @@ export const id: Copy = {
           'kata sandi, [dua langkah](https://docs.craftycontrol.com/pages/user-guide/user-authentication/totp-configuration/), [passkey](https://docs.craftycontrol.com/pages/user-guide/user-authentication/passkey-configuration/)',
           '[lebih dari 20](https://gitlab.com/crafty-controller/crafty-4/-/tree/v4.11.2/app/translations), sebagian belum lengkap',
           '[GPL-3.0](https://gitlab.com/crafty-controller/crafty-4/-/blob/v4.11.2/LICENSE)',
+          '[di direktori pilihanmu, sesuai jadwal](https://docs.craftycontrol.com/pages/user-guide/backup-manager/)',
+          'tidak diperiksa',
         ],
       },
       pufferpanel: {
-        theirs: ['kamu mau yang sudah dipakai bertahun-tahun', 'kamu mau memilih untuk tiap server apakah dijalankan di Docker', 'gamemu ada di antara templat Steam-nya', 'kamu mau masuk dengan passkey'],
-        ours: ['kamu mau memasang plugin satuan dari Modrinth atau Hangar lewat panel', 'mesin cadanganmu ada di balik router rumah: di sini mesin itu yang menghubungi panel, di sana panel yang harus bisa mencapainya', 'kamu mau cadangan di penyimpanan S3', 'kamu tidak mau memasang panel sebagai root'],
         cells: [
           '[publik sejak 2013](https://github.com/PufferPanel/PufferPanel), [3.0 stabil sejak Januari 2026](https://github.com/PufferPanel/PufferPanel/releases/tag/v3.0.0)',
           '[Linux](https://docs.pufferpanel.com/en/latest/installing.html); [Windows tidak lagi](https://docs.pufferpanel.com/en/latest/release-notes/3.0.0.html)',
@@ -273,11 +279,11 @@ export const id: Copy = {
           'kata sandi, [dua langkah](https://github.com/PufferPanel/PufferPanel/blob/v3.0.9/web/auth/login.go), [passkey](https://github.com/PufferPanel/PufferPanel/blob/v3.0.9/models/webauthncredential.go)',
           '[lebih dari 30](https://github.com/PufferPanel/PufferPanel/tree/v3.0.9/client/frontend/src/lang), sebagian belum lengkap',
           '[Apache-2.0](https://github.com/PufferPanel/PufferPanel/blob/v3.0.9/LICENSE)',
+          '[di direktori pilihanmu](https://docs.pufferpanel.com/en/latest/release-notes/3.0.0.html)',
+          'tidak diperiksa',
         ],
       },
       pterodactyl: {
-        theirs: ['kamu melayani pelanggan yang membayar', 'kamu mau gamenya berada di kontainer dengan jaringan sendiri', 'kamu butuh ekstensi, lewat [SDK](https://docs.pterodactyl.io/v2/extensions/building) dan [marketplace](https://pterodactyl.io/marketplace)', 'kamu mau dibantu komunitas yang besar'],
-        ours: ['kamu tidak mau mengurus Docker, database, dan Redis hanya untuk beberapa server', 'kamu tidak mau menjalankan daemon sebagai root', 'mesin cadanganmu ada di balik router rumah'],
         cells: [
           '[publik sejak 2015](https://github.com/pterodactyl/panel), 2.0 stabil',
           '[Linux](https://docs.pterodactyl.io/v2/wings/installing)',
@@ -291,11 +297,11 @@ export const id: Copy = {
           'kata sandi, dua langkah',
           'Inggris',
           'MIT',
+          'juga di luar node, di [S3](https://docs.pterodactyl.io/v2/panel/additional-configuration)',
+          '[SDK](https://docs.pterodactyl.io/v2/extensions/building) dan [marketplace](https://pterodactyl.io/marketplace)',
         ],
       },
       pelican: {
-        theirs: ['kamu melayani pelanggan yang membayar', 'kamu mau gamenya berada di kontainer dengan jaringan sendiri', 'kamu butuh [plugin untuk panel](https://pelican.dev/docs/panel/advanced/plugins), passkey, atau OAuth', 'kamu mau dibantu komunitas yang besar'],
-        ours: ['kamu tidak mau mengurus Docker hanya untuk beberapa server', 'kamu tidak mau menjalankan daemon sebagai root', 'mesin cadanganmu ada di balik router rumah'],
         cells: [
           '[1.0 stabil](https://github.com/pelican/panel/releases/tag/v1.0.0), berbasis Pterodactyl',
           '[Linux](https://pelican.dev/docs/wings/install)',
@@ -309,11 +315,11 @@ export const id: Copy = {
           'juga passkey dan OAuth',
           '[lebih dari 30](https://github.com/pelican/panel/releases/tag/v1.0.0)',
           'AGPL-3.0 (panel), MIT (Wings)',
+          'juga di luar node, di [S3](https://github.com/pelican/panel/releases/tag/v1.0.0)',
+          '[plugins](https://pelican.dev/docs/panel/advanced/plugins)',
         ],
       },
       calagopus: {
-        theirs: ['kamu melayani banyak pengguna sekaligus; untuk itulah ia dibuat', 'kamu mau gamenya berada di kontainer dengan jaringan sendiri', 'kamu butuh [ekstensi](https://calagopus.com/docs/panel/extensions/), passkey, atau OAuth', 'kamu mau [cadangan dengan Restic, Kopia, dan lainnya](https://calagopus.com/docs/wings/advanced/backup-configurations)'],
-        ours: ['kamu tidak mau mengurus Docker, PostgreSQL, dan Valkey hanya untuk beberapa server', 'kamu tidak mau menjalankan daemon sebagai root', 'mesin cadanganmu ada di balik router rumah'],
         cells: [
           '[1.2 stabil, 1.0 pada Maret 2026](https://github.com/calagopus/panel/releases), ditulis dari nol dengan Rust',
           '[Linux](https://calagopus.com/docs/wings/overview)',
@@ -327,6 +333,8 @@ export const id: Copy = {
           'juga [passkey](https://calagopus.com/docs/panel/features/dashboard/security-keys) dan [OAuth atau OpenID Connect](https://calagopus.com/docs/panel/features/admin/oauth-providers)',
           '[20](https://calagopus.com/docs/about/features), sebagian belum lengkap',
           'MIT; Wings juga memuat [pustaka UnRAR](https://calagopus.com/docs/about/licenses), yang bukan perangkat lunak bebas',
+          'juga di luar node, di [S3, Restic, Kopia, dan Proxmox Backup Server](https://calagopus.com/docs/wings/advanced/backup-configurations)',
+          '[ada](https://calagopus.com/docs/panel/extensions/), dengan image Docker “heavy” yang lebih besar',
         ],
       },
     },
@@ -342,14 +350,11 @@ export const id: Copy = {
     docker: 'Docker, kecuali memang sudah kamu pakai',
     dockerShort: 'Docker',
     total: (value) => `${value} dengan Docker`,
-    behind: (items) => `Gapura tidak menang di semua baris: ${items}.`,
-    behindItem: (metric, name) => `${metric}, ${name}`,
-    ahead: 'Di semua baris ini Gapura yang paling rendah.',
-    limitsTitle: 'Yang tidak bisa disimpulkan dari sini',
+    limitsTitle: 'Cara membaca angkanya',
     limits: (pelican) => [
-      'Kecepatan, beban tinggi yang menjadi [fokus Calagopus](https://calagopus.com/docs/about/benchmarks), dan tambahan memori per game yang berjalan tidak kami ukur. Gamenya sendiri butuh memori yang sama di keempatnya.',
+      'Semua angka diambil saat menganggur. Kecepatan, beban tinggi, dan tambahan memori per game yang berjalan tidak diukur. Gamenya sendiri membutuhkan memori yang sama di keempatnya.',
       'Docker baru jadi tambahan kalau belum berjalan di mesinmu.',
-      'Di mesin yang hanya menjadi node, untungnya kecil: Wings milik Pterodactyl atau Pelican saja kira-kira seringan Gapura.',
+      'Di mesin yang hanya menjadi node, Wings milik Pterodactyl atau Pelican saja kira-kira seringan Gapura. Selisihnya berasal dari panel.',
       `Tanpa kontainer untuk panelnya, tiga panel lainnya jauh lebih hemat disk, dan memori Pelican ${pelican}. Memori Pterodactyl dan Calagopus hampir tidak berubah. Dicoba masing-masing sekali.`,
     ],
     missing: 'tidak diukur',
@@ -374,8 +379,8 @@ export const id: Copy = {
   },
 
   parts: {
-    title: (least, most) => `Cukup satu program yang berjalan. Panel untuk banyak server butuh ${least === most ? least : `${least} sampai ${most}`} bagian.`,
-    lead: 'Yang harus berjalan di satu mesin untuk panel dan gamenya. Untuk tiga panel lainnya, ini salah satu cara dengan Docker menurut dokumentasinya. PufferPanel, seperti Gapura, juga hanya satu program; [lebih lanjut di atas](#compare).',
+    title: (least, most) => `Satu program yang berjalan, bukan ${least === most ? least : `${least} sampai ${most}`} bagian`,
+    lead: 'Yang harus berjalan di satu mesin untuk panel dan gamenya. Untuk tiga panel lainnya, ini salah satu cara dengan Docker menurut dokumentasinya.',
     count: (n) => (n === 1 ? 'Satu bagian' : `${n} bagian`),
     stacks: [
       {
@@ -419,14 +424,14 @@ export const id: Copy = {
   },
 
   home: {
-    title: 'Satu komputer sudah cukup. Lebih dari satu juga bisa.',
-    text: 'Biasanya panel dan gamenya berjalan di komputer yang sama. Keduanya juga bisa dipisah: misalnya panelnya di server sewaan yang kecil, dan gamenya di komputer yang menganggur di rumah.',
+    title: 'Satu mesin sudah cukup. Berapa pun bisa bergabung.',
+    text: 'Panel dan game bisa berbagi satu mesin atau berjalan terpisah: misalnya panel di VPS, dan game di server rumah atau di pusat data.',
     commands: [
       ['`gapura serve`', 'panel, dan game di mesin yang sama'],
       ['`gapura serve --no-local-node`', 'hanya panel'],
       ['`gapura node`', 'hanya game, untuk panel di tempat lain. Mesin seperti ini disebut node'],
     ],
-    reach: 'Node yang menghubungi panel. Untuk itu rumahmu tidak perlu domain atau port terbuka, juga kalau kena CGNAT.',
+    reach: 'Node yang menghubungi panel. Untuk itu node tidak memerlukan domain atau port terbuka, juga di balik CGNAT.',
     limit: 'Pemain tetap harus bisa mencapai gamenya. Lewat “Undang teman”, kamu bisa meminta router membuka portnya, atau memakai [relay](repo:docs/relay.md) milikmu sendiri.',
     figure: 'Siapa yang membuka koneksi',
     ours: 'Gapura',
@@ -442,9 +447,23 @@ export const id: Copy = {
     router: 'router rumah',
   },
 
+  missing: {
+    title: 'Belum ada di Gapura',
+    list: [
+      'Ekstensi dan tema untuk panel',
+      'Login dengan passkey, OAuth, atau single sign-on',
+      'Mod dari CurseForge dan plugin dari SpigotMC',
+      'Bahasa selain Inggris dan Indonesia',
+      'Sandbox untuk game di Windows dan macOS',
+      'Jaringan tersendiri untuk tiap game',
+      'Audit kode oleh pihak luar',
+    ],
+    more: '[Rencana](repo:docs/roadmap.md) dan [yang sudah diuji](repo:docs/status.md) (bahasa Inggris)',
+  },
+
   moving: {
-    title: 'Bawa pengguna, server, dan berkas dari Pterodactyl atau Pelican',
-    text: 'Gapura membaca panel lama yang masih menyala dan menyusun rencana dulu sebelum menyalin apa pun. Panel lama hanya dibaca, kecuali satu arsip sementara untuk tiap server, jadi kamu bisa mencoba dengan satu dulu.',
+    title: 'Pindah dari Pterodactyl atau Pelican',
+    text: 'Bawa pengguna, server, egg, dan berkas. Gapura membaca panel lama yang masih berjalan dan menampilkan rencana sebelum menyalin apa pun. Panel lama hanya dibaca, kecuali satu arsip sementara untuk tiap server, jadi kamu bisa mencoba dengan satu dulu.',
     comes: 'Ikut pindah',
     comesList: ['Pengguna', 'Server beserta berkasnya', 'Egg, sebagian besar; yang tidak bisa dikonversi disebutkan'],
     stays: 'Tidak ikut',

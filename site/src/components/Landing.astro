@@ -1,16 +1,16 @@
 ---
 import type { Lang } from '../i18n'
 import Base from '../layouts/Base.astro'
+import Built from './Built.astro'
 import Closing from './Closing.astro'
 import Footer from './Footer.astro'
-import Friends from './Friends.astro'
 import Games from './Games.astro'
 import Header from './Header.astro'
 import Hero from './Hero.astro'
-import Honest from './Honest.astro'
-import Light from './Light.astro'
-import Steps from './Steps.astro'
+import Move from './Move.astro'
+import Status from './Status.astro'
 import Tools from './Tools.astro'
+import Why from './Why.astro'
 const { lang } = Astro.props as { lang: Lang }
 ---
 
@@ -18,13 +18,13 @@ const { lang } = Astro.props as { lang: Lang }
   <Header lang={lang} />
   <main id="content">
     <Hero lang={lang} />
-    <Steps lang={lang} />
+    <Why lang={lang} />
+    <Built lang={lang} />
+    <Move lang={lang} />
     <Tools lang={lang} />
-    <Friends lang={lang} />
     <Games lang={lang} />
-    <Light lang={lang} />
-    <Honest lang={lang} />
     <Closing lang={lang} />
+    <Status lang={lang} />
   </main>
   <Footer lang={lang} />
 </Base>

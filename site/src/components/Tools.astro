@@ -2,21 +2,17 @@
 /** The tools of a server page, each as a small piece of the panel that does something. The console answers; see lib/console.ts. */
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
-import { template } from '../data/templates'
-import Batik from './Batik.svelte'
-import Gate from './Gate.svelte'
 import Icon from './Icon.astro'
 import Pause from './Pause.astro'
-import State from './State.astro'
 const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang).tools
 const { ui } = copy(lang)
-const paper = template('minecraft-paper')
-const survival = [{ id: 'survival', color: paper.color }]
 // Enough to fill the console from the start.
-const said = Array.from({ length: 13 }, (_, i) => t.log[i % t.log.length]!)
+const said = ['Preparing spawn area: 84%', 'Done (8.412s)! For help, type "help"', '[LuckPerms] Successfully enabled.', 'Automatic saving is now enabled', ...Array.from({ length: 13 }, (_, i) => t.log[i % t.log.length]!)]
+const clock = (i: number) => `20:${String(40 + Math.floor((i * 29) / 60)).padStart(2, '0')}:${String((i * 29) % 60).padStart(2, '0')}`
 const at = (time: string) => { const [h, m] = time.split(':').map(Number); return (h! + m! / 60) / 24 }
-const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
+/** Whoever is further up may do more. */
+const people: [string, number][] = [['Anouk', 4], ['Ujang', 3], ['cendol', 2], ['Bayu_', 1]]
 ---
 
 <section class="block" id="tools">
@@ -30,7 +26,7 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
         <header><h3>{t.console[0]}</h3><p class="needs-js" set:html={rich(t.console[1]!, lang)} /></header>
         <div class="screen">
           <div class="log" data-log role="log" aria-label={t.console[0]} aria-live="off" tabindex="0">
-            {said.map((line, i) => <p><time>[20:4{Math.floor(i / 2) + 2}:{String(12 + i * 4).padStart(2, '0')} INFO]:</time> {line.replace(/ \[.*/, '')}{line.includes(' [') && <span class="good"> {line.slice(line.indexOf('['))}</span>}</p>)}
+            {said.map((line, i) => <p><time>[{clock(i)} INFO]:</time> {line.replace(/ \[.*/, '')}{line.includes(' [') && <span class="good"> {line.slice(line.indexOf('['))}</span>}</p>)}
           </div>
           <form class="needs-js" data-command>
             <span aria-hidden="true">›</span>
@@ -51,26 +47,14 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
         </div>
       </article>
 
-      <article class="card page" data-scene>
-        <div class="walls"><Gate part="walls" /></div>
-        <div class="cloth" aria-hidden="true"><Batik items={survival} kind="band" /></div>
-        <div class="public" aria-hidden="true">
-          <Batik items={survival} size={72} />
-          <b>Survival</b>
-          <State is="running">{ui.online}</State>
-          <p class="num swap"><span class="three">{ui.players(3, 20)}</span><span class="four">{ui.players(4, 20)}</span></p>
-          <ul>{names.map((n) => <li>{n}</li>)}</ul>
-          <p class="address">play.gapura.example</p>
-        </div>
-        <header><h3>{t.page[0]}</h3><p>{t.page[1]}</p></header>
-      </article>
-
-      <article class="card plugins" data-scene>
-        <header><h3>{t.plugins[0]}</h3><p>{t.plugins[1]}</p></header>
-        <ul aria-hidden="true">
-          <li><i style="--c: #5a9bd4">L</i><b>LuckPerms<small class="swap num"><span class="old">5.5.17</span><span class="new">5.5.21</span></small></b><span class="swap"><span class="chip"><Icon name="up" size={14} />{ui.update} 5.5.21</span><Icon name="check" size={20} class="ok" /></span></li>
-          <li><i style="--c: #c98b3a">W</i><b>WorldEdit<small class="num">7.3.17</small></b></li>
-        </ul>
+      <article class="card team">
+        <header><h3>{t.team[0]}</h3><p>{t.team[1]}</p></header>
+        <table aria-hidden="true">
+          <thead><tr><th />{t.rights.map((r) => <th><span>{r}</span></th>)}</tr></thead>
+          <tbody>
+            {people.map(([name, may]) => <tr><th>{name}</th>{t.rights.map((_, i) => <td>{i < may ? <Icon name="check" size={18} /> : <i />}</td>)}</tr>)}
+          </tbody>
+        </table>
       </article>
 
       <article class="card backups" data-scene>
@@ -289,77 +273,40 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     font-weight: 600;
   }
 
-  .page {
-    justify-content: end;
-    min-height: 424px;
+  .team table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .team :is(th, td) {
+    height: 42px;
+    padding: 0;
+    border-bottom: 1px solid var(--line);
+    font-weight: 400;
     text-align: center;
+    vertical-align: middle;
   }
-  .page .walls {
-    position: absolute;
-    inset: 0;
-    --opening: 92px;
-    --opening-phone: 92px;
-  }
-  .page .walls :global(svg) {
-    top: auto;
-    bottom: 0;
-    height: 96%;
-  }
-  .page .walls :global(path) {
-    stroke: var(--cut);
-  }
-  .page .cloth {
-    position: absolute;
-    top: 0;
-    left: calc(50% - 92px);
-    width: 184px;
-    height: 104px;
-    clip-path: polygon(0 0, 100% 0, 100% 58%, 87% 58%, 87% 79%, 74% 79%, 74% 100%, 26% 100%, 26% 79%, 13% 79%, 13% 58%, 0 58%);
-  }
-  .public {
-    position: absolute;
-    top: 60px;
-    left: 50%;
-    display: grid;
-    justify-items: center;
-    gap: 7px;
-    width: 172px;
-    translate: -50%;
-  }
-  .public b {
-    font-size: 1.375rem;
-    font-weight: 650;
-    letter-spacing: -0.02em;
-  }
-  .public ul {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 5px;
-    margin-top: 4px;
-  }
-  .public li {
-    padding: 2px 8px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-small);
-    background: var(--surface);
+  .team thead th {
+    height: 30px;
     font-size: 0.75rem;
-  }
-  .address {
-    margin-top: 6px;
-    font: 500 0.75rem/1.5 var(--mono);
     color: var(--ink-2);
   }
-  .page header {
-    position: relative;
-    margin: auto -22px -22px;
-    padding: 18px 22px 22px;
-    border-top: 1px solid var(--cut);
-    background: var(--stone);
+  .team th:first-child {
+    width: 24%;
+    font-weight: 600;
     text-align: left;
   }
+  .team td :global(svg) {
+    display: inline-block;
+    color: var(--ok);
+  }
+  .team td i {
+    display: inline-block;
+    width: 10px;
+    height: 2px;
+    background: var(--edge);
+  }
 
-  .plugins li,
   .backups li {
     position: relative;
     display: flex;
@@ -368,44 +315,10 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     height: 54px;
     border-top: 1px solid var(--line);
   }
-  .plugins li b,
   .backups li b {
     flex: 1;
     font-weight: 600;
     line-height: 1.35;
-  }
-  .plugins li small {
-    display: grid;
-  }
-  .plugins li > i {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: oklch(from var(--c) 0.5 c h);
-    font-style: normal;
-    font-weight: 700;
-    color: #fff;
-  }
-  .plugins li > .swap {
-    align-items: center;
-    justify-items: end;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding-inline: 10px;
-    border: 1px solid var(--edge);
-    border-radius: var(--r-small);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .plugins :global(.ok) {
-    color: var(--ok);
   }
   .backups li {
     background: var(--stone);
@@ -545,8 +458,8 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     .update {
       grid-column: 1 / -1;
     }
-    .page {
-      grid-row: span 3;
+    .backups {
+      grid-column: 1 / -1;
     }
   }
   @media (min-width: 1040px) {
@@ -559,20 +472,17 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     .files {
       grid-area: 1 / 9 / 2 / 13;
     }
-    .page {
-      grid-area: 2 / 9 / 4 / 13;
-    }
-    .plugins {
-      grid-area: 3 / 1 / 4 / 5;
+    .team {
+      grid-area: 2 / 9 / 3 / 13;
     }
     .backups {
-      grid-area: 3 / 5 / 4 / 9;
+      grid-area: 3 / 1 / 4 / 5;
     }
     .schedules {
-      grid-area: 4 / 1 / 5 / 8;
+      grid-area: 3 / 5 / 4 / 9;
     }
     .update {
-      grid-area: 4 / 8 / 5 / 13;
+      grid-area: 3 / 9 / 4 / 13;
     }
     .log {
       height: 100%;
@@ -581,6 +491,10 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     }
   }
   @media (max-width: 639px) {
+    .team thead th {
+      font-size: 0.6875rem;
+      letter-spacing: -0.01em;
+    }
     .log {
       height: 260px;
       padding-inline: 14px;
@@ -616,12 +530,6 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     :global(html.js) .files .a {
       animation-name: not-3-6;
     }
-    :global(html.js) .plugins .swap > :global(*) {
-      animation: from-3 10s infinite;
-    }
-    :global(html.js) .plugins .swap > :global(:first-child) {
-      animation-name: until-3;
-    }
     :global(html.js) .backups .fresh {
       animation: drop 11s var(--ease) infinite;
     }
@@ -630,13 +538,6 @@ const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
     }
     :global(html.js) .backups .load i {
       animation: load 11s linear infinite;
-    }
-    :global(html.js) .page .four,
-    :global(html.js) .page li:last-child {
-      animation: from-3 8s infinite;
-    }
-    :global(html.js) .page .three {
-      animation: until-3 8s infinite;
     }
     :global(html.js) .hand {
       animation: day 14s linear infinite;

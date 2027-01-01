@@ -5,7 +5,7 @@
  * Drawn here once; lib/cloth.ts redraws it with the same code as the panel.
  */
 import { emblemSpec } from '$lib/emblem'
-import { counts, template, templates, type Template } from '../data/templates'
+import { template, templates, type Template } from '../data/templates'
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
 import Batik from './Batik.svelte'
@@ -28,7 +28,7 @@ const detail = (x: Template) => (x.category === 'voice' ? t.voice : x.id !== 'ge
 <section class="block" id="games">
   <div class="wrap">
     <div class="head">
-      <h2>{t.title(counts.games)}</h2>
+      <h2>{t.title(templates.length)}</h2>
       <p class="lead">{t.lead}</p>
     </div>
     <div class="all" data-emblem data-motifs={JSON.stringify(t.motifs)}>

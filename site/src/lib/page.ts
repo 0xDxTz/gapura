@@ -2,7 +2,7 @@ import { chosen } from './common'
 import './cloth'
 import './console'
 
-/** The front page: what moves and when, the steps, and the demo in place. */
+/** The front page: what moves and when, and the demo in place. */
 
 const root = document.documentElement
 const lang = root.lang
@@ -33,7 +33,7 @@ for (const button of pauses) {
 }
 
 // --- Install --------------------------------------------------------------
-// Both boxes show the same system, and so does the terminal of the first step.
+// Both boxes show the same system.
 const systems = document.querySelectorAll<HTMLInputElement>('[data-install] input')
 for (const input of systems) {
   input.addEventListener('change', () => {
@@ -45,21 +45,6 @@ for (const input of systems) {
 // On a phone: hand the page over to a computer. Whoever closes the sheet wanted nothing.
 for (const button of document.querySelectorAll('[data-share]')) {
   button.addEventListener('click', () => void navigator.share({ title: document.title, url: `${location.origin}${location.pathname}#install` }).catch(() => {}))
-}
-
-// --- Steps ----------------------------------------------------------------
-const steps = document.querySelector<HTMLElement>('[data-steps]')!
-const step = [...steps.querySelectorAll<HTMLInputElement>('input')]
-if (!calm.matches) {
-  steps.dataset.auto = ''
-  steps.addEventListener('animationend', (event) => {
-    if (!(event.target as HTMLElement).matches('[data-line]')) return
-    const next = step[step.findIndex((x) => x.checked) + 1]
-    if (next) next.checked = true
-    else delete steps.dataset.auto
-  })
-  // Whoever chooses a step stays there.
-  steps.addEventListener('change', () => delete steps.dataset.auto)
 }
 
 // --- Sleep ----------------------------------------------------------------

@@ -16,9 +16,9 @@ cd site && npm run preview
 |---|---|
 | `src/i18n/en.ts`, `id.ts` | every word. Both files have the same keys, or `npm run check` fails |
 | `src/components/` | one file for each section, in the order of `Landing.astro` and `ComparePage.astro` |
-| `src/lib/` | the only JavaScript: `common.ts` on every page (theme, copy buttons), `page.ts` on the first (motion, steps, the demo inside the page), `console.ts` (the console that answers), `cloth.ts` (the emblem one can type) |
-| `src/data/platforms.ts` | where Gapura runs, for the descriptions that search engines show. After a change here, look over `install`, `honest` and `compare` in the copy |
-| `src/data/compare.ts` | who is in the comparison. The words are in `compare` of the copy, one cell for each aspect; the page shows one panel beside Gapura at a time |
+| `src/lib/` | the only JavaScript: `common.ts` on every page (theme, copy buttons), `page.ts` on the first (motion, the demo inside the page), `console.ts` (the console that answers), `cloth.ts` (the emblem one can type) |
+| `src/data/platforms.ts` | where Gapura runs, for the data that search engines read. After a change here, look over `install`, `why` and `compare` in the copy |
+| `src/data/compare.ts` | who is in the comparison, and the order of its rows. The words are in `compare` of the copy, one cell for each aspect |
 | `src/data/benchmark.json` | measured numbers; the text around the charts is computed from them |
 | `src/data/shots.json`, `public/shots/` | screenshots `<name>-<dark or light>-<en or id>.avif` and `.webp` |
 | `scripts/` | cuts the fonts, draws the social image, adds the demo, allows only our own scripts, checks links and size |
@@ -27,7 +27,10 @@ Colours, the gate and the emblems are not copied: they are imported from `web/sr
 How far each game was tested comes from there too, from the field `evidence`; [docs/status.md](../docs/status.md#games) explains the levels.
 [docs/design.md](../docs/design.md) applies here too, only with more room.
 
-**Short.** The first page has at most eight sections, 750 words with those in its pictures, and 9,000 px at a width of 1440. Each section makes one
+**What it says.** Gapura is a complete game server panel, for a VPS, a home server or a PC alike. First what is different, each with its proof, then the daily work. Other panels are described with facts and
+sources, never as advice to take one or the other; what Gapura lacks stands in one list, *Not in Gapura yet*.
+
+**Short.** The first page has at most eight sections, 1,050 words with those in its pictures, and 9,000 px at a width of 1440. Each section makes one
 point and shows it. What needs more words goes to `/compare/` or into `docs/`. There is one width (`.wrap`) and one grid; only the gate at the
 beginning and the one at the end reach the edges of the window.
 
@@ -41,7 +44,7 @@ scrolling with a view timeline in CSS; a browser without it shows the picture be
 **Rules.** Every claim needs a source in `README.md` or `docs/`, with the same limits. Numbers about resources come only from
 `benchmark.json`; the one exception stands in `benchmark.ts` with its source. Facts about other projects carry a link and the date they were checked, first in `docs/comparison.md`, then here.
 
-**New numbers.** Run the benchmark (`docs/benchmarks.md`) and replace `benchmark.json`. If Gapura does not win a row, the page says so by itself.
+**New numbers.** Run the benchmark (`docs/benchmarks.md`) and replace `benchmark.json`.
 
 **New screenshots.** `node scripts/shots.mjs [names]` takes them from the demo, with Chrome, and those of the README too. Sizes and alternative texts are in the script.
 

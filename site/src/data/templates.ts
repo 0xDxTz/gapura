@@ -18,6 +18,7 @@ const distinct = (list: Template[]) => new Set(list.map((t) => t.game.split(':')
 /** Minecraft and Terraria have several templates; the one that got furthest counts for the game. */
 const reached = (level: Evidence) => distinct(templates.filter((t) => isGame(t) && t.evidence && LEVELS.indexOf(t.evidence) >= LEVELS.indexOf(level)))
 export const counts = {
+  templates: templates.length,
   games: distinct(templates.filter(isGame)),
   joined: reached('joined'),
   answered: reached('answers') - reached('joined'),

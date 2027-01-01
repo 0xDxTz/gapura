@@ -3,7 +3,7 @@
  * What data/benchmark.json says, memory first. Every sentence with a number in
  * it is computed, so it stays true when the numbers change.
  */
-import { PELICAN_NATIVE_MEMORY, behind, benchmark, cell, contenders, metric, metrics, runner, show, type Contender, type Metric } from '../data/benchmark'
+import { PELICAN_NATIVE_MEMORY, benchmark, cell, contenders, metric, metrics, runner, show, type Contender, type Metric } from '../data/benchmark'
 import { PUBLIC } from '../data/site'
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
@@ -23,8 +23,6 @@ const most = Math.max(...contenders.map((c) => of(memory, c) + of(docker, c)))
 const mostDisk = Math.max(...contenders.map((c) => of(disk, c)))
 const share = (value: number, max: number) => (max ? value / max : 0).toFixed(4)
 const lowest = (m: Metric) => Math.min(...contenders.map((c) => c.metrics[m.id]?.median ?? Infinity))
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
-const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.better.name} ${cell(lang, b.metric, b.better)}`)).join('; ')
 ---
 
 <section id="measured">
@@ -74,7 +72,6 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
             ))}
           </tbody>
         </table>
-        <p>{behind.length ? t.behind(lost) : t.ahead}</p>
       </div>
     </div>
 
@@ -269,12 +266,6 @@ const lost = behind.map((b) => t.behindItem(lower(b.metric.label[lang]), `${b.be
     color: var(--ink);
     font-weight: 700;
   }
-  .small p {
-    margin-top: 16px;
-    font-size: var(--small);
-    font-weight: 600;
-  }
-
   .limits {
     margin: clamp(56px, 6vw, 88px) 0 16px;
   }

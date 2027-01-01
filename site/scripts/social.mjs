@@ -53,7 +53,8 @@ for (const lang of ['en', 'id']) {
     <path fill="${ink.ground}" d="${cloth}"/><path fill="url(#b)" d="${cloth}"/>
     <g transform="translate(${r} 14) scale(${scale})">${half}</g>
     <g transform="translate(${l} 14) scale(${-scale} ${scale})">${half}</g>
-    ${lines.map((text, i) => line(text, { y: 246 + i * 68, size: 66, weight: 700, tracking: -0.04, fill: '#eaf0ea' })).join('')}
+    ${lines.slice(0, 2).map((text, i) => line(text, { y: 282 + i * 90, size: 86, weight: 700, tracking: -0.042, fill: '#eaf0ea' })).join('')}
+    ${line(lines[2], { y: 436, size: 33, weight: 500, tracking: -0.015, fill: '#a9b8ae' })}
     <g transform="translate(503 514) scale(1.55)" fill="#dcb25a">${logo}</g>
     <g transform="translate(40 0)">${line('Gapura', { y: 553, size: 40, weight: 700, tracking: -0.025, fill: '#eaf0ea' })}</g>
   </svg>`

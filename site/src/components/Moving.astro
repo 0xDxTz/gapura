@@ -1,15 +1,19 @@
 ---
 import { copy, type Lang } from '../i18n'
 import { rich } from '../i18n/rich'
+import { repo } from '../data/site'
+import Icon from './Icon.astro'
 const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang).moving
 ---
 
 <section class="block" id="moving">
-  <div class="wrap grid">
+  <div class="wrap">
+    <div class="card grid">
     <div>
       <h2>{t.title}</h2>
       <p>{t.text}</p>
+      <a class="button gold" href={repo('docs/install.md#coming-from-pterodactyl-or-pelican')}>{copy(lang).move.link} <Icon name="right" size={18} /></a>
     </div>
     <div>
       <div class="lists">
@@ -24,13 +28,19 @@ const t = copy(lang).moving
       </div>
       <p class="limit" set:html={rich(t.limit, lang)} />
     </div>
+    </div>
   </div>
 </section>
 
 <style>
   .grid {
     display: grid;
-    gap: 40px clamp(40px, 6vw, 96px);
+    gap: 40px clamp(40px, 6vw, 80px);
+    padding: clamp(24px, 4vw, 56px);
+  }
+  .button {
+    gap: 10px;
+    margin-top: 28px;
   }
   p {
     max-width: 54ch;

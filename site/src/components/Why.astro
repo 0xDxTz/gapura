@@ -1,0 +1,387 @@
+---
+/**
+ * What is different underneath, one statement and one picture each: memory as
+ * towers of stone on one scale from data/benchmark.json, a room for each game,
+ * nodes that call the panel, and the systems it runs on.
+ */
+import { benchmark, cell, contenders, metric } from '../data/benchmark'
+import { PUBLIC } from '../data/site'
+import { template } from '../data/templates'
+import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
+import Batik from './Batik.svelte'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).why
+if (PUBLIC && benchmark.sample) throw new Error('SITE_PUBLIC=1, but src/data/benchmark.json is still a sample')
+
+const memory = metric('memory_idle')
+const of = (c: (typeof contenders)[number]) => c.metrics[memory.id]?.median ?? 0
+const most = Math.max(...contenders.map(of))
+const own = contenders[0]!
+const pterodactyl = contenders.find((c) => c.id === 'pterodactyl')!
+const rooms = ['minecraft-paper', 'valheim', 'terraria'].map(template)
+---
+
+<section class="block" id="why">
+  <div class="wrap">
+    <div class="head">
+      <h2>{t.title}</h2>
+      <p class="lead">{t.lead}</p>
+    </div>
+
+    <div class="memory">
+      <div class="say">
+        <h3 class="huge">{t.memory.title(cell(lang, memory, own), cell(lang, memory, pterodactyl)).map((x) => <><span>{x}</span>{' '}</>)}</h3>
+        <p>{t.memory.text}</p>
+        <p class="fine">{t.memory.figure(own.version)} <Fragment set:html={rich(t.memory.method, lang)} /></p>
+      </div>
+      <ul class="towers" data-scene>
+        {contenders.map((c, i) => (
+          <li class:list={[{ own: i === 0 }]} style={`--n: ${(of(c) / most).toFixed(4)}; --course: ${((5e9 / of(c)) || 0).toFixed(2)}%; --i: ${i}`}>
+            <div class="column"><strong class="num">{cell(lang, memory, c)}</strong><i aria-hidden="true" /></div>
+            <b>{c.name}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="pair">
+      <article class="card">
+        <h3>{t.sandbox.title}</h3>
+        <p set:html={rich(t.sandbox.text, lang)} />
+        <div class="house" aria-hidden="true">
+          <ul>
+            {rooms.map((g) => <li><Batik items={[{ id: g.id, color: g.color }]} size={52} /><b>{g.name}</b><small>{t.sandbox.own}</small></li>)}
+          </ul>
+          <p><code>gapura</code> {t.sandbox.base}</p>
+        </div>
+        <p class="fine" set:html={rich(t.sandbox.note, lang)} />
+      </article>
+
+      <article class="card">
+        <h3>{t.nodes.title}</h3>
+        <p>{t.nodes.text}</p>
+        <svg viewBox="0 0 360 232" role="img" aria-label={t.nodes.alt}>
+          <defs>
+            <marker id="calls" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="tip" d="M0 0 10 5 0 10z" /></marker>
+          </defs>
+          <path class="router" d="M118 150H358V230H118z" />
+          <text class="small" x="349" y="223" text-anchor="end">{t.nodes.router}</text>
+          <g class="wire"><path d="M55 166 148 60" marker-end="url(#calls)" /><path d="M180 166V60" marker-end="url(#calls)" /><path d="M299 166 212 60" marker-end="url(#calls)" /></g>
+          <g class="box main"><rect x="106" y="8" width="148" height="48" rx="6" /><text x="180" y="38">{t.nodes.panel}</text></g>
+          {t.nodes.list.map((name, i) => <g class="box"><rect x={3 + i * 122} y="168" width="106" height="40" rx="6" /><text x={56 + i * 122} y="193">{name}</text></g>)}
+        </svg>
+        <p class="fine" set:html={rich(t.nodes.note, lang)} />
+      </article>
+    </div>
+
+    <div class="card systems">
+      <div>
+        <h3>{t.systems.title}</h3>
+        <p>{t.systems.text}</p>
+      </div>
+      <table>
+        <thead><tr>{t.systems.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+        <tbody>
+          {t.systems.rows.map(([system, games, safe], i) => (
+            <tr>
+              <th scope="row">{system}</th>
+              <td>{games}</td>
+              <td class:list={[{ yes: i === 0 }]}>{safe}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+  .memory {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px clamp(32px, 5vw, 72px);
+    align-items: end;
+    margin-bottom: clamp(40px, 4.5vw, 64px);
+  }
+  .say {
+    display: grid;
+    gap: 20px;
+  }
+  .say p,
+  .card p {
+    max-width: 50ch;
+    color: var(--ink-2);
+  }
+  .huge {
+    font-size: clamp(2.5rem, 1.5rem + 4.2vw, 5rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+  .huge span {
+    display: block;
+  }
+  .huge span + span {
+    margin-top: 0.3em;
+    font-size: 0.5em;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    color: var(--ink-2);
+  }
+  .say .fine,
+  .card .fine {
+    font-size: var(--small);
+    color: var(--ink-3);
+  }
+
+  .towers {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(8px, 1.4vw, 20px);
+  }
+  .column {
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    height: clamp(280px, 34vw, 430px);
+    border-bottom: 2px solid var(--ink-3);
+  }
+  /* A course every 50 MB: the towers are laid stone by stone, and can be counted. */
+  .column i {
+    display: block;
+    height: calc(var(--n) * 86%);
+    border: 1px solid var(--edge);
+    border-bottom: 0;
+    background: linear-gradient(var(--edge) 1px, transparent 0) 0 100% / 100% var(--course) var(--press);
+    transform-origin: 0 100%;
+    forced-color-adjust: none;
+  }
+  .own .column i {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+  .column strong {
+    margin-bottom: 8px;
+    font-size: clamp(1rem, 0.8rem + 0.9vw, 1.5rem);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+  }
+  .towers li > b {
+    display: block;
+    margin-top: 10px;
+    font-size: clamp(0.8125rem, 0.72rem + 0.35vw, 1rem);
+    font-weight: 600;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap);
+  }
+  .card {
+    padding: clamp(22px, 2.6vw, 36px);
+  }
+  .card h3 {
+    max-width: 22ch;
+    font-size: clamp(1.5rem, 1.1rem + 1.3vw, 2.125rem);
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+  }
+  article {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+  }
+  article .fine {
+    align-self: end;
+  }
+
+  /* A room for each game, all on one program. */
+  .house {
+    margin-block: 14px 6px;
+  }
+  .house ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .house li {
+    display: grid;
+    justify-items: center;
+    align-content: end;
+    min-height: 168px;
+    padding: 16px 8px 14px;
+    border: 2px solid var(--edge);
+    border-bottom: 0;
+    background: var(--surface);
+    box-shadow: inset 0 8px 0 var(--carved);
+    font-size: 1rem;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .house li b {
+    margin-top: 12px;
+    font-weight: 600;
+  }
+  .house small {
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+  }
+  .house p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    max-width: none;
+    padding: 14px 18px;
+    background: var(--ink);
+    font-size: var(--small);
+    color: var(--bg);
+  }
+  .house code {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  svg {
+    width: 100%;
+    max-width: 460px;
+    height: auto;
+    margin: 14px auto 6px;
+  }
+  .box rect {
+    fill: var(--surface);
+    stroke: var(--edge);
+    stroke-width: 1.5;
+  }
+  .box text {
+    text-anchor: middle;
+    font: 600 14px var(--sans);
+    fill: var(--ink);
+  }
+  .main rect {
+    fill: var(--ink);
+    stroke: none;
+  }
+  .main text {
+    font-size: 17px;
+    fill: var(--bg);
+  }
+  .small {
+    font: 500 12px var(--sans);
+    fill: var(--ink-3);
+  }
+  .wire path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+  .tip {
+    fill: var(--ink);
+  }
+  .router {
+    fill: var(--carved);
+    stroke: var(--edge);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 5;
+  }
+
+  .systems {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px clamp(32px, 5vw, 72px);
+    align-items: center;
+    margin-top: var(--gap);
+  }
+  .systems p {
+    margin-top: 14px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  th,
+  td {
+    padding: 16px 16px 16px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: baseline;
+  }
+  thead th {
+    padding-top: 0;
+    font-size: var(--small);
+    font-weight: 500;
+    color: var(--ink-2);
+    vertical-align: bottom;
+  }
+  tbody th {
+    font-size: var(--h3);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.018em;
+  }
+  .yes {
+    color: var(--ok);
+    font-weight: 600;
+  }
+
+  @media (max-width: 480px) {
+    table {
+      font-size: 0.9375rem;
+    }
+    th,
+    td {
+      padding-right: 10px;
+    }
+    tbody th {
+      font-size: 1.0625rem;
+    }
+    .house li {
+      min-height: 150px;
+    }
+  }
+  @media (min-width: 860px) {
+    .pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* Titles, texts and pictures of the two stand on the same lines. */
+    article {
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+    }
+    .pair {
+      row-gap: 0;
+    }
+    article > :is(.house, svg) {
+      align-self: center;
+      width: 100%;
+    }
+  }
+  @media (min-width: 1000px) {
+    .memory {
+      grid-template-columns: 5fr 7fr;
+    }
+    .systems {
+      grid-template-columns: 4fr 7fr;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .column i {
+      transition: transform 900ms calc(var(--i) * 110ms) var(--ease);
+    }
+    .column strong {
+      transition: opacity 400ms calc(500ms + var(--i) * 110ms);
+    }
+    :global(html.js) .towers:not([data-seen]) .column i {
+      transform: scaleY(0);
+    }
+    :global(html.js) .towers:not([data-seen]) .column strong {
+      opacity: 0;
+    }
+  }
+</style>

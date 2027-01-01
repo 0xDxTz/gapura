@@ -1,0 +1,506 @@
+---
+/** What the panel brings along, each as a small piece of it: sleeping servers one can switch, plugins, an invitation, the public page. */
+import { invitation } from '$lib/server/invitation'
+import { decimal } from '$lib/format'
+import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
+import { template } from '../data/templates'
+import Batik from './Batik.svelte'
+import Gate from './Gate.svelte'
+import Icon from './Icon.astro'
+import Pause from './Pause.astro'
+import State from './State.astro'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).built
+const { ui } = copy(lang)
+const paper = template('minecraft-paper')
+const survival = [{ id: 'survival', color: paper.color }]
+const names = ['Ujang', 'Anouk', 'cendol', 'Bayu_']
+// The panel's own words; the address is one that RFC 5737 keeps for examples.
+const message = invitation(lang, t.server, { address: '203.0.113.7:25565', game: paper.game, version: '' }).split(/\n+/)
+const servers = [
+  { name: t.servers[0]!, seed: 'survival', color: paper.color, players: 11, awake: 5.3 },
+  { name: t.servers[1]!, seed: 'creative', color: template('minecraft-purpur').color, players: 0, awake: 2.2 },
+  { name: t.servers[2]!, seed: 'weekend', color: template('minecraft-fabric').color, players: 0, awake: 3.1 },
+]
+const gb = (n: number) => `${decimal(lang, Math.round(n * 10) / 10)}\u00a0GB`
+const sum = (list: typeof servers) => list.reduce((n, s) => n + s.awake, 0)
+const [total, busy] = [sum(servers), sum(servers.filter((s) => s.players))]
+---
+
+<section class="block" id="built-in">
+  <div class="wrap">
+    <div class="head">
+      <div><h2>{t.title}</h2><p class="lead">{t.lead}</p></div>
+      <Pause lang={lang} />
+    </div>
+    <div class="grid">
+      <article class="card sleep" data-sleep data-scene>
+        <header><h3>{t.sleep[0]}</h3><p>{t.sleep[1]}</p></header>
+        <label>
+          <b>{t.toggle}</b>
+          <input type="checkbox" role="switch" checked />
+          <i aria-hidden="true" />
+        </label>
+        <ul>
+          {servers.map((s) => (
+            <li class:list={[{ idle: !s.players }]}>
+              <Batik items={[{ id: s.seed, color: s.color }]} size={40} />
+              <p><b>{s.name}</b><small>{s.players ? t.playing(s.players) : t.empty}</small></p>
+              {s.players ? <State is="running">{ui.running}</State> : <span class="swap"><State is="running" class="on">{ui.running}</State><State is="sleeping" class="off">{ui.sleeping}</State></span>}
+              <span class="bar" aria-hidden="true"><i style={`--n: ${s.awake / 6}`} /></span>
+            </li>
+          ))}
+        </ul>
+        <p class="total">{t.total}<span class="swap"><b class="on num">{gb(total)}</b><b class="off num">{gb(busy)}</b></span></p>
+        <p class="fine">{t.example}</p>
+      </article>
+
+      <article class="card plugins" data-scene>
+        <header><h3>{t.plugins[0]}</h3><p>{t.plugins[1]}</p></header>
+        <ul aria-hidden="true">
+          <li><i style="--c: #5a9bd4">L</i><b>LuckPerms<small class="swap num"><span class="old">5.5.17</span><span class="new">5.5.21</span></small></b><span class="swap"><span class="chip"><Icon name="up" size={14} />{ui.update} 5.5.21</span><Icon name="check" size={20} class="ok" /></span></li>
+          <li><i style="--c: #c98b3a">W</i><b>WorldEdit<small class="num">7.3.17</small></b></li>
+        </ul>
+      </article>
+
+      <article class="card invite">
+        <header><h3>{t.invite[0]}</h3><p>{t.invite[1]}</p></header>
+        <pre>{message.map((line, i) => `${i ? '\n' : ''}${line}`)}</pre>
+        <p class="may" set:html={rich(t.permission, lang)} />
+      </article>
+
+      <article class="card page" data-scene>
+        <div class="walls"><Gate part="walls" /></div>
+        <div class="cloth" aria-hidden="true"><Batik items={survival} kind="band" /></div>
+        <div class="public" aria-hidden="true">
+          <Batik items={survival} size={72} />
+          <b>Survival</b>
+          <State is="running">{ui.online}</State>
+          <p class="num swap"><span class="three">{ui.players(3, 20)}</span><span class="four">{ui.players(4, 20)}</span></p>
+          <ul>{names.map((n) => <li>{n}</li>)}</ul>
+          <p class="address">play.gapura.example</p>
+        </div>
+        <header><h3>{t.page[0]}</h3><p>{t.page[1]}</p></header>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<style>
+  .head {
+    grid-template-columns: 1fr auto;
+  }
+  .head .lead {
+    margin-top: 14px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap);
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+    padding: 22px;
+    overflow: clip;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .card > :last-child:not(.lanes) {
+    margin-top: auto;
+  }
+  h3 {
+    font-size: 1.1875rem;
+  }
+  header p {
+    margin-top: 3px;
+    font-size: var(--small);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  ul {
+    display: grid;
+  }
+  small {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+  em {
+    font-style: normal;
+  }
+  .swap {
+    display: inline-grid;
+  }
+  .swap > :global(*) {
+    grid-area: 1 / 1;
+  }
+  .swap > :global(:first-child) {
+    opacity: 0;
+  }
+
+
+  .sleep label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    padding-inline: 16px;
+    border-radius: var(--r-control);
+    background: var(--press);
+    cursor: pointer;
+  }
+  .sleep label b {
+    font-weight: 600;
+  }
+  .sleep input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .sleep label > i {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .sleep label > i::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--ink-3);
+    transition: transform var(--calm) var(--ease);
+  }
+  .sleep input:checked + i {
+    background: var(--gold);
+    box-shadow: none;
+  }
+  .sleep input:checked + i::after {
+    background: var(--on-gold);
+    transform: translateX(20px) scale(1.15);
+  }
+  .sleep label:has(:focus-visible) {
+    outline: 2px solid var(--gold-ink);
+    outline-offset: 2px;
+  }
+  .sleep li {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    gap: 9px 14px;
+    align-items: center;
+    padding-block: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sleep li b {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .bar {
+    grid-column: 2 / -1;
+    height: 6px;
+    overflow: clip;
+    border-radius: 3px;
+    background: var(--press);
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--ink-3);
+    transform: scaleX(var(--n));
+    transform-origin: 0 0;
+    transition: transform 700ms var(--ease);
+  }
+  .sleep .swap {
+    justify-items: end;
+  }
+  .sleep .swap > :global(*) {
+    opacity: 1;
+    transition: opacity var(--calm);
+  }
+  .sleep:has(input:checked) :global(.on),
+  .sleep:has(input:not(:checked)) :global(.off) {
+    visibility: hidden;
+    opacity: 0;
+  }
+  .idle :global(svg.tile) {
+    transition: opacity 500ms;
+  }
+  .sleep:has(input:checked) .idle :global(svg.tile) {
+    opacity: 0.4;
+  }
+  .sleep:has(input:checked) .idle .bar i {
+    transform: scaleX(0.01);
+  }
+  .total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 16px;
+  }
+  .total b {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+  }
+  .sleep .fine {
+    margin-top: auto;
+    padding-top: 10px;
+    font-size: var(--small);
+    color: var(--ink-3);
+  }
+
+
+  .invite pre {
+    padding: 14px 16px;
+    border-radius: 4px 14px 14px;
+    background: var(--press);
+    font: 500 0.9375rem/1.6 var(--sans);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .may {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .page {
+    justify-content: end;
+    min-height: 448px;
+    text-align: center;
+  }
+  .page .walls {
+    position: absolute;
+    inset: 0;
+    --opening: 92px;
+    --opening-phone: 92px;
+  }
+  .page .walls :global(svg) {
+    top: auto;
+    bottom: 0;
+    height: 96%;
+  }
+  .page .walls :global(path) {
+    stroke: var(--cut);
+  }
+  .page .cloth {
+    position: absolute;
+    top: 0;
+    left: calc(50% - 92px);
+    width: 184px;
+    height: 104px;
+    clip-path: polygon(0 0, 100% 0, 100% 58%, 87% 58%, 87% 79%, 74% 79%, 74% 100%, 26% 100%, 26% 79%, 13% 79%, 13% 58%, 0 58%);
+  }
+  .public {
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    display: grid;
+    justify-items: center;
+    gap: 7px;
+    width: 172px;
+    translate: -50%;
+  }
+  .public b {
+    font-size: 1.375rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .public ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .public li {
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-small);
+    background: var(--surface);
+    font-size: 0.75rem;
+  }
+  .address {
+    margin-top: 6px;
+    font: 500 0.75rem/1.5 var(--mono);
+    color: var(--ink-2);
+  }
+  .page header {
+    position: relative;
+    margin: auto -22px -22px;
+    padding: 18px 22px 22px;
+    border-top: 1px solid var(--cut);
+    background: var(--stone);
+    text-align: left;
+  }
+
+  .plugins li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 54px;
+    border-top: 1px solid var(--line);
+  }
+  .plugins li b {
+    flex: 1;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .plugins li small {
+    display: grid;
+  }
+  .plugins li > i {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: oklch(from var(--c) 0.5 c h);
+    font-style: normal;
+    font-weight: 700;
+    color: #fff;
+  }
+  .plugins li > .swap {
+    align-items: center;
+    justify-items: end;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding-inline: 10px;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-small);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .plugins :global(.ok) {
+    color: var(--ok);
+  }
+  .plugins li small {
+    display: grid;
+  }
+  .plugins li > i {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: oklch(from var(--c) 0.5 c h);
+    font-style: normal;
+    font-weight: 700;
+    color: #fff;
+  }
+  .plugins li > .swap {
+    align-items: center;
+    justify-items: end;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding-inline: 10px;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-small);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .plugins :global(.ok) {
+    color: var(--ok);
+  }
+  @media (min-width: 640px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sleep {
+      grid-row: span 2;
+    }
+    .page {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1040px) {
+    .grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .sleep {
+      grid-area: 1 / 1 / 3 / 6;
+    }
+    .plugins {
+      grid-area: 1 / 6 / 2 / 10;
+    }
+    .invite {
+      grid-area: 2 / 6 / 3 / 10;
+    }
+    .page {
+      grid-area: 1 / 10 / 3 / 13;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .plugins .swap > :global(*) {
+      animation: from-3 10s infinite;
+    }
+    :global(html.js) .plugins .swap > :global(:first-child) {
+      animation-name: until-3;
+    }
+    :global(html.js) .page .four,
+    :global(html.js) .page li:last-child {
+      animation: from-3 8s infinite;
+    }
+    :global(html.js) .page .three {
+      animation: until-3 8s infinite;
+    }
+  }
+  @keyframes until-3 {
+    0%,
+    30% {
+      opacity: 1;
+    }
+    34%,
+    96% {
+      opacity: 0;
+    }
+  }
+  @keyframes from-3 {
+    0%,
+    30% {
+      opacity: 0;
+    }
+    34%,
+    96% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+</style>

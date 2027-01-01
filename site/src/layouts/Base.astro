@@ -3,7 +3,7 @@ import '../styles/site.css'
 import sans from '../generated/plus-jakarta-sans.woff2?url'
 import favicon from '../../../web/public/favicon.svg?url'
 import { LANGS, copy, type Lang } from '../i18n'
-import { operatingSystem, systems } from '../data/platforms'
+import { operatingSystem } from '../data/platforms'
 import { PUBLIC, REPO, at, compare, page } from '../data/site'
 
 /** `path`: the page inside its language. `plain`: only for people who are here already. */
@@ -11,14 +11,14 @@ interface Props { lang: Lang; path?: string; title?: string; description?: strin
 const { lang, path = '', title, plain = false } = Astro.props
 const t = copy(lang)
 const absolute = (to: string) => (Astro.site ? new URL(to, Astro.site).href : null)
-const description = Astro.props.description ?? t.meta.description(systems(lang))
+const description = Astro.props.description ?? t.meta.description
 const canonical = plain ? null : absolute(page(lang, path))
 const social = absolute(at(`social-${lang}.png`))
 const app = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'Gapura',
-  description: t.meta.description(systems(lang)),
+  description: t.meta.description,
   applicationCategory: 'UtilitiesApplication',
   operatingSystem,
   license: 'https://spdx.org/licenses/MIT.html',

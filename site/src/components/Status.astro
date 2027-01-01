@@ -1,0 +1,49 @@
+---
+/** How far the project is, in two sentences, and where the details stand. */
+import { compare, repo } from '../data/site'
+import { copy, type Lang } from '../i18n'
+import { rich } from '../i18n/rich'
+import Icon from './Icon.astro'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).state
+const to = (address: string) => (address.startsWith('repo:') ? repo(address.slice(5)) : compare(lang) + address.slice(8))
+---
+
+<section class="block" id="status">
+  <div class="wrap">
+    <h2>{t.title}</h2>
+    <div>
+      <p class="lead" set:html={rich(t.text, lang)} />
+      <p class="links">{t.links.map(([address, name]) => <a href={to(address!)}>{name}<Icon name="right" size={16} /></a>)}</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .wrap {
+    display: grid;
+    gap: 20px clamp(32px, 6vw, 96px);
+  }
+  h2 {
+    font-size: clamp(1.625rem, 1.2rem + 1.3vw, 2.25rem);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+    margin-top: 14px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+  @media (min-width: 900px) {
+    .wrap {
+      grid-template-columns: 4fr 8fr;
+    }
+  }
+</style>

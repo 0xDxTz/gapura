@@ -1,0 +1,113 @@
+---
+/** For whoever runs one of the two already: what comes along, on its way through the gate. */
+import { repo } from '../data/site'
+import { copy, type Lang } from '../i18n'
+import Gate from './Gate.svelte'
+import Icon from './Icon.astro'
+import Logo from './Logo.astro'
+const { lang } = Astro.props as { lang: Lang }
+const t = copy(lang).move
+---
+
+<section class="block" id="move">
+  <div class="wrap">
+    <div class="card all">
+      <div class="say">
+        <h2>{t.title}</h2>
+        <p>{t.text}</p>
+        <p class="fine">{t.note}</p>
+        <a class="button" href={repo('docs/install.md#coming-from-pterodactyl-or-pelican')}>{t.link} <Icon name="right" size={18} /></a>
+      </div>
+      <div class="way">
+        <div class="walls" aria-hidden="true"><Gate part="walls" /></div>
+        <p class="from">{t.from}</p>
+        <ul>{t.items.map((x) => <li><Icon name="check" size={18} />{x}</li>)}</ul>
+        <p class="to"><Logo /></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .all {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: clip;
+  }
+  .say {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 18px;
+    padding: clamp(24px, 4vw, 56px);
+  }
+  p {
+    max-width: 48ch;
+    color: var(--ink-2);
+  }
+  .button {
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .way {
+    position: relative;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 18px;
+    min-height: 420px;
+    overflow: clip;
+    padding: 32px 20px;
+    background: var(--carved);
+  }
+  .walls {
+    --opening: 118px;
+    --opening-phone: 118px;
+    position: absolute;
+    inset: 24px 0 0;
+  }
+  .walls :global(svg) {
+    height: 100%;
+  }
+  .walls :global(path) {
+    stroke: var(--cut);
+  }
+  .walls :global(.wall) {
+    fill: var(--stone);
+  }
+  .from,
+  .to,
+  ul {
+    position: relative;
+  }
+  .from {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  ul {
+    display: grid;
+    gap: 8px;
+    width: 212px;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding-inline: 14px;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-control);
+    background: var(--surface);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  li :global(svg) {
+    flex: none;
+    color: var(--ok);
+  }
+  @media (min-width: 900px) {
+    .all {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

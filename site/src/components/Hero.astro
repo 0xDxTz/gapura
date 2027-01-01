@@ -16,7 +16,7 @@ import Shot from './Shot.astro'
 const { lang } = Astro.props as { lang: Lang }
 const t = copy(lang)
 const home = shot('home', lang)
-/** Every other piece has a hyphen inside and stays on one line: "teman-temanmu", "Wi-Fi". */
+/** Every other piece has a hyphen inside and stays on one line, such as "PC-mu". */
 const pieces = (text: string) => text.split(/(\S+-\S+)/)
 ---
 
@@ -24,7 +24,7 @@ const pieces = (text: string) => text.split(/(\S+-\S+)/)
   <div class="stage">
     <div class="cloth" aria-hidden="true"><Gate part="cloth" /></div>
     <div class="words">
-      <h1>{pieces(t.hero.title).map((x, i) => (i % 2 ? <span class="together">{x}</span> : x))}</h1>
+      <h1>{t.hero.title.split(/(?<=,) /).map((x) => <><span>{x}</span>{' '}</>)}</h1>
       <p class="say">{pieces(t.hero.lead).map((x, i) => (i % 2 ? <span class="together">{x}</span> : x))}</p>
       <InstallBox lang={lang} />
       <p class="acts">
@@ -225,7 +225,7 @@ const pieces = (text: string) => text.split(/(\S+-\S+)/)
       padding: calc(var(--beam) + 80px) var(--side) 0;
     }
     h1 {
-      font-size: clamp(1.875rem, 9.4vw, 3.75rem);
+      font-size: clamp(2rem, 10.2vw, 4.5rem);
     }
     .view {
       --shot: min(58vw, 300px);
@@ -314,8 +314,11 @@ const pieces = (text: string) => text.split(/(\S+-\S+)/)
       text-align: center;
     }
     h1 {
-      font-size: min(3.9vw, 6.2svh, 5.25rem);
+      font-size: min(4.6vw, 8svh, 6rem);
       text-wrap: balance;
+    }
+    h1 span {
+      display: inline-block;
     }
     .words > :global(.install) {
       max-width: 860px;

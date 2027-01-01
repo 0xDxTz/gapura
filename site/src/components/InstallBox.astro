@@ -15,9 +15,9 @@ const { lang, guided = false } = Astro.props
 const t = copy(lang).install
 const get = `curl -fsSL ${RELEASES}/install.sh | sh`
 const ways = [
+  { id: 'linux', name: 'Linux', code: get },
   { id: 'windows', name: 'Windows', code: `irm ${RELEASES}/install.ps1 | iex` },
   { id: 'mac', name: 'macOS', code: get },
-  { id: 'linux', name: 'Linux', code: get },
   { id: 'docker', name: 'Docker', code: 'curl -fsSLO https://raw.githubusercontent.com/0xDxTz/gapura/main/packaging/docker/compose.yaml\nGAPURA_PUBLIC_HOST=192.168.1.20 docker compose up -d' },
 ] as const
 const group = guided ? 'system-guided' : 'system'
