@@ -101,6 +101,10 @@ func (n *Node) routes() http.Handler {
 		}
 		return accepted(w, s.command(r.Context(), req.Command))
 	}))
+	handle("GET /v1/servers/{id}/allow-list", one(func(s *server, w http.ResponseWriter, r *http.Request) error {
+		volume.JSON(w, http.StatusOK, s.allowList())
+		return nil
+	}))
 	handle("GET /v1/servers/{id}/console", one(n.streamConsole))
 	handle("GET /v1/servers/{id}/sftp", n.serveSFTP)
 	mux.Handle("/v1/servers/{id}/files", n.fileRoutes())

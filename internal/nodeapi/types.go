@@ -91,6 +91,11 @@ type RelayPort struct {
 	Tried     bool       `json:"tried,omitempty"`
 }
 
+// AllowList answers GET /v1/servers/{id}/allow-list, see api.Invite.
+type AllowList struct {
+	State string `json:"state"` // on|off, "" = not known
+}
+
 type SyncResponse struct {
 	Servers []ServerStatus `json:"servers"`
 	Unknown []string       `json:"unknown"`

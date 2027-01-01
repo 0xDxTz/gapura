@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/0xDxTz/gapura/internal/node/shim"
 	"github.com/0xDxTz/gapura/internal/node/volume"
 	"github.com/0xDxTz/gapura/internal/nodeapi"
 	"github.com/0xDxTz/gapura/internal/platform/platformtest"
@@ -259,4 +260,57 @@ func TestWhitelistChangedInTheGameStays(t *testing.T) {
 	h.must("PUT", "/v1/servers/"+id, sp)
 	run()
 	inFile("on the other node", "true")
+}
+
+// What the invitation says about who may join is what the game does.
+func TestAllowList(t *testing.T) {
+	java := template.ConfigFile{Path: "server.properties", Format: "properties", Create: true, Keep: []string{"white-list"}, Set: map[string]string{"white-list": "{{WHITELIST}}"}}
+	bedrock := java
+	bedrock.Keep, bedrock.Set = []string{"allow-list"}, map[string]string{"allow-list": "{{WHITELIST}}"}
+	run := &operation{Kind: shim.KindRun}
+	for name, tc := range map[string]struct {
+		query, file, setting string
+		op                   *operation
+		last                 string // what the last start wrote, "" = there was none
+		want                 string
+	}{
+		"before the first start":           {"minecraft", "", "true", nil, "", "on"},
+		"the same, open":                   {"minecraft", "", "false", nil, "", "off"},
+		"runs as set":                      {"minecraft", "white-list=true\n", "true", run, "true", "on"},
+		"whitelist on, typed in the game":  {"minecraft", "white-list=true\n", "false", run, "false", "on"},
+		"and after it stopped":             {"minecraft", "white-list=true\n", "false", nil, "false", "on"},
+		"whitelist off, typed in the game": {"minecraft", "white-list=false\n", "true", run, "true", "off"},
+		"changed here, not restarted":      {"minecraft", "white-list=false\n", "true", run, "false", "off"},
+		"changed here while it is stopped": {"minecraft", "white-list=false\n", "true", nil, "false", "on"},
+		"the running game does not say":    {"minecraft", "motd=x\n", "true", run, "true", ""},
+		"only enforced":                    {"minecraft", "white-list=false\nenforce-whitelist=true\n", "false", run, "false", ""},
+		"nonsense":                         {"minecraft", "white-list=maybe\n", "false", run, "false", ""},
+		"Bedrock":                          {"bedrock", "allow-list=true\n", "false", run, "false", "on"},
+		"another game":                     {"source", "white-list=true\n", "true", run, "true", ""},
+	} {
+		n := &Node{dir: t.TempDir()}
+		s := &server{n: n, id: "x"}
+		file := java
+		if tc.query == "bedrock" {
+			file = bedrock
+		}
+		s.spec.Template = template.Template{Query: &template.Query{Type: tc.query}, Files: []template.ConfigFile{file}}
+		s.spec.Variables = map[string]string{"WHITELIST": tc.setting}
+		s.saved.Op = tc.op
+		s.saved.Written = map[string]map[string]string{}
+		if tc.last != "" {
+			s.saved.Written["server.properties"] = map[string]string{"white-list": tc.last, "allow-list": tc.last}
+		}
+		if err := os.MkdirAll(s.volumeDir(), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if tc.file != "" {
+			if err := os.WriteFile(filepath.Join(s.volumeDir(), "server.properties"), []byte(tc.file), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := s.allowList().State; got != tc.want {
+			t.Errorf("%s: %q, want %q", name, got, tc.want)
+		}
+	}
 }

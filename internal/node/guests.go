@@ -9,7 +9,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/0xDxTz/gapura/internal/node/shim"
 	"github.com/0xDxTz/gapura/internal/node/volume"
+	"github.com/0xDxTz/gapura/internal/nodeapi"
 )
 
 // guests knows whom a sleeping Minecraft server would let in, so that a
@@ -73,24 +75,8 @@ func (g *guests) mayWake(name string) bool {
 }
 
 func (g *guests) read(files [3]*os.File) map[string]bool {
-	props := map[string]string{}
-	if b, ok := readSmall(files[0], maxProperties); ok {
-		for line := range strings.Lines(string(b)) {
-			if key, value, ok := strings.Cut(line, "="); ok {
-				props[strings.TrimSpace(key)] = strings.TrimSpace(value)
-			}
-		}
-	}
-	on := func(key string) bool {
-		value, ok := g.forced[key]
-		if !ok {
-			value, ok = props[key]
-		}
-		if !ok {
-			value = g.fill[key]
-		}
-		return strings.EqualFold(value, "true")
-	}
+	props := readProperties(files[0])
+	on := func(key string) bool { return strings.EqualFold(setting(key, g.forced, props, g.fill), "true") }
 	if !on("white-list") && !on("enforce-whitelist") {
 		return nil
 	}
@@ -108,6 +94,28 @@ func (g *guests) read(files [3]*os.File) map[string]bool {
 		}
 	}
 	return names
+}
+
+func readProperties(f *os.File) map[string]string {
+	props := map[string]string{}
+	if b, ok := readSmall(f, maxProperties); ok {
+		for line := range strings.Lines(string(b)) {
+			if key, value, ok := strings.Cut(line, "="); ok {
+				props[strings.TrimSpace(key)] = strings.TrimSpace(value)
+			}
+		}
+	}
+	return props
+}
+
+// setting is the first value that one of them has for key.
+func setting(key string, from ...map[string]string) string {
+	for _, m := range from {
+		if value, ok := m[key]; ok {
+			return value
+		}
+	}
+	return ""
 }
 
 func readSmall(f *os.File, limit int64) ([]byte, bool) {
@@ -128,4 +136,38 @@ func (s *server) nextProperties() (forced, fill map[string]string) {
 		}
 	}
 	return forced, fill
+}
+
+// allowList tells whether only listed players may join. The file is right while
+// the game runs: Java Edition writes "whitelist on" into it at once. Before the
+// next start, so is what that start would write.
+func (s *server) allowList() (out nodeapi.AllowList) {
+	s.mu.Lock()
+	key := s.spec.Template.AllowListKey()
+	vol := volume.Volume{Dir: s.volumeDir(), Chown: s.saved.UID != 0, UID: s.saved.UID, GID: s.saved.UID}
+	var forced, fill map[string]string
+	if op := s.saved.Op; op == nil || op.Kind != shim.KindRun {
+		forced, fill = s.nextProperties()
+	}
+	s.mu.Unlock()
+	if key == "" {
+		return out
+	}
+	props := map[string]string{}
+	if dir, err := volume.Open(vol); err == nil {
+		defer dir.Close()
+		if f, _, err := dir.OpenFile("server.properties", os.O_RDONLY); err == nil {
+			defer f.Close()
+			props = readProperties(f)
+		}
+	}
+	switch strings.ToLower(setting(key, forced, props, fill)) {
+	case "true":
+		out.State = "on"
+	case "false":
+		if !strings.EqualFold(setting("enforce-whitelist", forced, props, fill), "true") { // what that means alone is not clear
+			out.State = "off"
+		}
+	}
+	return out
 }

@@ -1,6 +1,7 @@
 package template
 
 import (
+	"path"
 	"slices"
 	"strings"
 )
@@ -64,6 +65,15 @@ func (t Template) WithPortsOf(newer Template) Template {
 // proof that somebody got in, a server behind a router has to be told its public
 // address, and a relay, which passes on ports of its own, cannot help.
 func (t Template) Bedrock() bool { return t.Query != nil && t.Query.Type == "bedrock" }
+
+// AllowListKey is the key in server.properties that lets only listed players in;
+// "" when the game is not a Minecraft server that has one.
+func (t Template) AllowListKey() string {
+	if t.Query == nil || !slices.ContainsFunc(t.Files, func(f ConfigFile) bool { return path.Clean("/"+f.Path) == "/server.properties" }) {
+		return ""
+	}
+	return map[string]string{"minecraft": "white-list", "bedrock": "allow-list"}[t.Query.Type]
+}
 
 // Follows tells whether the port keeps a fixed distance to the first one.
 func (t Template) Follows(name string) bool {
