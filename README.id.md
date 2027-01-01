@@ -15,8 +15,8 @@
 
 </div>
 
-Gapura adalah panel untuk server game. Pilih Minecraft, Valheim, Terraria, atau game lain, lalu Gapura memasang servernya dan
-menjaganya tetap menyala. Semuanya diatur lewat halaman web, dan temanmu bisa ikut mengurus sesuai izin yang kamu berikan.
+Gapura adalah panel untuk server game. Pasang server dari browser, dan lihat kapan servernya sudah menyala. *Undang teman* menunjukkan cara masuk dari Wi-Fi yang sama atau
+dari tempat lain, dan apa yang masih perlu dicek. Temanmu juga bisa ikut mengurus servernya, sesuai izin yang kamu berikan.
 
 ![Daftar server di Gapura](docs/images/home-dark.png)
 
@@ -26,9 +26,12 @@ menjaganya tetap menyala. Semuanya diatur lewat halaman web, dan temanmu bisa ik
 
 ## Fitur
 
-- **Ringan.** Panel, antarmuka web, dan databasenya jadi satu program. Memorinya 30 MB [saat menganggur](docs/benchmarks.md), tanpa Docker dan tanpa server database.
+- **Ringan.** Panel, antarmuka web, dan databasenya jadi satu program. Tanpa Docker dan tanpa server database. Panel dan node v0.1.0 memakai [memori 30 MB](docs/benchmarks.md) saat menganggur, tanpa game yang berjalan; gamenya butuh memori sendiri.
 - **Berjalan sebagai pengguna biasa.** Di Linux, tiap game dikurung di sandbox sendiri. Kalau dipasang sebagai root, isolasinya lebih kuat.
-- **Undang teman.** Gapura menulis undangannya, bisa membuka port di routermu, dan menyediakan [relay](docs/relay.md) untuk koneksi yang kena CGNAT (belum untuk Minecraft: Bedrock Edition).
+- **Undang teman.** Gapura menulis undangannya dan bisa meminta routermu membuka port. Undangan menunjukkan cara masuk, bukan memberi izin: server Minecraft baru menerima siapa pun yang
+  punya alamatnya, kecuali *Hanya pemain yang diundang* dinyalakan.
+- **Relay milikmu sendiri**, untuk rumah yang tidak bisa dijangkau dari internet, misalnya karena CGNAT. Kamu menjalankan sendiri [`gapura relay`](docs/relay.md) di mesin sewaan dengan alamat publik, yang mungkin
+  berbayar. Tidak untuk Minecraft: Bedrock Edition.
 - **Perlengkapan harian.** Konsol langsung, pengelola berkas dengan editor, SFTP, jadwal, cadangan di disk atau penyimpanan S3, serta database MySQL dan MariaDB.
 - **Plugin dan mod** Minecraft: cari, pasang, dan perbarui dari Modrinth dan Hangar.
 - **Server bisa tidur.** Server Minecraft: Java Edition berhenti saat sepi dan bangun begitu ada yang masuk.
@@ -86,15 +89,23 @@ Ada image opsional untuk NAS dan mesin tanpa systemd. [Cara memakainya, dan isol
 2. Buat akunmu.
 3. Klik *Buat server*, pilih game, lalu kirim teks di *Undang teman* ke teman-temanmu.
 
+Ada yang tidak bisa masuk? [Temanku tidak bisa masuk](docs/friends-cannot-join.id.md) memandumu langkah demi langkah.
+
 ## Apa yang berjalan di mana
+
+Pilihan terbanyak ada di Linux x86-64. Di ARM64 tergantung gamenya. Windows menjalankan Minecraft, Java dan Bedrock Edition; macOS hanya Java Edition.
 
 | | Linux | Windows | macOS |
 |---|---|---|---|
 | Minecraft: Java Edition, dengan Paper, Fabric, Forge, dan lainnya | ya | ya | ya |
 | Minecraft: Bedrock Edition | x86-64 | ya | tidak |
 | Valheim, Terraria, Palworld, Factorio, Rust, dan [lainnya](templates) | ya, kebanyakan hanya x86-64 | tidak | tidak |
+| Programmu sendiri, dengan templat *Custom command* | ya | ya | ya |
 | Game terisolasi dari berkasmu | ya | **tidak** | **tidak** |
 | Batas memori tiap server | ya | ya | tidak |
+
+Tidak semua game diuji sejauh yang sama. Di Minecraft, Terraria, dan Luanti, klien uji kami sudah ada di dalam dunianya; kebanyakan yang lain baru menjawab, dan beberapa belum pernah dicoba.
+[Sejauh mana tiap game diuji](docs/status.md#games) (bahasa Inggris)
 
 Di Windows dan macOS, game berjalan dengan hak akses akunmu. Pasang plugin hanya dari sumber tepercaya, dan beri akses hanya ke orang yang kamu percaya.
 
@@ -118,12 +129,13 @@ Kalau kamu butuh yang sudah terbukti bertahun-tahun, lihat [MCSManager](https://
 
 ## Dokumentasi
 
-Berbahasa Inggris.
+Berbahasa Inggris, kecuali yang pertama.
 
 | | |
 |---|---|
+| [Temanku tidak bisa masuk](docs/friends-cannot-join.id.md) | apa saja yang perlu dicek, berurutan |
 | [Pemasangan dan perawatan](docs/install.md) | semua sistem, node, HTTPS, pembaruan, cadangan, pemecahan masalah |
-| [Relay](docs/relay.md) | supaya teman bisa masuk saat koneksimu tidak bisa dijangkau |
+| [Relay](docs/relay.md) | supaya teman bisa masuk saat koneksimu tidak bisa dijangkau, lewat mesin yang kamu sewa |
 | [Templat game](docs/templates.md) | menambah game dengan satu berkas YAML |
 | [Arsitektur](docs/architecture.md) | susunan bagiannya, model keamanan, API HTTP |
 | [Peristiwa](docs/events.md) | webhook dan catatan aktivitas |

@@ -15,8 +15,8 @@
 
 </div>
 
-Gapura is a panel for game servers. Choose Minecraft, Valheim, Terraria or another game, and it installs the server and keeps it
-running. You manage everything on a web page, and your friends can help with exactly the permissions you give them.
+Gapura is a panel for game servers. Install one from your browser, and see when it is up. *Invite friends* shows how to join from the same Wi-Fi or from
+somewhere else, and what may still need checking. Friends can also help to run the server, with exactly the permissions you give them.
 
 ![The server list of Gapura](docs/images/home-dark.png)
 
@@ -26,9 +26,12 @@ running. You manage everything on a web page, and your friends can help with exa
 
 ## Features
 
-- **Light.** One program with panel, web interface and database in it. 30 MB of memory [at rest](docs/benchmarks.md), no Docker, no database server.
+- **Light.** One program with panel, web interface and database in it. No Docker, no database server. Panel and node of v0.1.0 took [30 MB of memory](docs/benchmarks.md) while idle, with no game running; games need their own on top.
 - **Runs as a normal user.** On Linux each game is locked into its own sandbox. Installed as root, the isolation is stronger.
-- **Invite friends.** Gapura writes the invitation, can open the port on your router, and offers a [relay](docs/relay.md) for connections behind carrier-grade NAT (not for Minecraft: Bedrock Edition yet).
+- **Invite friends.** Gapura writes the invitation and can ask your router to open the port. It tells how to join, but gives no permission by itself: a new Minecraft server lets in everybody who
+  has the address, unless *Only invited players* is on.
+- **A relay of your own**, for homes that cannot be reached from the internet. You run [`gapura relay`](docs/relay.md) yourself on a rented machine with a public address, which may cost money. Not for
+  Minecraft: Bedrock Edition.
 - **Daily tools.** Live console, file manager with editor, SFTP, schedules, backups on disk or in S3 storage, MySQL and MariaDB databases.
 - **Plugins and mods** for Minecraft, found, installed and updated from Modrinth and Hangar.
 - **Sleeping servers.** A Minecraft: Java Edition server stops when nobody plays and wakes when somebody joins.
@@ -85,15 +88,23 @@ An optional image for NAS systems and machines without systemd. [How to use it, 
 2. Create your account.
 3. Choose *Create server*, pick a game, and send your friends the text under *Invite friends*.
 
+Somebody does not get in? [My friends cannot join](docs/friends-cannot-join.md) goes through it step by step.
+
 ## What runs where
+
+Linux on x86-64 has the widest choice. On ARM64 it differs per game. Windows runs Minecraft, Java and Bedrock Edition; macOS only Java Edition.
 
 | | Linux | Windows | macOS |
 |---|---|---|---|
 | Minecraft: Java Edition, with Paper, Fabric, Forge and others | yes | yes | yes |
 | Minecraft: Bedrock Edition | x86-64 | yes | no |
 | Valheim, Terraria, Palworld, Factorio, Rust and [more](templates) | yes, most on x86-64 only | no | no |
+| Your own program, with the template *Custom command* | yes | yes | yes |
 | Games isolated from your files | yes | **no** | **no** |
 | Memory limit for each server | yes | yes | no |
+
+Not every game is tested equally far. In Minecraft, Terraria and Luanti our test clients were in the world; most others only answered, and some nobody has tried.
+[How far each one got](docs/status.md#games)
 
 On Windows and macOS, games run with your own rights. Install plugins only from sources you trust, and give access only to people you trust.
 
@@ -120,7 +131,8 @@ If you need years of proven use, look at [MCSManager](https://mcsmanager.com), [
 | | |
 |---|---|
 | [Install and operate](docs/install.md) | every system, nodes, HTTPS, upgrades, backups, troubleshooting |
-| [Relay](docs/relay.md) | let friends in when your connection cannot be reached |
+| [My friends cannot join](docs/friends-cannot-join.md) | what to check, in order |
+| [Relay](docs/relay.md) | let friends in when your connection cannot be reached, over a machine you rent |
 | [Game templates](docs/templates.md) | add a game with one YAML file |
 | [Architecture](docs/architecture.md) | how the parts fit, security model, HTTP API |
 | [Events](docs/events.md) | webhooks and activity log |

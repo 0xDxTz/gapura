@@ -84,7 +84,7 @@ stable release that month, and of Calagopus 1.2.11, the newest stable version. T
 - **Files, schedules and backups.** Calagopus keeps a [history of edited files](https://calagopus.com/docs/panel/features/server/files), starts [schedules](https://calagopus.com/docs/panel/features/server/schedules) on
   events such as a crash or a line in the console, and has [eight kinds of backups](https://calagopus.com/docs/wings/advanced/backup-configurations). Gapura starts schedules by time, and stores backups on the node or in S3.
 - **Proof.** Gapura has most of the same features on paper now, but its remote backups, transfers and databases are new.
-  [Status](../README.md#status) says how far each was tried.
+  [Status](status.md) says how far each was tried.
 - **People.** If you get stuck with one that many use, somebody has had your problem before.
 
 ## Where Gapura differs
