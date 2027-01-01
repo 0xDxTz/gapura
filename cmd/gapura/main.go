@@ -28,6 +28,8 @@ const usage = `Usage: gapura <command> [flags]
   admin disable-2fa        turn off two-factor sign-in for an account
   stop-games               stop every game server while the panel does not run
   backup-db FILE           copy the panel's database, also while it runs
+  report                   describe a problem for an issue, without names,
+                           addresses or secrets; also when nothing runs
   version                  print the version
 
 "gapura <command> --help" lists the flags. Every flag can also be set in the
@@ -43,7 +45,7 @@ func run(args []string) int {
 	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	if known, err := osCommand(args); known {
-		return report(err)
+		return finish(err)
 	}
 	if len(args) == 0 {
 		fmt.Fprint(os.Stderr, usage+osUsage)
@@ -63,6 +65,8 @@ func run(args []string) int {
 		err = stopGames(rest)
 	case "backup-db":
 		err = backupDB(rest)
+	case "report":
+		err = writeReport(rest)
 	case "version", "--version", "-v":
 		fmt.Printf("%s %s (%s)\n", brand.Name, version.Version, version.Commit)
 	case "help", "--help", "-h":
@@ -71,11 +75,11 @@ func run(args []string) int {
 		fmt.Fprintf(os.Stderr, "Unknown command %q.\n\n%s", cmd, usage+osUsage)
 		return 2
 	}
-	return report(err)
+	return finish(err)
 }
 
-// report tells what went wrong and returns the exit code for it.
-func report(err error) int {
+// finish tells what went wrong and returns the exit code for it.
+func finish(err error) int {
 	var bad usageError
 	switch {
 	case errors.Is(err, flag.ErrHelp):
