@@ -84,9 +84,11 @@ type Node struct {
 
 // Server is the one that has the problem.
 type Server struct {
-	Template     Template
-	GameVersion  string
-	State        string
+	Template    Template
+	GameVersion string
+	State       string
+	// Held is why it may not start whatever its state: suspended|waiting-for-world.
+	Held         string
 	Busy         string
 	Since        time.Duration // in this state; 0 = not known
 	Ended        *nodeapi.Ending
@@ -207,6 +209,9 @@ func (s Server) write(w *writer) {
 	w.line("Template", "%s", s.Template)
 	w.line("Game version", "%s", gameVersion(s.GameVersion, s.Template.id))
 	state := pick(s.State, serverStates...)
+	if s.Held != "" {
+		state += ", " + pick(s.Held, "suspended", "waiting-for-world")
+	}
 	if s.Busy != "" {
 		state += ", busy: " + pick(s.Busy, "restore", "transfer")
 	}

@@ -399,3 +399,12 @@ func TestIssueForms(t *testing.T) {
 		}
 	}
 }
+
+func TestWhyAServerMayNotStart(t *testing.T) {
+	for held, want := range map[string]string{"": "State: offline\n", "suspended": "State: offline, suspended\n", "waiting-for-world": "State: offline, waiting-for-world\n"} {
+		r := Report{Server: &Server{State: "offline", Held: held}}
+		if text := r.Text(); !strings.Contains(strings.Join(strings.Fields(text), " "), strings.TrimSpace(want)) {
+			t.Errorf("no %q in\n%s", want, text)
+		}
+	}
+}
