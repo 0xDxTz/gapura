@@ -625,7 +625,7 @@ export const routes: Record<string, Handler> = {
     const s = server(r, 'console.read')
     const d = s.s.detail
     const head = me!.role === 'admin' ? panelReport(db.VERSION, db.nodes[0]!, (refresh(), find(db.nodes, d.node_id, 'Node'))) : memberReport(db.VERSION)
-    return report(`${head}\n${serverReport(d, inviteOf(s), rights(s), db.templates.some((t) => t.id === d.template_id), s.lines)}`)
+    return report(`${head}\n${serverReport(d, inviteOf(s), rights(s), db.isBuiltin(d.template_id), s.lines)}`)
   },
   'GET /api/report': ({ query }): T.Report => {
     admin()

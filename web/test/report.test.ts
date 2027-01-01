@@ -8,7 +8,7 @@ import { report } from '$lib/i18n/en.report'
 import type { Messages } from '$lib/i18n/i18n.svelte'
 import { Reporting } from '$lib/server/reporting.svelte'
 import ReportText from '$lib/server/ReportText.svelte'
-import { panelReport, serverReport } from '../src/mock/report'
+import { gameVersion, panelReport, serverReport } from '../src/mock/report'
 
 afterEach(() => void vi.unstubAllGlobals())
 
@@ -50,4 +50,24 @@ test('the report of the demo has the keys of the real one', async () => {
   const detail = db.servers[0]!.detail
   const invite = { way: 'direct', reach: 'unverified', version: '' } as never
   expect(keys(serverReport(detail, invite, [], true, []))).toEqual([...new Set(keysOf('func (s Server) write('))])
+})
+
+test('the demo says no more than the panel: a template that a visitor brought is custom, and a version is a version', async () => {
+  vi.stubGlobal('location', { search: '', origin: 'http://demo.example', pathname: '/', href: 'http://demo.example/' })
+  vi.stubGlobal('navigator', { language: 'en', userAgent: 'test' })
+  const { routes } = await import('../src/mock/routes')
+  const call = (route: string, params = {}, body: unknown = undefined) => routes[route]!({ params, body, query: new URLSearchParams(), raw: null, headers: new Headers() })
+  const mine = (id: string) => `id: ${id}\nname: cAnArY\ngame: cAnArY\nstart: ./cAnArY\nvariables:\n  - key: CANARY_TOKEN\n    name: cAnArY\n`
+  await call('POST /api/templates/import', {}, { content: mine('canary-game'), dry_run: false })
+  const answer = (await call('POST /api/servers', {}, { name: 'cAnArY', template_id: 'canary-game', limits: { memory_mb: 512, cpu_percent: 0, disk_mb: 0 }, variables: { CANARY_TOKEN: 'x', VERSION: '1.2.3.4' } })) as Response
+  const made = (await answer.json()) as { id: string }
+  const { text } = (await call('GET /api/servers/:id/report', { id: made.id })) as { text: string }
+  expect(text.toLowerCase()).not.toContain('canary')
+  expect(text).toContain('- Template: custom\n')
+  expect(text).not.toContain('1.2.3')
+
+  for (const [v, template, want] of [
+    ['1.21.4', 'minecraft-paper', '1.21.4'], ['1.2.3.4', 'minecraft-paper', 'other'], ['1.26.71.1', 'minecraft-bedrock', '1.26.71'], ['10.0.0.5', 'minecraft-bedrock', 'other'],
+    ['1.21.4 cAnArY', 'minecraft-paper', 'other'], ['', 'minecraft-paper', 'not known'],
+  ] as const) expect(gameVersion(v, template), v).toBe(want)
 })
