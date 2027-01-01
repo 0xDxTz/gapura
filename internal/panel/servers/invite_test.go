@@ -184,6 +184,41 @@ func TestTunnelIsAWayOutOfCGNAT(t *testing.T) {
 	}
 }
 
+// Another address does not close the relay, so whoever looks at the invitation is told about it.
+func TestCustomAddressBesideTheRelay(t *testing.T) {
+	now := time.Now()
+	with := func(custom string, r nodeapi.RelayPort, b *bedrock) verdict {
+		return judge(facts{host: "192.168.1.5", port: 25565, custom: custom, relay: true, relays: true, net: nodeapi.ServerNetwork{Relay: r}, bedrock: b, now: now})
+	}
+	open := nodeapi.RelayPort{State: "open", Host: "vps.example.com", Port: 30001, OutsideAt: &now}
+	down, missing := open, nodeapi.RelayPort{State: "missing"}
+	down.State = "down"
+	for name, c := range map[string]struct {
+		relay            nodeapi.RelayPort
+		bedrock          *bedrock
+		address, problem string
+	}{
+		"open":    {open, nil, "vps.example.com:30001", ""},
+		"down":    {down, nil, "vps.example.com:30001", "relay_down"},
+		"missing": {missing, nil, "", "relay_missing"},
+		"Bedrock": {open, &bedrock{local: "192.168.1.5"}, "vps.example.com:30001", ""},
+	} {
+		v := with("abc.ply.gg:41234", c.relay, c.bedrock)
+		if v.way != "custom" || v.reach == "proven" || v.relay == nil || v.relay.Address != c.address || v.relay.Problem != c.problem {
+			t.Errorf("%s: %+v, relay %+v", name, v, v.relay)
+		}
+	}
+	// Without an address of its own the whole verdict is about the relay, also when somebody typed that one.
+	for _, custom := range []string{"", "vps.example.com:30001"} {
+		if v := with(custom, open, nil); v.way != "relay" || v.reach != "proven" || v.relay != nil {
+			t.Errorf("%q: %+v", custom, v)
+		}
+	}
+	if v := judge(facts{host: "192.168.1.5", port: 25565, custom: "abc.ply.gg:41234", now: now}); v.relay != nil {
+		t.Errorf("a relay that nobody asked for: %+v", v.relay)
+	}
+}
+
 func TestOutside(t *testing.T) {
 	for _, c := range []struct {
 		from, local, own string

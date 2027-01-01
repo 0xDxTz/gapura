@@ -240,6 +240,31 @@ func TestPublicAddressOfAServer(t *testing.T) {
 	}
 }
 
+// The relay goes on publishing a server that has another address, and the API says so until an admin stops it.
+func TestPublicAddressBesideTheRelay(t *testing.T) {
+	e := start(t, true)
+	d := e.server(e.admin, "s")
+	path, on, off, own := "/api/servers/"+d.ID, true, false, "abc.ply.gg:41234"
+	invite := func() (i api.Invite) { e.admin.must(200, "GET", path+"/invite", nil, &i); return i }
+	e.admin.must(200, "PATCH", path, api.UpdateServerRequest{Relay: &on}, nil)
+	e.node.emit(nodeapi.Event{Type: "network", ServerID: d.ID, Network: &nodeapi.ServerNetwork{Relay: nodeapi.RelayPort{State: "open", Host: "vps.example.com", Port: 30001}}})
+	e.eventually("the relay", func() bool { return invite().Address == "vps.example.com:30001" })
+	if i := invite(); i.Way != "relay" || !i.Relay || i.BesideRelay != nil {
+		t.Errorf("%+v", i)
+	}
+	e.admin.must(200, "PATCH", path, api.UpdateServerRequest{PublicAddress: &own}, nil)
+	if i := invite(); i.Way != "custom" || i.Address != own || !i.Relay || i.BesideRelay == nil || i.BesideRelay.Address != "vps.example.com:30001" {
+		t.Errorf("%+v, relay %+v", i, i.BesideRelay)
+	}
+	if !e.node.spec(d.ID).Relay {
+		t.Error("the relay was turned off without anybody asking for it")
+	}
+	e.admin.must(200, "PATCH", path, api.UpdateServerRequest{Relay: &off}, nil)
+	if i := invite(); i.Way != "custom" || i.Relay || i.BesideRelay != nil || e.node.spec(d.ID).Relay {
+		t.Errorf("%+v", i)
+	}
+}
+
 // Whether only listed players may join is the game's word, not that of the setting.
 func TestInviteSaysWhoMayJoin(t *testing.T) {
 	e := start(t, true)

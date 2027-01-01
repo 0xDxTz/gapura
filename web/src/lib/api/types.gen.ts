@@ -406,9 +406,10 @@ export interface Invite {
    */
   home?: string;
   /**
-   * AllowList tells who may join a Minecraft server: "on" only players on its
-   * list, "off" everybody with the address, "" not known. It is what the game
-   * has in its own file, which may differ from the setting here.
+   * AllowList is what a Minecraft server was last set to: "on" to let in only
+   * players on its list, "off" everybody with the address, "" not known. It comes
+   * from the game's own file, which may differ from the setting here. It is no
+   * promise: Bedrock Edition can change it in the console without writing it down.
    */
   allow_list?: string;
   /**
@@ -423,6 +424,11 @@ export interface Invite {
   relay: boolean;
   relay_ready: boolean;
   /**
+   * BesideRelay is there with the way custom when Relay is on: friends are sent
+   * the other address, but the relay goes on publishing the server.
+   */
+  beside_relay?: InviteRelay;
+  /**
    * Up tells whether somebody could join now: the server runs or sleeps.
    */
   up: boolean;
@@ -431,6 +437,13 @@ export interface Invite {
    * and can try the address itself: POST …/invite/check.
    */
   checkable: boolean;
+}
+/**
+ * InviteRelay is how a relay does that friends are not sent to.
+ */
+export interface InviteRelay {
+  address?: string; // that the relay gave out, "" = it never did
+  problem?: string; // relay_…, see Invite.Problem; "" = nothing is known to be wrong
 }
 export interface InviteProof {
   kind: string; // joined: somebody was connected from the internet; checked: the panel got through

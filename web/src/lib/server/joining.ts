@@ -44,6 +44,15 @@ export function portIsGuess(guide: Guide, entered: string, port: number): boolea
   return guide.id === 'java' && !!entered.trim() && port !== guide.usual && !/:\d*$/.test(entered.trim().replace(/^\[.*\]/, ''))
 }
 
+/**
+ * What to say about the relay, whenever the server is published through one: players use it, or it is only open as
+ * well. Nothing when that step of the list says it already, with the same button.
+ */
+export function relayNote(invite: Pick<Invite, 'relay' | 'way' | 'steps'>, stepsShown: boolean): 'used' | 'also' | null {
+  if (!invite.relay || (stepsShown && invite.steps.includes('relay_leave'))) return null
+  return invite.way === 'relay' ? 'used' : 'also'
+}
+
 export type Place = 'home' | 'away'
 
 /** Leads to that field of the settings, next to the variables of the game: ?variable=public_address. */

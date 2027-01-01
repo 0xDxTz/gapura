@@ -282,6 +282,8 @@ function inviteOf(r: Runner): T.Invite {
   if (d.public_address && d.address !== `${db.hostOf(node)}:${d.ports[0]!.port}`) {
     return {
       ...base, way: 'custom', home: home && !opened ? `${node.public_host}:${d.ports[0]!.port}` : undefined, checkable: false, steps: ['custom_try', 'custom_look'],
+      // As in the panel: another address does not close the relay.
+      beside_relay: d.relay ? { address: ready || bedrock ? relayAddress(r) : undefined, problem: ready || bedrock ? undefined : 'relay_disabled' } : undefined,
       ...(bedrock && { problem: 'custom_game', reach: d.address.endsWith(`:${d.ports[0]!.port}`) ? 'unverified' : 'unlikely' }),
     }
   }

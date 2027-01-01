@@ -57,7 +57,8 @@ under *Ports*, as *Address for friends elsewhere*. Whoever may change the settin
 - Write it as the service shows it: `name.example.com:41234`, or `203.0.113.5:41234`, without `https://`.
 - Without a port, Gapura adds the one of the server. If a Java tunnel gave you a name without a port and your server does not use 25565, write `:25565` after the name: Java Edition then finds the
   right port by itself, if the service has an entry for it in the DNS.
-- Invitations, the list of servers and the public page of the server show this address from then on, also when a relay is turned on. The address for people on the same Wi-Fi stays as it was.
+- Invitations, the list of servers and the public page of the server show this address from then on, also when a relay is turned on. The relay then still publishes the server; *Invite friends* says so, and an admin can stop it there.
+- The address for people on the same Wi-Fi stays as it was.
 - When the server moves to another node, the address stays. Move the program of the tunnel too.
 
 The same field is for a proxy of your own, or a domain name for one server.

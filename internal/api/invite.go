@@ -113,9 +113,10 @@ type Invite struct {
 	// Home is the address for the network of the machine, with the way custom and
 	// when it is known.
 	Home string `json:"home,omitempty"`
-	// AllowList tells who may join a Minecraft server: "on" only players on its
-	// list, "off" everybody with the address, "" not known. It is what the game
-	// has in its own file, which may differ from the setting here.
+	// AllowList is what a Minecraft server was last set to: "on" to let in only
+	// players on its list, "off" everybody with the address, "" not known. It comes
+	// from the game's own file, which may differ from the setting here. It is no
+	// promise: Bedrock Edition can change it in the console without writing it down.
 	AllowList string `json:"allow_list,omitempty"`
 	// PublicIP goes with the step public_ip. "" = not known.
 	PublicIP string `json:"public_ip,omitempty"`
@@ -124,11 +125,20 @@ type Invite struct {
 	// Relay: this server asks for a relay. RelayReady: there is one it could use.
 	Relay      bool `json:"relay"`
 	RelayReady bool `json:"relay_ready"`
+	// BesideRelay is there with the way custom when Relay is on: friends are sent
+	// the other address, but the relay goes on publishing the server.
+	BesideRelay *InviteRelay `json:"beside_relay,omitempty"`
 	// Up tells whether somebody could join now: the server runs or sleeps.
 	Up bool `json:"up"`
 	// Checkable means that the panel stands outside of the network of the node
 	// and can try the address itself: POST …/invite/check.
 	Checkable bool `json:"checkable"`
+}
+
+// InviteRelay is how a relay does that friends are not sent to.
+type InviteRelay struct {
+	Address string `json:"address,omitempty"` // that the relay gave out, "" = it never did
+	Problem string `json:"problem,omitempty"` // relay_…, see Invite.Problem; "" = nothing is known to be wrong
 }
 
 type InviteProof struct {

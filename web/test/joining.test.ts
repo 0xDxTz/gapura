@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Invite } from '$lib/api'
 import { causeBefore, causeOf } from '$lib/console/causes'
-import { addresses, addToList, bedrockVersion, checks, guideFor, portIsGuess, troubleOf, type Facts } from '$lib/server/joining'
+import { addresses, addToList, bedrockVersion, checks, guideFor, portIsGuess, relayNote, troubleOf, type Facts } from '$lib/server/joining'
 
 const ports = [{ name: 'game', protocol: 'both', port: 19132 }]
 const at = (more: Partial<Invite>) => addresses({ address: '203.0.113.24:19132', way: 'router', ports, ...more })
@@ -35,6 +35,16 @@ test('a name without a port is questioned when the server has another one than t
   expect(portIsGuess(java, 'kampung.joinmc.link', 25565)).toBe(false)
   expect(portIsGuess(java, ' ', 25566)).toBe(false)
   expect(portIsGuess(guideFor('Valheim'), 'kampung.example', 2456)).toBe(false)
+})
+
+test('a server that a relay publishes says so, also when friends use another address', () => {
+  expect(relayNote({ relay: true, way: 'relay', steps: [] }, true)).toBe('used')
+  expect(relayNote({ relay: true, way: 'custom', steps: ['custom_try', 'custom_look'] }, true)).toBe('also')
+  expect(relayNote({ relay: true, way: 'custom', steps: ['custom_try', 'custom_look'] }, false)).toBe('also')
+  // Bedrock has that button as a step, but only where the steps are.
+  expect(relayNote({ relay: true, way: 'relay', steps: ['relay_leave'] }, true)).toBeNull()
+  expect(relayNote({ relay: true, way: 'relay', steps: ['relay_leave'] }, false)).toBe('used')
+  expect(relayNote({ relay: false, way: 'custom', steps: ['custom_try'] }, true)).toBeNull()
 })
 
 test('only what can be a name reaches the console', () => {

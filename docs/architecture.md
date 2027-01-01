@@ -237,7 +237,7 @@ POST /v1/servers/{id}/files/hash HashRequest → HashResponse; to recognise add-
 POST /v1/servers/{id}/files/unpack body tar.gz → UnpackResult; extracted as it arrives, over what is there (imports)
 POST /v1/servers/{id}/restore RestoreFromURLRequest → 202 (ends with a restore event); with the archive of a moving
      server as body (Content-Type application/zstd, ?sha256=) → 204 when it is unpacked and verified
-GET  /v1/servers/{id}/allow-list → AllowList: whether only listed players may join a Minecraft server
+GET  /v1/servers/{id}/allow-list → AllowList: whether a Minecraft server was last set to let in only listed players
 GET  /v1/servers/{id}/sftp?read_only=1  WebSocket, binary messages = SFTP byte stream
 ```
 
@@ -304,10 +304,11 @@ A server can have an address of its own (`public_address`, way `custom`), for a 
 settings may set it: they decide what runs on the server and on its public page anyway, and it costs nobody anything, unlike a relay. It can therefore come from
 people who are no admins, so the panel neither connects to it nor looks it up, and accepts only `host`, `host:port` and `[IPv6]:port`, because it ends up in a message that people paste.
 It is never proven: a tunnel brings players in from `127.0.0.1`, which is no proof, and who came straight from the internet proves another way. The only exception is an address that is
-exactly the one the panel found by itself.
+exactly the one the panel found by itself. A relay that is on stays on next to it: `beside_relay` says so, and the dialog lets an admin stop it.
 
-Who may join is asked of the node, not read from the variable: `whitelist on` in the game changes `server.properties`, and the setting stays as it was. While the game runs its file counts,
-before a start also what that start would write. In Bedrock Edition `allowlist on` in the console does not reach the file, so there the answer is that of the last start.
+Whether there is a list of invited players is asked of the node, not read from the variable: `whitelist on` in the game changes `server.properties`, and the setting stays as it was. While the
+game runs its file counts, before a start also what that start would write. The answer, "on" or "off", is what the server was last set to and no promise about who gets in: in Bedrock Edition `allowlist on` and
+`allowlist off` in the console leave no trace in the file, so there it may be out of date either way.
 
 ### Backups in object storage
 

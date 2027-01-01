@@ -27,7 +27,7 @@
   import InviteSteps from './InviteSteps.svelte'
   import JoinChecks from './JoinChecks.svelte'
   import JoinHow from './JoinHow.svelte'
-  import { addresses, bedrockVersion, guideFor, parts, portIsGuess, PUBLIC_ADDRESS, troubleOf, type Facts, type Place } from './joining'
+  import { addresses, bedrockVersion, guideFor, parts, portIsGuess, PUBLIC_ADDRESS, relayNote, troubleOf, type Facts, type Place } from './joining'
   import WhoJoins from './WhoJoins.svelte'
 
   /** How to join, what to send to friends, and an honest answer to whether they can connect. */
@@ -50,6 +50,8 @@
   /** What the game itself says; anything else is not known. */
   const list = $derived(invite?.allow_list === 'on' || invite?.allow_list === 'off' ? invite.allow_list : null)
   const sleeps = $derived(!!server.detail?.sleep_supported && server.detail.sleep_minutes > 0)
+  /** Shown wherever the player is: a way in that stays open is the owner's business either way. */
+  const relay = $derived(invite && relayNote(invite, place === 'away' && invite.reach !== 'proven'))
   const message = $derived(invite && address ? invitation(tongue, live.info.name, { ...invite, address }, place, { listed: list === 'on', sleeps }) : '')
 
   const facts = $derived.by((): Facts => {
@@ -205,15 +207,22 @@
             <a href={href('server.settings', { id: server.id }, { variable: PUBLIC_ADDRESS })}>{t(invite.way === 'custom' ? 'invite.custom.change' : 'invite.custom.enter')}</a>
           </p>
         {/if}
-        {#if invite.way === 'relay' && invite.problem !== 'relay_game'}
-          <div class="note">
-            <p>{t('invite.relay.note')}</p>
-            {#if admin}
-              <FormError message={relaying.message} />
-              <Button size="small" busy={relaying.busy} onclick={leave}>{t('invite.relay.stop')}</Button>
-            {/if}
-          </div>
-        {/if}
+      {/if}
+
+      {#if relay}
+        {const beside = $derived(invite.beside_relay)}
+        <div class="note">
+          {#if relay === 'also'}
+            <p>{beside?.address && !beside.problem ? t('invite.relay.also.at', { address: beside.address }) : t('invite.relay.also')}</p>
+            {#if beside?.problem}<p>{t(`invite.problem.${beside.problem}` as 'invite.problem.relay_down')}</p>{/if}
+          {:else}
+            <p>{t(invite.problem === 'relay_game' ? 'invite.problem.relay_game' : 'invite.relay.note')}</p>
+          {/if}
+          {#if admin}
+            <FormError message={relaying.message} />
+            <Button size="small" busy={relaying.busy} onclick={leave}>{t('invite.relay.stop')}</Button>
+          {/if}
+        </div>
       {/if}
 
       {#if address}

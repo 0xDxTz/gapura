@@ -164,3 +164,16 @@ test('the demo knows who may join, and takes the address of a tunnel', async () 
   expect(invite('pocket')).toMatchObject({ problem: 'custom_game', reach: 'unlikely' })
   expect(enter('pocket', '')).toMatchObject({ address: '203.0.113.24:19132' })
 })
+
+test('in the demo, too, a relay stays open next to an address of its own', async () => {
+  const { routes } = await import('../src/mock/routes')
+  const ask = (route: string, id: string, body = {}) => routes[route]!({ params: { id }, query: new URLSearchParams(), body } as never) as unknown
+  const invite = () => ask('GET /api/servers/:id/invite', 'kelas') as { relay: boolean; way: string; beside_relay?: unknown }
+  expect(invite()).toMatchObject({ relay: true, way: 'relay' })
+  expect(invite().beside_relay).toBeUndefined()
+  ask('PATCH /api/servers/:id', 'kelas', { public_address: 'abc.joinmc.link:41234' })
+  expect(invite()).toMatchObject({ relay: true, way: 'custom', beside_relay: { address: expect.stringContaining('play.gapura.example:') } })
+  ask('PATCH /api/servers/:id', 'kelas', { relay: false })
+  expect(invite()).toMatchObject({ relay: false, way: 'custom' })
+  expect(invite().beside_relay).toBeUndefined()
+})

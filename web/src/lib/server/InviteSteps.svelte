@@ -78,7 +78,7 @@
         {:else if step === 'custom'}
           <form onsubmit={enter} novalidate>
             <FormError message={entering.message} />
-            <Field label={t('settings.address')} error={entering.fields.public_address}>
+            <Field label={t('settings.address')} hint={t('invite.step.custom.hint')} error={entering.fields.public_address}>
               <div class="enter">
                 <TextInput bind:value={custom} mono autocomplete="off" autocapitalize="off" spellcheck={false} placeholder="play.example.com:25565" />
                 <Button type="submit" busy={entering.busy} disabled={!custom.trim()}>{t('settings.address.save')}</Button>

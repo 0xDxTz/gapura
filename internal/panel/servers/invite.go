@@ -69,8 +69,9 @@ type verdict struct {
 	port                      int
 	steps                     []string
 	proof                     *api.InviteProof
-	publicIP                  string // to enter in the settings
-	home                      string // address for the same network, when host is not about it
+	publicIP                  string           // to enter in the settings
+	home                      string           // address for the same network, when host is not about it
+	relay                     *api.InviteRelay // that is open as well, when host is not about it
 }
 
 func (v verdict) address() string { return nodes.Address(v.host, strconv.Itoa(v.port)) }
@@ -98,6 +99,12 @@ func judgeCustom(f facts, host string, port int, found verdict) verdict {
 	v := verdict{host: host, port: port, way: "custom", reach: "unverified", steps: []string{"custom_try", "custom_look"}}
 	if found.way == "local" {
 		v.home = found.address()
+	}
+	if f.relay { // it goes on publishing the server, and nobody should learn that by chance
+		v.relay = &api.InviteRelay{Problem: judgeRelay(f).problem}
+		if r := f.net.Relay; r.Host != "" && r.Port != 0 {
+			v.relay.Address = nodes.Address(r.Host, strconv.Itoa(r.Port))
+		}
 	}
 	switch {
 	case f.bedrock != nil:
@@ -395,7 +402,7 @@ func (s *Service) invite(w http.ResponseWriter, c call) error {
 	f.bedrock = s.bedrockFacts(srv, tpl, state == "running" && node.RestartNeeded)
 	v := judge(f)
 	out := api.Invite{Address: v.address(), Relay: f.relay, RelayReady: f.relays && f.bedrock == nil, PublicIP: v.publicIP, Game: tpl.Game, Version: node.GameVersion, Way: v.way, Reach: v.reach, Proof: v.proof,
-		Home: v.home, AllowList: s.allowList(c.Context(), srv, tpl), Problem: v.problem, Steps: v.steps, Ports: []api.ServerPort{}, NodeID: srv.NodeID, NodeName: srv.NodeName,
+		Home: v.home, BesideRelay: v.relay, AllowList: s.allowList(c.Context(), srv, tpl), Problem: v.problem, Steps: v.steps, Ports: []api.ServerPort{}, NodeID: srv.NodeID, NodeName: srv.NodeName,
 		Up: state == "running" || state == "sleeping", Checkable: s.checkable(srv, v)}
 	if out.Steps == nil {
 		out.Steps = []string{}
@@ -420,7 +427,7 @@ func (s *Service) invite(w http.ResponseWriter, c call) error {
 	return httpx.OK(w, out)
 }
 
-// allowList asks the node whether only listed players may join. Not knowing is
+// allowList asks the node what the server was last set to. Not knowing is
 // no reason to hold the invitation back.
 func (s *Service) allowList(ctx context.Context, srv store.Server, t template.Template) string {
 	if t.AllowListKey() == "" {
