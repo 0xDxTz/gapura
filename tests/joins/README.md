@@ -4,7 +4,7 @@ Tests that come into real game servers the way a player does. A line in a log th
 having opened its port. They are a Go module of their own, so nothing they need is part of Gapura.
 
 ```sh
-make joins TEST=Bedrock     # Java, JavaSleep, JavaRelay, Velocity, Bedrock, BedrockRelay, PaperAfterBedrock, Terraria, TShock, Mumble, Luanti
+make joins TEST=Bedrock     # Java, JavaSleep, JavaRelay, Worlds, Velocity, Bedrock, BedrockRelay, PaperAfterBedrock, Terraria, TShock, Mumble, Luanti
 ```
 
 It downloads the games, accepts [Minecraft's EULA](https://aka.ms/MinecraftEULA) for you, uses the ports 22590 to 22899 and a temporary directory, and
@@ -15,6 +15,7 @@ stops everything it started. On GitHub the workflow *Verify templates* runs the 
 | `players/` | The clients. *Joined* means: in the world and in the list of players, and heard by somebody else. For games that let nobody in without an account, the first packet of a connection. |
 | `everyday_test.go` | Two friends play; the panel is updated under them; stop and start at once; another port; a second server on a port that was just used. |
 | `java_test.go` | Also a sleeping server, `gapura relay`, and Velocity. |
+| `worlds_test.go` | A world from before Minecraft 26.1 and one from after, from Vanilla and from Paper, becomes a new server of both: blocks in three dimensions, seed, spawn, things, version. |
 | `bedrock_test.go` | Also a home router, the same Wi-Fi, and that it cannot be published through a relay. Those that need a second network (`BedrockRouter`, `BedrockHome`) only run as root on GitHub's machines. |
 | `join/` | `join -template valheim -port game=2456 -port query=2457` tries a server that runs already. |
 

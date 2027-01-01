@@ -41,7 +41,7 @@ dev: web/node_modules
 test:
 	go test ./...
 
-# TEST is Java, JavaSleep, JavaRelay, Velocity, Bedrock, BedrockRelay, PaperAfterBedrock, Terraria, TShock, Mumble or Luanti.
+# TEST is Java, JavaSleep, JavaRelay, Worlds, Velocity, Bedrock, BedrockRelay, PaperAfterBedrock, Terraria, TShock, Mumble or Luanti.
 joins:                                           ## real players in real games, see tests/joins/README.md
 	@[ -n "$(TEST)" ] || { echo "Say which: make joins TEST=Bedrock"; exit 2; }
 	$(MAKE) go OUT=bin/joins/gapura VERSION=v0.0.0
