@@ -22,6 +22,17 @@ until_ok() { # SECONDS what command...
 	done
 	echo "ok: $what"
 }
+# On a runner that has just started, something holds port 443 for a moment.
+again() { # command...
+	local try
+	for try in 1 2 3 4 5; do
+		if "$@"; then return; fi
+		echo "Try $try failed. Who listens:" >&2
+		ss -Hltnp '( sport = :80 or sport = :443 )' >&2
+		sleep 5
+	done
+	return 1
+}
 answers() { curl -fsSL --max-time 10 -o /dev/null "$1"; }
 
 # Wings with the service file of its documentation. Both projects use the same

@@ -46,7 +46,7 @@ YAML
 artisan() { docker compose exec -T panel php artisan "$@"; }
 
 docker compose pull --quiet
-docker compose up -d
+again docker compose up -d
 until_ok 120 "the installer answers" answers "$url/installer"
 
 # The installer is a form in the browser. This does what it does when you
