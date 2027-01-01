@@ -55,3 +55,7 @@ An upload that breaks off starts over; nothing of it is kept. Once the zip is th
 page. If the world could not be brought, the unfinished server is deleted and the page says why, so you can try again without uploading.
 
 Keep your own zip. Gapura deletes its copy when the server has the world.
+
+If the panel was restored from a backup that was made while a world was brought over, a server can be locked with the words "It is not known whether the
+world arrived". Usually Gapura asks the node and releases it by itself. Otherwise an admin looks at its files, and releases it on its page. Your server and its
+backups are not touched.

@@ -246,8 +246,9 @@ POST /v1/servers/{id}/files/fetch FetchRequest → api.FileEntry; https only, ch
      only from the file servers of Modrinth and Hangar; nothing is overwritten unless `replace` names it
 POST /v1/servers/{id}/files/hash HashRequest → HashResponse; to recognise add-ons that were uploaded by hand
 POST /v1/servers/{id}/files/unpack body tar.gz → UnpackResult; extracted as it arrives, over what is there (imports)
-POST /v1/servers/{id}/files/world body tar.gz of plain files → {}; unpacked beside its place, then renamed: all of it or nothing. 409 when one of
-     its folders is there already
+POST /v1/servers/{id}/world?import= body tar.gz of plain files → {}; unpacked beside its place, then renamed: all of it or nothing. 409 when one of
+     its folders is there already. Only nodes with `worlds` in their info
+GET  /v1/servers/{id}/world → WorldState, to ask after an interruption
 POST /v1/servers/{id}/restore RestoreFromURLRequest → 202 (ends with a restore event); with the archive of a moving
      server as body (Content-Type application/zstd, ?sha256=) → 204 when it is unpacked and verified
 GET  /v1/servers/{id}/allow-list → AllowList: whether a Minecraft server was last set to let in only listed players
@@ -376,8 +377,15 @@ are brought one after the other.
 
 The server is suspended from the moment it exists until its world is in place, in the database and in the node's own copy of its settings, so
 whatever breaks, it cannot start; people see it as installing. `servers.world_import` holds the id of the import that it waits for and is cleared in the
-transaction that releases it. As long as it is set nobody can lift the suspension, and only that import cleans the server up; anybody who may delete it still can. A try that fails, is cancelled or is cut off
-by a restart of the panel ends with the server deleted, and the zip stays for another try until it expires.
+transaction that releases it. Permissions to change something are refused as long as it is set (`servers.access`), everywhere in the panel; anybody who may
+delete the server still can. A try that fails or is cancelled ends with the server deleted, and the zip stays for
+another try until it expires.
+
+What an earlier run of the panel left is another matter: its note and the mark may come from a backup of the panel, on a server that people have played on
+since. So only the node is believed (`servers.SettleWorld`). When the game was ever started, or the world of that import is completely in place, the
+server is released. It is deleted only when the node had it before the panel came back, has no world of that import, never started it, and the note is
+younger than a day. In every other case it stays locked, and an admin decides. Without a note nothing is ever deleted. A node does not stop a game for the
+mark if it has run before.
 
 What the preview says is taken from the plan of what will be copied. When a dimension is there twice, or only where nothing would read it, the archive is refused
 (`world.sides`).
