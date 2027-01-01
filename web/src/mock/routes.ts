@@ -93,7 +93,7 @@ export function server(r: Request, perm?: T.Perm): Runner {
   return runner
 }
 const view = (r: Runner): T.Server => {
-  const { start, start_default, variables, template, auto_start, crash_restart, sftp, install_error, restart_needed, ...rest } = r.s.detail
+  const { start, start_default, variables, template, auto_start, crash_restart, sftp, install_error, unknown_version, restart_needed, ...rest } = r.s.detail
   return { ...rest, permissions: rights(r) }
 }
 const detail = (r: Runner): T.ServerDetail => ({
@@ -595,6 +595,8 @@ export const routes: Record<string, Handler> = {
     if (status) rest.public_status = { ...status, url: status.slug ? `${location.origin}${import.meta.env.BASE_URL}status/${status.slug}` : '' }
     if (rest.public_address !== undefined) rest.public_address = publicAddress(rest.public_address)
     const d = Object.assign(s.s.detail, rest)
+    const known = variables?.[d.unknown_version ?? '']
+    if (known && /^\d/.test(known) && known !== d.variables[d.unknown_version!]) d.unknown_version = undefined
     if (variables) d.variables = { ...d.variables, ...variables }
     if (start !== undefined) d.start = start
     if (owner_id) Object.assign(d, { owner_id, owner_name: find(db.users, owner_id, 'User').username })
@@ -661,7 +663,17 @@ export const routes: Record<string, Handler> = {
   'POST /api/servers/:id/reinstall': (r) => {
     const s = server(r, 'settings.write')
     if (['running', 'starting', 'stopping'].includes(s.s.detail.state)) throw conflict('The server must be stopped first.')
-    log('server.reinstall', { wipe: r.body.wipe }, s)
+    const d = s.s.detail
+    const { wipe, version, accept_update } = r.body as T.ReinstallRequest
+    if (version) {
+      if (!d.unknown_version) throw invalid({ version: 'The version of this server is known. Change it in its settings.' })
+      if (!/^\d+(\.\d+)+$/.test(version)) throw invalid({ version: 'Enter a version such as 1.21.11.' })
+      d.variables = { ...d.variables, [d.unknown_version]: version }
+    } else if (d.unknown_version && !wipe && !accept_update) {
+      throw new Problem(409, 'version_unknown', 'Nobody knows which version of the game this server has, and a newer one would convert its world for good. Say which version it has, or accept the update.')
+    }
+    d.unknown_version = undefined
+    log('server.reinstall', { wipe }, s)
     s.install(false)
     return accepted()
   },

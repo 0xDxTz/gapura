@@ -21,6 +21,7 @@
   import Notice from '$ui/Notice.svelte'
   import ConsolePanel from './console/ConsolePanel.svelte'
   import Stats from './console/Stats.svelte'
+  import ReinstallDialog from './settings/ReinstallDialog.svelte'
 
   const server = useServer()
   const live = $derived(server.live!)
@@ -58,8 +59,11 @@
   })
   const fresh = $derived(live.phase === 'running' && !known && !!live.info.ports.length && Date.now() - Date.parse(live.info.created_at) < NEW)
 
-  // Reinstalling keeps the files, so trying again is always safe.
   const retry = new Form()
+  /** Trying again keeps the files. When nobody knows their version, somebody has to decide which one is installed. */
+  let asking = $state(false)
+  const installAgain = retry.submit(() => api.servers.reinstall(server.id, { wipe: false }))
+  const tryAgain = () => (detail?.unknown_version ? (asking = true) : installAgain())
   const release = new Form()
 </script>
 
@@ -103,7 +107,7 @@
             variant="primary"
             icon={RefreshCw}
             busy={retry.busy}
-            onclick={retry.submit(() => api.servers.reinstall(server.id, false))}>{t('notice.retry')}</Button
+            onclick={tryAgain}>{t('notice.retry')}</Button
           >
         {/if}
       {/snippet}
@@ -179,6 +183,8 @@
   <ConsolePanel />
   <Stats server={live} />
 </div>
+
+{#if asking && detail}<ReinstallDialog server={live} {detail} keep onclose={() => (asking = false)} />{/if}
 
 <style>
   .notices:not(:empty) {

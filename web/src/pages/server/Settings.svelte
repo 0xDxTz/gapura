@@ -281,7 +281,7 @@
 {/if}
 
 {#if moving && detail}<TransferDialog {server} {detail} onclose={() => (moving = false)} />{/if}
-{#if reinstalling}<ReinstallDialog server={live} onclose={() => (reinstalling = false)} />{/if}
+{#if reinstalling && detail}<ReinstallDialog server={live} {detail} onclose={() => (reinstalling = false)} />{/if}
 
 <style>
   .notice {

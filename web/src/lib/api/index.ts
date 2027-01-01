@@ -140,7 +140,7 @@ export const api = {
     transfer: (id: string, r: T.TransferRequest) => post(`${at(id)}/transfer`, r),
     /** Stops a move, or forgets one that failed. */
     cancelTransfer: (id: string) => del(`${at(id)}/transfer`),
-    reinstall: (id: string, wipe: boolean) => post(`${at(id)}/reinstall`, { wipe } satisfies T.ReinstallRequest),
+    reinstall: (id: string, how: T.ReinstallRequest) => post(`${at(id)}/reinstall`, how),
     activity: (id: string, p?: ActivityQuery) => get<T.Page<T.Activity>>(`${at(id)}/activity`, p),
     invite: (id: string) => get<T.Invite>(`${at(id)}/invite`),
     /** The panel tries the address itself, which takes up to four seconds. Only when the invite is `checkable`. */

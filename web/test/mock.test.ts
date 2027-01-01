@@ -177,3 +177,23 @@ test('in the demo, too, a relay stays open next to an address of its own', async
   expect(invite()).toMatchObject({ relay: false, way: 'custom' })
   expect(invite().beside_relay).toBeUndefined()
 })
+
+test('in the demo, too, nobody gets a newer world without being asked', async () => {
+  const { routes } = await import('../src/mock/routes')
+  const { detail } = engine.runners.get('creative')?.s ?? [...engine.runners.values()].find((r) => r.s.detail.template_id === 'minecraft-paper')!.s
+  const ask = (route: string, body = {}) => routes[route]!({ params: { id: detail.id }, query: new URLSearchParams(), body } as never) as unknown
+  const reinstall = (body: object) => {
+    detail.state = 'offline'
+    return ask('POST /api/servers/:id/reinstall', body)
+  }
+  detail.unknown_version = 'VERSION'
+  detail.variables = { ...detail.variables, VERSION: 'latest' }
+  expect(() => reinstall({ wipe: false })).toThrow(/Nobody knows/)
+  expect(() => reinstall({ wipe: false, version: 'latest' })).toThrow()
+  reinstall({ wipe: false, version: '1.21.11' })
+  expect(detail).toMatchObject({ unknown_version: undefined, variables: { VERSION: '1.21.11' } })
+  detail.unknown_version = 'VERSION'
+  reinstall({ wipe: false, accept_update: true })
+  expect(detail.unknown_version).toBeUndefined()
+  reinstall({ wipe: false })
+})
