@@ -4,7 +4,7 @@
 
 # Gapura
 
-**Panel server game, dibangun ulang.**
+**Gerbang ke semua server game-mu.**
 
 [![Rilis](https://img.shields.io/github/v/release/0xDxTz/gapura?color=dcb25a&label=rilis)](https://github.com/0xDxTz/gapura/releases)
 [![CI](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml)
@@ -15,10 +15,10 @@
 
 </div>
 
-Gapura adalah panel server game lengkap dalam satu program, bukan tumpukan Docker, PHP, dan database. Jalankan Minecraft, Valheim, Terraria, dan game lain di VPS, server rumah, atau PC-mu, dengan konsol,
-berkas, cadangan, jadwal, dan izin tim di satu tempat. Pindah dari Pterodactyl atau Pelican? [Bawa pengguna, server, egg, dan berkasmu](docs/install.md#coming-from-pterodactyl-or-pelican).
+Gapura adalah panel lengkap untuk Minecraft, Valheim, Terraria, dan game lain: konsol, berkas, cadangan, jadwal, dan izin tim untuk semua mesinmu, dalam satu program. Gapura berjalan di VPS, server
+rumah, atau PC-mu, tanpa memerlukan Docker, PHP, atau server database. Pindah dari Pterodactyl atau Pelican? [Bawa pengguna, server, egg, dan berkasmu](docs/install.md#coming-from-pterodactyl-or-pelican).
 
-![Daftar server di Gapura](docs/images/home-dark.png)
+![Halaman server Minecraft di Gapura: konsol, prosesor, memori, dan pemain](docs/images/panel-id.webp)
 
 > [!NOTE]
 > Gapura masih alfa, dan kodenya belum diaudit pihak luar. Simpan cadangan untuk data yang penting.
@@ -28,7 +28,7 @@ berkas, cadangan, jadwal, dan izin tim di satu tempat. Pindah dari Pterodactyl a
 
 - **Satu program.** Panel, antarmuka web, database, dan node jadi satu, tanpa PHP, Redis, atau server database yang harus dirawat. Saat menganggur tanpa game yang berjalan, panel dan node memakai
   [memori 30 MB](docs/benchmarks.md); Pterodactyl 282 MB, belum termasuk Docker (diukur dengan v0.1.0).
-- **Sandbox untuk setiap game, tanpa Docker dan tanpa root.** Di Linux, pemasangnya mengurung tiap game dengan bubblewrap, atau dengan systemd dan user id per server jika dipasang sebagai root.
+- **Sandbox untuk setiap game, tanpa memerlukan Docker atau root.** Di Linux, pemasangnya mengurung tiap game dengan bubblewrap, atau dengan systemd dan user id per server jika dipasang sebagai root.
   [Image Docker](docs/install.md#docker-nas-unraid-casaos-and-mac) yang opsional tidak memisahkan game satu sama lain.
 - **Node tanpa port terbuka.** Setiap node menghubungi panel, jadi VPS, server rumah, dan PC bergabung dengan cara yang sama, juga di balik CGNAT. Pemain terhubung langsung ke gamenya.
 - **Linux, Windows, dan macOS.** Semua templat di Linux, Minecraft di dua lainnya. [Apa yang berjalan di mana](#apa-yang-berjalan-di-mana)

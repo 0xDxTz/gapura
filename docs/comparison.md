@@ -8,7 +8,7 @@ Something wrong or out of date? Please open an issue.
 
 ## What is different about Gapura
 
-- **Games are locked in without Docker.** Each runs in a sandbox, also when Gapura runs as a normal user, as long as the machine allows it; the panel says when
+- **Games are locked in, no Docker required.** Each runs in a sandbox, also when Gapura runs as a normal user, as long as the machine allows it; the panel says when
   not. PufferPanel does something similar with `unshare` and recommends Docker for strong isolation, MCSManager needs Docker for it, and in Crafty we found none.
 - **Less to run and to update.** With nobody using it and no game running, Gapura used 30 MB of memory in one process,
   Pterodactyl 282 MB and Pelican 342 MB in ten processes each, Calagopus 295 MB in 23, without counting Docker. On disk it was 22 MB against

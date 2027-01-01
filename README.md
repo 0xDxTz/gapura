@@ -4,7 +4,7 @@
 
 # Gapura
 
-**The game server panel, rebuilt.**
+**The gateway to your game servers.**
 
 [![Release](https://img.shields.io/github/v/release/0xDxTz/gapura?color=dcb25a)](https://github.com/0xDxTz/gapura/releases)
 [![CI](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xDxTz/gapura/actions/workflows/ci.yml)
@@ -15,10 +15,10 @@
 
 </div>
 
-Gapura is a complete game server panel in one program instead of Docker, PHP and a database server. Run Minecraft, Valheim, Terraria and more on your VPS, home server or PC, with console,
-files, backups, schedules and team permissions in one place. Coming from Pterodactyl or Pelican? [Bring your users, servers, eggs and files](docs/install.md#coming-from-pterodactyl-or-pelican).
+Gapura is a complete panel for Minecraft, Valheim, Terraria and more: console, files, backups, schedules and team permissions for all your machines, in one program. It runs on your VPS,
+home server or PC, with no Docker, PHP or database server required. Coming from Pterodactyl or Pelican? [Bring your users, servers, eggs and files](docs/install.md#coming-from-pterodactyl-or-pelican).
 
-![The server list of Gapura](docs/images/home-dark.png)
+![The page of a Minecraft server in Gapura: console, processor, memory and players](docs/images/panel-en.webp)
 
 > [!NOTE]
 > Gapura is in alpha, and its code has not been audited from outside yet. Keep backups of what matters.
@@ -28,7 +28,7 @@ files, backups, schedules and team permissions in one place. Coming from Pteroda
 
 - **One program.** Panel, web interface, database and node in one, with no PHP, Redis or database server to maintain. At rest, with no game running, panel and node took [30 MB of memory](docs/benchmarks.md);
   Pterodactyl took 282 MB, without counting Docker (measured with v0.1.0).
-- **A sandbox for every game, without Docker and without root.** On Linux the installer locks each game in with bubblewrap, or with systemd and a user id per server when installed as root. The optional
+- **A sandbox for every game, no Docker or root required.** On Linux the installer locks each game in with bubblewrap, or with systemd and a user id per server when installed as root. The optional
   [Docker image](docs/install.md#docker-nas-unraid-casaos-and-mac) does not isolate games from each other.
 - **Nodes without an open port.** Each node calls the panel, so a VPS, a home server and a PC join the same way, also behind carrier-grade NAT. Players connect to the game itself.
 - **Linux, Windows and macOS.** All templates on Linux, Minecraft on the other two. [What runs where](#what-runs-where)
