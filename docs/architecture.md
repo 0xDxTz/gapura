@@ -50,6 +50,7 @@ internal/panel/addons      plugins and mods from Modrinth and Hangar
 internal/panel/schedules   cron            internal/panel/templates  template API
 internal/panel/databases   MySQL and MariaDB databases for servers
 internal/panel/imports     users, servers and files from Pterodactyl or Pelican
+internal/panel/worlds      a new server with a world that somebody already has
 internal/panel/sftpgw      SSH/SFTP gateway
 internal/panel/sshkeys     SSH keys of accounts, for the gateway
 internal/panel/status      public status pages and badges
@@ -72,6 +73,7 @@ web/                       Svelte UI, web/dist embedded
 
 ```
 panel/gapura.db   panel/instance.key   panel/ssh_host_ed25519
+panel/worlds/<user id>/{world.zip,world.json}   an uploaded world, a day at most
 node/servers/<id>/{spec.json,state.json}     never visible to games
 node/volumes/<id>/                           the server directory (what users see)
 node/run/<id>/{shim.sock,shim.lock,shim.json,exit.json,console.log}   private to node and shim
@@ -148,6 +150,10 @@ GET    /api/templates        → []TemplateSummary     GET /api/templates/{tid} 
 GET    /api/placements       → []Node (id, name, public_host, online, memory only) nodes the caller may create on
 GET    /api/servers          → []Server ("?all=1": admin sees everyone's)
 POST   /api/servers          CreateServerRequest → ServerDetail    admin, or quota.servers > 0
+GET    /api/world            → World             what the caller uploaded to start a server with, and how far that is
+PUT    /api/world            a zip, streamed → World with a preview; 400 says why it cannot be used. Replaces the last one
+POST   /api/world/server     BringWorldRequest → World, 202; progress with GET    as for creating a server
+DELETE /api/world            → 204               cancels an upload or a run, otherwise deletes the zip
 
 one server
 GET    /api/servers/{id}                      → ServerDetail       [any]
@@ -240,6 +246,8 @@ POST /v1/servers/{id}/files/fetch FetchRequest → api.FileEntry; https only, ch
      only from the file servers of Modrinth and Hangar; nothing is overwritten unless `replace` names it
 POST /v1/servers/{id}/files/hash HashRequest → HashResponse; to recognise add-ons that were uploaded by hand
 POST /v1/servers/{id}/files/unpack body tar.gz → UnpackResult; extracted as it arrives, over what is there (imports)
+POST /v1/servers/{id}/files/world body tar.gz of plain files → {}; unpacked beside its place, then renamed: all of it or nothing. 409 when one of
+     its folders is there already
 POST /v1/servers/{id}/restore RestoreFromURLRequest → 202 (ends with a restore event); with the archive of a moving
      server as body (Content-Type application/zstd, ?sha256=) → 204 when it is unpacked and verified
 GET  /v1/servers/{id}/allow-list → AllowList: whether a Minecraft server was last set to let in only listed players
@@ -352,6 +360,22 @@ The node notes in `state.json` how each run ended (`ended`), with the word for w
 console line has to travel for it. That a start waited for a port is a fact; the reason is not known and not claimed. The commit of a remote node is compared and never printed: a token could look just like it. `gapura report` reads the same files
 without `node.New` or `store.Open`, which lock, migrate and write. It takes the version of the database from the bytes of its first page, newest copy in the write-ahead log first.
 
+### Bringing a world
+
+`internal/panel/worlds`, for Paper and Vanilla. The zip waits in the panel's directory, one per account, because the preview comes before there is a
+server or a node for it. The panel only reads it: the index, `level.dat`, and once everything to compare checksums. What belongs to the world is
+packed anew as a tar of plain files while it is sent, and the node unpacks that with the extractor it uses for backups and uploads, in a mode
+without links and programs. So remote nodes need nothing else, and nothing is ever extracted on the panel.
+
+The archive decides one thing, the version of Minecraft, and with it that of Java. Everything else goes through the checks of `POST /api/servers`.
+
+The server is suspended from the moment it exists until its world is in place, in the database and in the node's own copy of its settings, so
+whatever breaks, it cannot start; people see it as installing. Its id is written down before it exists. A try that fails, is cancelled or is cut off
+by a restart of the panel ends with the server deleted, and the zip stays for another try until it expires.
+
+Before 26.1, Paper keeps the Nether and the End in folders of their own; since then, both use the folders of the game, but Paper keeps five files
+with the Overworld. `world.plan` maps one to the other where the game does not do it by itself: Paper takes worlds of single player as they are.
+
 ## Security model
 
 A person who can write files or install plugins on a server runs arbitrary code in it. So:
@@ -390,4 +414,7 @@ A person who can write files or install plugins on a server runs arbitrary code 
   signed addresses, so the route cannot be used to fetch anything else.
 - A relay can name a port that a node offers, never an address, and the panel publishes only what an admin allowed for a server. Tokens of `gapura relay` are stored as SHA-256;
   codes in the panel are sealed. The whole [threat model](relay.md#threat-model).
+- A world somebody uploads is hostile until proven otherwise: sizes, number of files, depth of its NBT and time are limited, links and paths that lead out
+  refuse the whole archive, only folders that the game uses are taken, and names in it are shown as plain text. Data packs run commands in the game,
+  so they are listed and need a tick.
 - Webhooks refuse loopback, link-local and private targets unless `--webhook-allow-private`.

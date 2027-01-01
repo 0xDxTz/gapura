@@ -27,6 +27,7 @@ with the fields below. Passwords, tokens, secret variables and file contents nev
 | `node.token` | the join token was replaced | `node_id`, `name` |
 | `node.online`, `node.offline` | actor is `system` | `node_id`, `name` |
 | `server.create` | | `template_id`, `node_id`, `owner_id` |
+| `server.world` | a new server got a world that somebody already had | `world`: its name, as the archive has it; `version` |
 | `server.settings` | | `changed`: field names; `variables`: keys |
 | `server.suspend`, `server.unsuspend` | | |
 | `server.reinstall` | | `wipe` |

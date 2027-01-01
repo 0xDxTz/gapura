@@ -17,7 +17,8 @@
 15. [Lost password, lost phone](#lost-password-lost-phone)
 16. [Uninstall](#uninstall)
 17. [Coming from Pterodactyl or Pelican](#coming-from-pterodactyl-or-pelican)
-18. [When something is wrong](#when-something-is-wrong)
+18. [Bringing a Minecraft world](bring-a-world.md)
+19. [When something is wrong](#when-something-is-wrong)
 
 > Gapura is an alpha. Everything here was tried as a normal user on Ubuntu 24.04. Installing, upgrading and removing it as root is tested
 > automatically on Ubuntu 24.04 and 26.04; other distributions follow from their documentation only. Windows and macOS are tested automatically on
