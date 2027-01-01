@@ -2,14 +2,17 @@ package platform
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
 )
 
 // Name is the system this program was built for.
@@ -104,4 +107,27 @@ func Lock(f *os.File, wait bool) error {
 
 func Unlock(f *os.File) error {
 	return windows.UnlockFileEx(windows.Handle(f.Fd()), 0, 1, 0, &windows.Overlapped{Offset: lockAt})
+}
+
+// Release is what the system calls itself, and its kernel.
+func Release() (name, kernel string) {
+	v := windows.RtlGetVersion()
+	if name = RegistryText(`SOFTWARE\Microsoft\Windows NT\CurrentVersion`, "ProductName"); name == "" {
+		name = "Windows"
+	}
+	if v.BuildNumber >= 22000 { // the entry was never updated
+		name = strings.Replace(name, "Windows 10", "Windows 11", 1)
+	}
+	return name, fmt.Sprintf("%d.%d.%d", v.MajorVersion, v.MinorVersion, v.BuildNumber)
+}
+
+// RegistryText reads an entry about the machine, or "".
+func RegistryText(path, name string) string {
+	k, err := registry.OpenKey(registry.LOCAL_MACHINE, path, registry.QUERY_VALUE)
+	if err != nil {
+		return ""
+	}
+	defer k.Close()
+	s, _, _ := k.GetStringValue(name)
+	return strings.TrimSpace(s)
 }

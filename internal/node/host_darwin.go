@@ -11,12 +11,11 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/platform"
 )
 
 func describeSystem(info *api.NodeInfo) {
-	version, _ := unix.Sysctl("kern.osproductversion")
-	info.OS = strings.TrimSpace("macOS " + version)
-	info.Kernel, _ = unix.Sysctl("kern.osrelease")
+	info.OS, info.Kernel = platform.Release()
 	info.CPUModel, _ = unix.Sysctl("machdep.cpu.brand_string")
 }
 

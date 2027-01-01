@@ -2,7 +2,6 @@ package node
 
 import (
 	"fmt"
-	"strings"
 	"time"
 	"unsafe"
 
@@ -10,31 +9,14 @@ import (
 	"golang.org/x/sys/windows/registry"
 
 	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/platform"
 )
 
 var kernel32 = windows.NewLazySystemDLL("kernel32.dll")
 
 func describeSystem(info *api.NodeInfo) {
-	v := windows.RtlGetVersion()
-	info.OS = "Windows"
-	info.Kernel = fmt.Sprintf("%d.%d.%d", v.MajorVersion, v.MinorVersion, v.BuildNumber)
-	if name := registryText(`SOFTWARE\Microsoft\Windows NT\CurrentVersion`, "ProductName"); name != "" {
-		if v.BuildNumber >= 22000 { // the entry was never updated
-			name = strings.Replace(name, "Windows 10", "Windows 11", 1)
-		}
-		info.OS = name
-	}
-	info.CPUModel = registryText(`HARDWARE\DESCRIPTION\System\CentralProcessor\0`, "ProcessorNameString")
-}
-
-func registryText(path, name string) string {
-	k, err := registry.OpenKey(registry.LOCAL_MACHINE, path, registry.QUERY_VALUE)
-	if err != nil {
-		return ""
-	}
-	defer k.Close()
-	s, _, _ := k.GetStringValue(name)
-	return strings.TrimSpace(s)
+	info.OS, info.Kernel = platform.Release()
+	info.CPUModel = platform.RegistryText(`HARDWARE\DESCRIPTION\System\CentralProcessor\0`, "ProcessorNameString")
 }
 
 // bootID changes with every start of the machine and every time the user signs

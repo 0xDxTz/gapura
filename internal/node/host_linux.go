@@ -9,20 +9,11 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/0xDxTz/gapura/internal/api"
+	"github.com/0xDxTz/gapura/internal/platform"
 )
 
 func describeSystem(info *api.NodeInfo) {
-	info.OS = "Linux"
-	if b, err := os.ReadFile("/etc/os-release"); err == nil {
-		for line := range strings.Lines(string(b)) {
-			if v, ok := strings.CutPrefix(line, "PRETTY_NAME="); ok {
-				info.OS = strings.Trim(strings.TrimSpace(v), `"'`)
-			}
-		}
-	}
-	if b, err := os.ReadFile("/proc/sys/kernel/osrelease"); err == nil {
-		info.Kernel = strings.TrimSpace(string(b))
-	}
+	info.OS, info.Kernel = platform.Release()
 	if b, err := os.ReadFile("/proc/cpuinfo"); err == nil {
 		info.CPUModel = cpuModel(string(b))
 	}
