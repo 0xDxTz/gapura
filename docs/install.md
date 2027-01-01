@@ -309,12 +309,14 @@ it. Otherwise friends reach the server but do not get in. *Invite friends* shows
   hour. (Routers without time limits keep them until the node runs again.)
 - **Forward the ports by hand** in the settings of the router, then enter your public address or a dynamic DNS name under *Nodes*.
 
-Opening a port means that anybody on the internet can try to connect. Use a whitelist or a password.
+Opening a port means that anybody on the internet can try to connect. Use a whitelist or a password. For Minecraft, *Invite friends* says which of the two it is: that anybody with
+the address can join, or that you have to add your friend's name first.
 
 **When the provider shares addresses** (carrier-grade NAT, common on mobile connections and with many providers), neither helps, because the router has no
 public address itself. Gapura sees that in the address the router reports and tells you, without asking anybody else. Many providers give you a public IPv4
 address when you ask. If not, a [relay](relay.md) helps: a small rented machine that passes players on. If your panel runs on such a machine already, it can be
-the relay.
+the relay. Without a rented machine there is the [tunnel](tunnels.md) of a company, for all but Minecraft: Bedrock Edition; enter its address in the settings of the
+server as *Address for friends elsewhere*.
 
 Only IPv4 is handled. A home address changes from time to time; the panel then shows the new one if it may ask the router.
 

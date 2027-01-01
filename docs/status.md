@@ -24,6 +24,7 @@ Reports about anything in the right column help most: [open an issue](https://gi
 | Games | see [below](#games) | Counter-Strike 2, 7 Days to Die, TeamSpeak 3 |
 | Opening ports on the router | one real router (MikroTik, UPnP), and a simulated one with UPnP and NAT-PMP | other routers |
 | Relay | Minecraft: Java Edition with a client that joins and wakes a sleeping server, all on one machine; test connections from a rented server in another network, over a real line | many players. **Minecraft: Bedrock Edition does not work through it**, see [relay](relay.md#what-does-not-work) |
+| Tunnels of other companies | the address in settings and invitation; no tunnel was ever opened | [playit.gg, ngrok](tunnels.md) and every other one |
 | Sleeping servers | Minecraft: Java Edition: a client wakes it, comes back and gets in | behind a proxy such as Velocity |
 | Backups in S3 storage | MinIO | AWS, Cloudflare R2, Backblaze |
 | Databases | MariaDB 10.11 and 11.8, MySQL 8.0 and 8.4 | |

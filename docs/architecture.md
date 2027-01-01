@@ -149,6 +149,7 @@ POST   /api/servers          CreateServerRequest → ServerDetail    admin, or q
 one server
 GET    /api/servers/{id}                      → ServerDetail       [any]
 PATCH  /api/servers/{id}     UpdateServerRequest → ServerDetail    [settings.write]
+          public_address: where players elsewhere connect, for a tunnel or a proxy; shown, never connected to
 DELETE /api/servers/{id}                      → 204                owner or admin
           node offline → 204 too; the panel notes the id and has the node delete it on the next connection
 POST   /api/servers/{id}/power     PowerRequest     → 202          [power]
@@ -236,6 +237,7 @@ POST /v1/servers/{id}/files/hash HashRequest → HashResponse; to recognise add-
 POST /v1/servers/{id}/files/unpack body tar.gz → UnpackResult; extracted as it arrives, over what is there (imports)
 POST /v1/servers/{id}/restore RestoreFromURLRequest → 202 (ends with a restore event); with the archive of a moving
      server as body (Content-Type application/zstd, ?sha256=) → 204 when it is unpacked and verified
+GET  /v1/servers/{id}/allow-list → AllowList: whether only listed players may join a Minecraft server
 GET  /v1/servers/{id}/sftp?read_only=1  WebSocket, binary messages = SFTP byte stream
 ```
 
@@ -297,6 +299,15 @@ With `ServerSpec.relay` players come through a relay instead: the one in `NodeSe
 threat model. The node (`internal/node/relays.go`) opens a connection of its own for it, answers three routes on it (`internal/relay/relay.go`) and nothing of its API, and
 connects to the public port once by itself, as a player would: when that arrives from a public address, the way is proven, and when it does not, the firewall of the relay
 is the likely reason. For a sleeping server the connection is handed to the listener directly, with the real address of the player.
+
+A server can have an address of its own (`public_address`, way `custom`), for a [tunnel](tunnels.md) or a reverse proxy. It wins over router and relay. Whoever may write the
+settings may set it: they decide what runs on the server and on its public page anyway, and it costs nobody anything, unlike a relay. It can therefore come from
+people who are no admins, so the panel neither connects to it nor looks it up, and accepts only `host`, `host:port` and `[IPv6]:port`, because it ends up in a message that people paste.
+It is never proven: a tunnel brings players in from `127.0.0.1`, which is no proof, and who came straight from the internet proves another way. The only exception is an address that is
+exactly the one the panel found by itself.
+
+Who may join is asked of the node, not read from the variable: `whitelist on` in the game changes `server.properties`, and the setting stays as it was. While the game runs its file counts,
+before a start also what that start would write. In Bedrock Edition `allowlist on` in the console does not reach the file, so there the answer is that of the last start.
 
 ### Backups in object storage
 

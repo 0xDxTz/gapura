@@ -7,7 +7,8 @@ is a machine with a public address that players connect to. It passes them on th
 player ──▶ relay (public address) ══ TLS, opened from home ══▶ node ──▶ game on 127.0.0.1
 ```
 
-If your router can open a port, do that instead: it costs nothing and adds no delay. *Invite friends* on the page of a server says which way fits.
+If your router can open a port, do that instead: it costs nothing and adds no delay. *Invite friends* on the page of a server says which way fits. Do you not want to rent a
+machine? The [tunnel](tunnels.md) of a company does something similar, and everything passes through that company.
 
 **Not for Minecraft: Bedrock Edition.** Its server sends players on to addresses of its own, which a relay cannot pass on, so Gapura does not offer it there. What remains is
 an open port on the router, a public address from the provider, or a server on a rented machine.
