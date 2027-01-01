@@ -53,6 +53,7 @@ type Server struct {
 	StatusPlayers         bool   // it names the players
 	SleepMinutes          int    // 0 = never sleeps
 	Relay                 bool   // see api.ServerDetail
+	PublicAddress         string // the same
 	NodeRelay             string // address of the node's own relay, "" = none
 	NodeLocal             bool   // it runs inside the panel
 	TransferState         string // of api.Transfer, "" = it stays where it is
@@ -72,7 +73,7 @@ func (s Server) Moving() bool { return s.TransferState != "" && s.TransferState 
 const selectServer = `SELECT s.id, s.name, s.description, s.emblem, s.owner_id, u.username, s.node_id, n.name, n.public_host, n.open_ports, n.relay_address, n.local,
 	s.template_id, s.template, s.start, s.variables, s.memory_mb, s.cpu_percent, s.disk_mb,
 	s.auto_start, s.crash_restart, s.suspended, s.install_error,
-	coalesce(s.status_slug,''), s.status_players, s.sleep_minutes, s.relay,
+	coalesce(s.status_slug,''), s.status_players, s.sleep_minutes, s.relay, s.public_address,
 	coalesce((SELECT state FROM transfers WHERE server_id = s.id),''), s.created_at,
 	(SELECT json_group_array(json_object('name', name, 'protocol', protocol, 'port', port) ORDER BY position)
 	 FROM server_ports WHERE server_id = s.id),
@@ -88,7 +89,7 @@ func scanServer(sc scanner) (Server, error) {
 	if err := sc.Scan(&s.ID, &s.Name, &s.Description, &s.Emblem, &s.OwnerID, &s.OwnerName, &s.NodeID, &s.NodeName, &s.PublicHost, &s.NodeOpensPorts, &s.NodeRelay, &s.NodeLocal,
 		&s.TemplateID, &s.TemplateJSON, &s.Start, &vars, &s.Limits.MemoryMB, &s.Limits.CPUPercent, &s.Limits.DiskMB,
 		&s.AutoStart, &s.CrashRestart, &s.Suspended, &s.InstallError,
-		&s.StatusSlug, &s.StatusPlayers, &s.SleepMinutes, &s.Relay, &s.TransferState, &created, &ports, &perms); err != nil {
+		&s.StatusSlug, &s.StatusPlayers, &s.SleepMinutes, &s.Relay, &s.PublicAddress, &s.TransferState, &created, &ports, &perms); err != nil {
 		return s, err
 	}
 	s.CreatedAt = FromMillis(created)
@@ -486,10 +487,10 @@ func (s *Store) UpdateServer(ctx context.Context, id string, ports map[string]in
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE servers SET name=?, description=?, emblem=?, owner_id=?, start=?, variables=?,
 			memory_mb=?, cpu_percent=?, disk_mb=?, auto_start=?, crash_restart=?, suspended=?,
-			status_slug=nullif(?,''), status_players=?, sleep_minutes=?, relay=? WHERE id=?`,
+			status_slug=nullif(?,''), status_players=?, sleep_minutes=?, relay=?, public_address=? WHERE id=?`,
 			srv.Name, srv.Description, srv.Emblem, srv.OwnerID, srv.Start, string(vars),
 			srv.Limits.MemoryMB, srv.Limits.CPUPercent, srv.Limits.DiskMB, srv.AutoStart, srv.CrashRestart, srv.Suspended,
-			srv.StatusSlug, srv.StatusPlayers, srv.SleepMinutes, srv.Relay, id)
+			srv.StatusSlug, srv.StatusPlayers, srv.SleepMinutes, srv.Relay, srv.PublicAddress, id)
 		return taken(err)
 	})
 	if err != nil {

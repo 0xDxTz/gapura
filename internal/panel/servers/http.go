@@ -489,6 +489,13 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 			fields["sleep_minutes"] = "Must be 0 (never) or between 5 and 1440 minutes."
 		}
 	}
+	if req.PublicAddress != nil {
+		address, err := cleanPublicAddress(*req.PublicAddress)
+		if err != nil {
+			fields["public_address"] = err.Error()
+		}
+		*req.PublicAddress = address
+	}
 	if p := req.PublicStatus; p != nil {
 		p.Slug = strings.ToLower(strings.TrimSpace(p.Slug))
 		put(fields, "public_status.slug", slugProblem(p.Slug))
@@ -552,6 +559,7 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 		assign(&changed, "crash_restart", &srv.CrashRestart, req.CrashRestart)
 		assign(&changed, "sleep_minutes", &srv.SleepMinutes, req.SleepMinutes)
 		assign(&changed, "relay", &srv.Relay, req.Relay)
+		assign(&changed, "public_address", &srv.PublicAddress, req.PublicAddress)
 		if p := req.PublicStatus; p != nil && (p.Slug != srv.StatusSlug || p.ShowPlayers != srv.StatusPlayers) {
 			srv.StatusSlug, srv.StatusPlayers = p.Slug, p.ShowPlayers
 			changed = append(changed, "public_status")
@@ -593,6 +601,9 @@ func (s *Service) update(w http.ResponseWriter, c call) error {
 		s.Recheck(srv.OwnerID)
 	}
 	s.Nodes.RecheckRelay()
+	if slices.Contains(changed, "public_address") {
+		s.networkChanged(srv.ID)
+	}
 	if err := s.apply(c.Context(), srv, srv.Suspended && !before.Suspended); err != nil {
 		return err
 	}

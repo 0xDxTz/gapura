@@ -55,15 +55,26 @@ func TestJudge(t *testing.T) {
 		"closed after somebody left": {facts{host: "8.8.4.4", net: seen(router("", ""), ago(time.Hour)), check: tried("8.8.4.4:25565", false, time.Minute)}, "8.8.4.4:25565", "direct", "unlikely", "closed", "firewall"},
 		"joined after a failed try":  {facts{host: "8.8.4.4", net: seen(router("", ""), ago(time.Minute)), check: tried("8.8.4.4:25565", false, time.Hour)}, "8.8.4.4:25565", "direct", "proven", "joined", ""},
 
-		"shared, but there is a relay":   {facts{host: "192.168.1.5", relays: true, openPorts: true, net: router("cgnat", "100.70.1.1")}, "192.168.1.5:25565", "local", "unlikely", "cgnat", "relay"},
-		"nothing done, a relay is there": {facts{host: "192.168.1.5", relays: true}, "192.168.1.5:25565", "local", "unlikely", "lan", "open_ports"},
-		"through a relay":                {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt = ago(time.Hour) })}, "vps.example.com:30001", "relay", "proven", "joined", ""},
-		"the node got through itself":    {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt, r.Tried = ago(time.Minute), true })}, "vps.example.com:30001", "relay", "proven", "checked", ""},
-		"nobody came yet":                {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, nil)}, "vps.example.com:30001", "relay", "unverified", "relay_connecting", ""},
-		"its firewall is closed":         {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.Closed = true })}, "vps.example.com:30001", "relay", "unlikely", "relay_closed", "relay_firewall"},
-		"a relay in the living room":     {facts{host: "192.168.1.5", relay: true, net: at("open", "192.168.1.9", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt = ago(time.Hour) })}, "192.168.1.9:30001", "relay", "unlikely", "relay_lan", "relay_look"},
-		"the relay is gone":              {facts{host: "192.168.1.5", relay: true, net: at("down", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt = ago(time.Hour) })}, "vps.example.com:30001", "relay", "unlikely", "relay_down", "relay_look"},
-		"there never was one":            {facts{host: "192.168.1.5", relay: true, net: at("missing", "", 0, nil)}, "192.168.1.5:25565", "relay", "unlikely", "relay_missing", "relay_look"},
+		"shared, but there is a relay":     {facts{host: "192.168.1.5", relays: true, openPorts: true, net: router("cgnat", "100.70.1.1")}, "192.168.1.5:25565", "local", "unlikely", "cgnat", "relay"},
+		"nothing done, a relay is there":   {facts{host: "192.168.1.5", relays: true}, "192.168.1.5:25565", "local", "unlikely", "lan", "open_ports"},
+		"through a relay":                  {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt = ago(time.Hour) })}, "vps.example.com:30001", "relay", "proven", "joined", ""},
+		"the node got through itself":      {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt, r.Tried = ago(time.Minute), true })}, "vps.example.com:30001", "relay", "proven", "checked", ""},
+		"nobody came yet":                  {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, nil)}, "vps.example.com:30001", "relay", "unverified", "relay_connecting", ""},
+		"its firewall is closed":           {facts{host: "192.168.1.5", relay: true, net: at("open", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.Closed = true })}, "vps.example.com:30001", "relay", "unlikely", "relay_closed", "relay_firewall"},
+		"a relay in the living room":       {facts{host: "192.168.1.5", relay: true, net: at("open", "192.168.1.9", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt = ago(time.Hour) })}, "192.168.1.9:30001", "relay", "unlikely", "relay_lan", "relay_look"},
+		"the relay is gone":                {facts{host: "192.168.1.5", relay: true, net: at("down", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt = ago(time.Hour) })}, "vps.example.com:30001", "relay", "unlikely", "relay_down", "relay_look"},
+		"a tunnel":                         {facts{host: "192.168.1.5", custom: "abc.ply.gg:41234", openPorts: true, net: router("cgnat", "100.70.1.1")}, "abc.ply.gg:41234", "custom", "unverified", "", "custom_try"},
+		"a name for the router's address":  {facts{host: "192.168.1.5", custom: "play.example.com", openPorts: true, net: router("open", "8.8.4.4")}, "play.example.com:25565", "custom", "unverified", "", "custom_try"},
+		"over IPv6":                        {facts{host: "192.168.1.5", custom: "[2001:4860::1]:30001"}, "[2001:4860::1]:30001", "custom", "unverified", "", "custom_try"},
+		"it wins over the relay":           {facts{host: "192.168.1.5", custom: "abc.ply.gg:41234", relay: true, net: at("open", "vps.example.com", 30001, func(r *nodeapi.RelayPort) { r.OutsideAt = ago(time.Hour) })}, "abc.ply.gg:41234", "custom", "unverified", "", "custom_try"},
+		"somebody came another way":        {facts{host: "8.8.4.4", custom: "abc.ply.gg:41234", net: seen(router("", ""), ago(time.Minute))}, "abc.ply.gg:41234", "custom", "unverified", "", "custom_try"},
+		"another port of the same address": {facts{host: "8.8.4.4", custom: "8.8.4.4:30001", net: seen(router("", ""), ago(time.Minute))}, "8.8.4.4:30001", "custom", "unverified", "", "custom_try"},
+		"a check of it proves nothing":     {facts{host: "8.8.4.4", custom: "abc.ply.gg:41234", check: tried("abc.ply.gg:41234", true, time.Minute)}, "abc.ply.gg:41234", "custom", "unverified", "", "custom_try"},
+		"exactly what was found anyway":    {facts{host: "192.168.1.5", custom: "8.8.4.4", openPorts: true, net: seen(router("open", "8.8.4.4"), ago(time.Hour))}, "8.8.4.4:25565", "router", "proven", "joined", ""},
+		"the address at home, entered":     {facts{host: "192.168.1.5", custom: "192.168.1.5:25565"}, "192.168.1.5:25565", "local", "unlikely", "lan", "open_ports"},
+		"a VPN with friends":               {facts{host: "192.168.1.5", custom: "100.101.102.103"}, "100.101.102.103:25565", "custom", "unverified", "custom_private", "custom_try"},
+		"broken in the database":           {facts{host: "192.168.1.5", custom: "evil example"}, "192.168.1.5:25565", "local", "unlikely", "lan", "open_ports"},
+		"there never was one":              {facts{host: "192.168.1.5", relay: true, net: at("missing", "", 0, nil)}, "192.168.1.5:25565", "relay", "unlikely", "relay_missing", "relay_look"},
 	} {
 		c.f.port, c.f.now = 25565, now
 		v := judge(c.f)
@@ -114,6 +125,11 @@ func TestJudgeBedrock(t *testing.T) {
 		"where it stands is not known":   {facts{host: here, net: seen, bedrock: &bedrock{setting: true}}, "unverified", "", "", nil},
 		"a template without the setting": {facts{host: here, net: seen, bedrock: &bedrock{local: "10.0.0.4"}}, "unverified", "", "", nil},
 
+		// The port that the game names is its own, so another one cannot work.
+		"a tunnel":              {facts{host: "192.168.1.5", custom: "abc.ply.gg:41234", bedrock: home("")}, "unlikely", "custom_game", "", []string{"custom_try", "custom_look"}},
+		"a name of its own":     {facts{host: "192.168.1.5", custom: "play.example.com", openPorts: true, net: open, bedrock: home(here)}, "unverified", "custom_game", "", []string{"custom_try", "custom_look"}},
+		"what was found anyway": {facts{host: "192.168.1.5", custom: here, openPorts: true, net: open, bedrock: home("")}, "unlikely", "public_ip", here, []string{"public_ip"}},
+
 		// No relay is ever offered, although there is one.
 		"nothing done yet":       {facts{host: "192.168.1.5", relays: true, bedrock: home("")}, "unlikely", "lan", "", []string{"open_ports", "forward", "host", "rented"}},
 		"shared by the provider": {facts{host: "192.168.1.5", relays: true, openPorts: true, net: nodeapi.ServerNetwork{Router: api.PortStatus{State: "cgnat"}}, bedrock: home("")}, "unlikely", "cgnat", "", []string{"provider", "rented"}},
@@ -134,6 +150,37 @@ func TestJudgeBedrock(t *testing.T) {
 		if got, want := v.address(), judge(plain).address(); got != want {
 			t.Errorf("%s: %s, elsewhere %s", name, got, want)
 		}
+	}
+}
+
+// A tunnel is offered where nothing can be opened, and the address for the same
+// network stays known next to it.
+func TestTunnelIsAWayOutOfCGNAT(t *testing.T) {
+	behind := func(state string, more facts) facts {
+		more.host, more.port, more.openPorts, more.net.Router, more.now = "192.168.1.5", 25565, true, api.PortStatus{State: state}, time.Now()
+		return more
+	}
+	for name, c := range map[string]struct {
+		f    facts
+		want []string
+	}{
+		"nothing else":    {behind("cgnat", facts{}), []string{"provider", "custom", "relay_setup"}},
+		"a relay":         {behind("cgnat", facts{relays: true}), []string{"relay", "provider", "custom"}},
+		"two routers":     {behind("double_nat", facts{}), []string{"forward", "provider", "custom", "relay_setup"}},
+		"Bedrock":         {behind("cgnat", facts{bedrock: &bedrock{local: "192.168.1.5", setting: true}}), []string{"provider", "rented"}},
+		"UPnP is off":     {behind("none", facts{}), []string{"router", "forward", "relay_setup"}},
+		"one is in place": {behind("cgnat", facts{custom: "abc.ply.gg:41234"}), []string{"custom_try", "custom_look"}},
+	} {
+		if v := judge(c.f); !slices.Equal(v.steps, c.want) {
+			t.Errorf("%s: %q, want %q", name, v.steps, c.want)
+		}
+	}
+	if v := judge(behind("cgnat", facts{custom: "abc.ply.gg:41234"})); v.home != "192.168.1.5:25565" {
+		t.Errorf("at home: %q", v.home)
+	}
+	public := facts{host: "8.8.4.4", port: 25565, custom: "abc.ply.gg:41234", now: time.Now()}
+	if v := judge(public); v.home != "" {
+		t.Errorf("a public address is no home: %q", v.home)
 	}
 }
 

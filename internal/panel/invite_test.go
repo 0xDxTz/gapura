@@ -1,7 +1,11 @@
 package panel
 
 import (
+	"fmt"
+	"net"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -138,4 +142,119 @@ func TestInviteToBedrock(t *testing.T) {
 	}
 	other := e.server(e.admin, "other")
 	e.admin.must(200, "PATCH", "/api/servers/"+other.ID, api.UpdateServerRequest{Relay: &on}, nil)
+}
+
+// The address of a tunnel is entered by whoever may change the settings. It is
+// shown, and nothing connects to it.
+func TestPublicAddressOfAServer(t *testing.T) {
+	e := start(t, false)
+	var j api.NodeJoin
+	e.admin.must(201, "POST", "/api/nodes", api.CreateNodeRequest{Name: "home", PublicHost: "192.168.1.5", PortStart: 23500, PortEnd: 23510}, &j)
+	e.connect(j)
+	d := e.server(e.admin, "s")
+	path := "/api/servers/" + d.ID
+	member, _ := e.user("mona", api.Quota{})
+	e.admin.must(201, "POST", path+"/members", api.SaveMemberRequest{Login: "mona", Permissions: []string{"settings.read"}}, nil)
+	set := func(s string) api.UpdateServerRequest { return api.UpdateServerRequest{PublicAddress: &s} }
+	invite := func(c *client) (i api.Invite) {
+		t.Helper()
+		c.must(200, "GET", path+"/invite", nil, &i)
+		return i
+	}
+
+	member.must(403, "PATCH", path, set("abc.ply.gg:41234"), nil)
+	member2, _ := e.user("mila", api.Quota{})
+	e.admin.must(201, "POST", path+"/members", api.SaveMemberRequest{Login: "mila", Permissions: []string{"settings.write"}}, nil)
+	for _, bad := range []string{"https://abc.ply.gg", "abc.ply.gg:0", "abc.ply.gg\nmore", "localhost"} {
+		if err := member2.must(400, "PATCH", path, set(bad), nil); err.Fields["public_address"] == "" {
+			t.Errorf("%q: %+v", bad, err)
+		}
+	}
+
+	// A listener that would notice the panel: names and addresses typed here are never tried.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	var knocked atomic.Bool
+	go func() {
+		if c, err := ln.Accept(); err == nil {
+			knocked.Store(true)
+			c.Close()
+		}
+	}()
+	member2.must(200, "PATCH", path, set(fmt.Sprint("localtest.me:", ln.Addr().(*net.TCPAddr).Port)), nil)
+	e.node.set(d.ID, "running")
+	e.eventually("running", func() bool { return e.state(d.ID) == "running" })
+	if i := invite(member2); i.Checkable || i.Way != "custom" {
+		t.Errorf("%+v", i)
+	}
+	member2.must(409, "POST", path+"/invite/check", nil, nil)
+	if knocked.Load() {
+		t.Error("the panel connected to an address that somebody typed")
+	}
+
+	var got api.ServerDetail
+	member2.must(200, "PATCH", path, set(" ABC.ply.gg:41234 "), &got)
+	if got.PublicAddress != "abc.ply.gg:41234" || got.Address != "abc.ply.gg:41234" {
+		t.Errorf("%q, %q", got.PublicAddress, got.Address)
+	}
+	// People without rights on the settings read it, and everybody still learns the one at home.
+	if i := invite(member); i.Address != "abc.ply.gg:41234" || i.Reach != "unverified" || i.Proof != nil || i.Home != fmt.Sprint("192.168.1.5:", d.Ports[0].Port) || i.LocalIP != "" {
+		t.Errorf("%+v", i)
+	}
+	at := time.Now().UTC()
+	e.node.emit(nodeapi.Event{Type: "network", ServerID: d.ID, Network: &nodeapi.ServerNetwork{OutsideAt: &at}})
+	time.Sleep(50 * time.Millisecond)
+	if i := invite(e.admin); i.Reach != "unverified" || i.Proof != nil {
+		t.Errorf("somebody who came straight proves the tunnel: %+v", i)
+	}
+
+	// It was entered for players, so strangers on the public page may see it.
+	slug := api.PublicStatusSettings{Slug: "our-world"}
+	e.admin.must(200, "PATCH", path, api.UpdateServerRequest{PublicStatus: &slug}, nil)
+	var public api.PublicStatus
+	e.client().must(200, "GET", "/api/public/status/our-world", nil, &public)
+	if public.Address != "abc.ply.gg:41234" {
+		t.Errorf("strangers see %s", public.Address)
+	}
+
+	// Without a port it follows that of the server.
+	member2.must(200, "PATCH", path, set("play.example.com"), nil)
+	e.admin.must(200, "PATCH", path, api.UpdateServerRequest{Ports: map[string]int{"game": 23507}}, &got)
+	if got.Address != "play.example.com:23507" {
+		t.Error(got.Address)
+	}
+	var log api.Page[api.Activity]
+	e.admin.must(200, "GET", path+"/activity", nil, &log)
+	if !slices.ContainsFunc(log.Items, func(a api.Activity) bool {
+		changed, _ := a.Data["changed"].([]any)
+		return a.Event == "server.settings" && a.ActorName == "mila" && slices.Contains(changed, any("public_address"))
+	}) {
+		t.Errorf("%+v", log.Items)
+	}
+	member2.must(200, "PATCH", path, set(""), &got)
+	if got.PublicAddress != "" || got.Address != "192.168.1.5:23507" {
+		t.Errorf("%q, %q", got.PublicAddress, got.Address)
+	}
+}
+
+// Whether only listed players may join is the game's word, not that of the setting.
+func TestInviteSaysWhoMayJoin(t *testing.T) {
+	e := start(t, true)
+	paper, plain := e.paper(e.admin, "Survival"), e.server(e.admin, "Plain")
+	on := api.UpdateServerRequest{Variables: map[string]string{"WHITELIST": "true"}}
+	e.admin.must(200, "PATCH", "/api/servers/"+paper.ID, on, nil)
+	for said, want := range map[string]string{"": "", "on": "on", "off": "off", "maybe <b>": ""} {
+		e.node.mu.Lock()
+		e.node.allow = said
+		e.node.mu.Unlock()
+		var i, other api.Invite
+		e.admin.must(200, "GET", "/api/servers/"+paper.ID+"/invite", nil, &i)
+		e.admin.must(200, "GET", "/api/servers/"+plain.ID+"/invite", nil, &other)
+		if i.AllowList != want || other.AllowList != "" {
+			t.Errorf("%q: %q, and for another game %q", said, i.AllowList, other.AllowList)
+		}
+	}
 }

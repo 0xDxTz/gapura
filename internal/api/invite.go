@@ -55,6 +55,7 @@ type Invite struct {
 	//	router  the home router passes the port on
 	//	direct  to the public host of the node; how it leads here is not known
 	//	relay   through a relay, which has the public address
+	//	custom  to ServerDetail.PublicAddress; nobody here can see who comes that way
 	Way string `json:"way"`
 	// Reach is what is known about friends elsewhere:
 	//	proven      somebody or something got through from the internet, see Proof
@@ -80,6 +81,9 @@ type Invite struct {
 	//	                   reach it but do not get in
 	//	public_ip_changed  it was told another one than the router has now
 	//	public_ip_restart  it was told, but has not been restarted since
+	// And with the way custom:
+	//	custom_private  the address only works inside a private network, a VPN for example
+	//	custom_game     such a game sends players on to addresses that a tunnel does not have
 	Problem     string `json:"problem,omitempty"`
 	ProblemPort int    `json:"problem_port,omitempty"`
 	// Steps are what helps, the best first:
@@ -100,9 +104,19 @@ type Invite struct {
 	//	public_ip   enter PublicIP in the variable PUBLIC_IP and restart the server
 	//	restart     restart the server
 	//	rented      run the server on a machine with a public address
+	//	custom      enter PublicAddress, for a tunnel or a proxy
+	//	custom_try  ask somebody to try and to tell
+	//	custom_look see whether the tunnel runs and leads to the port of the server
 	Steps   []string     `json:"steps"`
 	Ports   []ServerPort `json:"ports"` // that players need
 	LocalIP string       `json:"local_ip,omitempty"`
+	// Home is the address for the network of the machine, with the way custom and
+	// when it is known.
+	Home string `json:"home,omitempty"`
+	// AllowList tells who may join a Minecraft server: "on" only players on its
+	// list, "off" everybody with the address, "" not known. It is what the game
+	// has in its own file, which may differ from the setting here.
+	AllowList string `json:"allow_list,omitempty"`
 	// PublicIP goes with the step public_ip. "" = not known.
 	PublicIP string `json:"public_ip,omitempty"`
 	NodeID   string `json:"node_id"`

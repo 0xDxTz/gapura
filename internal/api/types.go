@@ -279,9 +279,14 @@ type ServerDetail struct {
 	SleepMinutes   int  `json:"sleep_minutes"`
 	SleepSupported bool `json:"sleep_supported"`
 	// Relay: players come through a relay instead of straight to the machine.
-	Relay        bool                 `json:"relay"`
-	PublicStatus PublicStatusSettings `json:"public_status"`
-	Transfer     *Transfer            `json:"transfer,omitempty"`
+	Relay bool `json:"relay"`
+	// PublicAddress is where players elsewhere connect when neither the node nor
+	// a relay can know it, for example that of a tunnel: "host" or "host:port",
+	// "" = none. Without a port it is the one of the server. Somebody typed it, so
+	// the panel shows it and never connects to it.
+	PublicAddress string               `json:"public_address"`
+	PublicStatus  PublicStatusSettings `json:"public_status"`
+	Transfer      *Transfer            `json:"transfer,omitempty"`
 	// BackupStorage is where new backups go: "" = there is no bucket, so on the
 	// node; "node" or "s3" = the default of the two.
 	BackupStorage string `json:"backup_storage"`
@@ -333,20 +338,21 @@ type CreateServerRequest struct {
 }
 
 type UpdateServerRequest struct {
-	Name         *string               `json:"name,omitempty"`
-	Description  *string               `json:"description,omitempty"`
-	OwnerID      *string               `json:"owner_id,omitempty"`  // admin only
-	Suspended    *bool                 `json:"suspended,omitempty"` // admin only
-	Limits       *template.Limits      `json:"limits,omitempty"`    // within the owner's quota
-	Variables    map[string]string     `json:"variables,omitempty"` // merged
-	Ports        map[string]int        `json:"ports,omitempty"`     // merged
-	Start        *string               `json:"start,omitempty"`     // "" resets to the template's
-	AutoStart    *bool                 `json:"auto_start,omitempty"`
-	CrashRestart *bool                 `json:"crash_restart,omitempty"`
-	Emblem       *string               `json:"emblem,omitempty"`
-	SleepMinutes *int                  `json:"sleep_minutes,omitempty"`
-	Relay        *bool                 `json:"relay,omitempty"`         // admin only
-	PublicStatus *PublicStatusSettings `json:"public_status,omitempty"` // url is ignored
+	Name          *string               `json:"name,omitempty"`
+	Description   *string               `json:"description,omitempty"`
+	OwnerID       *string               `json:"owner_id,omitempty"`  // admin only
+	Suspended     *bool                 `json:"suspended,omitempty"` // admin only
+	Limits        *template.Limits      `json:"limits,omitempty"`    // within the owner's quota
+	Variables     map[string]string     `json:"variables,omitempty"` // merged
+	Ports         map[string]int        `json:"ports,omitempty"`     // merged
+	Start         *string               `json:"start,omitempty"`     // "" resets to the template's
+	AutoStart     *bool                 `json:"auto_start,omitempty"`
+	CrashRestart  *bool                 `json:"crash_restart,omitempty"`
+	Emblem        *string               `json:"emblem,omitempty"`
+	SleepMinutes  *int                  `json:"sleep_minutes,omitempty"`
+	Relay         *bool                 `json:"relay,omitempty"`          // admin only
+	PublicAddress *string               `json:"public_address,omitempty"` // "" removes it
+	PublicStatus  *PublicStatusSettings `json:"public_status,omitempty"`  // url is ignored
 }
 
 type PowerRequest struct {

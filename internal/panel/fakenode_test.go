@@ -34,6 +34,7 @@ type fakeNode struct {
 	seen   http.Header // of the last file request
 
 	settings []nodeapi.NodeSettings // as they came, also with a sync
+	allow    string                 // what it says about every allow list; "" = it does not know the question
 	*http.ServeMux
 }
 
@@ -132,6 +133,15 @@ func newFakeNode() *fakeNode {
 		n.set(r.PathValue("id"), map[string]string{"start": "running", "restart": "running", "stop": "offline", "kill": "offline"}[req.Action])
 	})
 	n.HandleFunc("POST /v1/servers/{id}/command", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(202) })
+	n.HandleFunc("GET /v1/servers/{id}/allow-list", func(w http.ResponseWriter, r *http.Request) {
+		n.mu.Lock()
+		defer n.mu.Unlock()
+		if n.allow == "" {
+			fail(w, 404, "not_found", "This node has no such address; it may be older than the panel.")
+			return
+		}
+		write(w, nodeapi.AllowList{State: n.allow})
+	})
 	n.HandleFunc("GET /v1/servers/{id}/console", func(w http.ResponseWriter, r *http.Request) {
 		ws, err := websocket.Accept(w, r, nil)
 		if err != nil {

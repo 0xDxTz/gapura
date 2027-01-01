@@ -523,7 +523,7 @@ func (s *Service) detail(r *http.Request, a core.Actor, srv store.Server, perms 
 	d := api.ServerDetail{Server: base, StartDefault: t.Start, Variables: map[string]string{}, Template: t,
 		AutoStart: srv.AutoStart, CrashRestart: srv.CrashRestart,
 		InstallError: node.InstallError, RestartNeeded: node.RestartNeeded, RestartAt: node.RestartAt,
-		SleepMinutes: srv.SleepMinutes, SleepSupported: t.CanSleep(), Relay: srv.Relay,
+		SleepMinutes: srv.SleepMinutes, SleepSupported: t.CanSleep(), Relay: srv.Relay, PublicAddress: srv.PublicAddress,
 		PublicStatus: api.PublicStatusSettings{Slug: srv.StatusSlug, ShowPlayers: srv.StatusPlayers}}
 	if srv.StatusSlug != "" {
 		d.PublicStatus.URL = httpx.BaseURL(r, s.PublicURL) + "/status/" + srv.StatusSlug

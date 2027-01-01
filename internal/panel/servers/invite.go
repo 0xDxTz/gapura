@@ -29,6 +29,7 @@ const (
 	proofLasts   = 24 * time.Hour
 	checkTimeout = 4 * time.Second
 	checkEvery   = 10 * time.Second // for one server
+	listTimeout  = 2 * time.Second
 
 	publicIPVariable = "PUBLIC_IP" // of the template for Bedrock
 )
@@ -44,6 +45,7 @@ type facts struct {
 	check     check
 	now       time.Time
 	bedrock   *bedrock // for that game only
+	custom    string   // address that somebody entered for this server, "" = none
 }
 
 // bedrock is what matters because this server names its own addresses to its
@@ -68,12 +70,49 @@ type verdict struct {
 	steps                     []string
 	proof                     *api.InviteProof
 	publicIP                  string // to enter in the settings
+	home                      string // address for the same network, when host is not about it
 }
 
 func (v verdict) address() string { return nodes.Address(v.host, strconv.Itoa(v.port)) }
 
 // judge has no side effects and asks nobody.
 func judge(f facts) verdict {
+	v := judgeFound(f)
+	if host, port, err := parsePublicAddress(f.custom); err == nil {
+		if port == 0 {
+			port = f.port
+		}
+		// Whoever enters what the panel found out by itself gets what it knows about that.
+		if nodes.Address(host, strconv.Itoa(port)) != v.address() {
+			return judgeCustom(f, host, port, v)
+		}
+	}
+	return v
+}
+
+// judgeCustom is about an address that somebody typed. It may belong to a tunnel,
+// which brings every player in from 127.0.0.1, so the node cannot tell them from
+// its own queries, and the panel does not connect to what people type. So there
+// is never a proof, and what was seen on other ways is none either.
+func judgeCustom(f facts, host string, port int, found verdict) verdict {
+	v := verdict{host: host, port: port, way: "custom", reach: "unverified", steps: []string{"custom_try", "custom_look"}}
+	if found.way == "local" {
+		v.home = found.address()
+	}
+	switch {
+	case f.bedrock != nil:
+		v.problem = "custom_game"
+		if port != f.port { // the game tells players its own number
+			v.reach = "unlikely"
+		}
+	case localName(host):
+		v.problem = "custom_private"
+	}
+	return v
+}
+
+// judgeFound is about what the panel finds out by itself.
+func judgeFound(f facts) verdict {
 	if f.relay {
 		v := judgeRelay(f)
 		if f.bedrock != nil {
@@ -104,6 +143,14 @@ func judge(f facts) verdict {
 		at = len(v.steps)
 	}
 	v.steps = slices.Insert(v.steps, at, step)
+	if f.bedrock == nil && (v.problem == "cgnat" || v.problem == "double_nat") {
+		// A tunnel costs nothing, but needs trust in a stranger: after what needs none.
+		at = len(v.steps)
+		if !f.relays {
+			at-- // before a relay that somebody has to rent a machine for
+		}
+		v.steps = slices.Insert(v.steps, at, "custom")
+	}
 	return v
 }
 
@@ -294,7 +341,7 @@ func (s *Service) bedrockFacts(srv store.Server, t template.Template, restart bo
 // facts gathers what is known right now, but for what depends on the game: that
 // changes the verdict, never the address.
 func (s *Service) facts(srv store.Server) facts {
-	f := facts{host: srv.PublicHost, openPorts: srv.NodeOpensPorts, relay: srv.Relay, relays: s.Nodes.RelayFor(srv), now: time.Now()}
+	f := facts{host: srv.PublicHost, openPorts: srv.NodeOpensPorts, relay: srv.Relay, relays: s.Nodes.RelayFor(srv), custom: srv.PublicAddress, now: time.Now()}
 	if len(srv.Ports) > 0 {
 		f.port = srv.Ports[0].Port
 	}
@@ -348,7 +395,7 @@ func (s *Service) invite(w http.ResponseWriter, c call) error {
 	f.bedrock = s.bedrockFacts(srv, tpl, state == "running" && node.RestartNeeded)
 	v := judge(f)
 	out := api.Invite{Address: v.address(), Relay: f.relay, RelayReady: f.relays && f.bedrock == nil, PublicIP: v.publicIP, Game: tpl.Game, Version: node.GameVersion, Way: v.way, Reach: v.reach, Proof: v.proof,
-		Problem: v.problem, Steps: v.steps, Ports: []api.ServerPort{}, NodeID: srv.NodeID, NodeName: srv.NodeName,
+		Home: v.home, AllowList: s.allowList(c.Context(), srv, tpl), Problem: v.problem, Steps: v.steps, Ports: []api.ServerPort{}, NodeID: srv.NodeID, NodeName: srv.NodeName,
 		Up: state == "running" || state == "sleeping", Checkable: s.checkable(srv, v)}
 	if out.Steps == nil {
 		out.Steps = []string{}
@@ -373,19 +420,42 @@ func (s *Service) invite(w http.ResponseWriter, c call) error {
 	return httpx.OK(w, out)
 }
 
+// allowList asks the node whether only listed players may join. Not knowing is
+// no reason to hold the invitation back.
+func (s *Service) allowList(ctx context.Context, srv store.Server, t template.Template) string {
+	if t.AllowListKey() == "" {
+		return ""
+	}
+	c, err := s.Nodes.Client(srv.NodeID, srv.NodeName)
+	if err != nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(ctx, listTimeout)
+	defer cancel()
+	var list nodeapi.AllowList
+	if err := c.Do(ctx, "GET", nodePath(srv.ID)+"/allow-list", nil, &list); err != nil || list.State != "on" && list.State != "off" {
+		return "" // older nodes do not know the question
+	}
+	return list.State
+}
+
 // ---------- the panel's own try ----------
 
 // checkable: a try proves something only from outside. That is when the node
 // calls from a public address that is not ours, and this address is what
 // players use. A panel next to its node, or behind the same router, would only
 // reach what is reachable at home anyway.
+//
+// It only ever connects to where the node calls from. An address of a server's
+// own is typed by people who need not be admins, and would make the panel
+// connect, or look up names, wherever they like: never tried.
 func (s *Service) checkable(srv store.Server, v verdict) bool {
 	_, ok := s.target(srv, v)
 	return ok
 }
 
 func (s *Service) target(srv store.Server, v verdict) (netip.AddrPort, bool) {
-	if len(srv.Ports) == 0 || srv.Ports[0].Protocol == "udp" || v.way == "local" || v.way == "relay" {
+	if len(srv.Ports) == 0 || srv.Ports[0].Protocol == "udp" || v.way == "local" || v.way == "relay" || v.way == "custom" {
 		return netip.AddrPort{}, false
 	}
 	home, from := s.Nodes.Network(srv.NodeID)
@@ -435,6 +505,9 @@ func (s *Service) checkInvite(w http.ResponseWriter, c call) error {
 	to, ok := s.target(c.srv, v)
 	if state, _, _ := s.view(c.srv); state != "running" && state != "sleeping" {
 		return httpx.Conflict("The server does not run, so there is nothing to try.")
+	}
+	if v.way == "custom" {
+		return httpx.Conflict("Somebody entered this address, and the panel never connects to addresses that people enter here.")
 	}
 	if !ok {
 		return httpx.Conflict("The panel is not outside of the network of this node, so its own try would prove nothing.")

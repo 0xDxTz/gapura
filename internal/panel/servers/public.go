@@ -13,9 +13,10 @@ import (
 //
 // The address is the one an admin entered. What only the router told is the
 // address of somebody's home, and nobody agreed to put that on a public page.
+// The server's own address was entered for players, so it may be there.
 func (s *Service) Describe(srv store.Server) (api.Server, error) {
 	out, err := s.server(srv, []string{})
-	if len(srv.Ports) > 0 && !srv.Relay { // the address of a relay hides the home, so that one is fine
+	if len(srv.Ports) > 0 && !srv.Relay && srv.PublicAddress == "" { // the address of a relay hides the home, so that one is fine
 		out.Address = nodes.Address(srv.PublicHost, strconv.Itoa(srv.Ports[0].Port))
 	}
 	return out, err
