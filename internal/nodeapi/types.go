@@ -34,16 +34,18 @@ type ServerSpec struct {
 }
 
 type ServerStatus struct {
-	ID            string           `json:"id"`
-	State         api.ServerState  `json:"state"`
-	InstallError  string           `json:"install_error,omitempty"`
-	RestartNeeded bool             `json:"restart_needed"`
-	Busy          string           `json:"busy,omitempty"`       // why it may not start now: "restore"
-	RestartAt     *time.Time       `json:"restart_at,omitempty"` // the next try after a crash
-	WokenBy       string           `json:"woken_by,omitempty"`   // the player this run was started for; only what they called themselves
-	GameVersion   string           `json:"game_version,omitempty"`
-	ClosedPort    int              `json:"closed_port,omitempty"` // see api.Server
-	Stats         *api.ServerStats `json:"stats,omitempty"`       // of a stopped server: only what is on disk
+	ID            string          `json:"id"`
+	State         api.ServerState `json:"state"`
+	InstallError  string          `json:"install_error,omitempty"`
+	RestartNeeded bool            `json:"restart_needed"`
+	Busy          string          `json:"busy,omitempty"`       // why it may not start now: "restore"
+	RestartAt     *time.Time      `json:"restart_at,omitempty"` // the next try after a crash
+	WokenBy       string          `json:"woken_by,omitempty"`   // the player this run was started for; only what they called themselves
+	GameVersion   string          `json:"game_version,omitempty"`
+	ClosedPort    int             `json:"closed_port,omitempty"` // see api.Server
+	// ClosedProtocol is what of ClosedPort is closed: tcp|udp, "" from older nodes.
+	ClosedProtocol string           `json:"closed_protocol,omitempty"`
+	Stats          *api.ServerStats `json:"stats,omitempty"` // of a stopped server: only what is on disk
 }
 
 type Info struct {

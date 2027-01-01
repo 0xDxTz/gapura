@@ -63,8 +63,9 @@ type saved struct {
 	StartSeconds int             `json:"start_seconds,omitempty"` // how long the last start took
 	Doubt        string          `json:"doubt,omitempty"`         // see sleep.Config
 	GameVersion  string          `json:"game_version,omitempty"`  // as it said last
-	// Ended is for problem reports.
-	Ended *nodeapi.Ending `json:"ended,omitempty"`
+	// Ended and Started are for problem reports. They are never changed, only replaced.
+	Ended   *nodeapi.Ending `json:"ended,omitempty"`
+	Started *nodeapi.Start  `json:"started,omitempty"`
 	// Written holds, by file, the settings behind the keys that people also
 	// change in the game (template.ConfigFile.Keep) as of the last start. Null
 	// when it is not known: the server is older than this, or its files came
@@ -88,7 +89,8 @@ type operation struct {
 	Visitor     string `json:"visitor,omitempty"`  // and the name they gave
 
 	// ClosedPort is one that players need and nothing listens on.
-	ClosedPort int `json:"closed_port,omitempty"`
+	ClosedPort     int    `json:"closed_port,omitempty"`
+	ClosedProtocol string `json:"closed_protocol,omitempty"` // tcp or udp, whichever it is
 	// Blocked: it was never launched, because a port did not become free.
 	Blocked bool `json:"-"`
 
@@ -227,7 +229,7 @@ func (s *server) statusLocked() nodeapi.ServerStatus {
 	if op := s.saved.Op; op != nil {
 		st.WokenBy = op.Visitor
 		if s.saved.State == running {
-			st.ClosedPort = op.ClosedPort
+			st.ClosedPort, st.ClosedProtocol = op.ClosedPort, op.ClosedProtocol
 		}
 		st.RestartNeeded = op.Kind == shim.KindRun && op.Fingerprint != s.print
 	}
@@ -466,6 +468,9 @@ func (s *server) begin(op operation, state api.ServerState) error {
 	before := s.saved
 	s.saved.Op, s.saved.Retry, s.saved.Boot = &op, false, s.n.bootID
 	s.saved.State = state
+	if op.Kind == shim.KindRun {
+		s.saved.Started = &nodeapi.Start{}
+	}
 	if err := s.save(); err != nil {
 		s.saved = before
 		cancel()

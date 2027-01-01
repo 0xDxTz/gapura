@@ -98,6 +98,9 @@ func tidyStatus(s *nodeapi.ServerStatus) {
 	if s.State != "running" || s.ClosedPort < 0 || s.ClosedPort > 65535 {
 		s.ClosedPort = 0
 	}
+	if s.ClosedPort == 0 || s.ClosedProtocol != "tcp" && s.ClosedProtocol != "udp" {
+		s.ClosedProtocol = ""
+	}
 	if !gameVersion.MatchString(s.GameVersion) {
 		s.GameVersion = ""
 	}

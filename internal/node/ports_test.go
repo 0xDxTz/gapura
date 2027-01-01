@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -147,6 +148,9 @@ func TestStartWaitsForConnectionsThatEnded(t *testing.T) {
 	old := leaveConnection(t, port, false)
 	h.power(id, "start")
 	h.waitLog(id, fmt.Sprintf(waiting, port))
+	if st := h.started(id); st == nil || st.Wait != "waiting" || st.Check != "" {
+		t.Errorf("for a report: %+v", st)
+	}
 	time.Sleep(600 * time.Millisecond) // more than two looks
 	s, _ := h.n.server(id)
 	if st := s.status().State; st != starting {
@@ -158,6 +162,7 @@ func TestStartWaitsForConnectionsThatEnded(t *testing.T) {
 	if n := occurs(h, id, fmt.Sprintf(waiting, port)); n != 1 {
 		t.Errorf("said %d times", n)
 	}
+	eventually(t, "the look at the port", func() bool { st := h.started(id); return st.Wait == "waited" && st.Check == "passed" }, func() string { return fmt.Sprintf("%+v", h.started(id)) })
 }
 
 // ordinarySpec sets SO_REUSEADDR, as Java and most games do.
@@ -180,7 +185,7 @@ func TestOnlyGamesThatNeedItWait(t *testing.T) {
 	h.power(id, "start")
 	h.waitState(id, running)
 	h.waitLog(id, accepting)
-	if occurs(h, id, fmt.Sprintf(waiting, port)) != 0 {
+	if occurs(h, id, fmt.Sprintf(waiting, port)) != 0 || h.started(id).Wait != "" {
 		t.Error("it had to wait")
 	}
 }
@@ -356,8 +361,14 @@ func TestWarnsWhenNobodyCanJoin(t *testing.T) {
 	h.waitState(id, running)
 	h.waitLog(id, fmt.Sprintf(cannot, port))
 	s, _ := h.n.server(id)
-	if st := s.status(); st.State != running || st.ClosedPort != port {
+	if st := s.status(); st.State != running || st.ClosedPort != port || st.ClosedProtocol != "tcp" { // the port is both, and only this half is known to be closed
 		t.Errorf("%+v", st)
+	}
+	if st := h.started(id); st.Check != "closed" {
+		t.Errorf("for a report: %+v", st)
+	}
+	if seen, err := Look(dir); err != nil || len(seen) != 1 || seen[0].ClosedPort != port || seen[0].ClosedProto != "tcp" || seen[0].Started.Check != "closed" {
+		t.Errorf("%+v %v", seen, err)
 	}
 	eventually(t, "the panel to hear it", func() bool {
 		e := <-events
@@ -365,11 +376,21 @@ func TestWarnsWhenNobodyCanJoin(t *testing.T) {
 	}, func() string { return "" })
 
 	h.leave()
+	state := filepath.Join(dir, "node", "servers", id, "state.json")
+	b, err := os.ReadFile(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	older := strings.Replace(string(b), `"closed_protocol":"tcp"`, `"x":0`, 1) // as a node before this field left it
+	if err := os.WriteFile(state, []byte(older), 0o600); err != nil || older == string(b) {
+		t.Fatal(err, older)
+	}
 	h = start(t, dir, "")
 	s, _ = h.n.server(id)
 	if st := s.status(); st.ClosedPort != port {
 		t.Errorf("forgotten by a new node: %+v", st)
 	}
+	eventually(t, "the protocol", func() bool { return s.status().ClosedProtocol == "tcp" }, func() string { return "" })
 	time.Sleep(500 * time.Millisecond)
 	if n := occurs(h, id, fmt.Sprintf(cannot, port)); n != 1 {
 		t.Errorf("said %d times", n)
@@ -378,7 +399,7 @@ func TestWarnsWhenNobodyCanJoin(t *testing.T) {
 	old.expire()
 	h.say(id, "open")
 	h.waitLog(id, fmt.Sprintf("sys: Port %d is open now, so players can join.", port))
-	if st := s.status(); st.ClosedPort != 0 {
+	if st := s.status(); st.ClosedPort != 0 || st.ClosedProtocol != "" || h.started(id).Check != "passed" {
 		t.Errorf("%+v", st)
 	}
 }
@@ -406,7 +427,15 @@ func TestNoFalseAlarm(t *testing.T) {
 			h.power(id, "stop")
 		}
 	}
+	if st := h.started(ids["late"]); st.Check != "unfinished" && st.Check != "passed" {
+		t.Errorf("%+v", st)
+	}
 	time.Sleep(4 * time.Second)
+	for kind, want := range map[string]string{"late": "passed", "silent": "nothing", "stopped": "unfinished"} {
+		if st := h.started(ids[kind]); st.Check != want || st.Wait != "" {
+			t.Errorf("%s, for a report: %+v, want %s", kind, st, want)
+		}
+	}
 	for kind, id := range ids {
 		if log := strings.Join(h.log(id), "\n"); strings.Contains(log, "cannot join") || strings.Contains(log, "is open now") {
 			t.Errorf("%s:\n%s", kind, log)

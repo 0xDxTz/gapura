@@ -36,6 +36,26 @@ func (s *server) ending(op operation, exit shim.Exit) *nodeapi.Ending {
 	return e
 }
 
+// noteStart changes what is known about the last start. Called with s.mu held.
+func (s *server) noteStart(change func(*nodeapi.Start)) {
+	if s.saved.Started == nil {
+		return // an older node started it, and nobody noted how
+	}
+	now := *s.saved.Started
+	change(&now)
+	if now != *s.saved.Started {
+		s.saved.Started = &now
+		s.save()
+	}
+}
+
+// heldBack takes note of a start that waits for a port since begin, or did.
+func (s *server) heldBack(wait string, begin time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.noteStart(func(st *nodeapi.Start) { st.Wait, st.Seconds = wait, int(time.Since(begin).Seconds()) })
+}
+
 func (n *Node) report(w http.ResponseWriter, r *http.Request) error {
 	out := nodeapi.Report{Commit: version.Commit, Installation: report.Running()}
 	if id := r.FormValue("server"); id != "" {
@@ -44,7 +64,7 @@ func (n *Node) report(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		s.mu.Lock()
-		out.Ended = s.saved.Ended
+		out.Ended, out.Started = s.saved.Ended, s.saved.Started
 		s.mu.Unlock()
 	}
 	volume.JSON(w, http.StatusOK, out)
@@ -58,7 +78,9 @@ type Seen struct {
 	InstallError string
 	GameVersion  string
 	ClosedPort   int
+	ClosedProto  string // tcp|udp, "" = not known
 	Ended        *nodeapi.Ending
+	Started      *nodeapi.Start
 	Broken       bool // its files cannot be read
 }
 
@@ -89,9 +111,9 @@ func Look(data string) ([]Seen, error) {
 			one.Broken = true
 		}
 		one.Spec.ID = e.Name()
-		one.State, one.InstallError, one.GameVersion, one.Ended = st.State, st.InstallError, st.GameVersion, st.Ended
+		one.State, one.InstallError, one.GameVersion, one.Ended, one.Started = st.State, st.InstallError, st.GameVersion, st.Ended, st.Started
 		if st.Op != nil && st.State == running {
-			one.ClosedPort = st.Op.ClosedPort
+			one.ClosedPort, one.ClosedProto = st.Op.ClosedPort, st.Op.ClosedProtocol
 		}
 		out = append(out, one)
 	}

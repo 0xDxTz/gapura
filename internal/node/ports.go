@@ -110,6 +110,8 @@ func (s *server) awaitPorts(ctx context.Context, spec nodeapi.ServerSpec) error 
 			continue
 		case holder == "" && !told:
 			told = true
+			s.heldBack("waiting", begin)
+			defer func() { s.heldBack("waited", begin) }()
 			s.say(fmt.Sprintf("Waiting for port %d to become free. After players were on, that takes about a minute.", o.port))
 		}
 		pause(ctx, 250*time.Millisecond)
@@ -181,8 +183,15 @@ func (s *server) checkPorts(op *operation) {
 			}
 		}
 	}
-	if op.Kind != shim.KindRun || len(want) == 0 {
+	if op.Kind != shim.KindRun {
 		return
+	}
+	if len(want) == 0 {
+		s.noteStart(func(st *nodeapi.Start) { st.Check = "nothing" })
+		return
+	}
+	if op.ClosedPort == 0 {
+		s.noteStart(func(st *nodeapi.Start) { st.Check = "unfinished" })
 	}
 	run := op.Run
 	s.n.spawn(func() {
@@ -206,6 +215,13 @@ func (s *server) closedPort(run int64, port int, protocol string, late bool) boo
 	}
 	switch before := op.ClosedPort; {
 	case port == before || port != 0 && !late:
+		if port == 0 {
+			s.noteStart(func(st *nodeapi.Start) { st.Check = "passed" })
+		} else if port == before && protocol != op.ClosedProtocol { // an older node did not note it
+			op.ClosedProtocol = protocol
+			s.save()
+			s.publish()
+		}
 		return port != 0
 	case port == 0:
 		s.note(fmt.Sprintf("Port %d is open now, so players can join.", before))
@@ -214,7 +230,8 @@ func (s *server) closedPort(run int64, port int, protocol string, late bool) boo
 			"Restart the server. If that does not help, look for an error above.", port, strings.ToUpper(protocol)))
 		s.n.log.Warn("a game does not listen on its port", "server", s.id, "port", port, "protocol", protocol)
 	}
-	op.ClosedPort = port
+	op.ClosedPort, op.ClosedProtocol = port, protocol
+	s.noteStart(func(st *nodeapi.Start) { st.Check = map[bool]string{true: "passed", false: "closed"}[port == 0] })
 	s.save()
 	s.publish()
 	return port != 0

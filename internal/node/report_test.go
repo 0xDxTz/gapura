@@ -9,14 +9,18 @@ import (
 )
 
 // ended asks the way the panel does for a report.
-func (h *harness) ended(id string) *nodeapi.Ending {
+func (h *harness) ended(id string) *nodeapi.Ending { h.t.Helper(); return h.told(id).Ended }
+
+func (h *harness) started(id string) *nodeapi.Start { h.t.Helper(); return h.told(id).Started }
+
+func (h *harness) told(id string) nodeapi.Report {
 	h.t.Helper()
 	status, body := h.call("GET", "/v1/report?server="+id, nil)
 	var r nodeapi.Report
 	if err := json.Unmarshal([]byte(body), &r); status != 200 || err != nil {
 		h.t.Fatalf("%d %s %v", status, body, err)
 	}
-	return r.Ended
+	return r
 }
 
 // What the console says about the reason becomes one word. The line itself
