@@ -5,6 +5,23 @@ change between minor versions. A release needs a section here named like its tag
 
 ## Unreleased
 
+Update by running the installer again; games keep running. **Make a backup first** with `gapura backup-db FILE`: once updated, 0.2.1 cannot open the database any more.
+
+**Bring your world**
+
+- A new Paper or Vanilla server can start with a Minecraft: Java Edition world you already have, from single player, another host or an old server folder. Upload it as a zip, and see its
+  version, dimensions, players and data packs, and what stays behind, before anything is created. The server gets the same version of Minecraft as the world, because a newer one would
+  convert it for good. [How it works, and what to expect of inventories](https://github.com/0xDxTz/gapura/blob/main/docs/bring-a-world.md)
+- Not possible yet: worlds that need mods, Bedrock Edition, snapshots, and versions before 1.9. Use a copy of your world: worlds downloaded from Aternos and from a real single-player game have
+  not been tried so far.
+
+**Friends elsewhere**
+
+- Each server can have a public address of its own, with a port, for a tunnel or a proxy in front of it. Invitations then use it. There is a
+  [guide to tunnels](https://github.com/0xDxTz/gapura/blob/main/docs/tunnels.md) for connections behind carrier-grade NAT, for Minecraft: Java Edition.
+- *Invite friends* says who can join before you copy the message: everybody who has the address, or only invited players. You can add a name to the list right there.
+- The message says that a sleeping server may need a second try.
+
 **When something does not work**
 
 - *Report a problem*, above the console of a server and on the page of a node, writes a short text for an issue: versions, system, isolation, state, how the last run ended and
