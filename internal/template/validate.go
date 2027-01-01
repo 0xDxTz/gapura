@@ -17,6 +17,13 @@ import (
 // Categories lists the allowed values of Template.Category.
 var Categories = []string{"minecraft", "survival", "shooter", "sandbox", "racing", "voice", "generic"}
 
+// EvidenceLevels lists the allowed values of Template.Evidence, from least to
+// most: it was installed, started and stopped; the game itself answered a
+// question from outside the panel; test clients were in the world together;
+// people outside the project have played on it. In doubt the lower one counts.
+// docs/status.md says the same in words, and a test compares the two.
+var EvidenceLevels = []string{"starts", "answers", "joined", "played"}
+
 // Builtins are the keys every template can use besides its own variables and
 // PORT_<NAME>. The node fills them in.
 var Builtins = []string{"SERVER_ID", "SERVER_NAME", "MEMORY_MB", "CPU_PERCENT", "DISK_MB", "BIND_IP", "PORT"}
@@ -88,6 +95,13 @@ func (t Template) Validate() error {
 	}
 	if t.Color != "" && !colorRe.MatchString(t.Color) {
 		c.add("color", "must look like #3c8f5a")
+	}
+
+	if t.Evidence != "" {
+		c.oneOf("evidence", t.Evidence, EvidenceLevels...)
+		if !t.Verified {
+			c.add("evidence", "needs verified: true")
+		}
 	}
 
 	t.checkSystems(&c)

@@ -7,6 +7,7 @@ website: https://valheimgame.com/support/a-guide-to-dedicated-servers/
 version: 1
 color: "#b5552f"
 verified: true
+evidence: answers
 runtime: { steamcmd: true }
 notices:
   - With crossplay on, players join through a relay and the player count is not shown. On Debian and Ubuntu it needs the packages libatomic1, libpulse0 and libpulse-mainloop-glib0.

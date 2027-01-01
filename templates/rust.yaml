@@ -7,6 +7,7 @@ website: https://wiki.facepunch.com/rust/Creating-a-server
 version: 2
 color: "#cd412b"
 verified: true
+evidence: answers
 runtime: { steamcmd: true }
 variables:
   - key: BRANCH

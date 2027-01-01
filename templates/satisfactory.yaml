@@ -7,6 +7,7 @@ website: https://www.satisfactorygame.com
 version: 2
 color: "#e8923a"
 verified: true
+evidence: answers
 runtime: { steamcmd: true }
 notices:
   - Until you claim a new server in the game, whoever connects first becomes its admin.

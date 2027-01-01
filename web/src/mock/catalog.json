@@ -247,6 +247,7 @@
   "version": 2,
   "color": "#3e8e7e",
   "verified": true,
+  "evidence": "answers",
   "systems": [
    "linux"
   ],
@@ -550,6 +551,7 @@
   "version": 2,
   "color": "#c9762b",
   "verified": true,
+  "evidence": "answers",
   "systems": [
    "linux"
   ],
@@ -741,6 +743,7 @@
   "version": 2,
   "color": "#1f7ae0",
   "verified": true,
+  "evidence": "answers",
   "systems": [
    "linux"
   ],
@@ -872,6 +875,7 @@
   "version": 2,
   "color": "#5a9bd4",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux"
   ],
@@ -1052,6 +1056,7 @@
   "version": 3,
   "color": "#6b7f8f",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux",
    "windows"
@@ -1268,6 +1273,7 @@
   "version": 4,
   "color": "#a8916a",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux",
    "macos",
@@ -1503,6 +1509,7 @@
   "version": 4,
   "color": "#4a5f86",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux",
    "macos",
@@ -1727,6 +1734,7 @@
   "version": 4,
   "color": "#c46a2d",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux",
    "macos",
@@ -1949,6 +1957,7 @@
   "version": 4,
   "color": "#3f8f5b",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux",
    "macos",
@@ -2166,6 +2175,7 @@
   "version": 4,
   "color": "#8a4fbf",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux",
    "macos",
@@ -2384,6 +2394,7 @@
   "version": 3,
   "color": "#6f9a3a",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux",
    "macos",
@@ -2590,6 +2601,7 @@
   "version": 4,
   "color": "#2f9fb5",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux",
    "macos",
@@ -2733,6 +2745,7 @@
   "version": 2,
   "color": "#5e6b78",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux"
   ],
@@ -2874,6 +2887,7 @@
   "version": 2,
   "color": "#2f9fd0",
   "verified": true,
+  "evidence": "answers",
   "systems": [
    "linux"
   ],
@@ -3001,6 +3015,7 @@
   "version": 2,
   "color": "#8c3b32",
   "verified": true,
+  "evidence": "answers",
   "systems": [
    "linux"
   ],
@@ -3182,6 +3197,7 @@
   "version": 2,
   "color": "#cd412b",
   "verified": true,
+  "evidence": "answers",
   "systems": [
    "linux"
   ],
@@ -3366,6 +3382,7 @@
   "version": 2,
   "color": "#e8923a",
   "verified": true,
+  "evidence": "answers",
   "systems": [
    "linux"
   ],
@@ -3579,6 +3596,7 @@
   "version": 2,
   "color": "#3f7fb5",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux"
   ],
@@ -3697,7 +3715,7 @@
    "disk_mb": 3072
   },
   "install": {
-   "script": "case $(uname -m) in\n  x86_64) arch=x64 ;;\n  aarch64) arch=arm64 ;;\n  *) echo \"TShock has no build for $(uname -m).\"; exit 1 ;;\nesac\nrelease=latest\n[ \"$VERSION\" = latest ] || release=tags/v$VERSION\n# Every asset lists its digest before its download address.\nasset=$(curl -fsSL \"https://api.github.com/repos/Pryaxis/TShock/releases/$release\" |\n  grep -oE '\"(digest|browser_download_url)\": *\"[^\"]+\"' | cut -d'\"' -f4 | grep -B1 -E \"linux-$arch-Release\\.zip$\")\nsum=$(sed -n 's/^sha256://p' <<< \"$asset\")\nurl=$(grep '^https://' <<< \"$asset\")\necho \"Downloading ${url##*/}.\"\ncurl -fL --no-progress-meter -o tshock.zip \"$url\"\nsha256sum -c --quiet <<< \"$sum  tshock.zip\"\nrm -rf .unpack\nunzip -q tshock.zip -d .unpack\n# Overwrites the program and leaves plugins, settings and worlds alone.\ntar -xf .unpack/*.tar\nrm -rf .unpack tshock.zip\n\nnet=$(curl -fsSL https://builds.dotnet.microsoft.com/dotnet/Runtime/9.0/latest.version)\nurl=https://builds.dotnet.microsoft.com/dotnet/Runtime/$net/dotnet-runtime-$net-linux-$arch.tar.gz\necho \"Downloading the .NET runtime $net.\"\ncurl -fL --no-progress-meter -o dotnet.tar.gz \"$url\"\nsum=$(curl -fsSL \"$url.sha512\" | grep -oE '^[0-9a-fA-F]{128}')\nsha512sum -c --quiet <<< \"$sum  dotnet.tar.gz\"\nrm -rf dotnet\nmkdir -p dotnet worlds\ntar -xzf dotnet.tar.gz -C dotnet\nrm dotnet.tar.gz\n"
+   "script": "case $(uname -m) in\n  x86_64) arch=x64 ;;\n  aarch64) arch=arm64 ;;\n  *) echo \"TShock has no build for $(uname -m).\"; exit 1 ;;\nesac\nrelease=latest tag=v$VERSION\n[ \"$VERSION\" = latest ] || release=tags/$tag\nif list=$(curl -fsSL \"https://api.github.com/repos/Pryaxis/TShock/releases/$release\"); then\n  # Every asset lists its digest before its download address.\n  asset=$(grep -oE '\"(digest|browser_download_url)\": *\"[^\"]+\"' <<< \"$list\" | cut -d'\"' -f4 | grep -B1 -E \"linux-$arch-Release\\.zip$\")\n  sum=$(sed -n 's/^sha256://p' <<< \"$asset\")\n  url=$(grep '^https://' <<< \"$asset\")\nelse\n  # GitHub answers this only 60 times an hour for one internet address, which many people may share. Its website\n  # has the same list, with the digest after the address.\n  site=https://github.com/Pryaxis/TShock/releases\n  [ \"$VERSION\" != latest ] || tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' \"$site/latest\" | sed 's|.*/||')\n  list=$(curl -fsSL \"$site/expanded_assets/$tag\" | grep -oE \"/Pryaxis/[^\\\"]*linux-[a-z0-9]+-Release\\.zip|sha256:[0-9a-f]{64}\") ||\n    { echo \"GitHub names no TShock $VERSION, or it does not answer now. Then try again in an hour.\"; exit 1; }\n  asset=$(grep -A1 -m1 \"linux-$arch-Release\\.zip$\" <<< \"$list\")\n  sum=$(sed -n 's/^sha256://p' <<< \"$asset\")\n  url=https://github.com$(grep '^/Pryaxis/' <<< \"$asset\")\nfi\necho \"Downloading ${url##*/}.\"\ncurl -fL --no-progress-meter -o tshock.zip \"$url\"\nsha256sum -c --quiet <<< \"$sum  tshock.zip\"\nrm -rf .unpack\nunzip -q tshock.zip -d .unpack\n# Overwrites the program and leaves plugins, settings and worlds alone.\ntar -xf .unpack/*.tar\nrm -rf .unpack tshock.zip\n\nnet=$(curl -fsSL https://builds.dotnet.microsoft.com/dotnet/Runtime/9.0/latest.version)\nurl=https://builds.dotnet.microsoft.com/dotnet/Runtime/$net/dotnet-runtime-$net-linux-$arch.tar.gz\necho \"Downloading the .NET runtime $net.\"\ncurl -fL --no-progress-meter -o dotnet.tar.gz \"$url\"\nsum=$(curl -fsSL \"$url.sha512\" | grep -oE '^[0-9a-fA-F]{128}')\nsha512sum -c --quiet <<< \"$sum  dotnet.tar.gz\"\nrm -rf dotnet\nmkdir -p dotnet worlds\ntar -xzf dotnet.tar.gz -C dotnet\nrm dotnet.tar.gz\n"
   },
   "start": "exec ./TShock.Server -config serverconfig.txt",
   "tty": false,
@@ -3749,6 +3767,7 @@
   "version": 2,
   "color": "#4f9e4a",
   "verified": true,
+  "evidence": "joined",
   "systems": [
    "linux"
   ],
@@ -3938,6 +3957,7 @@
   "version": 1,
   "color": "#b5552f",
   "verified": true,
+  "evidence": "answers",
   "systems": [
    "linux"
   ],
@@ -4092,6 +4112,7 @@
   "version": 2,
   "color": "#8a9a90",
   "verified": true,
+  "evidence": "starts",
   "systems": [
    "linux",
    "macos",

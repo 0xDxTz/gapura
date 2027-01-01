@@ -147,7 +147,8 @@ func (s *Service) importTemplate(w http.ResponseWriter, req *http.Request) error
 		return httpx.Invalid("This is not a template the panel can use.", map[string]string{"content": err.Error()})
 	}
 	res.Warnings = append(res.Warnings, warnings...)
-	res.Template.Verified = false // that word belongs to the maintainers' own tests
+	// Those words belong to the maintainers' own tests.
+	res.Template.Verified, res.Template.Evidence = false, ""
 
 	_, builtin, err := s.findBuiltin(res.Template.ID)
 	if err != nil {

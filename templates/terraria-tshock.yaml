@@ -7,6 +7,7 @@ website: https://tshock.co
 version: 2
 color: "#3f7fb5"
 verified: true
+evidence: joined
 variables:
   - key: VERSION
     name: TShock version

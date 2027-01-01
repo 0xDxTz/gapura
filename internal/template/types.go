@@ -23,6 +23,9 @@ type Template struct {
 	Color       string `yaml:"color,omitempty" json:"color,omitempty"` // "#rrggbb", seeds the server emblem
 	// Verified is true only when maintainers have really installed and booted it.
 	Verified bool `yaml:"verified,omitempty" json:"verified"`
+	// Evidence says how far a verified template has got, one of EvidenceLevels.
+	// Empty means that nobody of the project has tried it, or only says "verified".
+	Evidence string `yaml:"evidence,omitempty" json:"evidence,omitempty"`
 
 	// Systems lists where the game's server runs: linux, macos, windows. Left
 	// out it is linux alone, which is what every egg was written for.

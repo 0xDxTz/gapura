@@ -7,6 +7,7 @@ website: https://wiki.facepunch.com/gmod/Downloading_a_Dedicated_Server
 version: 2
 color: "#1f7ae0"
 verified: true
+evidence: answers
 runtime: { steamcmd: true }
 variables:
   - key: GAMEMODE

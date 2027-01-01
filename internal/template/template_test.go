@@ -186,6 +186,28 @@ func TestValidatePorts(t *testing.T) {
 	}
 }
 
+func TestValidateEvidence(t *testing.T) {
+	tpl, err := Parse([]byte(sample))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		verified       bool
+		evidence, want string
+	}{
+		{false, "", ""},
+		{true, "", ""}, // as templates said it before there were levels
+		{true, "joined", ""},
+		{true, "works", "evidence: must be one of"},
+		{false, "starts", "evidence: needs verified"},
+	} {
+		tpl.Verified, tpl.Evidence = c.verified, c.evidence
+		if err := tpl.Validate(); (err == nil) != (c.want == "") || err != nil && !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%+v: %v", c, err)
+		}
+	}
+}
+
 func TestValidateWhatIsKnownAboutPorts(t *testing.T) {
 	tpl, err := Parse([]byte(sample))
 	if err != nil {

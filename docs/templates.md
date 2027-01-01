@@ -292,7 +292,8 @@ that file the panel looks at the variable `VERSION`; when that is no number eith
 | `version` | Whole number. Raise it with every change. |
 | `color` | `"#rrggbb"`, in quotes. |
 | `systems` | What the server runs on: `linux`, `macos`, `windows`. Without it only `linux`. SteamCMD and Wine are for Linux only, and on Windows there is no `tty`, and no way to stop a server but a command or `SIGINT` (Ctrl+C). |
-| `verified` | Only for templates that were really installed, started and stopped, by a person or by the workflow *Verify templates*. [Project status](status.md#games) says for each game whether a player got in. |
+| `verified` | Only for templates that were really installed, started and stopped, by a person or by the workflow *Verify templates*. |
+| `evidence` | How far that went: `starts`, `answers` (the game answered a question over the network), `joined` (test clients were in the world) or `played` (people outside the project played on it). In doubt the lower one. Needs `verified: true`. [Project status](status.md#games) has to say the same in words; a test compares them. |
 | `runtime.java` | Java major version: `"21"`, or `"{{JAVA_VERSION}}"`. Downloaded when needed. |
 | `runtime.steamcmd` | `true` provides `$STEAMCMD`. |
 | `runtime.wine` | `true` when the server is a Windows program. Wine must be installed on the machine. |
@@ -409,5 +410,5 @@ a program can ([how](../tests/joins/README.md)), types a command where the game 
 games that are too large for your own machine. A new game needs a few lines in
 [`tests/joins/join`](../tests/joins/join/main.go). Where a program cannot get in, a person has to try.
 
-If all of that is true, set `verified: true` and say in the pull request which version you tested. If you could not test
+If all of that is true, set `verified: true` and the [`evidence`](#field-reference) you have, and say in the pull request which version you tested. If you could not test
 everything, leave it out and say so. An honest unverified template is welcome.

@@ -5,6 +5,7 @@ category: generic
 description: Runs any program you upload. Start here when there is no template for your game.
 version: 2
 verified: true
+evidence: starts
 color: "#8a9a90"
 systems: [linux, macos, windows]
 ports:

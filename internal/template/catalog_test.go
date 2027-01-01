@@ -39,6 +39,40 @@ func TestDocumentedExample(t *testing.T) {
 	checkShell(t, "sh", tpl.Start)
 }
 
+// The site shows Evidence, and docs/status.md explains it: they must not disagree.
+func TestEvidenceIsWhatTheStatusPageSays(t *testing.T) {
+	doc, err := os.ReadFile("../../docs/status.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, games, _ := strings.Cut(strings.ReplaceAll(string(doc), "\r\n", "\n"), "\n## Games\n")
+	games, _, _ = strings.Cut(games, "\n## ")
+	begins := map[string]string{"": "Nothing", "starts": "Started", "answers": "Answered", "joined": "**Joined", "played": "**Played"}
+	list, err := Catalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tpl := range list {
+		if tpl.Verified != (tpl.Evidence != "") {
+			t.Errorf("%s: a built-in template that is verified says how far that went, others do not", tpl.ID)
+		}
+		found := false
+		for line := range strings.Lines(games) {
+			cells := strings.Split(line, "|")
+			if len(cells) < 4 || !strings.Contains(cells[1], tpl.Name) {
+				continue
+			}
+			found = true
+			if said := strings.TrimSpace(cells[2]); !strings.HasPrefix(said, begins[tpl.Evidence]) {
+				t.Errorf("%s has evidence %q, but docs/status.md says %q", tpl.ID, tpl.Evidence, said)
+			}
+		}
+		if !found {
+			t.Errorf("docs/status.md has no row that names %q", tpl.Name)
+		}
+	}
+}
+
 // validValue answers a setting that a template leaves to the user on purpose,
 // such as a password. A pattern that refuses "aaaaaaaa" needs a case here.
 func validValue(v Variable) string {

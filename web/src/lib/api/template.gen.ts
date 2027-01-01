@@ -31,6 +31,11 @@ export interface Template {
    */
   verified?: boolean;
   /**
+   * Evidence says how far a verified template has got, one of EvidenceLevels.
+   * Empty means that nobody of the project has tried it, or only says "verified".
+   */
+  evidence?: string;
+  /**
    * Systems lists where the game's server runs: linux, macos, windows. Left
    * out it is linux alone, which is what every egg was written for.
    */

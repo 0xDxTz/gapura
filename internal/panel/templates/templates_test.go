@@ -23,6 +23,7 @@ category: generic
 description: A test.
 version: 1
 verified: true
+evidence: joined
 ports:
   - { name: game, protocol: udp, default: 7777 }
 limits: { memory_mb: 512 }
@@ -105,7 +106,7 @@ func TestImportListDelete(t *testing.T) {
 		t.Fatalf("dry run: %+v", res)
 	}
 	f.call(true, "POST", "/import", api.ImportTemplateRequest{Content: mine}, 200, &res)
-	if !res.Saved || res.Template.Verified {
+	if !res.Saved || res.Template.Verified || res.Template.Evidence != "" {
 		t.Fatalf("import: %+v", res)
 	}
 	if again, err := template.Parse([]byte(res.YAML)); err != nil || again.Name != "My game" {

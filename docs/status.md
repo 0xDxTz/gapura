@@ -34,13 +34,20 @@ Reports about anything in the right column help most: [open an issue](https://gi
 
 ## Games
 
-A server that says "ready" has not proved that anybody can play on it. So a game counts as tested when a client was in it. Our clients are programs without a
-paid account, so account checks were off, and nobody has looked at the picture. The workflow *Verify templates* repeats this every week on x86-64 Linux, each time
+A server that says "ready" has not proved that anybody can play on it. So there are levels, and each template names its own in the field
+[`evidence`](templates.md#field-reference), which the website shows too:
+
+- **Started** (`starts`): installed, started and stopped.
+- **Answered** (`answers`): the game itself answered a question over the network. Nobody was in it.
+- **Joined** (`joined`): two test clients were in it at the same time, and one heard the other.
+- **Played** (`played`): people outside the project played on it. No game is there yet; [tell us](https://github.com/0xDxTz/gapura/issues) when yours is.
+
+Our clients are programs without a paid account, so account checks were off, and nobody has looked at the picture. The workflow *Verify templates* repeats this every week on x86-64 Linux, each time
 also right after a restart; [how it works](../tests/joins/README.md).
 
 | Game | What came in | Not proved |
 |---|---|---|
-| Minecraft: Java Edition with Paper, Purpur, Fabric, Forge, NeoForge and without mods | **Joined.** Two clients log in, are in the list of players and read each other's chat | with a real account; mods that players need too |
+| Minecraft: Java Edition with Paper, Purpur, Fabric, Forge, NeoForge and without mods (Vanilla) | **Joined.** Two clients log in, are in the list of players and read each other's chat | with a real account; mods that players need too |
 | Velocity | **Joined**: two clients on a Paper server behind it | several servers, other kinds of forwarding |
 | Minecraft: Bedrock Edition 1.26.71 | **Joined.** The same, over HTTP and WebRTC as phones do it. Through a (simulated) home router only with *Public IP address* in its settings, which locks out nobody on the same network | a real phone or console, an Xbox account, a friend on another network |
 | Terraria, TShock | **Joined.** Two clients in the world, with password and chat | |
@@ -53,7 +60,8 @@ also right after a restart; [how it works](../tests/joins/README.md).
 | Palworld | Answered: the first packet of a connection, but it asks for a version of it that our client does not have | joining |
 | Garry's Mod, Project Zomboid | Answered: the list of servers, on the port of the players | joining |
 | ARK: Survival Evolved | Answered: the list of servers, on a port of its own | that anything answers on the port of the players |
-| Counter-Strike 2, 7 Days to Die, TeamSpeak 3 | nothing: too large or in need of a token; refused by its login service; a license that a person has to accept | everything |
+| Counter-Strike 2, 7 Days to Die, TeamSpeak 3 | Nothing: too large or in need of a token; refused by its login service; a license that a person has to accept | everything |
+| Your own program (Custom command) | Started: a small program of ours, automatically | your program |
 
 Tested with clients in the game, for Minecraft (Java and Bedrock), Terraria, TShock, Luanti and Mumble: the panel is updated and nobody is thrown out; the server is stopped
 while somebody plays and started at once; it moves to another port; a second server takes over a port that was just used. On Windows and macOS servers were only

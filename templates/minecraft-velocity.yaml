@@ -8,6 +8,7 @@ version: 4
 color: "#2f9fb5"
 systems: [linux, macos, windows]
 verified: true
+evidence: joined
 runtime: { java: "25" }
 variables:
   - key: VERSION

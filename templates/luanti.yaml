@@ -7,6 +7,7 @@ website: https://docs.luanti.org/for-server-hosts/
 version: 2
 color: "#5a9bd4"
 verified: true
+evidence: joined
 variables:
   - key: VERSION
     name: Version

@@ -8,6 +8,7 @@ version: 3
 color: "#6b7f8f"
 systems: [linux, windows]
 verified: true
+evidence: joined
 variables:
   - key: EULA
     name: I accept the Minecraft EULA and privacy policy

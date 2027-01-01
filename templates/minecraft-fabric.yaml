@@ -8,6 +8,7 @@ version: 4
 color: "#a8916a"
 systems: [linux, macos, windows]
 verified: true
+evidence: joined
 runtime: { java: "{{JAVA_VERSION}}" }
 variables:
   - key: EULA
