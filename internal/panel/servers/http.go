@@ -41,6 +41,9 @@ func (s *Service) Routes(r core.Router) {
 	r.Handle("GET /api/servers/{id}/invite", s.on("", s.invite))
 	r.Handle("POST /api/servers/{id}/invite/check", s.on("", s.checkInvite))
 
+	r.Handle("GET /api/servers/{id}/report", s.on(api.PermConsoleRead, s.serverReport))
+	r.Handle("GET /api/report", httpx.Handle(s.panelReport))
+
 	r.Handle("POST /api/servers/{id}/transfer", s.on("", s.startTransfer))
 	r.Handle("DELETE /api/servers/{id}/transfer", s.on("", s.stopTransfer))
 

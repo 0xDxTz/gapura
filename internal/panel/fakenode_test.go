@@ -26,6 +26,8 @@ type fakeNode struct {
 	dropped       sync.Map               // ids of backups the panel had deleted
 	stored        atomic.Int64           // bytes of the last upload
 	claims        []nodeapi.ServerStatus // sent with every sync, whatever the panel asked
+	info          atomic.Pointer[nodeapi.Info]
+	report        atomic.Pointer[nodeapi.Report] // nil = older than this route
 
 	mu     sync.Mutex
 	specs  map[string]nodeapi.ServerSpec
@@ -47,6 +49,10 @@ func newFakeNode() *fakeNode {
 		write(w, api.Error{Code: code, Message: msg})
 	}
 	n.HandleFunc("GET /v1/info", func(w http.ResponseWriter, r *http.Request) {
+		if i := n.info.Load(); i != nil {
+			write(w, i)
+			return
+		}
 		write(w, nodeapi.Info{Info: api.NodeInfo{Version: "dev", MemoryMB: 8192, Isolation: "none"}})
 	})
 	n.HandleFunc("POST /v1/sync", func(w http.ResponseWriter, r *http.Request) {
@@ -73,6 +79,13 @@ func newFakeNode() *fakeNode {
 		res.Servers = append(res.Servers, n.claims...)
 		n.syncs.Add(1)
 		write(w, res)
+	})
+	n.HandleFunc("GET /v1/report", func(w http.ResponseWriter, r *http.Request) {
+		if rep := n.report.Load(); rep != nil {
+			write(w, rep)
+			return
+		}
+		fail(w, 404, "not_found", "This node has no such address; it may be older than the panel.")
 	})
 	n.HandleFunc("GET /v1/events", func(w http.ResponseWriter, r *http.Request) {
 		ch := make(chan nodeapi.Event, 100)

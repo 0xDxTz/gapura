@@ -276,6 +276,17 @@ export interface ImportServerChoice {
   node_id?: string; // empty = automatic
   files: boolean;
 }
+/**
+ * Report is for pasting into a public issue. It holds no names, addresses, paths,
+ * values of settings, console lines or error texts.
+ */
+export interface Report {
+  text: string; // Markdown, always English
+  /**
+   * IssueURL opens the form for it. The text is not part of the address.
+   */
+  issue_url: string;
+}
 
 //////////
 // source: invite.go

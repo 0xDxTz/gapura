@@ -299,3 +299,13 @@ type ImportServerChoice struct {
 	NodeID     string `json:"node_id,omitempty"`     // empty = automatic
 	Files      bool   `json:"files"`
 }
+
+// ---------- problem reports ----------
+
+// Report is for pasting into a public issue. It holds no names, addresses, paths,
+// values of settings, console lines or error texts.
+type Report struct {
+	Text string `json:"text"` // Markdown, always English
+	// IssueURL opens the form for it. The text is not part of the address.
+	IssueURL string `json:"issue_url"`
+}

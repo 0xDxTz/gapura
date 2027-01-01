@@ -103,6 +103,12 @@ func (s *Store) migrate(ctx context.Context) error {
 	return nil
 }
 
+// Schema is the version of the database that this program works with.
+func Schema() int {
+	names, _ := fs.Glob(migrations, "migrations/*.sql") // the pattern is valid
+	return len(names)
+}
+
 // Millis and FromMillis convert the timestamp columns.
 func Millis(t time.Time) int64      { return t.UnixMilli() }
 func FromMillis(ms int64) time.Time { return time.UnixMilli(ms).UTC() }
