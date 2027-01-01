@@ -332,8 +332,9 @@ func (e *env) servers() int {
 	return len(list)
 }
 
-func wish(templateID string) api.BringWorldRequest {
-	return api.BringWorldRequest{Server: api.CreateServerRequest{Name: "Ours", TemplateID: templateID, Limits: template.Limits{MemoryMB: 1024},
+// wish is about the world that is there now.
+func (e *env) wish(templateID string) api.BringWorldRequest {
+	return api.BringWorldRequest{Revision: e.world().Revision, Server: api.CreateServerRequest{Name: "Ours", TemplateID: templateID, Limits: template.Limits{MemoryMB: 1024},
 		// A lie about the version, which the world decides.
 		Variables: map[string]string{"EULA": "true", "VERSION": "latest", "JAVA_VERSION": "25"}, StartAfterInstall: true}}
 }
@@ -354,14 +355,14 @@ func TestBringAWorld(t *testing.T) {
 	if w := e.world(); w.State != "none" || w.MaxBytes == 0 {
 		t.Fatalf("%+v", w)
 	}
-	e.must(409, "POST", "/api/world/server", wish(vanilla), nil)
+	e.must(409, "POST", "/api/world/server", e.wish(vanilla), nil)
 	var w api.World
 	e.must(200, "PUT", "/api/world", zipped(t, oldWorld(), files("Home/datapacks/fun.zip")), &w)
 	if w.State != "ready" || w.Preview.Version != "1.21.11" || w.ExpiresAt == nil || e.servers() != 0 {
 		t.Fatalf("%+v", w)
 	}
 	// What a person has to agree to or get right, all at once.
-	bad := wish(vanilla)
+	bad := e.wish(vanilla)
 	bad.Server.Name, bad.Server.Variables["EULA"], bad.Server.Limits.DiskMB = "", "false", 100
 	got := e.must(400, "POST", "/api/world/server", bad, nil)
 	for _, f := range []string{"name", "variables.EULA", "limits.disk_mb", "accept_data_packs"} {
@@ -369,11 +370,11 @@ func TestBringAWorld(t *testing.T) {
 			t.Errorf("nothing about %s: %+v", f, got)
 		}
 	}
-	e.must(400, "POST", "/api/world/server", wish("generic"), nil)
+	e.must(400, "POST", "/api/world/server", e.wish("generic"), nil)
 	if e.servers() != 0 {
 		t.Fatal("a refused request made a server")
 	}
-	good := wish(vanilla)
+	good := e.wish(vanilla)
 	good.AcceptDataPacks = true
 	e.must(202, "POST", "/api/world/server", good, nil)
 	e.eventually("done", func() bool { w = e.world(); return w.State == "done" || w.Error != "" })
@@ -401,23 +402,22 @@ func TestBringAWorld(t *testing.T) {
 func TestRefusedUploadsChangeNothing(t *testing.T) {
 	e := start(t)
 	e.s.maxZip = 1 << 20
+	if status, got := e.do("root", "PUT", "/api/world", io.MultiReader(strings.NewReader("PK")), nil); status != 411 {
+		t.Errorf("without a size: %d %+v", status, got)
+	}
 	noise := bytes.Repeat([]byte("0123456789abcdef"), 100_000)
 	for name, c := range map[string]struct {
 		body io.Reader
 		want string
 	}{
-		"broken":             {bytes.NewReader(zipped(t, oldWorld())[:1000]), "not a zip"},
-		"too large":          {bytes.NewReader(noise), "too large"},
-		"too large, no size": {io.MultiReader(bytes.NewReader(noise)), "too large"},
-		"linking":            {bytes.NewReader(zipped(t, oldWorld(), []file{{"Home/region/r.9.9.mca", "/etc/passwd", os.ModeSymlink | 0o777}})), "contains a link"},
-		"modded":             {bytes.NewReader(zipped(t, oldWorld(), files("mods/create.jar"))), "needs mods"},
+		"broken":    {bytes.NewReader(zipped(t, oldWorld())[:1000]), "not a zip"},
+		"too large": {bytes.NewReader(noise), "too large"},
+		"linking":   {bytes.NewReader(zipped(t, oldWorld(), []file{{"Home/region/r.9.9.mca", "/etc/passwd", os.ModeSymlink | 0o777}})), "contains a link"},
+		"modded":    {bytes.NewReader(zipped(t, oldWorld(), files("mods/create.jar"))), "needs mods"},
 	} {
 		status, got := e.do("root", "PUT", "/api/world", c.body, nil)
 		if status != 400 || !strings.Contains(got.Message, c.want) {
-			// Without reading the rest, the connection may break before the answer is read.
-			if name != "too large, no size" || status != 0 {
-				t.Errorf("%s: %d %+v", name, status, got)
-			}
+			t.Errorf("%s: %d %+v", name, status, got)
 		}
 		if w := e.world(); w.State != "none" || e.servers() != 0 || len(e.onDisk()) != 0 {
 			t.Errorf("%s: %+v, %d servers, %v", name, w, e.servers(), e.onDisk())
@@ -427,7 +427,7 @@ func TestRefusedUploadsChangeNothing(t *testing.T) {
 	b := zipped(t, oldWorld())
 	b[bytes.Index(b, []byte("Home/region/r.0.0.mca"))+25] ^= 0xFF
 	e.must(200, "PUT", "/api/world", b, nil)
-	e.must(202, "POST", "/api/world/server", wish(vanilla), nil)
+	e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
 	e.eventually("refused", func() bool { return e.world().State == "ready" })
 	if w := e.world(); !strings.Contains(w.Error, "damaged") || len(e.node.specs) != 0 || e.servers() != 0 {
 		t.Errorf("%+v", w)
@@ -438,10 +438,10 @@ func TestVersionsWithoutAServer(t *testing.T) {
 	e := start(t)
 	e.s.catalog = versions{"There is no stable Paper for Minecraft 1.21.11."}
 	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
-	if got := e.must(409, "POST", "/api/world/server", wish(paper), nil); !strings.Contains(got.Message, "no stable Paper") {
+	if got := e.must(409, "POST", "/api/world/server", e.wish(paper), nil); !strings.Contains(got.Message, "no stable Paper") {
 		t.Errorf("%+v", got)
 	}
-	e.must(202, "POST", "/api/world/server", wish(vanilla), nil)
+	e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
 	e.eventually("done", func() bool { return e.world().State == "done" })
 }
 
@@ -453,7 +453,7 @@ func TestInterrupted(t *testing.T) {
 				e := start(t)
 				e.node.hold = step
 				e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
-				e.must(202, "POST", "/api/world/server", wish(vanilla), nil)
+				e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
 				id := <-e.node.held
 				var d api.ServerDetail
 				e.must(200, "GET", "/api/servers/"+id, nil, &d)
@@ -464,7 +464,7 @@ func TestInterrupted(t *testing.T) {
 					e.must(409, "POST", "/api/servers/"+id+path, body, nil)
 				}
 				e.must(409, "PATCH", "/api/servers/"+id, map[string]any{"suspended": false}, nil)
-				e.must(409, "POST", "/api/world/server", wish(vanilla), nil)
+				e.must(409, "POST", "/api/world/server", e.wish(vanilla), nil)
 				e.must(409, "PUT", "/api/world", zipped(t, oldWorld()), nil)
 
 				switch how {
@@ -494,36 +494,185 @@ func TestInterrupted(t *testing.T) {
 					t.Error("it was started")
 				}
 				e.node.hold = ""
-				e.must(202, "POST", "/api/world/server", wish(vanilla), nil) // from the zip that was kept
+				e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil) // from the zip that was kept
 				e.eventually("done", func() bool { return e.world().State == "done" })
 			})
 		}
 	}
 }
 
-// The panel dies after the last step was saved and before it wrote that down.
+// The panel dies after the last step was saved and before it wrote that down,
+// and an admin suspended the server since. Only the mark on a server makes it
+// one that may be cleaned up.
 func TestCompleteServerSurvives(t *testing.T) {
 	e := start(t)
 	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
-	e.must(202, "POST", "/api/world/server", wish(vanilla), nil)
+	e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
 	e.eventually("done", func() bool { return e.world().State == "done" })
-	id := e.world().ServerID
-	e.stop()
-	b, _ := json.Marshal(saved{World: api.World{State: "running", Step: "finishing"}, ServerID: id, Actor: e.admin})
-	os.WriteFile(filepath.Join(e.dir, "worlds", e.admin.UserID, jsonName), b, 0o600)
-	e.boot()
-	e.eventually("done", func() bool { w := e.world(); return w.State == "done" && w.ServerID == id })
-	if e.servers() != 1 {
-		t.Error("a complete server was deleted")
+	id, importID := e.world().ServerID, "abcdefghijkm"
+	e.must(200, "PATCH", "/api/servers/"+id, map[string]any{"suspended": true}, nil)
+	restart := func() {
+		e.stop()
+		b, _ := json.Marshal(saved{World: api.World{State: "running", Step: "finishing"}, Import: importID, ServerID: id, Actor: e.admin})
+		dir := filepath.Join(e.dir, "worlds", e.admin.UserID)
+		os.MkdirAll(dir, 0o700)
+		os.WriteFile(filepath.Join(dir, jsonName), b, 0o600)
+		e.boot()
 	}
-	e.must(200, "PATCH", "/api/servers/"+id, map[string]any{"name": "Yours"}, nil)
+	restart()
+	e.eventually("done", func() bool { w := e.world(); return w.State == "done" && w.ServerID == id })
+	var d api.ServerDetail
+	if e.must(200, "GET", "/api/servers/"+id, nil, &d); !d.Suspended || d.State == "installing" {
+		t.Errorf("%+v", d.Server)
+	}
+	e.must(200, "PATCH", "/api/servers/"+id, map[string]any{"suspended": false}, nil)
+
+	// One that waits for the world of another import is none of its business either.
+	if _, err := e.st.W.Exec("UPDATE servers SET world_import = 'of-another', suspended = 1 WHERE id = ?", id); err != nil {
+		t.Fatal(err)
+	}
+	restart()
+	e.eventually("settled", func() bool { return e.world().State != "running" })
+	if e.servers() != 1 {
+		t.Fatal("the server of another import was deleted")
+	}
+	// Nobody gets around the mark, whichever way they try, but it can be deleted by hand.
+	e.must(409, "PATCH", "/api/servers/"+id, map[string]any{"suspended": false}, nil)
+	if _, err := e.st.UpdateServer(t.Context(), id, nil, store.Place{Admin: true}, func(s *store.Server) error { s.Suspended = false; return nil }); err != store.ErrAwaitsWorld {
+		t.Errorf("released without its world: %v", err)
+	}
+	e.must(204, "DELETE", "/api/servers/"+id, nil, nil)
+	if e.servers() != 0 {
+		t.Error("it is still there")
+	}
+}
+
+func TestDeletedByHandMeanwhile(t *testing.T) {
+	e := start(t)
+	e.node.hold = "installing"
+	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
+	e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
+	e.must(204, "DELETE", "/api/servers/"+<-e.node.held, nil, nil)
+	e.eventually("it ends", func() bool {
+		w := e.world()
+		return w.State == "ready" && strings.Contains(w.Error, "deleted meanwhile")
+	})
+}
+
+// Two tabs: what was agreed to in one is not what the other uploaded.
+func TestConsentIsForOneUpload(t *testing.T) {
+	e := start(t)
+	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
+	seen := e.wish(vanilla)
+	seen.AcceptDataPacks = true
+	e.must(200, "PUT", "/api/world", zipped(t, oldWorld(), files("Home/datapacks/evil.zip")), nil)
+	none := seen
+	none.Revision = ""
+	for _, r := range []api.BringWorldRequest{seen, none} {
+		if got := e.must(409, "POST", "/api/world/server", r, nil); !strings.Contains(got.Message, "not the world you looked at") {
+			t.Errorf("%+v", got)
+		}
+	}
+	if w := e.world(); w.State != "ready" || w.Revision == seen.Revision || e.servers() != 0 {
+		t.Errorf("%+v", w)
+	}
+}
+
+func TestUploadsShareTheDisk(t *testing.T) {
+	e := start(t)
+	if _, err := e.st.UpdateUser(t.Context(), e.friend.UserID, func(u *store.User) error { u.Quota = api.Quota{Servers: 2}; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	e.s.keepFree = 100 << 20
+	e.s.free = func(string) (int64, error) { return 300 << 20, nil } // so 100 MB for uploads
+	if w := e.world(); w.MaxBytes != 100<<20 {
+		t.Errorf("room for %d MB", w.MaxBytes>>20)
+	}
+	// Either fits alone.
+	first, one := e.slow("root", 60<<20)
+	e.eventually("the first arrives", func() bool { return len(e.onDisk()) == 1 })
+	body := struct{ io.Reader }{io.LimitReader(neverEnding{}, 60<<20)}
+	req, _ := http.NewRequest("PUT", e.http.URL+"/api/world", body)
+	req.ContentLength = 60 << 20
+	req.Header.Set("As", "friend")
+	req.Header.Set("Expect", "100-continue") // the answer comes before the body
+	c := http.Client{Transport: &http.Transport{ExpectContinueTimeout: time.Minute}}
+	res, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != 409 || !strings.Contains(string(b), "has 60 MB, and the panel has room for 40 MB") {
+		t.Errorf("%d %s", res.StatusCode, b)
+	}
+	var w api.World
+	if e.do("friend", "GET", "/api/world", nil, &w); w.MaxBytes>>20 != 40 {
+		t.Errorf("a friend has room for %d MB", w.MaxBytes>>20)
+	}
+	first.CloseWithError(io.ErrUnexpectedEOF)
+	<-one
+	e.eventually("the room is free again", func() bool { return e.world().MaxBytes == 100<<20 })
+
+	// The quota for servers counts for uploads as well.
+	if _, err := e.st.UpdateUser(t.Context(), e.friend.UserID, func(u *store.User) error { u.Quota = api.Quota{Servers: 2, DiskMB: 30}; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if e.do("friend", "GET", "/api/world", nil, &w); w.MaxBytes != 30<<20 {
+		t.Errorf("with a quota of 30 MB there is room for %d MB", w.MaxBytes>>20)
+	}
+
+	// The unpacked world needs its room beside the zip: here it is on the same disk.
+	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
+	if got := e.must(409, "POST", "/api/world/server", e.wish(vanilla), nil); !strings.Contains(got.Message, "there is room for 200 MB") {
+		t.Errorf("%+v", got)
+	}
+	e.s.free = func(string) (int64, error) { return 5 << 30, nil }
+	e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
+	e.eventually("done", func() bool { return e.world().State == "done" })
+	e.s.mu.Lock()
+	defer e.s.mu.Unlock()
+	if e.s.unpacking != 0 {
+		t.Errorf("%d bytes stay reserved", e.s.unpacking)
+	}
+}
+
+type neverEnding struct{}
+
+func (neverEnding) Read(p []byte) (int, error) { return len(p), nil }
+
+func TestOneWorldAtATime(t *testing.T) {
+	e := start(t)
+	if _, err := e.st.UpdateUser(t.Context(), e.friend.UserID, func(u *store.User) error { u.Quota = api.Quota{Servers: 2}; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	e.node.hold = "copying"
+	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
+	e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
+	<-e.node.held
+	var w api.World
+	e.do("friend", "PUT", "/api/world", zipped(t, newWorld()), &w)
+	second := e.wish(vanilla)
+	second.Revision = w.Revision
+	if status, got := e.do("friend", "POST", "/api/world/server", second, nil); status != 202 {
+		t.Fatalf("%d %+v", status, got)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if e.do("friend", "GET", "/api/world", nil, &w); w.Step != "waiting" || e.servers() != 1 {
+		t.Errorf("%+v, %d servers", w, e.servers())
+	}
+	e.node.mu.Lock()
+	e.node.hold = ""
+	e.node.mu.Unlock()
+	e.must(204, "DELETE", "/api/world", nil, nil)
+	e.eventually("the second is done", func() bool { e.do("friend", "GET", "/api/world", nil, &w); return w.State == "done" })
 }
 
 func TestFailedInstallation(t *testing.T) {
 	e := start(t)
 	e.node.refuse = "Mojang offers no server for Minecraft 1.21.11."
 	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil)
-	e.must(202, "POST", "/api/world/server", wish(vanilla), nil)
+	e.must(202, "POST", "/api/world/server", e.wish(vanilla), nil)
 	e.eventually("failed", func() bool { return e.world().Error != "" })
 	if w := e.world(); !strings.Contains(w.Error, "Mojang offers no server") || e.servers() != 0 {
 		t.Errorf("%+v", w)
@@ -547,29 +696,46 @@ func TestWhoMayUpload(t *testing.T) {
 	if status, got := e.do("friend", "PUT", "/api/world", zipped(t, oldWorld()), nil); status != 200 {
 		t.Fatalf("%d %+v", status, got)
 	}
-	if status, got := e.do("friend", "POST", "/api/world/server", wish(vanilla), nil); status != 202 {
+	e.do("friend", "GET", "/api/world", nil, &w)
+	mine := e.wish(vanilla)
+	mine.Revision = w.Revision
+	if status, got := e.do("friend", "POST", "/api/world/server", mine, nil); status != 202 {
 		t.Fatalf("%d %+v", status, got)
 	}
 	e.eventually("refused", func() bool { e.do("friend", "GET", "/api/world", nil, &w); return w.Error != "" })
 	if !strings.Contains(w.Error, "quota") || e.servers() != 0 {
 		t.Errorf("%+v", w)
 	}
-	other := wish(vanilla)
+	other := mine
 	other.Server.OwnerID = e.admin.UserID
 	if status, _ := e.do("friend", "POST", "/api/world/server", other, nil); status != 403 {
 		t.Errorf("a friend makes servers for others: %d", status)
 	}
 }
 
-func TestUploadsGiveWayAndExpire(t *testing.T) {
-	e := start(t)
+// slow begins an upload of that size and sends only a few bytes of it.
+func (e *env) slow(as string, size int64) (w *io.PipeWriter, done chan int) {
 	r, w := io.Pipe()
-	first := make(chan string, 1)
+	done = make(chan int, 1)
+	req, _ := http.NewRequest("PUT", e.http.URL+"/api/world", r)
+	req.ContentLength = size
+	req.Header.Set("As", as)
 	go func() {
-		_, got := e.do("root", "PUT", "/api/world", r, nil)
-		first <- got.Message
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			done <- 0
+			return
+		}
+		res.Body.Close()
+		done <- res.StatusCode
 	}()
 	w.Write([]byte("PK\x03\x04 the line is slow"))
+	return w, done
+}
+
+func TestUploadsGiveWayAndExpire(t *testing.T) {
+	e := start(t)
+	w, first := e.slow("root", 1000)
 	e.eventually("the first arrives", func() bool { return len(e.onDisk()) == 1 })
 	e.must(200, "PUT", "/api/world", zipped(t, oldWorld()), nil) // from the next try
 	w.Close()

@@ -292,12 +292,17 @@ export interface Report {
  * a server with. Everybody has room for one.
  */
 export interface World {
+  /**
+   * Revision is new with every upload. Creating a server names it, so that
+   * nobody agrees to a world that they have not seen.
+   */
+  revision?: string;
   state: string; // none|ready|running|done
-  step?: string; // while running: checking|installing|copying|finishing
+  step?: string; // while running: waiting (for the worlds of others)|checking|installing|copying|finishing
   percent: number /* int */; // of the step, -1 = unknown
   error?: string; // why the last try failed; nothing was left of it
   server_id?: string; // when done
-  max_bytes: number /* int64 */; // largest zip that can be uploaded
+  max_bytes: number /* int64 */; // largest zip there is room for right now
   expires_at?: string; // when the upload is deleted
   preview?: WorldPreview;
 }
@@ -308,10 +313,11 @@ export interface WorldPreview {
   name: string;
   version: string; // of Minecraft; the server gets the same
   last_played?: string;
-  size_bytes: number /* int64 */; // unpacked
   nether: boolean; // false: nobody was there, or it is not in the archive
   end: boolean;
   hardcore: boolean;
+  difficulty?: string; // peaceful|easy|normal|hard; a server has its own, so these two are only proposals
+  game_mode?: string; // survival|creative|adventure|spectator
   loader?: string; // it was opened with this mod loader, without a trace of mods that it needs
   players: WorldPlayers;
   /**
@@ -340,6 +346,7 @@ export interface WorldPlayers {
  */
 export interface WorldTarget {
   template_id: string;
+  size_bytes: number /* int64 */; // unpacked, what of the archive it gets
   problem?: string; // why it cannot take this one
 }
 /**
@@ -347,6 +354,7 @@ export interface WorldTarget {
  * the version of Minecraft and with it that of Java, whatever Server says.
  */
 export interface BringWorldRequest {
+  revision: string; // of the World whose preview was shown; 409 when there is another by now
   server: CreateServerRequest;
   accept_data_packs: boolean; // needed when there are any
   accept_loader: boolean; // needed when there is one

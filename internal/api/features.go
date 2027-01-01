@@ -315,12 +315,15 @@ type Report struct {
 // World is the world of Minecraft: Java Edition that somebody uploaded to start
 // a server with. Everybody has room for one.
 type World struct {
+	// Revision is new with every upload. Creating a server names it, so that
+	// nobody agrees to a world that they have not seen.
+	Revision  string        `json:"revision,omitempty"`
 	State     string        `json:"state"`                // none|ready|running|done
-	Step      string        `json:"step,omitempty"`       // while running: checking|installing|copying|finishing
+	Step      string        `json:"step,omitempty"`       // while running: waiting (for the worlds of others)|checking|installing|copying|finishing
 	Percent   int           `json:"percent"`              // of the step, -1 = unknown
 	Error     string        `json:"error,omitempty"`      // why the last try failed; nothing was left of it
 	ServerID  string        `json:"server_id,omitempty"`  // when done
-	MaxBytes  int64         `json:"max_bytes"`            // largest zip that can be uploaded
+	MaxBytes  int64         `json:"max_bytes"`            // largest zip there is room for right now
 	ExpiresAt *time.Time    `json:"expires_at,omitempty"` // when the upload is deleted
 	Preview   *WorldPreview `json:"preview,omitempty"`
 }
@@ -330,11 +333,12 @@ type WorldPreview struct {
 	Name       string       `json:"name"`
 	Version    string       `json:"version"` // of Minecraft; the server gets the same
 	LastPlayed *time.Time   `json:"last_played,omitempty"`
-	SizeBytes  int64        `json:"size_bytes"` // unpacked
-	Nether     bool         `json:"nether"`     // false: nobody was there, or it is not in the archive
+	Nether     bool         `json:"nether"` // false: nobody was there, or it is not in the archive
 	End        bool         `json:"end"`
 	Hardcore   bool         `json:"hardcore"`
-	Loader     string       `json:"loader,omitempty"` // it was opened with this mod loader, without a trace of mods that it needs
+	Difficulty string       `json:"difficulty,omitempty"` // peaceful|easy|normal|hard; a server has its own, so these two are only proposals
+	GameMode   string       `json:"game_mode,omitempty"`  // survival|creative|adventure|spectator
+	Loader     string       `json:"loader,omitempty"`     // it was opened with this mod loader, without a trace of mods that it needs
 	Players    WorldPlayers `json:"players"`
 	// DataPacks run commands in the game. At most 20 names, DataPackCount is all.
 	DataPacks     []string      `json:"data_packs"`
@@ -356,12 +360,14 @@ type WorldPlayers struct {
 // WorldTarget is a template that can take worlds.
 type WorldTarget struct {
 	TemplateID string `json:"template_id"`
+	SizeBytes  int64  `json:"size_bytes"`        // unpacked, what of the archive it gets
 	Problem    string `json:"problem,omitempty"` // why it cannot take this one
 }
 
 // BringWorldRequest creates a server with the uploaded world. The world decides
 // the version of Minecraft and with it that of Java, whatever Server says.
 type BringWorldRequest struct {
+	Revision        string              `json:"revision"` // of the World whose preview was shown; 409 when there is another by now
 	Server          CreateServerRequest `json:"server"`
 	AcceptDataPacks bool                `json:"accept_data_packs"` // needed when there are any
 	AcceptLoader    bool                `json:"accept_loader"`     // needed when there is one

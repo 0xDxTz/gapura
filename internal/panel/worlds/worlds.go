@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/0xDxTz/gapura/internal/api"
@@ -26,10 +27,14 @@ import (
 )
 
 const (
-	maxZip    = 16 << 30
+	maxZip    = 16 << 30 // however large the disk is
 	keepZip   = 24 * time.Hour
-	keepFree  = 2 << 30 // on the disk of the panel, or its database could not be written
 	stallTime = time.Minute
+	// All uploads together may take half of what is free beyond keepFree. The
+	// other half is for unpacking them: regions of a world are compressed in
+	// themselves, so a zip is about as large as what is in it.
+	uploadShare = 2
+	keepFree    = 2 << 30 // or the database of the panel could not be written
 )
 
 type Options struct {
@@ -42,12 +47,11 @@ type Options struct {
 // Servers is implemented by internal/panel/servers.
 type Servers interface {
 	CheckNew(ctx context.Context, a core.Actor, req api.CreateServerRequest) error
-	AwaitWorld(id string)
-	CreateForWorld(ctx context.Context, a core.Actor, req api.CreateServerRequest, note func(id string) error) error
+	CreateForWorld(ctx context.Context, a core.Actor, req api.CreateServerRequest, importID string, note func(id string) error) error
 	MoveInState(ctx context.Context, id string) (state api.ServerState, installError string, err error)
 	PutWorld(ctx context.Context, id string, archive io.Reader) error
-	WorldDone(ctx context.Context, id string) error
-	DropWithoutWorld(ctx context.Context, a core.Actor, id string) (done bool, err error)
+	WorldDone(ctx context.Context, id, importID string) error
+	DropWithoutWorld(ctx context.Context, a core.Actor, id, importID string) (done bool, err error)
 	Power(ctx context.Context, a core.Actor, id, action string) error
 }
 
@@ -59,17 +63,23 @@ type Service struct {
 	}
 	maxZip   int64
 	keepFree int64
+	free     func(dir string) (int64, error)
 	poll     time.Duration
 	looking  chan struct{} // how many archives are read at once
+	turn     chan struct{} // one world is brought at a time
 
-	mu    sync.Mutex
-	slots map[string]*slot // by user id
-	wg    sync.WaitGroup
+	mu        sync.Mutex
+	slots     map[string]*slot // by user id
+	unpacking int64            // that a node on this disk has still to write
+	wg        sync.WaitGroup
 }
 
 // slot is the room that one person has for a world.
 type slot struct {
 	dir string
+	// held is the announced size of the zip, reserved before its first byte
+	// arrives, and written what of it is there. Service.mu guards handing them out.
+	held, written atomic.Int64
 
 	mu     sync.Mutex // guards what follows
 	saved  saved
@@ -79,9 +89,11 @@ type slot struct {
 }
 
 // saved is kept beside the zip, so that a panel that was killed knows what it
-// was doing. ServerID is written before that server exists.
+// was doing. ServerID is written before that server exists, and Import is on the
+// server too: without that mark it is not ours to delete.
 type saved struct {
 	World    api.World  `json:"world"`
+	Import   string     `json:"import,omitempty"`
 	ServerID string     `json:"server_id,omitempty"`
 	Actor    core.Actor `json:"actor"`
 }
@@ -92,13 +104,13 @@ const (
 	jsonName = "world.json"
 )
 
-// New reads what the last run of the panel left behind. Servers without their
-// world are marked before anybody can ask for them.
+// New reads what the last run of the panel left behind; Run cleans it up.
 func New(ctx context.Context, o Options) *Service {
-	s := &Service{Options: o, ctx: ctx, catalog: newCatalog(), maxZip: maxZip, keepFree: keepFree, poll: 500 * time.Millisecond,
-		looking: make(chan struct{}, 2), slots: map[string]*slot{}}
-	list, err := os.ReadDir(o.Dir)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	s := &Service{Options: o, ctx: ctx, catalog: newCatalog(), maxZip: maxZip, keepFree: keepFree, free: platform.FreeDisk, poll: 500 * time.Millisecond,
+		looking: make(chan struct{}, 2), turn: make(chan struct{}, 1), slots: map[string]*slot{}}
+	err := os.MkdirAll(o.Dir, 0o700)
+	list, rerr := os.ReadDir(o.Dir)
+	if err = errors.Join(err, rerr); err != nil {
 		slog.Error("reading the uploaded worlds failed", "err", err)
 	}
 	for _, e := range list {
@@ -115,8 +127,9 @@ func New(ctx context.Context, o Options) *Service {
 			sl.clear()
 			continue
 		}
-		if sl.saved.ServerID != "" {
-			o.Servers.AwaitWorld(sl.saved.ServerID)
+		if info, err := os.Stat(filepath.Join(sl.dir, zipName)); err == nil {
+			sl.held.Store(info.Size())
+			sl.written.Store(info.Size())
 		}
 	}
 	return s
@@ -178,7 +191,7 @@ func (s *Service) undo(ctx context.Context, sl *slot, why string) {
 	done := false
 	if id := sl.saved.ServerID; id != "" {
 		var err error
-		if done, err = s.Servers.DropWithoutWorld(ctx, sl.saved.Actor, id); err != nil {
+		if done, err = s.Servers.DropWithoutWorld(ctx, sl.saved.Actor, id, sl.saved.Import); err != nil {
 			slog.Error("deleting a server without its world failed; it stays locked", "server", id, "err", err)
 			w.State, w.Step, w.Percent, w.Error = "ready", "", -1, why
 			sl.save()
@@ -189,7 +202,7 @@ func (s *Service) undo(ctx context.Context, sl *slot, why string) {
 		sl.finished(sl.saved.ServerID)
 		return
 	}
-	sl.saved.ServerID = ""
+	sl.saved.ServerID, sl.saved.Import = "", ""
 	w.State, w.Step, w.Percent, w.Error = "ready", "", -1, why
 	sl.save()
 }
@@ -238,6 +251,8 @@ func (sl *slot) clear() {
 	if err := os.RemoveAll(sl.dir); err != nil {
 		slog.Error("deleting an uploaded world failed", "err", err)
 	}
+	sl.written.Store(0)
+	sl.held.Store(0)
 }
 
 // finished forgets the zip but not where its world went, for the page that waits for it.
@@ -247,17 +262,67 @@ func (sl *slot) finished(server string) {
 	sl.save()
 	if err := os.Remove(filepath.Join(sl.dir, zipName)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		slog.Error("deleting an uploaded world failed", "err", err)
+		return // it still takes its room
 	}
+	sl.written.Store(0)
+	sl.held.Store(0)
 }
 
-func (s *Service) view(sl *slot) api.World {
+func (s *Service) view(ctx context.Context, sl *slot, a core.Actor) (api.World, error) {
 	w := sl.saved.World
 	if w.State == "" {
 		w = api.World{State: "none", Percent: -1}
 	}
-	w.MaxBytes = s.maxZip
-	return w
+	s.mu.Lock()
+	room, err := s.room(sl)
+	s.mu.Unlock()
+	if err != nil {
+		return w, err
+	}
+	left, err := s.quotaLeft(ctx, a)
+	w.MaxBytes = min(room, left)
+	return w, err
 }
+
+// room is how large a zip in this slot may be. The caller holds s.mu. What the
+// uploads have written already is not free any more, but it is theirs.
+func (s *Service) room(mine *slot) (int64, error) {
+	free, err := s.free(s.Dir)
+	if err != nil {
+		return 0, err
+	}
+	var held, written int64
+	for _, sl := range s.slots {
+		written += sl.written.Load()
+		if sl != mine {
+			held += sl.held.Load()
+		}
+	}
+	return max(0, min(s.maxZip, (free+written-s.unpacking-s.keepFree)/uploadShare-held)), nil
+}
+
+// quotaLeft is the disk that an account may still give to servers. A world that
+// does not fit into it could not become one.
+func (s *Service) quotaLeft(ctx context.Context, a core.Actor) (int64, error) {
+	if a.Admin {
+		return s.maxZip, nil
+	}
+	u, err := s.Store.GetUser(ctx, a.UserID)
+	if err != nil {
+		return 0, err
+	}
+	if u.Quota.Servers == 0 {
+		return 0, httpx.QuotaExceeded("This account may not create servers. Ask an admin.")
+	}
+	if u.Quota.DiskMB == 0 {
+		return s.maxZip, nil
+	}
+	used, err := s.Store.UsageOf(ctx, a.UserID)
+	return max(0, int64(u.Quota.DiskMB-used.DiskMB)) << 20, err
+}
+
+// megabytes rounds up, so that a limit is never shown as reached by itself.
+func megabytes(n int64) int64 { return (n + 1<<20 - 1) >> 20 }
 
 // mine returns the slot of the caller.
 func (s *Service) mine(r *http.Request) (*slot, core.Actor, error) {
@@ -269,13 +334,24 @@ func (s *Service) mine(r *http.Request) (*slot, core.Actor, error) {
 }
 
 func (s *Service) get(w http.ResponseWriter, r *http.Request) error {
-	sl, _, err := s.mine(r)
+	sl, a, err := s.mine(r)
 	if err != nil {
 		return err
 	}
+	return s.reply(w, r, http.StatusOK, sl, a)
+}
+
+func (s *Service) reply(w http.ResponseWriter, r *http.Request, status int, sl *slot, a core.Actor) error {
 	sl.mu.Lock()
 	defer sl.mu.Unlock()
-	return httpx.OK(w, s.view(sl))
+	world, err := s.view(r.Context(), sl, a)
+	if e := (*httpx.Error)(nil); errors.As(err, &e) { // who may not create servers has no room
+		err = nil
+	}
+	if err != nil {
+		return err
+	}
+	return httpx.JSON(w, status, world)
 }
 
 var errRunning = httpx.Conflict("Your last world is still being brought over. Wait until that is done, or cancel it.")
@@ -287,17 +363,19 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if !a.Admin {
-		u, err := s.Store.GetUser(r.Context(), a.UserID)
-		if err != nil {
-			return err
-		}
-		if u.Quota.Servers == 0 {
-			return httpx.QuotaExceeded("This account may not create servers. Ask an admin.")
-		}
+	size := r.ContentLength
+	if size <= 0 {
+		return &httpx.Error{Status: http.StatusLengthRequired, Body: api.Error{Code: "invalid", Message: "The upload has to say how large it is."}}
 	}
-	if r.ContentLength > s.maxZip {
-		return s.tooBig()
+	if size > s.maxZip {
+		return refuse("This zip is too large. At most %d GB can be uploaded.", s.maxZip>>30)
+	}
+	left, err := s.quotaLeft(r.Context(), a)
+	if err != nil {
+		return err
+	}
+	if size > left {
+		return httpx.QuotaExceeded("This zip has %d MB, and your quota leaves %d MB of disk for new servers. Ask an admin for more.", megabytes(size), left>>20)
 	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
@@ -316,8 +394,11 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) error {
 			return errRunning
 		}
 		if sl.upload == nil {
+			if err := s.reserve(sl, size); err != nil {
+				sl.mu.Unlock()
+				return err
+			}
 			sl.upload = end
-			sl.clear()
 			sl.mu.Unlock()
 			break
 		}
@@ -325,42 +406,50 @@ func (s *Service) put(w http.ResponseWriter, r *http.Request) error {
 		sl.mu.Unlock()
 		other()
 	}
-	world, err := s.receive(ctx, sl.dir, r, rc)
+	world, err := s.receive(ctx, sl, r, rc)
 	sl.mu.Lock()
-	defer sl.mu.Unlock()
 	sl.upload = nil
 	if err == nil {
 		err = ctx.Err()
 	}
 	if err != nil {
 		sl.clear()
+		sl.mu.Unlock()
 		if ctx.Err() != nil {
 			return refuse("The upload was interrupted. Nothing was kept of it; try again.")
 		}
 		return err
 	}
 	expires := time.Now().Add(keepZip).UTC()
-	sl.saved = saved{World: api.World{State: "ready", Percent: -1, ExpiresAt: &expires, Preview: &world.WorldPreview}}
+	sl.saved = saved{World: api.World{Revision: store.NewID(), State: "ready", Percent: -1, ExpiresAt: &expires, Preview: &world.WorldPreview}}
 	sl.save()
-	return httpx.OK(w, s.view(sl))
+	sl.mu.Unlock()
+	return s.reply(w, r, http.StatusOK, sl, a)
 }
 
-func (s *Service) tooBig() error {
-	return refuse("This zip is too large. At most %d GB can be uploaded.", s.maxZip>>30)
+// reserve makes room for a zip in the place of the last one, or leaves that as
+// it is when there is none.
+func (s *Service) reserve(sl *slot, size int64) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	room, err := s.room(sl)
+	if err != nil {
+		return err
+	}
+	if size > room {
+		return httpx.Conflict("This zip has %d MB, and the panel has room for %d MB right now. An admin can make some on its disk; uploads of others are also deleted after a day.", megabytes(size), room>>20)
+	}
+	sl.clear()
+	sl.held.Store(size)
+	return nil
 }
 
-func (s *Service) receive(ctx context.Context, dir string, r *http.Request, rc *http.ResponseController) (*world, error) {
+func (s *Service) receive(ctx context.Context, sl *slot, r *http.Request, rc *http.ResponseController) (*world, error) {
+	dir := sl.dir
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	free, err := platform.FreeDisk(dir)
-	if err != nil {
-		return nil, err
-	}
-	full := httpx.Conflict("The disk of the panel has no room for this. An admin has to make some first.")
-	if free-max(r.ContentLength, 0) < s.keepFree {
-		return nil, full
-	}
+	full := httpx.Conflict("The disk of the panel became full meanwhile. An admin has to make room first.")
 	part := filepath.Join(dir, partName)
 	f, err := os.OpenFile(part, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
 	if err != nil {
@@ -376,18 +465,17 @@ func (s *Service) receive(ctx context.Context, dir string, r *http.Request, rc *
 		// The deadline is for the next bytes, not for the whole zip.
 		rc.SetReadDeadline(time.Now().Add(stallTime)) //nolint:errcheck // where there is none, none was set
 		n, rerr := r.Body.Read(buf)
-		if size += int64(n); size > s.maxZip {
-			return nil, s.tooBig()
-		}
-		if size-checked > 64<<20 { // others fill the disk too
+		size += int64(n)           // never more than announced; the HTTP server sees to that
+		if size-checked > 64<<20 { // games and backups fill the disk too
 			checked = size
-			if free, err := platform.FreeDisk(dir); err != nil || free < s.keepFree {
+			if free, err := s.free(dir); err != nil || free < s.keepFree {
 				return nil, errors.Join(full, err)
 			}
 		}
 		if _, err := f.Write(buf[:n]); err != nil {
 			return nil, errors.Join(full, err)
 		}
+		sl.written.Add(int64(n))
 		if rerr == io.EOF {
 			break
 		}
@@ -407,6 +495,9 @@ func (s *Service) receive(ctx context.Context, dir string, r *http.Request, rc *
 		return nil, err
 	}
 	world.Targets = s.catalog.targets(ctx, world.Version)
+	for i, t := range world.Targets {
+		world.Targets[i].SizeBytes = world.sizes[t.TemplateID]
+	}
 	if err := f.Sync(); err != nil {
 		return nil, err
 	}

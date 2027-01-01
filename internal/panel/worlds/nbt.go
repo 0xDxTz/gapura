@@ -66,13 +66,18 @@ func readNBT(r io.Reader) (compound, error) {
 	if err != nil {
 		return nil, errNBT
 	}
-	d := &nbt{r: bufio.NewReader(io.LimitReader(zr, maxNBTBytes)), values: maxNBTValues}
+	capped := &io.LimitedReader{R: zr, N: maxNBTBytes}
+	d := &nbt{r: bufio.NewReader(capped), values: maxNBTValues}
 	if d.byte() != 10 {
 		return nil, errNBT
 	}
 	d.string()
 	c := d.compound(0)
 	if d.err != nil {
+		return nil, errNBT
+	}
+	// The checksum comes last, and only it tells that nothing is damaged.
+	if _, err := io.Copy(io.Discard, d.r); err != nil || capped.N <= 0 {
 		return nil, errNBT
 	}
 	return c, nil

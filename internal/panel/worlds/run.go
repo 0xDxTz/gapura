@@ -50,6 +50,8 @@ func (s *Service) bring(w http.ResponseWriter, r *http.Request) error {
 		return errRunning
 	case sl.upload != nil || sl.saved.World.State != "ready":
 		return httpx.Conflict("Upload the zip with your world first.")
+	case req.Revision != sl.saved.World.Revision:
+		return httpx.Conflict("This is not the world you looked at: another one was uploaded since, maybe in another tab. Look at it again before you go on.")
 	}
 	p := *sl.saved.World.Preview
 	i := slices.IndexFunc(p.Targets, func(t api.WorldTarget) bool { return t.TemplateID == req.Server.TemplateID })
@@ -66,7 +68,8 @@ func (s *Service) bring(w http.ResponseWriter, r *http.Request) error {
 	if p.Loader != "" && !req.AcceptLoader {
 		fields["accept_loader"] = "You need to accept this to continue."
 	}
-	need := int(p.SizeBytes>>20) + serverMB
+	size := p.Targets[i].SizeBytes
+	need := int(megabytes(size)) + serverMB
 	if d := req.Server.Limits.DiskMB; d > 0 && d < need {
 		fields["limits.disk_mb"] = refuseText("With this world the server needs at least %d MB.", need)
 	}
@@ -85,23 +88,69 @@ func (s *Service) bring(w http.ResponseWriter, r *http.Request) error {
 	if len(fields) > 0 {
 		return httpx.Invalid("Check the highlighted fields.", fields)
 	}
+	if shared, err := s.sharesDisk(r.Context(), req.Server.NodeID); err != nil {
+		return err
+	} else if shared {
+		if err := s.fits(size); err != nil {
+			return err
+		}
+	}
 
+	before := sl.saved
+	sl.saved.Actor, sl.saved.Import = a, store.NewID()
+	world := &sl.saved.World
+	world.State, world.Step, world.Percent, world.Error = "running", "waiting", -1, ""
+	if err := sl.note(); err != nil { // without it nobody could clean up after a crash
+		sl.saved = before
+		return err
+	}
 	ctx, stop := context.WithCancel(s.ctx)
 	sl.stop, sl.done = stop, make(chan struct{})
-	sl.saved.Actor = a
-	world := &sl.saved.World
-	world.State, world.Step, world.Percent, world.Error = "running", "checking", 0, ""
-	sl.save()
-	s.wg.Go(func() { s.work(ctx, sl, a, req.Server) })
-	return httpx.JSON(w, http.StatusAccepted, s.view(sl))
+	importID := sl.saved.Import
+	s.wg.Go(func() { s.work(ctx, sl, a, req.Server, importID) })
+	out, err := s.view(r.Context(), sl, a)
+	if err != nil {
+		out = sl.saved.World // it runs all the same
+	}
+	return httpx.JSON(w, http.StatusAccepted, out)
+}
+
+// sharesDisk tells whether the node is the one in the panel, which writes to the
+// same disk. Without a name the panel chooses later, so only when there is no other.
+func (s *Service) sharesDisk(ctx context.Context, nodeID string) (bool, error) {
+	list, err := s.Store.ListNodes(ctx)
+	if err != nil {
+		return false, err
+	}
+	return !slices.ContainsFunc(list, func(n store.Node) bool { return !n.Local && (nodeID == "" || n.ID == nodeID) }), nil
+}
+
+// fits makes sure that the unpacked world still has room beside the zip, and
+// beside what other uploads were promised. The node unpacks it into its final
+// place in all but name, so there is no third copy.
+func (s *Service) fits(size int64) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	free, err := s.free(s.Dir)
+	if err != nil {
+		return err
+	}
+	room := free - s.unpacking - s.keepFree
+	for _, sl := range s.slots {
+		room -= sl.held.Load() - sl.written.Load()
+	}
+	if need := size + serverMB<<20; need > room {
+		return httpx.Conflict("This world needs %d MB more on the disk of the panel, and there is room for %d MB. An admin has to make some first.", megabytes(need), max(0, room)>>20)
+	}
+	return nil
 }
 
 func refuseText(format string, a ...any) string {
 	return refuse(format, a...).(*httpx.Error).Body.Message
 }
 
-func (s *Service) work(ctx context.Context, sl *slot, a core.Actor, req api.CreateServerRequest) {
-	id, err := s.carry(ctx, sl, a, req)
+func (s *Service) work(ctx context.Context, sl *slot, a core.Actor, req api.CreateServerRequest, importID string) {
+	id, err := s.inTurn(ctx, sl, a, req, importID)
 	sl.mu.Lock()
 	defer sl.mu.Unlock()
 	defer close(sl.done)
@@ -121,9 +170,20 @@ func (s *Service) work(ctx context.Context, sl *slot, a core.Actor, req api.Crea
 	s.undo(s.ctx, sl, why)
 }
 
+func (s *Service) inTurn(ctx context.Context, sl *slot, a core.Actor, req api.CreateServerRequest, importID string) (string, error) {
+	select {
+	case s.turn <- struct{}{}:
+		defer func() { <-s.turn }()
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+	s.step(sl, "checking", 0)
+	return s.carry(ctx, sl, a, req, importID)
+}
+
 // carry does the steps in an order in which a server that could start is the
 // very last thing that happens.
-func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.CreateServerRequest) (id string, err error) {
+func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.CreateServerRequest, importID string) (id string, err error) {
 	f, err := os.Open(filepath.Join(sl.dir, zipName))
 	if err != nil {
 		return "", err
@@ -140,11 +200,7 @@ func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.Cre
 	if world.Version != req.Variables["VERSION"] {
 		return "", errBroken
 	}
-	items := world.plan(req.TemplateID == paper)
-	var total int64
-	for _, i := range items {
-		total += int64(i.file.UncompressedSize64)
-	}
+	items, total := world.plans[req.TemplateID], world.sizes[req.TemplateID]
 
 	check, cancel := context.WithTimeout(ctx, checkTime)
 	defer cancel()
@@ -153,7 +209,7 @@ func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.Cre
 	}
 
 	s.step(sl, "installing", -1)
-	err = s.Servers.CreateForWorld(ctx, a, req, func(server string) error {
+	err = s.Servers.CreateForWorld(ctx, a, req, importID, func(server string) error {
 		id = server
 		sl.mu.Lock()
 		defer sl.mu.Unlock()
@@ -164,12 +220,18 @@ func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.Cre
 	if err != nil {
 		return "", err
 	}
+	progress, done, err := s.occupy(ctx, id, total)
+	if err != nil {
+		return "", err
+	}
+	defer done()
 	if err := s.installed(ctx, id); err != nil {
 		return "", err
 	}
 
 	s.step(sl, "copying", 0)
-	if err := s.send(ctx, id, items, s.meter(sl, total)); err != nil {
+	percent := s.meter(sl, total)
+	if err := s.send(ctx, id, items, func(n int64) { percent(n); progress(n) }); err != nil {
 		return "", err
 	}
 	s.step(sl, "finishing", -1)
@@ -177,7 +239,7 @@ func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.Cre
 		return "", ctx.Err()
 	}
 	// From here on it is a server like any other, so an error is not about the world.
-	if err := s.Servers.WorldDone(ctx, id); err != nil {
+	if err := s.Servers.WorldDone(ctx, id, importID); err != nil {
 		if state, gone := s.released(id); gone != nil || !state {
 			return "", err
 		}
@@ -193,10 +255,39 @@ func (s *Service) carry(ctx context.Context, sl *slot, a core.Actor, req api.Cre
 	return id, nil
 }
 
+// occupy reserves the room of an unpacked world when its node writes to the
+// disk of the panel. progress says how much of it is there.
+func (s *Service) occupy(ctx context.Context, id string, size int64) (progress func(int64), done func(), err error) {
+	srv, err := s.Store.GetServer(ctx, id, "")
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, nil, errDeleted
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if !srv.NodeLocal {
+		return func(int64) {}, func() {}, nil
+	}
+	if err := s.fits(size); err != nil {
+		return nil, nil, err
+	}
+	var left int64
+	add := func(n int64) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.unpacking += n
+		left += n
+	}
+	add(size)
+	return func(n int64) { add(-n) }, func() { add(-left) }, nil
+}
+
+var errDeleted = httpx.Conflict("The new server was deleted meanwhile.")
+
 // released tells whether the last step was saved, whatever came after it.
 func (s *Service) released(id string) (bool, error) {
 	srv, err := s.Store.GetServer(context.WithoutCancel(s.ctx), id, "")
-	return err == nil && !srv.Suspended, err
+	return err == nil && srv.WorldImport == "", err
 }
 
 func (s *Service) step(sl *slot, step string, percent int) {
@@ -228,7 +319,7 @@ func (s *Service) installed(ctx context.Context, id string) error {
 	for {
 		state, problem, err := s.Servers.MoveInState(ctx, id)
 		if errors.Is(err, store.ErrNotFound) {
-			return httpx.Conflict("The new server was deleted meanwhile.")
+			return errDeleted
 		}
 		if err != nil {
 			return err

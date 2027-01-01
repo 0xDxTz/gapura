@@ -37,14 +37,13 @@ const (
 // https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1
 const newLayout = "26.1"
 
-// What a world consists of, old and new layout. Mods, plugins and people leave
-// other things in the same folder; they stay behind.
-var worldParts = []string{
-	"level.dat", "level.dat_old", "icon.png", "uid.dat", "paper-world.yml", "resources.zip",
-	"region", "entities", "poi", "data", "dimensions", "DIM-1", "DIM1",
-	"playerdata", "players", "advancements", "stats",
-	"datapacks", "generated", "structures", "resourcepacks",
-}
+// What a world consists of. Mods, plugins and people leave other things in the
+// same folder, and an update to 26.1 may leave old folders; they stay behind.
+var (
+	everParts = []string{"level.dat", "level.dat_old", "icon.png", "uid.dat", "paper-world.yml", "data", "dimensions", "datapacks", "generated"}
+	oldParts  = append([]string{"region", "entities", "poi", "DIM-1", "DIM1", "playerdata", "advancements", "stats", "structures", "resources.zip"}, everParts...)
+	newParts  = append([]string{"players", "resourcepacks"}, everParts...)
+)
 
 // Paper keeps these with the Overworld since 26.1, and the game itself looks for
 // them in the world. https://docs.papermc.io/paper/migration/#to-vanilla
@@ -73,9 +72,12 @@ type item struct {
 type world struct {
 	api.WorldPreview
 	base    string // folder of level.dat, "" or ending in "/"
-	nether  string // of Bukkit servers before 26.1: the folders beside it
+	modern  bool   // the folders of 26.1
+	nether  string // folders beside it that hold a dimension, as Bukkit servers had them before 26.1; "" = none
 	end     string
 	entries []entry
+	plans   map[string][]item // by template
+	sizes   map[string]int64
 }
 
 func refuse(format string, a ...any) error {
@@ -219,14 +221,6 @@ func (w *world) find() (*zip.File, error) {
 	if w.any(w.base+"db/", nil) || w.any(w.base+"levelname.txt", nil) {
 		return nil, refuse("This is a world of Minecraft: Bedrock Edition. Only worlds of Java Edition can be brought over.")
 	}
-	if main := strings.TrimSuffix(w.base, "/"); main != "" {
-		if dir := main + "_nether/"; w.terrain(dir + "DIM-1/region/") {
-			w.nether = dir
-		}
-		if dir := main + "_the_end/"; w.terrain(dir + "DIM1/region/") {
-			w.end = dir
-		}
-	}
 	return levels[w.base], nil
 }
 
@@ -280,41 +274,133 @@ func (w *world) describe(level compound) error {
 		at := time.UnixMilli(ms).UTC()
 		w.LastPlayed = &at
 	}
+	w.modern = compare(w.Version, newLayout) >= 0
+	w.rules(data)
 	w.Hardcore = data.number("hardcore") != 0 || data.at("difficulty_settings").number("hardcore") != 0
 	if err := w.mods(level); err != nil {
 		return err
 	}
-	if err := w.dimensions(); err != nil {
+	if err := w.sides(data.text("Bukkit.Version")); err != nil {
 		return err
 	}
-	w.players(data)
-	w.packs()
+	// Everything that people read comes from what will be copied.
+	w.plans, w.sizes = map[string][]item{}, map[string]int64{}
+	for i, template := range []string{vanilla, paper} {
+		plan := w.plan(template == paper)
+		c := contents(plan)
+		if i == 0 {
+			w.Nether, w.End = c.nether, c.end
+			w.DataPacks, w.DataPackCount = shown(c.packs)
+			w.players(data, c.players)
+		} else if c.nether != w.Nether || c.end != w.End || len(c.packs) != w.DataPackCount {
+			return errBroken // plan would have a fault
+		}
+		w.plans[template], w.sizes[template] = plan, c.size
+	}
 	w.leftOut()
-	for _, i := range w.plan(false) {
-		w.SizeBytes += int64(i.file.UncompressedSize64)
+	return nil
+}
+
+var (
+	modes        = []string{"survival", "creative", "adventure", "spectator"}
+	difficulties = []string{"peaceful", "easy", "normal", "hard"}
+)
+
+// rules are the two settings of the world that a server takes from its own.
+func (w *world) rules(data compound) {
+	if n, ok := data["GameType"].(int64); ok && n >= 0 && int(n) < len(modes) {
+		w.GameMode = modes[n]
+	}
+	if n, ok := data["Difficulty"].(int64); ok && n >= 0 && int(n) < len(difficulties) { // until 1.21.11
+		w.Difficulty = difficulties[n]
+	}
+	if d := data.at("difficulty_settings").text("difficulty"); slices.Contains(difficulties, d) {
+		w.Difficulty = d
+	}
+}
+
+// sides finds the copies of each dimension and settles which one counts. Where
+// that is not certain, it refuses: a wrong guess looks like a lost Nether.
+func (w *world) sides(server string) error {
+	if !w.terrain(w.base + map[bool]string{false: "region/", true: "dimensions/minecraft/overworld/region/"}[w.modern]) {
+		return refuse("The Overworld is missing from this zip. Pack the whole folder of the world.")
+	}
+	main := strings.TrimSuffix(w.base, "/")
+	for _, d := range []struct {
+		name, old, now, suffix string
+		side                   *string
+	}{{"Nether", "DIM-1/", "the_nether/", "_nether/", &w.nether}, {"End", "DIM1/", "the_end/", "_the_end/", &w.end}} {
+		now := w.base + "dimensions/minecraft/" + d.now
+		beside := ""
+		if main != "" && w.terrain(main+d.suffix) {
+			beside = main + d.suffix
+		}
+		inNew, inOld := w.terrain(now), w.terrain(w.base+d.old)
+		if w.modern {
+			switch {
+			case beside != "" && (strings.Contains(server, "Spigot") || strings.Contains(server, "CraftBukkit")):
+				return refuse("Spigot keeps the %s of this world in a folder of its own, %s. Merge it into the world first, as its documentation says, or take that folder out of the zip if it is only left over.", d.name, show(strings.TrimSuffix(beside, "/")))
+			case !inNew && (beside != "" || inOld):
+				where := w.base + d.old
+				if beside != "" {
+					where = beside
+				}
+				return refuse("The %s of this world is only in %s, where Minecraft %s does not look for it. Open the world once in the game or on its server, so that it is moved, and pack it again.", d.name, show(strings.TrimSuffix(where, "/")), w.Version)
+			}
+			continue // others are left over from the update to 26.1, and stay behind
+		}
+		switch {
+		case inNew:
+			return refuse("The %s of this world is in %s, where Minecraft %s does not look for it. Open the world once in the version you play and pack it again.", d.name, show(strings.TrimSuffix(now, "/")), w.Version)
+		case beside != "" && inOld:
+			return refuse("There are two copies of the %s in this zip, %s and %s, and only you can tell which is right. Paper and Spigot use the second. Take the other one out and pack the world again.", d.name, show(w.base+strings.TrimSuffix(d.old, "/")), show(strings.TrimSuffix(beside, "/")))
+		case beside != "" && !w.terrain(beside+d.old+"region/"):
+			return refuse("The folder %s looks like the %s of this world, but has other contents. Take it out of the zip if it does not belong to it.", show(strings.TrimSuffix(beside, "/")), d.name)
+		}
+		*d.side = beside
 	}
 	return nil
 }
 
-func (w *world) dimensions() error {
-	modern := w.base + "dimensions/minecraft/"
-	w.Nether = w.nether != "" || w.terrain(w.base+"DIM-1/region/") || w.terrain(modern+"the_nether/region/")
-	w.End = w.end != "" || w.terrain(w.base+"DIM1/region/") || w.terrain(modern+"the_end/region/")
-	split := w.nether != "" || w.end != ""
-	if compare(w.Version, newLayout) >= 0 {
-		if !w.terrain(modern + "overworld/region/") {
-			return refuse("The Overworld is missing from this zip. Pack the whole folder of the world.")
+// summary is what a plan brings along.
+type summary struct {
+	size        int64
+	nether, end bool
+	packs       map[string]bool
+	players     map[string]string // by UUID: account|name
+}
+
+func contents(plan []item) summary {
+	c := summary{packs: map[string]bool{}, players: map[string]string{}}
+	for _, i := range plan {
+		c.size += int64(i.file.UncompressedSize64)
+		if strings.HasSuffix(i.to, ".mca") {
+			dir := path.Dir(i.to)
+			c.nether = c.nether || slices.Contains([]string{"world/DIM-1/region", "world_nether/DIM-1/region", "world/dimensions/minecraft/the_nether/region"}, dir)
+			c.end = c.end || slices.Contains([]string{"world/DIM1/region", "world_the_end/DIM1/region", "world/dimensions/minecraft/the_end/region"}, dir)
 		}
-		if split && !w.terrain(modern+"the_nether/region/") && !w.terrain(modern+"the_end/region/") {
-			return refuse("The Nether and the End of this world are in folders of their own, as Spigot keeps them. Merge them into the world first, as its documentation says.")
+		rest, ok := under(i.to, "world/")
+		if !ok {
+			continue
 		}
-		w.nether, w.end = "", "" // left over from before the update to 26.1
-		return nil
+		if pack, ok := under(rest, "datapacks/"); ok {
+			first, inside, _ := strings.Cut(pack, "/")
+			// Bukkit servers make an empty one of this name.
+			if first != ".DS_Store" && (first != "bukkit" || inside != "pack.mcmeta") {
+				c.packs[first] = true
+			}
+		}
+		if strings.HasPrefix(rest, "data/functions/") { // until 1.12
+			c.packs["data/functions"] = true
+		}
+		if m := playerFile.FindStringSubmatch(rest); m != nil {
+			c.players[m[2]] = "account"
+			if m[3] == "3" {
+				c.players[m[2]] = "name"
+			}
+		}
 	}
-	if !w.terrain(w.base + "region/") {
-		return refuse("The Overworld is missing from this zip. Pack the whole folder of the world.")
-	}
-	return nil
+	return c
 }
 
 // Servers that only add plugins. Any other name in ServerBrands may be a mod loader.
@@ -398,20 +484,7 @@ var playerFile = regexp.MustCompile(`^(playerdata|players/data)/([0-9a-f]{8}-[0-
 // players counts whose things are in the world. A server finds them by UUID:
 // that of the account (version 4), or, without account checks, one made from
 // the name (version 3).
-func (w *world) players(data compound) {
-	kinds := map[string]string{}
-	for _, e := range w.entries {
-		rest, ok := under(e.name, w.base)
-		if !ok {
-			continue
-		}
-		if m := playerFile.FindStringSubmatch(rest); m != nil {
-			kinds[m[2]] = "account"
-			if m[3] == "3" {
-				kinds[m[2]] = "name"
-			}
-		}
-	}
+func (w *world) players(data compound, kinds map[string]string) {
 	for _, k := range kinds {
 		if k == "name" {
 			w.Players.ByName++
@@ -442,27 +515,6 @@ func (w *world) players(data compound) {
 	w.Players.Owner = cmp.Or(kinds[owner.String()], "lost")
 }
 
-func (w *world) packs() {
-	set := map[string]bool{}
-	for _, e := range w.entries {
-		rest, ok := under(e.name, w.base)
-		if !ok {
-			continue
-		}
-		if pack, ok := under(rest, "datapacks/"); ok {
-			first, inside, _ := strings.Cut(pack, "/")
-			// Bukkit servers make an empty one of this name.
-			if first != ".DS_Store" && (first != "bukkit" || inside != "pack.mcmeta") {
-				set[first] = true
-			}
-		}
-		if strings.HasPrefix(rest, "data/functions/") { // until 1.12
-			set["data/functions"] = true
-		}
-	}
-	w.DataPacks, w.DataPackCount = shown(set)
-}
-
 func shown(set map[string]bool) ([]string, int) {
 	names := make([]string, 0, len(set))
 	for n := range set {
@@ -475,8 +527,10 @@ func shown(set map[string]bool) ([]string, int) {
 // leftOut lists what is in the zip and stays there.
 func (w *world) leftOut() {
 	taken := map[*zip.File]bool{}
-	for _, i := range append(w.plan(false), w.plan(true)...) {
-		taken[i.file] = true
+	for _, plan := range w.plans {
+		for _, i := range plan {
+			taken[i.file] = true
+		}
 	}
 	beside, name := path.Split(strings.TrimSuffix(w.base, "/"))
 	set := map[string]bool{}
@@ -497,13 +551,17 @@ func (w *world) leftOut() {
 	w.LeftOut, w.LeftOutCount = shown(set)
 }
 
-// plan maps files of the archive to where the server looks for them. Paper
+// plan maps files of the archive to where the server looks for them; sides has
+// made sure that there is one copy of each dimension. Paper
 // moves the dimensions of a single-player world by itself at the first start,
 // and gets those of another Paper as they are.
 func (w *world) plan(paper bool) []item {
-	modern := compare(w.Version, newLayout) >= 0
+	parts := oldParts
+	if w.modern {
+		parts = newParts
+	}
 	byPaper := map[string]bool{} // what is taken from the folder of the Overworld instead
-	if modern && !paper {
+	if w.modern && !paper {
 		for _, name := range paperMoved {
 			if w.any(w.base+overworldData+name, func(rest string) bool { return rest == "" }) {
 				byPaper["data/minecraft/"+name] = true
@@ -514,11 +572,11 @@ func (w *world) plan(paper bool) []item {
 	for _, e := range w.entries {
 		if rest, ok := under(e.name, w.base); ok {
 			first, _, _ := strings.Cut(rest, "/")
-			if !slices.Contains(worldParts, first) || path.Base(rest) == "session.lock" || byPaper[rest] {
+			if !slices.Contains(parts, first) || path.Base(rest) == "session.lock" || byPaper[rest] {
 				continue
 			}
 			if first == "DIM-1" && w.nether != "" || first == "DIM1" && w.end != "" {
-				continue // made by a vanilla server that did not see Paper's folders
+				continue // no terrain in it, or sides would have refused
 			}
 			if moved, ok := under(rest, overworldData); ok && byPaper["data/minecraft/"+moved] {
 				rest = "data/minecraft/" + moved
@@ -532,7 +590,7 @@ func (w *world) plan(paper bool) []item {
 				continue
 			}
 			first, _, _ := strings.Cut(rest, "/")
-			if paper && slices.Contains(worldParts, first) && path.Base(rest) != "session.lock" {
+			if paper && slices.Contains(parts, first) && path.Base(rest) != "session.lock" {
 				out = append(out, item{e.file, side.to + rest})
 			} else if !paper && first == side.dim {
 				out = append(out, item{e.file, "world/" + rest})

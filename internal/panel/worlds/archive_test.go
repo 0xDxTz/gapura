@@ -175,7 +175,6 @@ func paperWorld() []file {
 		files("server/survival/region/r.0.0.mca", "server/survival/datapacks/bukkit/pack.mcmeta",
 			"server/survival_nether/level.dat", "server/survival_nether/uid.dat", "server/survival_nether/DIM-1/region/r.0.0.mca",
 			"server/survival_the_end/level.dat", "server/survival_the_end/DIM1/region/r.0.0.mca",
-			"server/survival/DIM1/region/r.0.0.mca", // from a day with a vanilla server
 			"server/plugins/Shop.jar", "server/server.properties", "server/ops.json")...)
 }
 
@@ -227,7 +226,7 @@ func TestSinglePlayerSince26(t *testing.T) {
 
 func TestPaperBefore26(t *testing.T) {
 	w := open(t, zipped(t, paperWorld()))
-	if !w.Nether || !w.End || w.DataPackCount != 0 || !slices.Equal(w.LeftOut, []string{"ops.json", "plugins", "server.properties", "survival/DIM1"}) {
+	if !w.Nether || !w.End || w.DataPackCount != 0 || !slices.Equal(w.LeftOut, []string{"ops.json", "plugins", "server.properties"}) {
 		t.Errorf("%+v", w.WorldPreview)
 	}
 	if got, want := places(w.plan(false)), `server/survival/datapacks/bukkit/pack.mcmeta > world/datapacks/bukkit/pack.mcmeta
@@ -261,6 +260,67 @@ func TestPaperSince26(t *testing.T) {
 	}
 }
 
+// Every dimension comes along, is named as left behind, or is a reason to stop.
+func TestDimensionsInTwoPlaces(t *testing.T) {
+	const at = "w/dimensions/minecraft/"
+	modern := func(more ...string) []byte {
+		return zipped(t, []file{{name: "w/level.dat", content: level("26.3", 5023, pair{"Bukkit.Version", "Paper/26.3-278 (MC: 26.3)"})}}, files(append([]string{at + "overworld/region/r.0.0.mca"}, more...)...))
+	}
+	both := []string{at + "the_nether/region/r.0.0.mca", at + "the_end/region/r.0.0.mca"}
+
+	// (a) Old folders that the update to 26.1 left.
+	w := open(t, modern(append(both, "w_nether/DIM-1/region/r.0.0.mca", "w/DIM1/region/r.0.0.mca", "w/region/r.0.0.mca", "w/playerdata/"+ada+".dat")...))
+	if !w.Nether || !w.End || !slices.Equal(w.LeftOut, []string{"w/DIM1", "w/playerdata", "w/region", "w_nether"}) || w.Players.ByAccount != 0 {
+		t.Errorf("%+v", w.WorldPreview)
+	}
+	for template, plan := range w.plans {
+		if got := places(plan); strings.Contains(got, "DIM") || strings.Contains(got, "> world/region") {
+			t.Errorf("%s gets old folders:\n%s", template, got)
+		}
+	}
+	// (b) One that nothing would copy, although the other is where it should be.
+	refused(t, modern(both[0], "w_the_end/DIM1/region/r.0.0.mca"), "The End of this world is only in w_the_end, where Minecraft 26.3 does not look for it.")
+	refused(t, modern(both[1], "w/DIM-1/region/r.0.0.mca"), "The Nether of this world is only in w/DIM-1,")
+	refused(t, zipped(t, oldWorld(), files("Home/dimensions/minecraft/the_nether/region/r.0.0.mca")), "where Minecraft 1.21.11 does not look for it")
+	refused(t, zipped(t, oldWorld()[:2], files("Home_nether/region/r.0.0.mca")), "has other contents")
+	// (c) Two copies.
+	refused(t, zipped(t, paperWorld(), files("server/survival/DIM1/region/r.0.0.mca")), "two copies of the End in this zip, server/survival/DIM1 and server/survival_the_end,")
+	// Of a folder without terrain nothing is lost.
+	if w := open(t, zipped(t, paperWorld(), files("server/survival/DIM1/data/raids_end.dat"))); !slices.Contains(w.LeftOut, "survival/DIM1") {
+		t.Errorf("%+v", w.WorldPreview)
+	}
+	// One that is not there at all is no reason to stop.
+	if w := open(t, modern(both[0])); !w.Nether || w.End {
+		t.Errorf("%+v", w.WorldPreview)
+	}
+}
+
+func TestPreviewComesFromThePlan(t *testing.T) {
+	for name, b := range map[string][]byte{"old": zipped(t, oldWorld(), files("Home/junk.bin")), "paper": zipped(t, paperWorld()), "new": zipped(t, newWorld())} {
+		w := open(t, b)
+		for template, plan := range w.plans {
+			var size int64
+			for _, i := range plan {
+				size += int64(i.file.UncompressedSize64)
+			}
+			if c := contents(plan); c.nether != w.Nether || c.end != w.End || w.sizes[template] != size {
+				t.Errorf("%s for %s: %+v, %d bytes", name, template, w.WorldPreview, size)
+			}
+		}
+	}
+}
+
+func TestRules(t *testing.T) {
+	w := open(t, zipped(t, oldWorld(pair{"Difficulty", int8(3)}, pair{"GameType", int32(1)})))
+	if w.Difficulty != "hard" || w.GameMode != "creative" {
+		t.Errorf("%+v", w.WorldPreview)
+	}
+	w = open(t, zipped(t, newWorld(pair{"difficulty_settings", []pair{{"difficulty", "peaceful"}}}, pair{"GameType", int32(7)})))
+	if w.Difficulty != "peaceful" || w.GameMode != "" {
+		t.Errorf("%+v", w.WorldPreview)
+	}
+}
+
 func TestRefusedArchives(t *testing.T) {
 	good := oldWorld()
 	with := func(more ...file) []byte { return zipped(t, good, more) }
@@ -280,13 +340,18 @@ func TestRefusedArchives(t *testing.T) {
 	refused(t, with(files("Home/db/CURRENT")...), "Bedrock Edition")
 	refused(t, only("not compressed"), "cannot be read")
 	refused(t, only(gz([]byte{10, 0, 0, 0})), "cannot be read")
+	whole := level("1.21.11", 4671)
+	tail := []byte(whole)
+	tail[len(tail)-6] ^= 0xFF // of the checksum; all the data is there
+	refused(t, only(string(tail)), "cannot be read")
+	refused(t, only(whole[:len(whole)-4]), "cannot be read")
 	refused(t, only(level("26.5-snapshot-1", 5200)), "not a release")
 	refused(t, only(level("1.21.11; rm -rf", 4671)), "not a release")
 	refused(t, only(level("1.21.11", 4671, pair{"DataVersion", int32(5023)})), "contradicts itself")
 	refused(t, only(level("", 0)), "before Minecraft 1.9")
 	refused(t, zipped(t, good[:1], files("Home/DIM-1/region/r.0.0.mca")), "The Overworld is missing")
-	refused(t, zipped(t, []file{{name: "w/level.dat", content: level("26.3", 5023)}},
-		files("w/dimensions/minecraft/overworld/region/r.0.0.mca", "w_nether/DIM-1/region/r.0.0.mca")), "as Spigot keeps them")
+	refused(t, zipped(t, []file{{name: "w/level.dat", content: level("26.3", 5023, pair{"Bukkit.Version", "4600-Spigot-1a2b3c (MC: 26.3)"})}},
+		files("w/dimensions/minecraft/overworld/region/r.0.0.mca", "w_nether/DIM-1/region/r.0.0.mca")), "Spigot keeps the Nether of this world in a folder of its own, w_nether.")
 }
 
 func TestModdedWorlds(t *testing.T) {
