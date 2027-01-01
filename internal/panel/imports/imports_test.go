@@ -46,6 +46,7 @@ type node struct {
 	scripts  map[string]string // the install script at the last installation
 	events   chan nodeapi.Event
 	fail     string // install error
+	script   string // the same, but only when there is a script to run
 	unpacked int
 }
 
@@ -87,6 +88,8 @@ func newNode(dir string) *node {
 		st := nodeapi.ServerStatus{ID: id, State: "offline"}
 		if n.fail != "" {
 			st.State, st.InstallError = "install_failed", n.fail
+		} else if n.script != "" && n.scripts[id] != "" {
+			st.State, st.InstallError = "install_failed", n.script
 		}
 		n.mu.Unlock()
 		os.WriteFile(filepath.Join(dir, id, "server.jar"), []byte("fresh from the installer"), 0o644)
@@ -450,8 +453,8 @@ func TestRun(t *testing.T) {
 			if w := srv(imp, "Survival").Warnings; !has(w, "port 25565, which is outside the range of the node, 22600 to 22699") {
 				t.Errorf("no word about the port: %q", w)
 			}
-			if e.node.scripts[s.ID] == "" {
-				t.Error("a catalog template was not installed")
+			if e.node.scripts[s.ID] != "" {
+				t.Error("a newer game was fetched although the one with the files is complete")
 			}
 
 			f := e.server(srv(imp, "Fork").ServerID)
@@ -464,6 +467,9 @@ func TestRun(t *testing.T) {
 			tpl, _ := f.Template()
 			if len(tpl.Files) == 0 || !strings.Contains(tpl.Install.Script, "installer") && !strings.Contains(tpl.Install.Script, "curl") || tpl.Env["SERVER_PORT"] != "{{PORT}}" {
 				t.Errorf("what the egg inherits is missing: %+v", tpl)
+			}
+			if tpl.Query == nil {
+				t.Error("nobody will be counted on a converted Minecraft server")
 			}
 			if e.node.scripts[f.ID] != "" {
 				t.Error("the egg's install script ran although the files are there")
@@ -761,6 +767,38 @@ func TestInstallFails(t *testing.T) {
 	}
 	if len(e.old.Changes()) > 0 {
 		t.Error("an archive was made for nothing")
+	}
+}
+
+// A server that was set to "latest" long ago runs an older version than that
+// by now, with an older Java. Paper's install script refuses such a pair.
+func TestInstalledLongAgo(t *testing.T) {
+	e := start(t, importtest.Pterodactyl2)
+	imp := e.plan()
+	e.node.script = "Minecraft 26.3 needs Java 25 or newer. Change the Java version and reinstall."
+	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+	imp = e.ended(imp.ID)
+	s := srv(imp, "Survival")
+	if s.State != "done" || s.TemplateID != "minecraft-paper" || e.file(s.ServerID, "server.jar") != "the jar of the old panel" {
+		t.Errorf("%+v", s)
+	}
+	e.node.mu.Lock()
+	defer e.node.mu.Unlock()
+	if e.node.specs[s.ServerID].Template.Install.Script == "" {
+		t.Error("it can never be reinstalled")
+	}
+}
+
+// Without the program among the files it has to come from the template.
+func TestNoProgramThere(t *testing.T) {
+	e := start(t, importtest.Pterodactyl2)
+	e.old.Remove(e.old.Survival, "server.jar")
+	imp := e.plan()
+	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+	imp = e.ended(imp.ID)
+	s := srv(imp, "Survival")
+	if s.State != "done" || e.node.scripts[s.ServerID] == "" || e.file(s.ServerID, "server.jar") != "fresh from the installer" {
+		t.Errorf("%+v", s)
 	}
 }
 

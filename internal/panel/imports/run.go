@@ -421,17 +421,23 @@ func (x *run) move(c api.ImportServerChoice) error {
 	if !ok {
 		return httpx.Conflict("The chosen template does not exist any more.")
 	}
-	converted := names != nil
+	converted, complete := names != nil, false
 	if c.Files { // before anything is made here
-		if _, err := listRoot(x.ctx, x.remote, src.UUID); status(err) == http.StatusConflict && src.Suspended {
+		there, err := listRoot(x.ctx, x.remote, src.UUID)
+		if status(err) == http.StatusConflict && src.Suspended {
 			return httpx.Conflict("The old panel hands out no files of a suspended server. Lift the suspension there and run it again; it will still be suspended here.")
 		} else if err != nil {
 			return err
 		}
+		// A template that only fetches the game would fetch one that the files
+		// replace. With "latest" that is a newer one, which may not even install:
+		// it can need a newer Java than the server had so far.
+		jar := matchFor(t.ID).jar
+		complete = jar != "" && slices.ContainsFunc(there, func(f remoteFile) bool { return f.Name == jar && f.Size > 0 })
 	}
 	// The image of an egg holds programs that are not in its files, but the
 	// server itself is complete.
-	prepared := converted && c.Files
+	prepared := c.Files && (converted || complete)
 	id, err := x.create(c, plan, src, t, names, prepared)
 	if err != nil {
 		return err

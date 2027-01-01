@@ -114,6 +114,13 @@ func (p *Panel) Write(uuid, name, content string) {
 	}
 }
 
+// Remove deletes a file there.
+func (p *Panel) Remove(uuid, name string) {
+	if err := os.Remove(filepath.Join(p.dir, uuid, name)); err != nil {
+		p.t.Fatal(err)
+	}
+}
+
 // Link makes a symbolic link there.
 func (p *Panel) Link(uuid, name, target string) {
 	if err := os.Symlink(target, filepath.Join(p.dir, uuid, name)); err != nil {
@@ -445,7 +452,7 @@ func (p *Panel) client(w http.ResponseWriter, r *http.Request, body []byte, path
 		if p.flavour == Pelican && req.Name != "" {
 			name = req.Name
 		}
-		if err := pack(root, name+".tar.gz", req.Files); err != nil {
+		if err := pack(root, name+".tar.gz", req.Files, p.flavour == Pelican); err != nil {
 			p.t.Error(err)
 		}
 		info, err := os.Stat(filepath.Join(root, name+".tar.gz"))
@@ -491,8 +498,9 @@ func (p *Panel) file(e fs.DirEntry) object {
 		"size": info.Size(), "is_file": !e.IsDir(), "is_symlink": info.Mode()&fs.ModeSymlink != 0, "mimetype": mime, "created_at": at, "modified_at": at}}
 }
 
-// pack writes the archive as Wings does.
-func pack(root, name string, files []string) error {
+// pack writes the archive as Wings does. That of Pterodactyl leaves out
+// folders, so empty ones get lost.
+func pack(root, name string, files []string, folders bool) error {
 	out, err := os.OpenFile(filepath.Join(root, name), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
@@ -502,7 +510,7 @@ func pack(root, name string, files []string) error {
 	tw := tar.NewWriter(zw)
 	for _, f := range files {
 		err := filepath.WalkDir(filepath.Join(root, f), func(path string, d fs.DirEntry, err error) error {
-			if err != nil {
+			if err != nil || (d.IsDir() && !folders) {
 				return err
 			}
 			info, err := d.Info()
