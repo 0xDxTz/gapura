@@ -14,6 +14,11 @@ Working only on Go? `go run ./cmd/gapura serve` is enough; without a built UI th
 The landing page is a project of its own: `make site-dev`, and [site/README.md](site/README.md).
 Adding a game? You only need a YAML file, see [docs/templates.md](docs/templates.md).
 
+## Reporting a problem
+
+Paste what *Report a problem* in the panel or `gapura report` writes into the [form](https://github.com/0xDxTz/gapura/issues/new?template=bug.yml). It holds nothing private;
+[more about it](docs/install.md#when-something-is-wrong). [How your installation went](https://github.com/0xDxTz/gapura/issues/new?template=install.yml) is worth a minute too, above all when it just worked.
+
 ## Where things go
 
 [docs/architecture.md](docs/architecture.md) maps the packages and lists every route.

@@ -141,6 +141,8 @@ Berbahasa Inggris, kecuali yang pertama.
 | [Peristiwa](docs/events.md) | webhook dan catatan aktivitas |
 | [Status](docs/status.md) · [Rencana](docs/roadmap.md) · [Catatan perubahan](CHANGELOG.md) | yang teruji, yang direncanakan, dan yang baru |
 
+Ada yang tidak jalan? *Laporkan masalah* di panel, atau `gapura report`, menulis teks tanpa data pribadi untuk [sebuah issue](https://github.com/0xDxTz/gapura/issues/new/choose).
+
 ## Ikut membantu
 
 Bantuan sekecil apa pun berguna, dan banyak yang tidak perlu menulis kode: mencoba templat game, menerjemahkan antarmuka, atau mengabarkan hasil

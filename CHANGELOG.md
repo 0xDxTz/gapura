@@ -3,6 +3,15 @@
 Notable changes for people who run Gapura. Versions follow [Semantic Versioning](https://semver.org); before 1.0 anything may
 change between minor versions. A release needs a section here named like its tag, without the `v`.
 
+## Unreleased
+
+**When something does not work**
+
+- *Report a problem*, above the console of a server and on the page of a node, writes a short text for an issue: versions, system, isolation, state, how the last run ended and
+  why, and what is known about reaching the server. It holds no names, addresses, paths, values of settings, console lines or error messages. You see all of it before you copy it,
+  and Gapura sends nothing by itself. People who are not admins get the part about their server only.
+- `gapura report` writes the same when the panel does not start. It only reads: no file in the data directory changes.
+
 ## 0.2.1 – 31 December 2026
 
 Update by running the installer again; games keep running. **Recommended for everybody with a Bedrock server.**

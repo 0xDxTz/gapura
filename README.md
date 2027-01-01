@@ -138,6 +138,8 @@ If you need years of proven use, look at [MCSManager](https://mcsmanager.com), [
 | [Events](docs/events.md) | webhooks and activity log |
 | [Status](docs/status.md) · [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) | what is tested, planned and new |
 
+Something does not work? *Report a problem* in the panel, or `gapura report`, writes a text without private data for [an issue](https://github.com/0xDxTz/gapura/issues/new/choose).
+
 ## Contributing
 
 Contributions of every size are welcome, many of them without writing code: try a game template, translate the interface, or report how the

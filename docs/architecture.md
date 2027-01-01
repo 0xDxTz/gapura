@@ -8,6 +8,7 @@ One Go binary, `gapura`, plays every part:
 | `gapura serve --no-local-node` | Panel only. |
 | `gapura node --panel URL --token T` | A remote node. Dials **out** to the panel; needs no open port, domain or certificate, so it works behind NAT/CGNAT. |
 | `gapura relay` | A machine with a public address that passes players on to nodes at home. Knows no panel. See [relay.md](relay.md). |
+| `gapura report` | Describes a problem for an issue, from the files alone. Takes no lock, opens no database, writes nothing. |
 | `gapura shim` | Internal. Parent process of one game server. |
 
 ```
@@ -37,6 +38,7 @@ internal/template     template format, catalog, egg importer  (imports platform)
 internal/platform     what differs between Linux, macOS and Windows (imports nothing internal)
 internal/tunnel       yamux over WebSocket                    (imports nothing internal)
 internal/relay        both sides of a relay, `gapura relay`   (imports tunnel)
+internal/report       the text for an issue, and the words for errors (imports api, nodeapi, template, platform)
 internal/netguard     refuses connections to private addresses (imports nothing internal)
 internal/panel/core   interfaces between panel packages       (imports api)
 internal/panel/httpx  handler helpers      internal/panel/store   SQLite
@@ -135,6 +137,7 @@ GET/POST /api/nodes          []Node / CreateNodeRequest → NodeJoin
 GET/PATCH/DELETE /api/nodes/{nid}             DELETE refuses while servers exist
 POST   /api/nodes/{nid}/token → NodeJoin      rotates the token
 GET/PUT /api/relay           Relay            the panel as a relay
+GET    /api/report?node=     → Report         text for an issue about the panel and one node, by default the built-in one
 GET    /api/activity         Page[Activity]
 GET/POST /api/webhooks       []Webhook / SaveWebhookRequest → CreatedWebhook
 PATCH/DELETE /api/webhooks/{wid}  (PATCH takes SaveWebhookRequest)   POST /api/webhooks/{wid}/test → Webhook
@@ -159,6 +162,7 @@ GET    /api/servers/{id}/ws        WebSocket of Frame              [console.read
 GET    /api/servers/{id}/activity  Page[Activity]                  [activity.read]
 GET    /api/servers/{id}/invite    → Invite: the address for friends, and what is known about reaching it   [any]
 POST   /api/servers/{id}/invite/check → Invite; the panel tries the address itself, at most every 10 s. 409 unless `checkable`   [any]
+GET    /api/servers/{id}/report    → Report: text for an issue; without admin rights only about this server   [console.read]
 GET/POST /api/servers/{id}/members []Member / SaveMemberRequest    [members.manage]
 PATCH/DELETE /api/servers/{id}/members/{uid}
    (nobody can grant a permission they do not hold)
@@ -216,6 +220,7 @@ The tunnel authenticates, so there is no auth header here. Errors are `api.Error
 
 ```
 GET  /v1/info → nodeapi.Info          GET /v1/events → NDJSON of nodeapi.Event
+GET  /v1/report?server={id} → nodeapi.Report: how the last run ended, for problem reports; older nodes answer 404
 POST /v1/sync SyncRequest → SyncResponse
 PUT  /v1/settings NodeSettings → 204, also part of a sync; kept by the node
 PUT  /v1/servers/{id} ServerSpec → ServerStatus      DELETE /v1/servers/{id}  kills, deletes files + backups
@@ -335,6 +340,16 @@ activity counts it as `backups_lost`. The old node needs free disk space for the
 Any failure before the switch, a restart of the panel or a lost node included, leaves the server on its old node, ready to
 start, with the transfer `failed` and the reason. What had arrived on the other node is deleted at once or when that node
 connects. In the frame `transfer`, a cancelled transfer has the state `cancelled` once and is then gone.
+
+### Problem reports
+
+People paste them in public, so `internal/report` is an allow list and not a filter: every line is put in on purpose, and every value is a number, a word of a fixed set, or a name that
+comes with Gapura, such as a template of the catalog and its settings. Errors of systems, games and scripts can hold anything, so they never get in. The package maps them to words like
+`port-in-use`, and to `other` when it does not know them; a new error worth telling apart needs a line in `reasons.go`. The same holds for what a node says, which may be broken or in
+the wrong hands. A test fills every field with a secret and looks for it in the text.
+
+The node notes how each run ended in `state.json` (`ended`), with the word for what the console said, so no console line has to travel for it. `gapura report` reads the same files
+without `node.New` or `store.Open`, which lock, migrate and write. It takes the version of the database from the bytes of its first page, newest copy in the write-ahead log first.
 
 ## Security model
 

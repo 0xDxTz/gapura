@@ -649,4 +649,19 @@ server still uses cannot be used here at the same time, so stop the old server b
 | The database server says "Access denied" | Compare the password, then look for [anonymous users](#databases-for-servers) |
 | A server is killed when it gets busy | Its memory limit is too low; the console says so |
 
-Still stuck? Open an [issue](https://github.com/0xDxTz/gapura/issues) with the version, the log and what the node shows about its isolation.
+**Still stuck? Report it.** *Report a problem* writes a text for an [issue](https://github.com/0xDxTz/gapura/issues/new?template=bug.yml): in the panel it is the button with the
+lifebuoy above the console of a server, and in the menu on the page of a node. When the panel does not start, run
+
+```sh
+gapura report                  # as the user who runs Gapura; sudo gapura report for a system service
+gapura report --server NAME    # about this server, instead of the one that failed last
+```
+
+On Windows that is `& "$env:LOCALAPPDATA\Programs\Gapura\gapura.exe" report` in PowerShell, and with Docker `docker compose exec gapura gapura report`. Add `--data DIRECTORY` if your data is not in
+the usual place. The command works without the panel and changes nothing.
+
+The text says which version and system you have, how games are isolated, what state the server is in, how it ended and why, and what is known about reaching it. It holds no names, no
+addresses, no paths, no values of settings, no lines of the console and no error messages; what an error was about is one word from a fixed list, or `other`. Read it before you paste it.
+If lines of the console explain the problem, add them yourself, without names, addresses and passwords.
+
+It worked, or you gave up? [Tell how it went](https://github.com/0xDxTz/gapura/issues/new?template=install.yml), both help.
