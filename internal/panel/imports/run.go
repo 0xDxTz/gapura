@@ -488,8 +488,8 @@ func (x *run) move(c api.ImportServerChoice) error {
 		}
 		if key != "" {
 			jar := m.jar
-			if converted {
-				jar = ownJar(src)
+			if converted { // only the one that came along; another may be left from an earlier try
+				jar = program.Name
 			}
 			if key, err = x.version(c.SourceID, id, key, jar, t, prepared, variables); err != nil {
 				return err
@@ -578,12 +578,17 @@ func (x *run) create(c api.ImportServerChoice, plan api.ImportServer, src source
 			if have.UnknownVersion != "" && !c.Files {
 				return "", httpx.Conflict("An earlier try may have brought some of the files of this server already. Run it again with its files, or delete the server here first.")
 			}
+			if version != "" && have.UnknownVersion != version { // an earlier try was without files
+				if err := x.s.Servers.VersionUnknown(x.ctx, have.ID, version); err != nil {
+					return "", err
+				}
+			}
 			if state, _, err := x.s.Servers.MoveInState(x.ctx, have.ID); err != nil {
 				return "", err
 			} else if state == "installing" {
 				return have.ID, nil
 			}
-			return have.ID, x.s.Servers.InstallMoveIn(x.ctx, have.ID, prepared, version)
+			return have.ID, x.s.Servers.InstallMoveIn(x.ctx, have.ID, prepared)
 		}
 		if !errors.Is(err, store.ErrNotFound) {
 			return "", err

@@ -47,6 +47,7 @@ type node struct {
 	events   chan nodeapi.Event
 	fail     string // install error
 	script   string // the same, but only when there is a script to run
+	hold     bool   // installations do not end
 	unpacked int
 }
 
@@ -59,7 +60,17 @@ func newNode(dir string) *node {
 	n.HandleFunc("GET /v1/info", func(w http.ResponseWriter, r *http.Request) {
 		write(w, 200, nodeapi.Info{Info: api.NodeInfo{Version: "dev", MemoryMB: 16384, Isolation: "none"}})
 	})
-	n.HandleFunc("POST /v1/sync", func(w http.ResponseWriter, r *http.Request) { write(w, 200, nodeapi.SyncResponse{}) })
+	n.HandleFunc("POST /v1/sync", func(w http.ResponseWriter, r *http.Request) {
+		var res nodeapi.SyncResponse
+		n.mu.Lock()
+		for id := range n.specs {
+			if n.hold {
+				res.Servers = append(res.Servers, nodeapi.ServerStatus{ID: id, State: "installing"})
+			}
+		}
+		n.mu.Unlock()
+		write(w, 200, res)
+	})
 	n.HandleFunc("GET /v1/events", func(w http.ResponseWriter, r *http.Request) {
 		w.(http.Flusher).Flush()
 		for {
@@ -91,6 +102,8 @@ func newNode(dir string) *node {
 			st.State, st.InstallError = "install_failed", n.fail
 		} else if n.script != "" && script != "" {
 			st.State, st.InstallError = "install_failed", n.script
+		} else if n.hold {
+			st.State = "installing"
 		}
 		n.mu.Unlock()
 		if script != "" { // an empty one makes nothing
@@ -959,6 +972,70 @@ func TestFilesOnlyLater(t *testing.T) {
 	e.node.mu.Unlock()
 	e.old.Denied = map[string]bool{"server.jar": true}
 	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+	imp = e.ended(imp.ID)
+	if s := srv(imp, "Survival"); s.State != "failed" || s.ServerID != id || e.server(id).UnknownVersion != "VERSION" {
+		t.Errorf("version unknown %q, %+v", e.server(id).UnknownVersion, s)
+	}
+}
+
+// What an earlier try installed says nothing about the files that come later.
+func TestLeftProgram(t *testing.T) {
+	e := start(t, importtest.Pterodactyl2)
+	e.old.Start(e.old.Survival, "java -Xms512M -Down=yes @unix_args.txt")
+	e.old.Set(e.old.Survival, "MINECRAFT_VERSION", "latest")
+	e.old.Remove(e.old.Survival, "server.jar")
+	e.node.fail = "no space left"
+	imp := e.plan()
+	e.run(imp.ID, api.RunImportRequest{Servers: []api.ImportServerChoice{{SourceID: "1"}}})
+	imp = e.ended(imp.ID)
+	id := srv(imp, "Survival").ServerID
+	if err := os.WriteFile(filepath.Join(e.node.dir, id, "server.jar"), []byte(importtest.Jar("version.json", `{"id": "26.3"}`)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e.node.mu.Lock()
+	e.node.fail = ""
+	e.node.mu.Unlock()
+	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+	imp = e.ended(imp.ID)
+	if s := e.server(id); srv(imp, "Survival").State != "done" || s.UnknownVersion != "MINECRAFT_VERSION" || s.Variables["MINECRAFT_VERSION"] != "latest" {
+		t.Errorf("version unknown %q, set to %q, %+v", s.UnknownVersion, s.Variables["MINECRAFT_VERSION"], srv(imp, "Survival"))
+	}
+}
+
+// The installation of an earlier try may still run when the files come along.
+func TestFilesWhileInstalling(t *testing.T) {
+	e := start(t, importtest.Pelican)
+	e.old.Set(e.old.Survival, "MINECRAFT_VERSION", "latest")
+	e.node.hold = true
+	imp := e.plan()
+	e.run(imp.ID, api.RunImportRequest{Servers: []api.ImportServerChoice{{SourceID: "1"}}})
+	var id string
+	state := func() api.ServerState {
+		s, _, err := e.s.Servers.MoveInState(t.Context(), id)
+		if err != nil {
+			t.Error(err)
+		}
+		return s
+	}
+	e.eventually("it is being installed", func() bool {
+		id = srv(e.get(imp.ID), "Survival").ServerID
+		return id != "" && state() == api.ServerState("installing")
+	})
+	e.stop()
+	e.boot()
+	imp = e.ended(imp.ID)
+	e.eventually("it is still being installed", func() bool { return state() == "installing" })
+	e.old.Denied = map[string]bool{"server.jar": true}
+	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+	e.eventually("somebody has to say the version", func() bool { return e.server(id).UnknownVersion == "VERSION" })
+	e.node.mu.Lock()
+	e.node.hold = false // the import may look only after the end, and then installs again
+	e.node.mu.Unlock()
+	e.eventually("the installation ends", func() bool {
+		// More than once: the connection from before the restart may still take one.
+		e.node.events <- nodeapi.Event{Type: "state", ServerID: id, Status: &nodeapi.ServerStatus{ID: id, State: "offline"}}
+		return state() == "offline"
+	})
 	imp = e.ended(imp.ID)
 	if s := srv(imp, "Survival"); s.State != "failed" || s.ServerID != id || e.server(id).UnknownVersion != "VERSION" {
 		t.Errorf("version unknown %q, %+v", e.server(id).UnknownVersion, s)

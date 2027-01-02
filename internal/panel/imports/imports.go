@@ -43,7 +43,8 @@ type Options struct {
 // Servers is implemented by internal/panel/servers.
 type Servers interface {
 	CreateMoveIn(ctx context.Context, a core.Actor, m servers.MoveIn) (id string, lostPorts []string, err error)
-	InstallMoveIn(ctx context.Context, id string, prepared bool, version string) error
+	InstallMoveIn(ctx context.Context, id string, prepared bool) error
+	VersionUnknown(ctx context.Context, id, variable string) error
 	MoveInState(ctx context.Context, id string) (state api.ServerState, installError string, err error)
 	MoveInDone(ctx context.Context, id string, variables map[string]string, suspended bool, unknown string) error
 	OpenFile(ctx context.Context, id, path string) (r io.ReaderAt, size int64, err error)
