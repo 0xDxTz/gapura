@@ -3,7 +3,11 @@
 Notable changes for people who run Gapura. Versions follow [Semantic Versioning](https://semver.org); before 1.0 anything may
 change between minor versions. A release needs a section here named like its tag, without the `v`.
 
-## Unreleased
+## 0.3.1 – 2 January 2027
+
+Update by running the installer again; games keep running. With the Docker image an update stops them: they save their worlds first and start again afterwards. **Make a backup first** with `gapura backup-db FILE`: once updated, 0.3.0 cannot open the database any more.
+
+If you come from Pterodactyl or Pelican, use this version for the import, not 0.3.0.
 
 **Coming from Pterodactyl or Pelican**
 
@@ -21,8 +25,6 @@ The first three entries are about new imports. A Minecraft server that you impor
 
 - For a server that is set to *latest*, the dialog says that the newest version is fetched, that a world is converted for good when a newer version opens it, and to make a backup first.
 - When the panel does not know the version of a server, the add-on page asks for it in the settings. It used to advise a reinstall, which could have fetched a newer version.
-
-The database gets a new column, so v0.3.0 cannot open it any more: make a backup with `gapura backup-db FILE` before you update.
 
 **Measured again**
 
