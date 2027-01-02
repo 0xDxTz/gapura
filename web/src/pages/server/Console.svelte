@@ -15,6 +15,7 @@
   import { session } from '$lib/live/session.svelte'
   import { href, router } from '$lib/router/router.svelte'
   import { power } from '$lib/server/power'
+  import { movingVersion } from '$lib/server/version'
   import { load, save } from '$lib/storage'
   import Button from '$ui/Button.svelte'
   import FormError from '$ui/FormError.svelte'
@@ -60,10 +61,14 @@
   const fresh = $derived(live.phase === 'running' && !known && !!live.info.ports.length && Date.now() - Date.parse(live.info.created_at) < NEW)
 
   const retry = new Form()
-  /** Trying again keeps the files. When nobody knows their version, somebody has to decide which one is installed. */
+  /**
+   * Trying again keeps the files. When nobody knows their version, somebody has to decide which one is installed, and
+   * a server that is not new may have a world that the newest version would convert.
+   */
   let asking = $state(false)
   const installAgain = retry.submit(() => api.servers.reinstall(server.id, { wipe: false }))
-  const tryAgain = () => (detail?.unknown_version ? (asking = true) : installAgain())
+  const risky = $derived(!!detail && (!!detail.unknown_version || (!!movingVersion(detail) && Date.now() - Date.parse(live.info.created_at) >= NEW)))
+  const tryAgain = () => (risky ? (asking = true) : installAgain())
   const release = new Form()
 </script>
 

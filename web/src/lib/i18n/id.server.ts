@@ -121,6 +121,10 @@ export const server: Record<string, string> = {
   // add-ons
   'The panel does not know which version of the game this server has, so it cannot tell what fits.':
     'Panel tidak tahu versi game di server ini, jadi tidak bisa menentukan mana yang cocok.',
+  'This server came from another panel, and nobody knows which version of the game it has, so the panel cannot tell what fits.':
+    'Server ini dipindahkan dari panel lain dan versi gamenya tidak diketahui, jadi panel tidak bisa menentukan mana yang cocok.',
+  'Open Reinstall in its settings and enter the version it really has, or choose a version of the add-on yourself.':
+    'Buka Pasang ulang di pengaturannya dan isi versi yang sebenarnya, atau pilih sendiri versi add-on-nya.',
   'Write the version it has into its settings, or choose a version of the add-on yourself.':
     'Isi versi yang dipakai di pengaturannya, atau pilih sendiri versi add-on-nya.',
   '%s is already installed.': '{1} sudah terpasang.',

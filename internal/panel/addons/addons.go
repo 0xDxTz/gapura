@@ -163,6 +163,9 @@ var gameRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+)+[A-Za-z0-9._+-]*$`)
 // gameVersion prefers what the install script wrote down over the setting,
 // which may say "latest". It is empty when nobody knows.
 func (t *target) gameVersion(ctx context.Context) (string, error) {
+	if t.srv.UnknownVersion != "" { // then neither of the two is about its files
+		return "", nil
+	}
 	if t.fit.VersionFile != "" {
 		ctx, cancel := context.WithTimeout(ctx, nodeTimeout)
 		defer cancel()
@@ -181,6 +184,10 @@ func (t *target) gameVersion(ctx context.Context) (string, error) {
 }
 
 func (t *target) unknownGame() error {
+	if t.srv.UnknownVersion != "" {
+		return httpx.Conflict("This server came from another panel, and nobody knows which version of the game it has, so the panel cannot tell what fits." + " " +
+			"Open Reinstall in its settings and enter the version it really has, or choose a version of the add-on yourself.")
+	}
 	// Not by reinstalling: that could fetch a newer version, which converts the world.
 	return httpx.Conflict("The panel does not know which version of the game this server has, so it cannot tell what fits." + " " +
 		"Write the version it has into its settings, or choose a version of the add-on yourself.")

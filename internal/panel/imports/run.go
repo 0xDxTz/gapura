@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -435,12 +436,18 @@ func (x *run) move(c api.ImportServerChoice) error {
 		// A template that only fetches the game would fetch one that the files
 		// replace. With "latest" that is a newer one, which may not even install:
 		// it can need a newer Java than the server had so far.
-		if name := cmp.Or(m.jar, m.program); name != "" && !converted {
+		// Its own egg names the JAR that it starts. That one is not always there:
+		// newer versions of Forge start without it.
+		name := cmp.Or(m.jar, m.program)
+		if converted {
+			name = ownJar(src)
+		}
+		if name != "" {
 			if i := slices.IndexFunc(there, func(f remoteFile) bool { return f.Name == name && (f.Size > 0 || f.Link) }); i >= 0 {
 				program = there[i]
 			}
 		}
-		complete = m.jar != "" && program.Name != ""
+		complete = !converted && m.jar != "" && program.Name != ""
 		key = worldVersion(t, names)
 		if key != "" && !converted && program.Name == "" && !fixed(settle(t, names, &src).variables[key]) {
 			return httpx.Conflict("Nobody knows which version its world needs: its settings name none, and the program of this template is not among its files." + " " +
@@ -459,6 +466,13 @@ func (x *run) move(c api.ImportServerChoice) error {
 	}
 	variables := map[string]string{}
 	if c.Files {
+		// An earlier try without files, or of another choice, may have installed
+		// one of its own. It must not pass for the one that comes along.
+		if prepared && program.Name != "" {
+			if err := x.s.Servers.FileOp(x.ctx, id, api.FileOp{Op: "delete", Paths: []string{"/" + program.Name}}); err != nil && !isNotFound(err) {
+				return err
+			}
+		}
 		if err := x.files(c.SourceID, id); err != nil {
 			return err
 		}
@@ -475,7 +489,7 @@ func (x *run) move(c api.ImportServerChoice) error {
 		if key != "" {
 			jar := m.jar
 			if converted {
-				jar = src.Env["SERVER_JARFILE"]
+				jar = ownJar(src)
 			}
 			if key, err = x.version(c.SourceID, id, key, jar, t, prepared, variables); err != nil {
 				return err
@@ -483,6 +497,12 @@ func (x *run) move(c api.ImportServerChoice) error {
 		}
 	}
 	return x.s.Servers.MoveInDone(x.ctx, id, variables, src.Suspended, key)
+}
+
+// ownJar returns the JAR that a server with an egg of its own starts, as a path
+// in its directory, or "".
+func ownJar(src source) string {
+	return strings.TrimPrefix(path.Clean("/"+src.Env["SERVER_JARFILE"]), "/")
 }
 
 // arrived makes sure that the program of a server came along. Being in the list
@@ -553,12 +573,17 @@ func (x *run) create(c api.ImportServerChoice, plan api.ImportServer, src source
 			if have.TemplateID != t.ID {
 				return "", httpx.Conflict("An earlier try made this server here with another template. Delete it first.")
 			}
+			// Some of its files may be here already, and an ordinary installation
+			// would put the newest version next to them.
+			if have.UnknownVersion != "" && !c.Files {
+				return "", httpx.Conflict("An earlier try may have brought some of the files of this server already. Run it again with its files, or delete the server here first.")
+			}
 			if state, _, err := x.s.Servers.MoveInState(x.ctx, have.ID); err != nil {
 				return "", err
 			} else if state == "installing" {
 				return have.ID, nil
 			}
-			return have.ID, x.s.Servers.InstallMoveIn(x.ctx, have.ID, prepared)
+			return have.ID, x.s.Servers.InstallMoveIn(x.ctx, have.ID, prepared, version)
 		}
 		if !errors.Is(err, store.ErrNotFound) {
 			return "", err

@@ -606,6 +606,22 @@ func TestUnknownGameVersion(t *testing.T) {
 	}
 }
 
+// After an import the setting may name another version than the files have.
+func TestVersionNobodyKnows(t *testing.T) {
+	f := setup(t)
+	if _, err := f.svc.Store.W.ExecContext(t.Context(), `UPDATE servers SET variables = '{"VERSION":"26.3"}', unknown_version = 'VERSION'`); err != nil {
+		t.Fatal(err)
+	}
+	f.src.release("A", "a1", "A.jar", "release", 1, "26.3", paper)
+	if _, msg := f.install("A", 409); !strings.Contains(msg, "enter the version it really has") {
+		t.Error(msg)
+	}
+	var l api.AddonList
+	if f.call("GET", "?updates=1", nil, 200, &l); l.GameVersion != "" {
+		t.Error(l.GameVersion)
+	}
+}
+
 func TestSourceTrouble(t *testing.T) {
 	f := setup(t)
 	f.src.release("A", "a1", "A.jar", "release", 1, "26.3", paper)

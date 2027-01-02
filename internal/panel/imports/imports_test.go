@@ -84,15 +84,16 @@ func newNode(dir string) *node {
 	n.HandleFunc("POST /v1/servers/{id}/install", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		n.mu.Lock()
-		n.scripts[id] = n.specs[id].Template.Install.Script
+		script := n.specs[id].Template.Install.Script
+		n.scripts[id] = script
 		st := nodeapi.ServerStatus{ID: id, State: "offline"}
 		if n.fail != "" {
 			st.State, st.InstallError = "install_failed", n.fail
-		} else if n.script != "" && n.scripts[id] != "" {
+		} else if n.script != "" && script != "" {
 			st.State, st.InstallError = "install_failed", n.script
 		}
 		n.mu.Unlock()
-		if n.scripts[id] != "" { // an empty one makes nothing
+		if script != "" { // an empty one makes nothing
 			os.WriteFile(filepath.Join(dir, id, "server.jar"), []byte("fresh from the installer"), 0o644)
 		}
 		w.WriteHeader(202)
@@ -120,6 +121,22 @@ func newNode(dir string) *node {
 			return
 		}
 		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
+	})
+	n.HandleFunc("POST /v1/servers/{id}/files/ops", func(w http.ResponseWriter, r *http.Request) {
+		var op api.FileOp
+		json.NewDecoder(r.Body).Decode(&op)
+		if op.Op != "delete" {
+			write(w, 404, api.Error{Code: "not_found", Message: "It does not exist."})
+			return
+		}
+		for _, p := range op.Paths {
+			if _, err := os.Lstat(filepath.Join(dir, r.PathValue("id"), p)); err != nil {
+				write(w, 404, api.Error{Code: "not_found", Message: "It does not exist."})
+				return
+			}
+			os.RemoveAll(filepath.Join(dir, r.PathValue("id"), p))
+		}
+		w.WriteHeader(204)
 	})
 	n.HandleFunc("PUT /v1/servers/{id}/files/content", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
@@ -878,6 +895,16 @@ func TestProgramDoesNotArrive(t *testing.T) {
 				t.Error("a new one was fetched")
 			}
 
+			// Without the files it would be an ordinary installation, next to what is there already.
+			e.run(imp.ID, api.RunImportRequest{Servers: []api.ImportServerChoice{{SourceID: "1"}}})
+			imp = e.ended(imp.ID)
+			if again := srv(imp, "Survival"); again.State != "failed" || !strings.Contains(again.Error, "Run it again with its files") {
+				t.Errorf("%s %q", again.State, again.Error)
+			}
+			if have := e.server(s.ServerID); !have.Suspended || have.UnknownVersion != "VERSION" || e.node.scripts[s.ServerID] != "" {
+				t.Errorf("suspended %v, version unknown %q, installed with %q", have.Suspended, have.UnknownVersion, e.node.scripts[s.ServerID])
+			}
+
 			e.old.Denied, e.old.Fault = nil, nil
 			e.old.Clear(e.old.Survival, "server.jar")
 			e.old.Write(e.old.Survival, "server.jar", importtest.Jar("version.json", `{"id": "1.20.4"}`))
@@ -887,6 +914,54 @@ func TestProgramDoesNotArrive(t *testing.T) {
 				t.Errorf("%+v", again)
 			}
 		})
+	}
+}
+
+// An egg of its own names the JAR that it starts.
+func TestOwnProgramDoesNotArrive(t *testing.T) {
+	e := start(t, importtest.Pterodactyl2)
+	e.old.Start(e.old.Survival, "java -Xms512M -Down=yes -jar {{SERVER_JARFILE}}")
+	e.old.Denied = map[string]bool{"server.jar": true}
+	imp := e.plan()
+	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+	imp = e.ended(imp.ID)
+	s := srv(imp, "Survival")
+	if s.State != "failed" || !strings.Contains(s.Error, "server.jar did not come along") || !e.server(s.ServerID).Suspended {
+		t.Fatalf("%s %q", s.State, s.Error)
+	}
+
+	// Newer versions of Forge start without the JAR that the setting names.
+	e = start(t, importtest.Pterodactyl2)
+	e.old.Start(e.old.Survival, "java -Xms512M -Down=yes @unix_args.txt")
+	e.old.Remove(e.old.Survival, "server.jar")
+	imp = e.plan()
+	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+	imp = e.ended(imp.ID)
+	if s := srv(imp, "Survival"); s.State != "done" || e.server(s.ServerID).UnknownVersion != "MINECRAFT_VERSION" || !has(s.Warnings, "Nobody can tell") {
+		t.Errorf("%+v", s)
+	}
+}
+
+// A first try without files does not know of a world yet, the second does.
+func TestFilesOnlyLater(t *testing.T) {
+	e := start(t, importtest.Pelican)
+	e.old.Set(e.old.Survival, "MINECRAFT_VERSION", "latest")
+	e.node.fail = "no space left"
+	imp := e.plan()
+	e.run(imp.ID, api.RunImportRequest{Servers: []api.ImportServerChoice{{SourceID: "1"}}})
+	imp = e.ended(imp.ID)
+	id := srv(imp, "Survival").ServerID
+	if id == "" || e.server(id).UnknownVersion != "" {
+		t.Fatalf("%+v", srv(imp, "Survival"))
+	}
+	e.node.mu.Lock()
+	e.node.fail = ""
+	e.node.mu.Unlock()
+	e.old.Denied = map[string]bool{"server.jar": true}
+	e.run(imp.ID, api.RunImportRequest{Servers: withFiles("1")})
+	imp = e.ended(imp.ID)
+	if s := srv(imp, "Survival"); s.State != "failed" || s.ServerID != id || e.server(id).UnknownVersion != "VERSION" {
+		t.Errorf("version unknown %q, %+v", e.server(id).UnknownVersion, s)
 	}
 }
 

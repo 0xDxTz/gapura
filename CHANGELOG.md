@@ -7,6 +7,8 @@ change between minor versions. A release needs a section here named like its tag
 
 **Coming from Pterodactyl or Pelican**
 
+The first three entries are about new imports. A Minecraft server that you imported with 0.3.0 and that is set to *latest*: write the version it really has into its settings before you reinstall it.
+
 - Fixed: a Minecraft server whose version was set to *latest*, but which still ran an older one, could not be imported: Gapura tried to install the newest version first, which can need a newer Java.
   It now comes with the version that is among its files, and its settings name that one instead of *latest*, so reinstalling it does not change the version.
 - If nobody can tell which version the files of an imported Minecraft server are of, a reinstall that keeps them asks first: enter the version, or accept another one. Through the API it is refused with

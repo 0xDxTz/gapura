@@ -50,6 +50,8 @@ export const server: Record<string, string> = {
   '%s did not come along, or not as it is there.': '{1} tidak ikut pindah, atau isinya berbeda dengan yang di sana.',
   'Without it the server would need a new one, and a newer version converts its world for good.':
     'Tanpa itu server perlu yang baru, dan versi yang lebih baru mengubah dunianya untuk selamanya.',
+  'An earlier try may have brought some of the files of this server already. Run it again with its files, or delete the server here first.':
+    'Percobaan sebelumnya mungkin sudah membawa sebagian berkas server ini. Jalankan lagi beserta berkasnya, atau hapus dulu server ini di sini.',
   'Look at the file on the old panel and run it again.': 'Periksa berkas itu di panel lama, lalu jalankan lagi.',
   'It is running there. Files may change while they are packed, so stop it first for a clean copy.':
     'Server sedang berjalan di sana. Berkas bisa berubah saat dikemas, jadi hentikan dulu agar salinannya bersih.',

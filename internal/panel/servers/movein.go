@@ -92,15 +92,24 @@ func (s *Service) CreateMoveIn(ctx context.Context, a core.Actor, m MoveIn) (id 
 	}
 	s.hub.created(s, id)
 	s.record(ctx, a, "server.create", srv, map[string]any{"template_id": srv.TemplateID, "node_id": srv.NodeID, "owner_id": srv.OwnerID})
-	return id, lost, s.InstallMoveIn(ctx, id, m.Prepared)
+	return id, lost, s.InstallMoveIn(ctx, id, m.Prepared, m.Version)
 }
 
 // InstallMoveIn starts the installation (again) and leaves the reason with the
-// server when it cannot.
-func (s *Service) InstallMoveIn(ctx context.Context, id string, prepared bool) error {
+// server when it cannot. version is that of MoveIn: an earlier try may have
+// been without files.
+func (s *Service) InstallMoveIn(ctx context.Context, id string, prepared bool, version string) error {
 	srv, err := s.Store.GetServer(ctx, id, "")
 	if err != nil {
 		return err
+	}
+	if version != "" && srv.UnknownVersion != version {
+		if srv, err = s.Store.UpdateServer(ctx, id, nil, store.Place{Admin: true, Overcommit: true}, func(srv *store.Server) error {
+			srv.UnknownVersion = version
+			return nil
+		}); err != nil {
+			return err
+		}
 	}
 	if prepared {
 		err = s.installPrepared(ctx, srv)
