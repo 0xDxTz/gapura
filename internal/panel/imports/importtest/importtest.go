@@ -536,13 +536,17 @@ func (p *Panel) file(e fs.DirEntry) object {
 	if err != nil {
 		return object{}
 	}
+	size := info.Size()
+	if e.IsDir() { // as Linux says, where Wings runs; Windows says 0
+		size = 4096
+	}
 	mime := "text/plain; charset=utf-8"
 	if e.IsDir() {
 		mime = "inode/directory"
 	}
 	at := info.ModTime().UTC().Format(time.RFC3339)
 	return object{"object": "file_object", "attributes": object{"name": info.Name(), "mode": info.Mode().String(), "mode_bits": fmt.Sprintf("%o", info.Mode().Perm()),
-		"size": info.Size(), "is_file": !e.IsDir(), "is_symlink": info.Mode()&fs.ModeSymlink != 0, "mimetype": mime, "created_at": at, "modified_at": at}}
+		"size": size, "is_file": !e.IsDir(), "is_symlink": info.Mode()&fs.ModeSymlink != 0, "mimetype": mime, "created_at": at, "modified_at": at}}
 }
 
 // pack writes the archive as Wings does. That of Pterodactyl leaves out
